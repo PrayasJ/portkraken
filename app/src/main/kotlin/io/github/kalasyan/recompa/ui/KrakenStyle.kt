@@ -290,7 +290,7 @@ internal fun PickChip(label: String, picked: Boolean, onClick: () -> Unit) {
     )
 }
 
-/** The side rail: the name, a key per platform and, at the bottom, downloads and the main menu. */
+/** The side rail: the name, a key per platform and, at the bottom, the accounts, PC games and downloads. */
 @Composable
 private fun PlatformRail(platforms: List<Pair<String, Int>>, platform: String?, total: Int, news: Int, latest: State<LibraryUi>, modifier: Modifier) {
     val p = LocalPalette.current
@@ -308,7 +308,6 @@ private fun PlatformRail(platforms: List<Pair<String, Int>>, platform: String?, 
             RailLink(Icons.Filled.AccountCircle, stringResource(R.string.accounts_title), Modifier, if (accountExpired()) 1 else 0, LocalOpenAccounts.current)
             RailLink(PcIcon, stringResource(R.string.pc_title), Modifier, 0, LocalOpenPc.current)
             RailLink(DownloadIcon, stringResource(R.string.downloads_title), Modifier, news, openDownloads)
-            RailLink(GridIcon, stringResource(R.string.hub_title), Modifier, 0) { latest.value.onHub() }
         }
     }
 }
@@ -783,7 +782,7 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as RecompaApplication }
     val manager = rememberInstallManager()
-    val items = (state as? CatalogState.Ready)?.let { it.items + it.emulators }.orEmpty()
+    val items = (state as? CatalogState.Ready)?.let { it.items }.orEmpty()
     val byId = remember(items) { items.associateBy { it.port.id } }
     val revision by manager.revision.collectAsStateWithLifecycle()
     val phases by manager.phases.collectAsStateWithLifecycle()
@@ -944,7 +943,7 @@ private fun DownloadLine(item: PortItem?, name: String, text: String, bar: Boole
     }
 }
 
-internal enum class PhoneTab { GAMES, PC, DOWNLOADS, TOOLS, SETTINGS }
+internal enum class PhoneTab { GAMES, PC, DOWNLOADS, SETTINGS }
 
 /** The bar at the bottom of a phone. */
 @Composable
@@ -957,7 +956,6 @@ internal fun PhoneBar(current: PhoneTab, badge: Int, onPick: (PhoneTab) -> Unit)
                 PhoneTab.GAMES -> GridIcon to R.string.hub_ports
                 PhoneTab.PC -> PcIcon to R.string.pc_tab
                 PhoneTab.DOWNLOADS -> DownloadIcon to R.string.downloads_tab
-                PhoneTab.TOOLS -> ToolsIcon to R.string.hub_emulators
                 PhoneTab.SETTINGS -> TuneIcon to R.string.settings_title
             }
             val back by animateFloatAsState(if (picked) 1f else 0f, tween(200), label = "bar")
@@ -978,63 +976,6 @@ internal fun PhoneBar(current: PhoneTab, badge: Int, onPick: (PhoneTab) -> Unit)
                 }
                 Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = if (picked) p.text else p.muted, maxLines = 1)
             }
-        }
-    }
-}
-
-/** A card of the main menu: a picture on top, its name and count below. */
-@Composable
-internal fun KrakenHubCard(
-    section: AppSection,
-    title: String,
-    count: String,
-    updates: Int,
-    requester: FocusRequester,
-    onClick: () -> Unit,
-    modifier: Modifier,
-    enabled: Boolean,
-    collage: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
-) {
-    val p = LocalPalette.current
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val scale by animateFloatAsState(if (focused) 1.02f else 1f, tween(160), label = "hub")
-    val portrait = isPortrait()
-    val frame = modifier
-        .riseIn(section.ordinal)
-        .graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (enabled) 1f else 0.5f }
-        .consoleRing(focused, p.corner)
-        .focusRequester(requester)
-        .clip(RoundedCornerShape(p.corner))
-        .background(p.surface)
-        .clickable(interaction, indication = null, role = Role.Button) { if (enabled) onClick() }
-    val icon = when (section) {
-        AppSection.PORTS -> null
-        AppSection.EMULATORS -> ToolsIcon
-        AppSection.DRIVERS -> ChipIcon
-        else -> GridIcon
-    }
-    val words: @Composable () -> Unit = {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MaterialTheme.typography.headlineMedium, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(count, style = MaterialTheme.typography.bodyLarge, color = p.muted)
-            if (updates > 0) Tag(pluralStringResource(R.plurals.hub_updates, updates, updates), color = p.alert, textColor = p.onAlert)
-        }
-    }
-    if (portrait) {
-        Row(frame.heightIn(max = 150.dp).padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(70.dp).clip(ChipShape).background(p.accent), contentAlignment = Alignment.Center) {
-                if (icon == null) collage() else Icon(icon, contentDescription = null, tint = p.onAccent, modifier = Modifier.size(38.dp))
-            }
-            Spacer(Modifier.width(20.dp))
-            words()
-        }
-    } else {
-        Column(frame) {
-            Box(Modifier.weight(1f).fillMaxWidth().background(p.accent), contentAlignment = Alignment.Center) {
-                if (icon == null) collage() else Icon(icon, contentDescription = null, tint = p.onAccent, modifier = Modifier.size(140.dp))
-            }
-            Box(Modifier.fillMaxWidth().heightIn(min = 136.dp).padding(24.dp)) { words() }
         }
     }
 }
@@ -1091,3 +1032,8 @@ internal fun Splash(onDone: () -> Unit) {
         }
     }
 }
+
+/** A download's bar in a list: thin, without the kraken on it. */
+@Composable
+internal fun ListBar(progress: () -> Float, modifier: Modifier) =
+    androidx.compose.runtime.CompositionLocalProvider(LocalRider provides false) { LinearProgressIndicator(progress, modifier) }

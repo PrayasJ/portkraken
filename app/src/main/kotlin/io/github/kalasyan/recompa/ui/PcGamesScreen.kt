@@ -32,6 +32,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,7 +57,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kalasyan.recompa.R
 import io.github.kalasyan.recompa.RecompaApplication
 import io.github.kalasyan.recompa.core.sources.FileSource
-import io.github.kalasyan.recompa.sources.GameNative
+import io.github.kalasyan.recompa.sources.GameDownloads
+import io.github.kalasyan.recompa.sources.WindowsGames
 import io.github.kalasyan.recompa.sources.PcGame
 import io.github.kalasyan.recompa.ui.theme.LocalPalette
 
@@ -61,11 +66,11 @@ import io.github.kalasyan.recompa.ui.theme.LocalPalette
 internal val LocalOpenPc = staticCompositionLocalOf<() -> Unit> { {} }
 
 /**
- * The player's Steam, GOG and Epic games that no port is for, to play them through GameNative, which
- * translates Windows games. PortKraken installs it and hands it the game.
+ * The player's Steam, GOG and Epic games that no port is for: installed whole from their store and
+ * run by the Windows engine inside PortKraken.
  */
 @Composable
-internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit, onOpenTool: (PortItem) -> Unit) {
+internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
     val p = LocalPalette.current
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as RecompaApplication }
@@ -83,15 +88,14 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit, onOpenTool: 
     var source by rememberSaveable { mutableStateOf<FileSource?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
-    val shown = remember(games, source, query) {
+    val here by app.windowsGames.games.collectAsStateWithLifecycle()
+    val shown = remember(games, source, query, here) {
         games.filter { (source == null || it.source == source) && (query.isBlank() || it.title.contains(query.trim(), ignoreCase = true)) }
+            // What is on the device first.
+            .sortedByDescending { it.key in here }
     }
-    val manager = rememberInstallManager()
-    val revision by manager.revision.collectAsStateWithLifecycle()
-    val runs = remember(revision) { GameNative.installed(context) }
-    val tool = ready?.emulators?.firstOrNull { it.port.id == GameNative.TOOL }
     var open by remember { mutableStateOf<PcGame?>(null) }
-    open?.let { GameDialog(it, runs, tool, onOpenTool) { open = null } }
+    open?.let { GameDialog(it) { open = null } }
 
     val side = if (isPortrait()) 16.dp else 36.dp
     LazyVerticalGrid(
@@ -118,7 +122,7 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit, onOpenTool: 
                     }
                 }
                 if (searching) SearchField(query, { query = it }, { query = ""; searching = false }, {}, Modifier.fillMaxWidth())
-                if (games.isNotEmpty() && tool != null && !runs) RunnerCard(tool, onOpenTool)
+                EngineCard()
                 if (stores.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PickChip(stringResource(R.string.pc_all), source == null) { source = null }
                     stores.forEach { s -> PickChip(storeName(s), source == s) { source = s } }
@@ -152,19 +156,26 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit, onOpenTool: 
     }
 }
 
-/** GameNative isn't here yet: what it is, and the way to its page, which installs it. */
+/** The engine on its way in, or what went wrong with it; nothing once it is ready. */
 @Composable
-private fun RunnerCard(tool: PortItem, onOpenTool: (PortItem) -> Unit) {
+private fun EngineCard() {
     val p = LocalPalette.current
-    Row(
-        Modifier.fillMaxWidth().background(p.surface, CardShape).padding(18.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.pc_runner_title), style = MaterialTheme.typography.titleMedium, color = p.text)
-            Text(stringResource(R.string.pc_runner_help), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as RecompaApplication }
+    val engine by app.windowsGames.engine.collectAsStateWithLifecycle()
+    val downloads by app.gameDownloads.items.collectAsStateWithLifecycle()
+    val job = downloads[WindowsGames.ENGINE_KEY]
+    if (engine == WindowsGames.Engine.READY || (engine == WindowsGames.Engine.MISSING && job == null)) return
+    Column(Modifier.fillMaxWidth().background(p.surface, CardShape).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.pc_engine), style = MaterialTheme.typography.titleMedium, color = p.text)
+        when {
+            engine == WindowsGames.Engine.UNPACKING -> ShortWait(stringResource(R.string.pc_engine_unpacking))
+            engine == WindowsGames.Engine.FAILED -> {
+                Text(stringResource(R.string.pc_engine_failed), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                OutlinedButton(onClick = { app.windowsGames.getEngine() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.retry)) }
+            }
+            job != null -> DownloadProgress(context, job, stringResource(R.string.pc_engine_getting), stringResource(R.string.phase_paused), app.gameDownloads, job.key)
         }
-        Button(onClick = { onOpenTool(tool) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_runner_get)) }
     }
 }
 
@@ -193,35 +204,95 @@ private fun GameTile(game: PcGame, modifier: Modifier, onClick: () -> Unit) {
     }
 }
 
-/** A game: what to do the first time, and Play. */
+/** A game: its size and Install, then its download, then Play. */
 @Composable
-private fun GameDialog(game: PcGame, runs: Boolean, tool: PortItem?, onOpenTool: (PortItem) -> Unit, onDismiss: () -> Unit) {
+private fun GameDialog(game: PcGame, onDismiss: () -> Unit) {
     val p = LocalPalette.current
     val context = LocalContext.current
-    fun said(ok: Boolean) = if (ok) onDismiss() else Toast.makeText(context, R.string.pc_cant_open, Toast.LENGTH_LONG).show()
+    val app = remember(context) { context.applicationContext as RecompaApplication }
+    val windows = app.windowsGames
+    val installed by windows.games.collectAsStateWithLifecycle()
+    val plans by windows.plans.collectAsStateWithLifecycle()
+    val engine by windows.engine.collectAsStateWithLifecycle()
+    val downloads by app.gameDownloads.items.collectAsStateWithLifecycle()
+    val job = downloads[windows.jobKey(game)]
+    val here = game.key in installed && job?.status == GameDownloads.Status.Done
+    val getting = game.key in installed && job != null && !here
+    val plan = plans[game.key]
+    LaunchedEffect(game.key, here, getting) { if (!here && !getting) windows.ask(game) }
+    var programs by remember(game.key) { mutableStateOf<List<String>?>(null) }
+    LaunchedEffect(here) { if (here) programs = windows.programs(game) }
+    var picking by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(game.title) },
         text = {
             Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 Cover(game, Modifier.width(120.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (!runs) Text(stringResource(R.string.pc_needs_runner), color = p.text)
-                    else {
-                        Text(stringResource(if (GameNative.takes(game)) R.string.pc_first_time else R.string.pc_epic, storeName(game.source)), color = p.text)
-                        Text(stringResource(R.string.pc_may_not_run), style = MaterialTheme.typography.bodySmall, color = p.muted)
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    when {
+                        deleting -> Text(stringResource(R.string.pc_delete_sure), color = p.text)
+                        picking -> {
+                            Text(stringResource(R.string.pc_pick_program), color = p.text)
+                            programs.orEmpty().take(12).forEach { program ->
+                                PickChip(program, program == programs?.firstOrNull()) {
+                                    windows.choose(game, program)
+                                    programs = listOf(program) + programs.orEmpty().filter { it != program }
+                                    picking = false
+                                }
+                            }
+                        }
+                        here -> {
+                            val list = programs
+                            when {
+                                list == null -> ShortWait(stringResource(R.string.one_moment))
+                                list.isEmpty() -> Text(stringResource(R.string.pc_no_program), color = p.text)
+                                else -> Text(stringResource(R.string.pc_starts_with, list.first().substringAfterLast('/')), color = p.muted, style = MaterialTheme.typography.bodyMedium)
+                            }
+                            EngineCard()
+                        }
+                        getting -> DownloadProgress(context, job!!, stringResource(R.string.pc_getting, storeName(game.source)), stringResource(R.string.phase_paused), app.gameDownloads, job.key)
+                        plan is WindowsGames.Plan.Error -> Text(stringResource(plan.message), color = p.text)
+                        plan is WindowsGames.Plan.Ready -> {
+                            Text(stringResource(R.string.pc_size, sizeText(plan.bytes), storeName(game.source)), color = p.text)
+                            if (engine != WindowsGames.Engine.READY) Text(
+                                if (windows.canGetEngine) stringResource(R.string.pc_engine_with, sizeText(io.github.kalasyan.recompa.BuildConfig.WINDOWS_PACK_BYTES))
+                                else stringResource(R.string.pc_engine_none),
+                                style = MaterialTheme.typography.bodyMedium, color = p.muted,
+                            )
+                        }
+                        else -> ShortWait(stringResource(R.string.pc_asking, storeName(game.source)))
                     }
+                    if (!deleting && !picking) Text(stringResource(R.string.pc_may_not_run), style = MaterialTheme.typography.bodySmall, color = p.muted)
                 }
             }
         },
         confirmButton = {
-            if (runs) Button(onClick = { said(GameNative.play(context, game)) }, modifier = Modifier.focusRing()) {
-                Text(stringResource(if (GameNative.takes(game)) R.string.pc_play else R.string.pc_open_runner))
-            } else if (tool != null) Button(onClick = { onDismiss(); onOpenTool(tool) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_runner_get)) }
+            when {
+                deleting -> Button(onClick = { windows.delete(game); onDismiss() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_delete)) }
+                here -> Button(
+                    onClick = {
+                        val program = programs?.firstOrNull() ?: return@Button
+                        scope.launch {
+                            if (windows.play(context, game, program)) onDismiss()
+                            else Toast.makeText(context, R.string.pc_cant_start, Toast.LENGTH_LONG).show()
+                        }
+                    },
+                    enabled = !programs.isNullOrEmpty() && engine == WindowsGames.Engine.READY, modifier = Modifier.focusRing(),
+                ) { Text(stringResource(R.string.pc_play)) }
+                !getting && plan is WindowsGames.Plan.Ready -> Button(
+                    onClick = { windows.install(game) }, enabled = engine == WindowsGames.Engine.READY || windows.canGetEngine, modifier = Modifier.focusRing(),
+                ) { Text(stringResource(R.string.pc_install)) }
+            }
         },
         dismissButton = {
-            if (runs && GameNative.takes(game)) OutlinedButton(onClick = { said(GameNative.open(context)) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_open_runner)) }
-            else TextButton(onClick = onDismiss, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
+            if (here && !deleting && !picking) {
+                if (programs.orEmpty().size > 1) OutlinedButton(onClick = { picking = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_other_program)) }
+                OutlinedButton(onClick = { deleting = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_delete)) }
+            }
+            TextButton(onClick = onDismiss, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_close)) }
         },
     )
 }

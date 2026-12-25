@@ -409,9 +409,6 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
             feedbackUrls = feedbackUrls(),
             platformNames = loaded.index.platforms.associate { it.id to it.name },
             platformRomm = loaded.index.platforms.filter { it.romm.isNotEmpty() }.associate { it.id to it.romm },
-            emulators = (sections.emulators?.emulators ?: loaded.index.emulators).map { it.inEnglish() }
-                .map { PortItem(it, Compatibility.check(it, device)) }
-                .sortedWith(compareBy({ !it.compatible }, { it.port.name.lowercase() })),
             drivers = (sections.drivers?.drivers ?: loaded.index.drivers).sortedBy { (it.sortName ?: it.name).lowercase() },
             gpus = sections.drivers?.gpus ?: loaded.index.gpus,
         )

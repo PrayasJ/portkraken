@@ -12,10 +12,10 @@ object DeepLinks {
     /** The port id waiting to be opened, until [consume]. */
     val portId: StateFlow<String?> = pending.asStateFlow()
 
-    private val pendingSection = MutableStateFlow<Pair<AppSection, String?>?>(null)
+    private val pendingSection = MutableStateFlow<AppSection?>(null)
 
-    /** Nightlies only: a section (and an entry to open in it) asked for with extras, for screenshots. */
-    val section: StateFlow<Pair<AppSection, String?>?> = pendingSection.asStateFlow()
+    /** Nightlies only: a section asked for with an extra, for screenshots. */
+    val section: StateFlow<AppSection?> = pendingSection.asStateFlow()
 
     fun consumeSection() {
         pendingSection.value = null
@@ -25,7 +25,7 @@ object DeepLinks {
         if (io.github.kalasyan.recompa.BuildConfig.DEBUG) {
             intent?.getStringExtra("hub_section")?.let { name ->
                 AppSection.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let {
-                    pendingSection.value = it to intent.getStringExtra("hub_detail")
+                    pendingSection.value = it
                 }
             }
         }

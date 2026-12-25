@@ -142,11 +142,9 @@ fun CatalogScreen(
     onSettings: () -> Unit,
     /** Whether the settings are showing over the library. */
     settingsOpen: Boolean = false,
-    /** Opens the main menu (Ports, Emulators, Drivers). */
-    onHub: () -> Unit = {},
 ) {
     when (state) {
-        is CatalogState.Ready -> Library(state, onOpen, onDiagnostics, onSettings, settingsOpen, onHub)
+        is CatalogState.Ready -> Library(state, onOpen, onDiagnostics, onSettings, settingsOpen)
         is CatalogState.Loading -> if (isConsole) KrakenSkeleton() else CatalogWait(state, onRetry, onDiagnostics, onSettings)
         else -> CatalogWait(state, onRetry, onDiagnostics, onSettings)
     }
@@ -198,7 +196,6 @@ private fun Library(
     onDiagnostics: () -> Unit,
     onSettings: () -> Unit,
     settingsOpen: Boolean,
-    onHub: () -> Unit,
 ) {
     val manager = rememberInstallManager()
     val prefs = rememberUserPrefs()
@@ -397,7 +394,6 @@ private fun Library(
         onSelect = { selectedId = it.port.id },
         focusTarget = focusTarget,
         secondShowing = secondShowing,
-        onHub = onHub,
         recent = if (plain) recent else emptyList(),
         owned = if (plain) ownedGames else emptyList(),
         collections = if (plain) collected else emptyList(),
@@ -450,24 +446,13 @@ private fun Library(
                 AndroidKeyEvent.KEYCODE_BUTTON_Y -> selected?.let { prefs.toggleFavorite(it.port.id) }
                 AndroidKeyEvent.KEYCODE_BUTTON_X -> searching = true
                 AndroidKeyEvent.KEYCODE_BUTTON_SELECT -> nextSort()
-                AndroidKeyEvent.KEYCODE_BUTTON_START -> onHub()
+                AndroidKeyEvent.KEYCODE_BUTTON_START -> onSettings()
                 else -> return@onPreviewKeyEvent false
             }
             true
         },
     ) {
-        when (LocalAppStyle.current) {
-            AppStyle.CONSOLE -> KrakenLibrary(ui)
-            AppStyle.CLASSIC -> ClassicLibrary(ui)
-            AppStyle.SHELVES -> ShelvesLibrary(ui)
-            AppStyle.LIST -> ListLibrary(ui)
-            AppStyle.ARCADE -> ArcadeLibrary(ui)
-            AppStyle.MOSAIC -> MosaicLibrary(ui)
-            AppStyle.SHOWCASE -> ShowcaseLibrary(ui)
-            AppStyle.PANORAMA -> ConsoleLibrary(ui)
-            AppStyle.GALLERY -> GalleryLibrary(ui)
-            AppStyle.SIMPLE -> SimpleLibrary(ui)
-        }
+        KrakenLibrary(ui)
     }
 }
 
@@ -481,109 +466,6 @@ internal fun FocusSelectedOnChange(ui: LibraryUi, vararg keys: Any?, scrollTo: s
         scrollTo(ui.selectedIndex.coerceAtLeast(0))
         withFrameNanos { }
         runCatching { ui.focusTarget.requestFocus() }
-    }
-}
-
-/** The original look: the selected port's details beside or above a grid of covers. */
-@Composable
-private fun ClassicLibrary(ui: LibraryUi) {
-    val selected = ui.selected
-    PortBackdrop(selected?.port, Modifier.fillMaxSize())
-    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-        // Landscape handhelds have little height: details on the left, covers on the right.
-        val side = maxWidth > maxHeight && maxHeight < 600.dp
-        val portrait = maxHeight > maxWidth
-        val gridState = rememberLazyGridState()
-        // Keep the selected cover in view and focused, also when coming back from a port's page.
-        FocusSelectedOnChange(ui, side) { gridState.scrollToItem(it) }
-        val grid: @Composable (Modifier, Dp) -> Unit = { modifier, minCover ->
-            if (ui.items.isEmpty()) {
-                ui.emptyState(modifier)
-            } else {
-                LazyVerticalGrid(
-                    state = gridState,
-                    columns = GridCells.Adaptive(minSize = minCover),
-                    contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp),
-                    modifier = modifier,
-                ) {
-                    items(ui.items, key = { it.port.id }) { item ->
-                        Poster(
-                            item = item,
-                            status = ui.statuses[item.port.id],
-                            favorite = item.port.id in ui.favorites,
-                            new = item.port.id in ui.newIds,
-                            signature = item.port.id in ui.signatureChanges,
-                            onClick = { ui.onOpen(item) },
-                            onFocused = { ui.onSelect(item) },
-                            focusRequester = ui.focusTarget.takeIf { item == selected },
-                        )
-                    }
-                }
-            }
-        }
-        Column(Modifier.fillMaxSize()) {
-            TopBar(
-                ui.filter,
-                filters = ui.filters,
-                onFilter = ui.onFilter,
-                offline = ui.offline,
-                onDiagnostics = ui.onDiagnostics,
-                onSettings = ui.onSettings,
-                onHub = ui.onHub,
-                onSearch = ui.onSearch,
-                onSuggest = ui.onSuggest,
-                updates = ui.updates,
-                updatingAll = ui.updatingAll,
-                onUpdateAll = ui.onUpdateAll,
-                signatureBreaks = ui.signatureBreakCount,
-            )
-            ui.searchBar(Modifier.padding(horizontal = 24.dp, vertical = 4.dp).fillMaxWidth(if (portrait) 1f else 0.6f))
-            // The order and the genre sit beside the platforms: in the top bar they left no room for the filters.
-            // In portrait the order is just its icon: its name ("Actualizados recientemente") took
-            // half the line from the platforms. Its menu and Settings still say which one it is.
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(end = if (portrait) 8.dp else 16.dp, top = if (portrait) 6.dp else 0.dp),
-            ) {
-                Box(Modifier.weight(1f)) {
-                    PlatformBar(ui.platforms, ui.platform, total = ui.listCount, onPlatform = ui.onPlatform)
-                }
-                SortButton(ui.sort, ui.onSort, iconOnly = portrait)
-                if (ui.genres.isNotEmpty() || ui.genre != null) GenreButton(ui, iconOnly = portrait)
-            }
-            if (side) {
-                Row(Modifier.weight(1f)) {
-                    if (selected != null && !ui.secondShowing) {
-                        Featured(
-                            selected,
-                            ui.statuses[selected.port.id],
-                            compact = true,
-                            modifier = Modifier.fillMaxWidth(0.38f).padding(start = 24.dp, top = 12.dp),
-                        )
-                    }
-                    grid(Modifier.weight(1f), 96.dp)
-                }
-            } else {
-                if (selected != null && !ui.secondShowing) {
-                    Featured(
-                        selected,
-                        ui.statuses[selected.port.id],
-                        compact = false,
-                        dense = portrait,
-                        // Portrait: the whole width, so the description isn't a narrow strip, and
-                        // only as tall as its few lines, so the covers keep most of the screen.
-                        modifier = if (portrait) {
-                            Modifier.heightIn(max = 150.dp).padding(horizontal = 16.dp).fillMaxWidth()
-                        } else {
-                            Modifier.height(232.dp).padding(horizontal = 24.dp).fillMaxWidth(0.7f)
-                        },
-                    )
-                }
-                grid(Modifier.weight(1f), if (portrait) 100.dp else 128.dp)
-            }
-        }
     }
 }
 
@@ -612,7 +494,6 @@ private fun TopBar(
     offline: Boolean,
     onDiagnostics: () -> Unit,
     onSettings: () -> Unit,
-    onHub: (() -> Unit)? = null,
     onSearch: (() -> Unit)? = null,
     onSuggest: (() -> Unit)? = null,
     updates: Int = 0,
@@ -685,13 +566,8 @@ private fun TopBar(
             }
         }
     }
-    // The menu button goes before the name, which stays where and as it was.
     val title: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (onHub != null) {
-                HubButton(onHub)
-                Spacer(Modifier.width(4.dp))
-            }
             Text(
                 stringResource(R.string.app_name),
                 style = MaterialTheme.typography.titleLarge,

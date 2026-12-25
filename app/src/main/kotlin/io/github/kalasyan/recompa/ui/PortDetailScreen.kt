@@ -131,17 +131,6 @@ fun PortDetailScreen(item: PortItem, onBack: () -> Unit) {
             }
         }
     }
-    when (LocalAppStyle.current) {
-        AppStyle.CONSOLE, AppStyle.CLASSIC -> ClassicPortPage(item, header)
-        AppStyle.SHELVES -> ShelvesPortPage(item, header)
-        AppStyle.LIST -> ListPortPage(item, header)
-        AppStyle.ARCADE -> ArcadePortPage(item, header)
-        AppStyle.MOSAIC -> MosaicPortPage(item, header)
-        AppStyle.SHOWCASE -> ShowcasePortPage(item, header)
-        AppStyle.PANORAMA -> PanoramaPortPage(item, header)
-        AppStyle.GALLERY -> GalleryPortPage(item, header)
-        AppStyle.SIMPLE -> SimplePortPage(item, header)
-    }
 }
 
 /** Where others can see the port: its author's page, or this app's website for one without any. */

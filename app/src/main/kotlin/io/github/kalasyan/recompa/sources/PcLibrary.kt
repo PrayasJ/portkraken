@@ -1,7 +1,5 @@
 package io.github.kalasyan.recompa.sources
 
-import android.content.Context
-import android.content.Intent
 import io.github.kalasyan.recompa.RecompaApplication
 import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.sources.FileSource
@@ -130,31 +128,4 @@ class PcLibrary(private val app: RecompaApplication) {
         const val STEAM_BATCH = 60
         const val GOG_BATCH = 8
     }
-}
-
-/**
- * GameNative (GPL-3.0, github.com/utkarshdalal/GameNative) runs Windows games on Android. PortKraken
- * hands a game over with the action GameNative publishes for it; GameNative has its own sign-in,
- * downloads and settings.
- */
-object GameNative {
-    /** Its id among the catalog's tools, which PortKraken installs and updates. */
-    const val TOOL = "gamenative"
-    private const val PACKAGE = "app.gamenative"
-
-    fun installed(context: Context): Boolean = context.packageManager.getLaunchIntentForPackage(PACKAGE) != null
-
-    fun open(context: Context): Boolean = start(context, context.packageManager.getLaunchIntentForPackage(PACKAGE))
-
-    /** Whether GameNative can be told which game to start: it numbers Epic's games in its own way. */
-    fun takes(game: PcGame): Boolean = game.source != FileSource.EPIC && game.id.toIntOrNull() != null
-
-    fun play(context: Context, game: PcGame): Boolean = if (!takes(game)) open(context) else start(
-        context,
-        Intent("$PACKAGE.LAUNCH_GAME").setPackage(PACKAGE).putExtra("app_id", game.id.toInt())
-            .putExtra("game_source", if (game.source == FileSource.STEAM) "STEAM" else "GOG"),
-    )
-
-    private fun start(context: Context, intent: Intent?): Boolean = intent != null &&
-        runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
 }

@@ -116,8 +116,6 @@ internal class LibraryUi(
     val searchBar: @Composable (Modifier) -> Unit,
     /** What to show when no port matches. */
     val emptyState: @Composable (Modifier) -> Unit,
-    /** Opens the main menu. */
-    val onHub: () -> Unit = {},
     /** Installed ports, the last played first; empty while the list is filtered. */
     val recent: List<PortItem> = emptyList(),
     /** Games the player owns in some store and has not installed; empty while the list is filtered. */

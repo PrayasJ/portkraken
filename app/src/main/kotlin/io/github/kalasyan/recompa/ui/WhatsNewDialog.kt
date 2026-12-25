@@ -160,17 +160,7 @@ internal fun NotesWindow(
                     }
                 },
         ) {
-            when (style) {
-                AppStyle.CONSOLE, AppStyle.CLASSIC -> ClassicSettings(skin, onDismiss, title, scroll, body)
-                AppStyle.SHELVES -> ShelvesSettings(skin, onDismiss, title, scroll, body)
-                AppStyle.LIST -> ListSettings(skin, subtitle, title, hints, scroll, body)
-                AppStyle.ARCADE -> ArcadeSettings(skin, subtitle, title, hints, scroll, body)
-                AppStyle.MOSAIC -> MosaicSettings(skin, onDismiss, title, scroll, body)
-                AppStyle.SHOWCASE -> ShowcaseSettings(skin, onDismiss, title, scroll, body)
-                AppStyle.PANORAMA -> ShelvesSettings(skin, onDismiss, title, scroll, body)
-                AppStyle.GALLERY -> MosaicSettings(skin, onDismiss, title, scroll, body)
-                AppStyle.SIMPLE -> ClassicSettings(skin, onDismiss, title, scroll, body)
-            }
+                ClassicSettings(skin, onDismiss, title, scroll, body)
         }
     }
 }

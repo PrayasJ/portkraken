@@ -69,7 +69,7 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as RecompaApplication }
     val manager = rememberInstallManager()
-    val items = (state as? CatalogState.Ready)?.let { it.items + it.emulators }.orEmpty()
+    val items = (state as? CatalogState.Ready)?.let { it.items }.orEmpty()
     val revision by manager.revision.collectAsStateWithLifecycle()
     val downloads by app.gameDownloads.items.collectAsStateWithLifecycle()
     // Only a finished download is offered for deletion; one under way has its own Cancel.

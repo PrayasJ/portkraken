@@ -149,6 +149,14 @@ class StorePlans(private val app: RecompaApplication) {
         return true
     }
 
+    /** What to tell the player when a store could not say what to download. */
+    fun message(e: Throwable): Int = when (e) {
+        is SteamException -> steamMessage(e.reason)
+        is GogException -> gogMessage(e.reason)
+        is EpicException -> epicMessage(e.reason)
+        else -> R.string.store_err_download
+    }
+
     fun steamMessage(r: SteamException.Reason): Int = when (r) {
         SteamException.Reason.UNREACHABLE -> R.string.steam_err_unreachable
         SteamException.Reason.SIGNED_OUT -> R.string.steam_expired

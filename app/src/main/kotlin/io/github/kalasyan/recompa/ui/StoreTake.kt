@@ -249,7 +249,7 @@ internal fun waitText(reason: io.github.kalasyan.recompa.core.library.DownloadRu
 /** A download under way, paused or stopped: its progress, Pause / Resume and Cancel. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DownloadProgress(context: Context, item: GameDownloads.Item, running: String, paused: String, downloads: GameDownloads, key: String) {
+internal fun DownloadProgress(context: Context, item: GameDownloads.Item, running: String, paused: String, downloads: GameDownloads, key: String) {
     // Cancel deletes the files: not offered while a finished game is being repaired.
     val repairing = remember(key, item.status::class) { downloads.isRepairing(key) }
     when (val st = item.status) {

@@ -56,22 +56,13 @@ fun RecompaApp(
     var settings by rememberSaveable { mutableStateOf(false) }
     val prefs = rememberUserPrefs()
     val frontendMode by prefs.frontendMode.collectAsStateWithLifecycle()
-    // Ports by default; the settings can make the app open on the main menu.
     var section by rememberSaveable { mutableStateOf(AppSection.PORTS) }
-    var lastSection by rememberSaveable { mutableStateOf(AppSection.PORTS) }
-    var sectionDetail by rememberSaveable { mutableStateOf<String?>(null) }
-    val goHub: () -> Unit = {
-        if (section != AppSection.HUB) lastSection = section
-        section = AppSection.HUB
-    }
     val asked by DeepLinks.section.collectAsStateWithLifecycle()
     LaunchedEffect(asked) {
-        val (target, detail) = asked ?: return@LaunchedEffect
+        val target = asked ?: return@LaunchedEffect
         route = null
         settings = false
-        if (target != AppSection.HUB) lastSection = target
         section = target
-        sectionDetail = detail
         DeepLinks.consumeSection()
     }
     // Keeps the catalog's list, selection and scroll while another screen is open.
@@ -91,7 +82,6 @@ fun RecompaApp(
         DeepLinks.consume()
     }
     val installs = rememberInstallManager()
-    LaunchedEffect(ready?.emulators) { installs.emulatorIds = ready?.emulators.orEmpty().map { it.port.id }.toSet() }
     val secondScreen = rememberSecondScreen()
     LaunchedEffect(ready?.items) { secondScreen.setItems(ready?.items.orEmpty()) }
     val notices = rememberNoticeCenter()
@@ -133,7 +123,7 @@ fun RecompaApp(
                     DiagnosticsScreen(onBack = { route = null })
                     return@Box
                 }
-                val selected = (state as? CatalogState.Ready)?.let { r -> r.items + r.emulators }?.firstOrNull { it.port.id == route }
+                val selected = (state as? CatalogState.Ready)?.let { r -> r.items }?.firstOrNull { it.port.id == route }
                 LaunchedEffect(selected) { secondScreen.open(selected) }
                 val leave = {
                     route = back
@@ -143,13 +133,12 @@ fun RecompaApp(
                     BackHandler { leave() }
                     PortDetailScreen(item = selected, onBack = leave)
                 } else PhoneFrame(
-                    // On a phone, Console keeps a bar at the bottom: games, downloads, tools and settings.
-                    shown = isConsole && isPortrait() && (section != AppSection.HUB || route == DOWNLOADS || route == STORAGE),
+                    // On a phone, Console keeps a bar at the bottom: games, PC games, downloads and settings.
+                    shown = isConsole && isPortrait(),
                     current = when {
                         route == DOWNLOADS || route == STORAGE -> PhoneTab.DOWNLOADS
-                        section == AppSection.PORTS -> PhoneTab.GAMES
                         section == AppSection.PC -> PhoneTab.PC
-                        else -> PhoneTab.TOOLS
+                        else -> PhoneTab.GAMES
                     },
                     items = ready?.items.orEmpty(),
                     onPick = { tab ->
@@ -158,12 +147,7 @@ fun RecompaApp(
                             PhoneTab.DOWNLOADS -> route = DOWNLOADS
                             else -> {
                                 route = null
-                                sectionDetail = null
-                                section = when (tab) {
-                                    PhoneTab.GAMES -> AppSection.PORTS
-                                    PhoneTab.PC -> AppSection.PC
-                                    else -> AppSection.EMULATORS
-                                }
+                                section = if (tab == PhoneTab.PC) AppSection.PC else AppSection.PORTS
                             }
                         }
                     },
@@ -191,23 +175,10 @@ fun RecompaApp(
                         return@PhoneFrame
                     }
                     when (section) {
-                        AppSection.HUB -> {
-                            // As the home app, Back on the menu has nowhere to go.
-                            if (frontendMode) BackHandler { }
-                            LaunchedEffect(Unit) { secondScreen.select(null) }
-                            HubScreen(
-                                state = state,
-                                last = lastSection,
-                                onOpen = {
-                                    section = it
-                                    sectionDetail = null
-                                },
-                                onSettings = { settings = true },
-                            )
-                        }
                         AppSection.PORTS -> {
                             // Composed before the library, so its own Back (closing the search) wins.
-                            BackHandler { goHub() }
+                            // As the home app, Back has nowhere to go.
+                            if (frontendMode) BackHandler { }
                             screens.SaveableStateProvider("catalog") {
                                 CatalogScreen(
                                     state = state,
@@ -216,34 +187,13 @@ fun RecompaApp(
                                     onDiagnostics = { route = DIAGNOSTICS },
                                     onSettings = { settings = true },
                                     settingsOpen = settings,
-                                    onHub = goHub,
                                 )
                             }
                         }
                         AppSection.PC -> {
                             BackHandler { section = AppSection.PORTS }
                             screens.SaveableStateProvider(section.name) {
-                                PcGamesScreen(state, onBack = { section = AppSection.PORTS }, onOpenTool = { route = it.port.id })
-                            }
-                        }
-                        AppSection.APPS -> {
-                            BackHandler { goHub() }
-                            screens.SaveableStateProvider(section.name) {
-                                AppsScreen(onHub = goHub, onSettings = { settings = true })
-                            }
-                        }
-                        AppSection.EMULATORS, AppSection.DRIVERS -> {
-                            BackHandler { goHub() }
-                            LaunchedEffect(section) { secondScreen.select(null) }
-                            screens.SaveableStateProvider(section.name) {
-                                SectionScreen(
-                                    section,
-                                    state = state,
-                                    onHub = goHub,
-                                    onSettings = { settings = true },
-                                    onOpenEmulator = { route = it.port.id },
-                                    initialDetail = sectionDetail,
-                                )
+                                PcGamesScreen(state, onBack = { section = AppSection.PORTS })
                             }
                         }
                     }
@@ -252,7 +202,7 @@ fun RecompaApp(
                     WhatsNewOnUpdate(showWhatsNew && !covered) { showWhatsNew = false }
                     if (!covered) NotificationPermissionRequest()
                 }
-                if (settings) SettingsDialog(remember(ready) { ready?.let { r -> (r.items + r.emulators).map { it.port } }.orEmpty() }, onDismiss = { settings = false })
+                if (settings) SettingsDialog(remember(ready) { ready?.let { r -> (r.items).map { it.port } }.orEmpty() }, onDismiss = { settings = false })
                 NoticeOnOpen(notices, enabled = !showWhatsNew && !showWelcome && !covered)
                 CriticalNoticeBanner(notices, Modifier.align(Alignment.TopCenter))
             }

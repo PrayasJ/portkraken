@@ -331,15 +331,17 @@ private fun instructionsText(asset: Asset): String = listOfNotNull(
     asset.instructionsMd?.trim()?.takeIf { it.isNotEmpty() },
 ).joinToString("\n\n")
 
-/** **bold** and `code` of the catalog's instructions, without the marks. */
+/** **bold**, *stressed* and `code` of the catalog's instructions, without the marks. */
 internal fun markdownLite(text: String): androidx.compose.ui.text.AnnotatedString = androidx.compose.ui.text.buildAnnotatedString {
-    val pattern = Regex("""\*\*(.+?)\*\*|`([^`]+)`""")
+    val pattern = Regex("""\*\*(.+?)\*\*|`([^`]+)`|\*([^*\s][^*\n]*)\*""")
     var at = 0
     for (m in pattern.findAll(text)) {
         append(text.substring(at, m.range.first))
         val bold = m.groups[1]?.value
         if (bold != null) {
             pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)); append(bold); pop()
+        } else if (m.groups[3] != null) {
+            append(m.groups[3]!!.value)
         } else {
             pushStyle(androidx.compose.ui.text.SpanStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                 background = androidx.compose.ui.graphics.Color.Gray.copy(alpha = 0.2f)))

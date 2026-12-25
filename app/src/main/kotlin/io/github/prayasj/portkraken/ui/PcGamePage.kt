@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.prayasj.portkraken.BuildConfig
 import io.github.prayasj.portkraken.PortKrakenApplication
@@ -90,7 +91,7 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
             val art = remember(info) { listOfNotNull(info?.hero?.ifEmpty { null }, info?.shots?.firstOrNull()) }
             Box(Modifier.matchParentSize()) {
                 if (art.isNotEmpty()) FallbackImage(art, Modifier.matchParentSize(), waiting = androidx.compose.ui.graphics.RectangleShape)
-                Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(p.night.copy(alpha = 0.55f), p.night.copy(alpha = 0.8f), p.night))))
+                Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(p.night.copy(alpha = if (p.light) 0.72f else 0.55f), p.night.copy(alpha = if (p.light) 0.88f else 0.8f), p.night))))
             }
             Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = side, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 IconButton(onClick = onBack, modifier = Modifier.focusRing()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
@@ -239,8 +240,19 @@ private fun Actions(game: PcGame) {
     var starting by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val support by windows.support.collectAsStateWithLifecycle()
+    val no = support == WindowsGames.Support.OLD_ANDROID || support == WindowsGames.Support.OTHER_CHIP
+    // While an installed game's page is open, the engine warms up; it cools down when the page is left.
+    LifecycleResumeEffect(here, engine) {
+        val warming = if (here && engine == WindowsGames.Engine.READY) scope.launch { windows.getReady() } else null
+        onPauseOrDispose {
+            warming?.cancel()
+            windows.standDown()
+        }
+    }
     Column(Modifier.widthIn(max = 620.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when {
+            no && !here && !getting -> EngineCard()
             here -> {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (engine != WindowsGames.Engine.READY && engine != WindowsGames.Engine.GETTING && engine != WindowsGames.Engine.UNPACKING && windows.canGetEngine) {
@@ -257,10 +269,6 @@ private fun Actions(game: PcGame) {
                         },
                         enabled = !starting && !programs.isNullOrEmpty() && engine == WindowsGames.Engine.READY, modifier = Modifier.focusRing(),
                     ) { Text(stringResource(R.string.pc_play)) }
-                    if (windows.hasOther && engine == WindowsGames.Engine.READY && !programs.isNullOrEmpty()) OutlinedButton(onClick = {
-                        val activity = host ?: return@OutlinedButton
-                        scope.launch { if (!windows.play(activity, game, programs!!.first(), other = true)) Toast.makeText(context, R.string.pc_cant_start, Toast.LENGTH_LONG).show() }
-                    }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_other_engine)) }
                     if (programs.orEmpty().size > 1) OutlinedButton(onClick = { picking = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_other_program)) }
                     OutlinedButton(onClick = { deleting = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_delete)) }
                 }
@@ -271,7 +279,12 @@ private fun Actions(game: PcGame) {
                 EngineCard()
             }
             getting -> DownloadProgress(context, job!!, stringResource(R.string.pc_getting, storeName(game.source)), stringResource(R.string.phase_paused), app.gameDownloads, job.key)
-            plan is WindowsGames.Plan.Error -> Text(stringResource(plan.message), color = p.text)
+            plan is WindowsGames.Plan.Error -> {
+                Text(stringResource(plan.message), color = p.text)
+                val openAccounts = LocalOpenAccounts.current
+                if (accountExpired()) Button(onClick = openAccounts, modifier = Modifier.focusRing()) { Text(stringResource(R.string.settings_sign_in_again)) }
+                else OutlinedButton(onClick = { windows.ask(game) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.retry)) }
+            }
             plan is WindowsGames.Plan.Ready -> {
                 Button(onClick = { windows.install(game) }, enabled = engine == WindowsGames.Engine.READY || windows.canGetEngine, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_install)) }
                 Text(stringResource(R.string.pc_size, sizeText(plan.bytes), storeName(game.source)), style = MaterialTheme.typography.bodyMedium, color = p.text)
@@ -282,7 +295,7 @@ private fun Actions(game: PcGame) {
             }
             else -> ShortWait(stringResource(R.string.pc_asking, storeName(game.source)))
         }
-        Text(stringResource(R.string.pc_may_not_run), style = MaterialTheme.typography.bodySmall, color = p.muted)
+        if (!no) Text(stringResource(R.string.pc_may_not_run), style = MaterialTheme.typography.bodySmall, color = p.muted)
     }
     if (picking) AlertDialog(
         onDismissRequest = { picking = false },

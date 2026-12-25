@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Accounts and sources > Epic Games, and Download from Epic Games on a file's card. -->
+<!-- Accounts > Epic Games, and Download from Epic Games on a file's card. -->
 <resources>
     <string name="epic_help">Sign in with Epic\'s own page to download the files of the games you own on Epic Games.</string>
     <string name="epic_sign_in">Sign in to Epic Games</string>

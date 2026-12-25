@@ -5,7 +5,7 @@
     <string name="theme_light">Light gray</string>
     <string name="theme_system">Match the device</string>
     <string name="action_details">Details</string>
-    <string name="downloads_title">Downloads and updates</string>
+    <string name="downloads_title">Downloads</string>
     <string name="downloads_tab">Downloads</string>
     <string name="downloads_now">Now</string>
     <string name="downloads_updates">Updates</string>
@@ -14,6 +14,10 @@
     <string name="shelf_continue">Continue playing</string>
     <string name="shelf_owned">Games you own</string>
     <string name="shelf_all">See all</string>
+    <string name="own_problem">Something wrong?</string>
+    <string name="own_problem_text">Tell the port\'s author on its GitHub page.</string>
+    <string name="own_problem_open">Open its page</string>
+    <string name="shelf_ports">All ports</string>
     <string name="section_saves">Saves</string>
     <string name="setup_all">Install with your %s files</string>
     <string name="setup_only_port">Install only the port</string>
@@ -209,7 +213,7 @@
     <string name="pc_engine_unpacking">Setting up Windows\u2026 this takes a moment, only once</string>
     <string name="pc_engine_failed">The Windows engine could not be set up. Check that there is free space.</string>
     <string name="pc_engine_with">The first PC game also downloads the Windows engine (%1$s), once.</string>
-    <string name="pc_engine_none">This build has no Windows engine to download yet.</string>
+    <string name="pc_engine_none">One moment\u2026</string>
     <string name="pc_asking">Asking %1$s for its files\u2026</string>
     <string name="pc_size">%1$s to download from your %2$s account.</string>
     <string name="pc_getting">Downloading from %1$s</string>
@@ -219,7 +223,7 @@
     <string name="pc_other_program">Start another program</string>
     <string name="pc_pick_program">Which program starts the game?</string>
     <string name="pc_delete">Delete</string>
-    <string name="pc_delete_sure">Delete the game\u2019s files from this device? Saves kept in its folder go with them.</string>
+    <string name="pc_delete_sure">Delete the game\u2019s files from this device? Saves in the game\u2019s own folder are deleted with them. Saves it keeps in Windows\u2019 Documents or AppData folders stay, and are there again if you reinstall it.</string>
     <string name="pc_cant_start">The game couldn\u2019t be started.</string>
     <string name="pc_close">Close</string>
     <string name="pcf_button">Filter and sort</string>
@@ -265,13 +269,10 @@
     </plurals>
     <string name="pcf_reading">Reading about your games\u2026 %1$d of %2$d</string>
     <string name="pc_get_engine">Get the Windows engine (%1$s)</string>
+    <string name="pc_no_title">PC games can\u2019t run on this device</string>
+    <string name="pc_no_android">They need Android 12 or later. Your games are still listed here, with their store pages.</string>
+    <string name="pc_no_chip">They need a Snapdragon with an Adreno 7xx or 8xx graphics chip. Your games are still listed here, with their store pages.</string>
     <string name="pc_starting">Starting…</string>
-    <string name="pc_other_engine">Try the other engine</string>
-    <string name="pcs_windows">Waking up Windows…</string>
-    <string name="pcs_game">Opening the game…</string>
-    <string name="pcs_almost">Almost there. The first start takes the longest.</string>
-    <string name="pcs_long">Still opening. Big games can take a few minutes.</string>
-    <string name="pcs_cancel">Cancel</string>
     <string name="pcg_about">About</string>
     <string name="pcg_more">Read more</string>
     <string name="pcg_less">Read less</string>

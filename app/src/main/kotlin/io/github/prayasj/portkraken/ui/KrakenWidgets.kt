@@ -59,6 +59,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -626,3 +627,20 @@ internal fun Modifier.screenIn(screen: Any?): Modifier {
         translationY = (1 - shown.value) * 24.dp.toPx()
     }
 }
+
+/** Softens the edge of a scrolling list where more of it is hidden, so nothing looks cut off. */
+internal fun Modifier.fadeEnds(state: androidx.compose.foundation.ScrollState, vertical: Boolean = false, size: Dp = 28.dp): Modifier =
+    graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.drawWithContent {
+        drawContent()
+        val length = if (vertical) this.size.height else this.size.width
+        val edge = size.toPx().coerceAtMost(length / 3)
+        fun fade(from: Float, to: Float) {
+            val colors = listOf(Color.Black, Color.Transparent)
+            val at = androidx.compose.ui.geometry.Offset(if (vertical) 0f else minOf(from, to), if (vertical) minOf(from, to) else 0f)
+            val area = if (vertical) androidx.compose.ui.geometry.Size(this.size.width, edge) else androidx.compose.ui.geometry.Size(edge, this.size.height)
+            val brush = if (vertical) androidx.compose.ui.graphics.Brush.verticalGradient(colors, from, to) else androidx.compose.ui.graphics.Brush.horizontalGradient(colors, from, to)
+            drawRect(brush, at, area, blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+        }
+        if (state.value > 0) fade(edge, 0f)
+        if (state.canScrollForward) fade(length - edge, length)
+    }

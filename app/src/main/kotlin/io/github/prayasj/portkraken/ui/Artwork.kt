@@ -398,7 +398,7 @@ fun platformBrush(code: String): Brush {
         "ps1", "ps2", "ps3", "psp" -> Color(0xFF37474F) to Color(0xFF0E1620)
         "xbox", "xbox360" -> Color(0xFF558B2F) to Color(0xFF13240C)
         "android" -> Color(0xFF34465C) to Color(0xFF0D141E)
-        else -> Color(0xFF8D4A2B) to Color(0xFF221109)
+        else -> Color(0xFF4B3A86) to Color(0xFF17112E)
     }
     return Brush.linearGradient(listOf(top, bottom))
 }

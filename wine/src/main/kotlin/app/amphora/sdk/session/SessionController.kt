@@ -39,6 +39,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -202,6 +203,42 @@ public class SessionController internal constructor(
         } finally {
             if (startSession == null) context?.let(SessionWarmup::unbind)
             launching.value = null
+        }
+    }
+
+    /**
+     * Does ahead what the next [launch] would wait for: the session's process, the prefix, and the
+     * engine's most used files in memory. [standDown] lets go of it.
+     */
+    public suspend fun getReady() {
+        val installed = runtime.current ?: return
+        if (isBusy()) return
+        context?.let(SessionWarmup::bind)
+        try {
+            prefixes.prepare(id = Game.DEFAULT_PREFIX, runtime = installed)
+            withContext(io) { readAhead(installed.dir) }
+        } catch (e: IOException) {
+            AmphoraLog.w("not ready ahead", e)
+        }
+    }
+
+    public fun standDown() {
+        if (launching.value == null) context?.let(SessionWarmup::unbind)
+    }
+
+    private suspend fun readAhead(dir: File) {
+        val buffer = ByteArray(1 shl 18)
+        var left = READ_AHEAD_BYTES
+        for (file in dir.walkTopDown().filter { it.isFile && it.nameWithoutExtension.lowercase() in STARTS_WITH }) {
+            file.inputStream().use { input ->
+                while (left > 0) {
+                    currentCoroutineContext().ensureActive()
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    left -= n
+                }
+            }
+            if (left <= 0) return
         }
     }
 
@@ -460,5 +497,13 @@ public class SessionController internal constructor(
         const val KILL_GRACE_MS = 2_000L
         const val FORCE_KILL_SERVER_TIMEOUT_S = 2L
         const val FINALIZE_DRAIN_MS = 2_000L
+
+        /** What every start reads: Wine's core, the x86 translator and the graphics layers. */
+        const val READ_AHEAD_BYTES = 160L shl 20
+        val STARTS_WITH = setOf(
+            "ntdll", "win32u", "wineandroid", "wineserver", "wine", "wine64", "kernel32", "kernelbase", "user32", "gdi32", "advapi32",
+            "ucrtbase", "msvcrt", "sechost", "rpcrt4", "ole32", "combase", "shell32", "shlwapi", "setupapi", "explorer", "services",
+            "winevulkan", "vulkan-1", "dxgi", "d3d11", "d3d9", "libarm64ecfex", "libwow64fex", "wow64", "wow64win", "libvulkan_freedreno",
+        )
     }
 }

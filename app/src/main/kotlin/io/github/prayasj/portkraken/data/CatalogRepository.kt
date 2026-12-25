@@ -1,7 +1,9 @@
 package io.github.prayasj.portkraken.data
 
+import android.content.Context
 import io.github.prayasj.portkraken.core.catalog.CatalogIndex
 import io.github.prayasj.portkraken.core.catalog.CatalogParser
+import io.github.prayasj.portkraken.core.catalog.Port
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -36,11 +38,16 @@ class CatalogRepository(
     private val catalogUrls: List<String>,
     private val cacheFile: File,
     private val client: OkHttpClient = Http.client,
+    /** PortKraken's own list of ports the catalog doesn't have, in the same format. */
+    private val extra: ExtraPorts? = null,
 ) {
+    private fun parse(text: String): CatalogIndex = CatalogParser.parse(text).with(extra?.ports().orEmpty())
+
     suspend fun load(): LoadedCatalog = withContext(Dispatchers.IO) {
         try {
+            extra?.refresh()
             val fetched = downloadAny(ifNoneMatch = null) as Fetch.Body
-            val index = CatalogParser.parse(fetched.body)
+            val index = parse(fetched.body)
             save(fetched.body)
             LoadedCatalog(index, CatalogSource.NETWORK, fetched.etag)
         } catch (e: IOException) {
@@ -57,10 +64,11 @@ class CatalogRepository(
      */
     suspend fun refresh(ifNoneMatch: String?): CatalogRefreshResult = withContext(Dispatchers.IO) {
         try {
+            extra?.refresh()
             when (val fetched = downloadAny(ifNoneMatch)) {
                 Fetch.NotModified -> CatalogRefreshResult.NotModified
                 is Fetch.Body -> {
-                    val index = CatalogParser.parse(fetched.body)
+                    val index = parse(fetched.body)
                     save(fetched.body)
                     CatalogRefreshResult.Updated(LoadedCatalog(index, CatalogSource.NETWORK, fetched.etag))
                 }
@@ -104,12 +112,45 @@ class CatalogRepository(
 
     private fun readCache(): LoadedCatalog? {
         if (!cacheFile.exists()) return null
-        return runCatching { LoadedCatalog(CatalogParser.parse(cacheFile.readText()), CatalogSource.CACHE) }
+        return runCatching { LoadedCatalog(parse(cacheFile.readText()), CatalogSource.CACHE) }
             .getOrNull()
     }
 
     private sealed interface Fetch {
         data object NotModified : Fetch
         data class Body(val body: String, val etag: String?) : Fetch
+    }
+}
+
+/** PortKraken's own list: the one that came with the app or, when newer, the copy fetched from the project's page. */
+class ExtraPorts(private val context: Context) {
+    private val kept = File(context.filesDir, "catalog/extra-ports.json")
+    @Volatile private var known: List<Port>? = null
+
+    /** What is on the device; never waits for the network. */
+    fun ports(): List<Port> = known ?: run {
+        val shipped = runCatching { context.assets.open("extra-ports.json").bufferedReader().use { CatalogParser.parse(it.readText()) } }.getOrNull()
+        val fetched = runCatching { kept.takeIf { it.exists() }?.let { CatalogParser.parse(it.readText()) } }.getOrNull()
+        listOfNotNull(shipped, fetched).maxByOrNull { it.generatedAt }?.ports.orEmpty().also { known = it }
+    }
+
+    /** Asks for a newer copy, once a day at most. Failing changes nothing. */
+    fun refresh() {
+        if (System.currentTimeMillis() - kept.lastModified() < DAY) return
+        runCatching {
+            Http.client.newCall(Request.Builder().url(URL).build()).execute().use { answer ->
+                val text = (if (answer.isSuccessful) answer.body?.string() else null) ?: return
+                if (CatalogParser.parse(text).ports.isEmpty()) return
+                kept.parentFile?.mkdirs()
+                val part = File(kept.path + ".part")
+                part.writeText(text)
+                if (part.renameTo(kept)) known = null
+            }
+        }
+    }
+
+    private companion object {
+        const val URL = "https://prayasj.github.io/portkraken/ports.json"
+        const val DAY = 24 * 60 * 60 * 1000L
     }
 }

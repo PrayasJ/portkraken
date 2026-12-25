@@ -1,6 +1,0 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application>
-        <!-- Only for trying the Windows engine from a computer: the shell must hold DUMP to start it. -->
-        <activity android:name=".TryWindows" android:exported="true" android:permission="android.permission.DUMP" />
-    </application>
-</manifest>

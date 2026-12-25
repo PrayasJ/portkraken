@@ -65,6 +65,8 @@ internal class LibraryUi(
     val listCount: Int,
     val catalogEmpty: Boolean,
     val selected: PortItem?,
+    /** The game shown big: the selected one or, until something is, one worth showing. */
+    val featured: PortItem?,
     val statuses: Map<String, PortStatus>,
     /** Ports with a signature change the player has not chosen to skip. */
     val signatureChanges: Set<String>,

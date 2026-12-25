@@ -70,8 +70,6 @@ class PortKrakenApplication : Application(), SingletonImageLoader.Factory {
                 RommSource.ID -> romm.connection.value?.let { c ->
                     io.github.prayasj.portkraken.core.download.HttpByteSource(RommHttp.downloadClient, mapOf("Authorization" to "Bearer ${c.token}"))
                 }
-                io.github.prayasj.portkraken.sources.WindowsGames.ENGINE_SOURCE ->
-                    io.github.prayasj.portkraken.core.download.HttpByteSource(RommHttp.downloadClient, emptyMap())
                 else -> null
             }
         }
@@ -109,10 +107,6 @@ class PortKrakenApplication : Application(), SingletonImageLoader.Factory {
         // A Windows game runs in a process of its own, which needs nothing of the library.
         if (processName().endsWith(":wine")) {
             io.github.prayasj.portkraken.ui.lookOfSessions(getString(R.string.app_name))
-            return
-        }
-        if (processName().endsWith(":windows")) {
-            com.winlator.Engine.startScreen = io.github.prayasj.portkraken.ui.GameStart
             return
         }
         UpdateCheckWorker.schedule(this)

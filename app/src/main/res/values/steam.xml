@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Accounts and sources > Steam, and Download from Steam on a file's card. -->
+<!-- Accounts > Steam, and Download from Steam on a file's card. -->
 <resources>
     <string name="steam_help">Sign in to download the files of the games you own on Steam, straight to your games folder.</string>
     <string name="steam_sign_in_qr">Sign in with a QR code</string>
@@ -33,6 +33,6 @@
     <string name="steam_err_depots">Steam has no files of this game for the build the port takes.</string>
     <string name="steam_err_dlc">Your Steam account doesn\'t have a DLC this port needs.</string>
     <string name="steam_err_hash">A file came out damaged and was deleted. Try again.</string>
-    <string name="steam_need_folder">Choose a games folder first, in Settings &gt; Accounts and sources.</string>
+    <string name="steam_need_folder">Choose a games folder first, in Settings &gt; Accounts.</string>
     <string name="steam_have_chip">You have it on Steam</string>
 </resources>

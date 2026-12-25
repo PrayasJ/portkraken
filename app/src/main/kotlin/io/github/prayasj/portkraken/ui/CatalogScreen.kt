@@ -341,6 +341,12 @@ private fun Library(
         Shelves.owned(sorted.filter { it.compatible && it.port.recommendedFork != null }.map { it.port.id }, { LibraryFilters.have(it, bySource) }, installedIds).mapNotNull(byPort::get)
     }
 
+    // The compatible game most players say runs well, among those that have pictures.
+    val praised = remember(state.items) {
+        state.items.filter { it.compatible && it.port.recommendedFork != null && it.port.art?.hero != null }
+            .maxByOrNull { item -> item.port.recommendedFork!!.reports.sumOf { it.great + it.playable } }
+    }
+
     val collections by app.collections.all.collectAsStateWithLifecycle()
     val inviteAccounts by prefs.accountsInvite.collectAsStateWithLifecycle()
     val collected = remember(byPort, collections) { collections.map { c -> c to c.ports.mapNotNull(byPort::get) } }
@@ -350,6 +356,7 @@ private fun Library(
         listCount = inList.size,
         catalogEmpty = state.items.isEmpty(),
         selected = selected,
+        featured = if (selectedId == null && plain) recent.firstOrNull() ?: ownedGames.firstOrNull() ?: praised else selected,
         statuses = statuses,
         signatureChanges = signatureChanges,
         signatureBreakCount = signatureBreaks.size,
@@ -625,7 +632,7 @@ internal fun SearchField(query: String, onQuery: (String) -> Unit, onClose: () -
             keyboard?.hide()
             onDone()
         }),
-        shape = RoundedCornerShape(50),
+        shape = CardShape,
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = Panel,
             unfocusedContainerColor = Panel,

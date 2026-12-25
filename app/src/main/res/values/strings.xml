@@ -212,7 +212,7 @@
     <string name="stat_reports">reports</string>
     <string name="stat_version">version</string>
     <string name="versions_pick_title">Choose a port</string>
-    <string name="versions_pick_help">There is more than one port of this game. They share this page, but each one has its own releases and reports. The recommended one has the best reports.</string>
+    <string name="versions_pick_help">The recommended one has the best reports from players.</string>
     <string name="fork_no_reports">No reports yet</string>
     <string name="fork_rating">%1$d good · %2$d broken</string>
     <string name="action_uninstall_other">Uninstall %1$s</string>
@@ -226,7 +226,7 @@
     <string name="notice_warning">Warning</string>
     <string name="notice_critical">Important notice</string>
     <string name="notice_open_link">Open link</string>
-    <string name="settings_whats_new">What\'s new in this version</string>
+    <string name="settings_whats_new">What\'s new</string>
     <string name="sort_title">Order</string>
     <string name="sort_toast">Sorted by %1$s</string>
     <string name="sort_default">Default</string>

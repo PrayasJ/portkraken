@@ -32,6 +32,19 @@ data class CatalogIndex(
      */
     @SerialName("linked_pages") val linkedPages: List<Port> = emptyList(),
 ) {
+    /** This catalog with the ports of [more] it doesn't have: neither the same project, app nor game. */
+    fun with(more: List<Port>): CatalogIndex {
+        if (more.isEmpty()) return this
+        val repos = ports.flatMapTo(HashSet()) { p -> p.forks.map { it.repo.lowercase() } }
+        val apps = ports.flatMapTo(HashSet()) { p -> p.forks.mapNotNull { it.packageName } }
+        val games = ports.flatMapTo(HashSet()) { p -> listOf(plain(p.name), plain(p.game)) }
+        return copy(ports = ports + more.filter { p ->
+            p.forks.none { it.repo.lowercase() in repos || it.packageName in apps } && plain(p.game) !in games
+        }.map { it.copy(own = true) })
+    }
+
+    private fun plain(name: String) = name.lowercase().filter { it.isLetterOrDigit() }
+
     /** The collection (and its game) that absorbed the page [id] (`games[].formerly`), if any. */
     fun absorbedBy(id: String): Pair<Port, Game>? {
         for (port in ports) {
@@ -108,6 +121,8 @@ data class Port(
     val games: List<Game> = emptyList(),
     /** The collections that have this game's page (`games[].port`), and which of their games it is. */
     val collections: List<CollectionLink> = emptyList(),
+    /** From PortKraken's own list, not the shared catalog: its server knows nothing of it. */
+    val own: Boolean = false,
 ) {
     /** One APK that plays several games ([games]), shown as one page with one install. */
     val isCollection: Boolean get() = !isEmulator && toolKind == COLLECTION_KIND && games.isNotEmpty()

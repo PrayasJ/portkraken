@@ -91,8 +91,17 @@ internal fun portTabs(item: PortItem, galleryHeight: Dp): List<PortTab> {
             // Only in a collection: its reports there are the ones to show.
             if (port.collections.isNotEmpty()) add(PortTab(stringResource(R.string.section_reports), PortGroup.REPORTS) { CollectionReports(port) })
         } else {
-            add(PortTab(stringResource(R.string.section_rating)) { RatingSection(item, fork) })
-            add(PortTab(stringResource(R.string.section_reports), PortGroup.REPORTS) { ReportsSection(port, fork) })
+            if (!port.own) add(PortTab(stringResource(R.string.section_rating)) { RatingSection(item, fork) })
+            // The shared reports don't know this port; its author's page does.
+            else add(PortTab(stringResource(R.string.own_problem)) {
+                val context = LocalContext.current
+                Text(stringResource(R.string.own_problem_text), color = LocalPalette.current.muted)
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { context.startSafely(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/${fork.repo}/issues"))) },
+                    modifier = Modifier.padding(top = 10.dp).focusRing(),
+                ) { Text(stringResource(R.string.own_problem_open)) }
+            })
+            if (!port.own) add(PortTab(stringResource(R.string.section_reports), PortGroup.REPORTS) { ReportsSection(port, fork) })
         }
         if (port.forks.isNotEmpty()) add(
             PortTab(stringResource(R.string.section_forks), PortGroup.VERSIONS) {

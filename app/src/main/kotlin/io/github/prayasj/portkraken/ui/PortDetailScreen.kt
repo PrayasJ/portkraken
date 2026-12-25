@@ -291,8 +291,16 @@ internal fun PortActions(item: PortItem) {
         }
         if (item.port.recommendedFork != null) {
             val fork = pickedFork(item.port)
-            if (item.port.versions.size > 1) VersionPicker(item.port, fork) { PickedForks.pick(item.port, it) }
-            Box(Modifier.widthIn(max = 420.dp)) { InstallActions(item, fork) }
+            if (item.port.versions.size > 1) androidx.compose.foundation.layout.BoxWithConstraints {
+                // Side by side where they fit, so the tabs under them stay in sight.
+                if (maxWidth >= 720.dp) Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    Box(Modifier.weight(1f, fill = false)) { VersionPicker(item.port, fork) { PickedForks.pick(item.port, it) } }
+                    Box(Modifier.width(280.dp).padding(top = 46.dp)) { InstallActions(item, fork) }
+                } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    VersionPicker(item.port, fork) { PickedForks.pick(item.port, it) }
+                    Box(Modifier.widthIn(max = 520.dp)) { InstallActions(item, fork) }
+                }
+            } else Box(Modifier.widthIn(max = 420.dp)) { InstallActions(item, fork) }
         } else if (item.port.collections.isEmpty()) {
             Text(stringResource(R.string.no_release), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

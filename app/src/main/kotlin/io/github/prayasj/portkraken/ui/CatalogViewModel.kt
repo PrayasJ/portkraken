@@ -22,6 +22,7 @@ import io.github.prayasj.portkraken.data.AndroidDevice
 import io.github.prayasj.portkraken.data.AppLanguage
 import io.github.prayasj.portkraken.data.CatalogRefreshResult
 import io.github.prayasj.portkraken.data.CatalogRepository
+import io.github.prayasj.portkraken.data.ExtraPorts
 import io.github.prayasj.portkraken.data.CatalogSource
 import io.github.prayasj.portkraken.data.FeedbackClient
 import io.github.prayasj.portkraken.data.ReportsStore
@@ -71,6 +72,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
     private val repository = CatalogRepository(
         catalogUrls = prefs.servers(Servers.CATALOG),
         cacheFile = File(application.filesDir, "catalog/index.json"),
+        extra = ExtraPorts(application),
     )
     private val device: DeviceProfile = AndroidDevice.profile(application)
 

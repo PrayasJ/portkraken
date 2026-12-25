@@ -24,5 +24,4 @@ rootProject.name = "portkraken"
 
 include(":core")
 include(":app")
-include(":windows")
 include(":wine")

@@ -18,7 +18,7 @@
     <string name="update_failed">Couldn\'t look at the new version on %s. Try again later.</string>
     <string name="romm_search_in">Search your RomM</string>
     <string name="local_search_in">Search your folder</string>
-    <string name="sources_connect_hint">Connect Steam, GOG, Epic Games or RomM in Accounts and sources to get the files from there.</string>
+    <string name="sources_connect_hint">Connect Steam, GOG, Epic Games or RomM in Accounts to get the files from there.</string>
     <string name="romm_take_size">Bring from RomM · %s</string>
     <string name="filter_have">You have it</string>
     <string name="files_pick_file">In the port, choose this file: %s</string>

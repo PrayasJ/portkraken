@@ -10,6 +10,9 @@ The Windows engine
 ------------------
 wine/     Modified from Amphora (https://github.com/amphora-dev/amphora),
           Apache License 2.0 (wine/LICENSE). See wine/NOTICE.md.
-windows/  Modified from Winlator, GNU LGPL 2.1 (windows/LICENSE). See windows/NOTICE.md.
+
+app/src/main/assets/pc-settings.json is taken from umu-protonfixes
+(https://github.com/Open-Wine-Components/umu-protonfixes), BSD 2-Clause
+(licenses/umu-protonfixes/LICENSE).
 
 Licences of the other parts are in licenses/.

@@ -7,7 +7,6 @@
 -keep class io.github.prayasj.portkraken.** { *; }
 -keep class io.github.kalasyan.recompa.sdk.** { *; }
 -keep class app.amphora.** { *; }
--keep class com.winlator.** { *; }
 -keepclasseswithmembernames class * { native <methods>; }
 
 # Found by name while running: Steam's messages, the zstd library's fields, cryptography.

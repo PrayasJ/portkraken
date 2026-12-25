@@ -1,0 +1,25 @@
+{
+  "from": "umu-protonfixes (https://github.com/Open-Wine-Components/umu-protonfixes, BSD-2-Clause)",
+  "games": [
+    {"steam": 1017900, "game": "Age of Empires: Definitive Edition", "args": "-NoStartup"},
+    {"steam": 1105510, "game": "Yakuza 5 Remastered", "env": {"WINE_DISABLE_SFN": "1"}},
+    {"steam": 1144400, "game": "Senren * Banka", "args": "-vomstyle=layer"},
+    {"steam": 1662840, "game": "Parquet", "args": "-vomstyle=layer"},
+    {"steam": 1174180, "game": "Red Dead Redemption 2", "args": "-fullscreen -vulkan"},
+    {"steam": 1286880, "game": "Ship Graveyard Simulator", "dlls": {"vulkan-1": "b"}},
+    {"steam": 1664350, "game": "Ship Graveyard Simulator: Prologue", "dlls": {"vulkan-1": "b"}},
+    {"steam": 1500540, "game": "Hardwar", "dlls": {"dinput": "n,b", "winmm": "n,b"}},
+    {"steam": 1971870, "game": "Mortal Kombat 1", "env": {"SteamDeck": "0"}},
+    {"steam": 2135150, "game": "Elin", "dlls": {"winhttp": "n,b"}},
+    {"steam": 223710, "game": "Cry of Fear", "dlls": {"opengl32": "n,b"}},
+    {"steam": 2322010, "game": "God of War Ragnarök", "env": {"SteamDeck": "1"}},
+    {"steam": 2552430, "game": "KINGDOM HEARTS HD 1.5+2.5 ReMIX", "env": {"SteamDeck": "1"}},
+    {"steam": 287310, "game": "Re-Volt", "dlls": {"ddraw": "n", "dinput": "n"}},
+    {"steam": 289130, "game": "Endless Legend", "args": "-useembedded"},
+    {"steam": 311240, "game": "Zero Escape: Zero Time Dilemma", "dlls": {"libglesv2": ""}},
+    {"steam": 424840, "game": "Little Nightmares", "args": "-onethread"},
+    {"steam": 506510, "game": "Shadows of Adam", "dlls": {"dcomp": ""}},
+    {"steam": 559620, "game": "Outlaws + A Handful of Missions", "dlls": {"ddraw": "n,b", "winmm": "n,b"}},
+    {"steam": 782330, "game": "DOOM Eternal", "args": "+com_skipSignInManager 1"}
+  ]
+}

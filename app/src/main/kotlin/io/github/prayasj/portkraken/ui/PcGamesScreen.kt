@@ -137,7 +137,9 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
                             style = MaterialTheme.typography.bodyMedium, color = p.muted,
                         )
                     }
-                    if (games.isNotEmpty()) OutlinedButton(onClick = { filtering = true }, modifier = Modifier.padding(end = 10.dp).focusRing()) {
+                    if (games.isNotEmpty() && isPortrait()) IconButton(onClick = { filtering = true }, modifier = Modifier.padding(end = 8.dp).focusRing()) {
+                        Icon(TuneIcon, contentDescription = stringResource(R.string.pcf_button), tint = if (filter.count > 0) p.accent else p.text)
+                    } else if (games.isNotEmpty()) OutlinedButton(onClick = { filtering = true }, modifier = Modifier.padding(end = 10.dp).focusRing()) {
                         Icon(TuneIcon, contentDescription = null)
                         Text(if (filter.count == 0) stringResource(R.string.pcf_button) else stringResource(R.string.pcf_button_on, filter.count), Modifier.padding(start = 8.dp))
                     }
@@ -147,7 +149,8 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
                 }
                 if (searching) SearchField(query, { query = it }, { query = ""; searching = false }, {}, Modifier.fillMaxWidth())
                 EngineCard()
-                if (games.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val chips = rememberScrollState()
+                if (games.isNotEmpty()) Row(Modifier.fadeEnds(chips).horizontalScroll(chips), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (stores.size > 1) {
                         PickChip(stringResource(R.string.pc_all), filter.stores.isEmpty()) { change(filter.copy(stores = emptySet())) }
                         stores.forEach { s -> PickChip(storeName(s), filter.stores == setOf(s.id)) { change(filter.copy(stores = setOf(s.id))) } }
@@ -204,10 +207,16 @@ internal fun EngineCard() {
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as PortKrakenApplication }
     val engine by app.windowsGames.engine.collectAsStateWithLifecycle()
-    val downloads by app.gameDownloads.items.collectAsStateWithLifecycle()
-    val job = downloads[WindowsGames.ENGINE_KEY]
+    val support by app.windowsGames.support.collectAsStateWithLifecycle()
     val part by app.windowsGames.enginePart.collectAsStateWithLifecycle()
-    if (engine == WindowsGames.Engine.READY || (engine == WindowsGames.Engine.MISSING && job == null)) return
+    if (support == WindowsGames.Support.OLD_ANDROID || support == WindowsGames.Support.OTHER_CHIP) {
+        Column(Modifier.fillMaxWidth().background(p.surface, CardShape).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.pc_no_title), style = MaterialTheme.typography.titleMedium, color = p.text)
+            Text(stringResource(if (support == WindowsGames.Support.OLD_ANDROID) R.string.pc_no_android else R.string.pc_no_chip), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+        }
+        return
+    }
+    if (engine == WindowsGames.Engine.READY || engine == WindowsGames.Engine.MISSING) return
     Column(Modifier.fillMaxWidth().background(p.surface, CardShape).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.pc_engine), style = MaterialTheme.typography.titleMedium, color = p.text)
         when {
@@ -220,7 +229,6 @@ internal fun EngineCard() {
                 Text(stringResource(R.string.pc_engine_failed), style = MaterialTheme.typography.bodyMedium, color = p.muted)
                 OutlinedButton(onClick = { app.windowsGames.getEngine() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.retry)) }
             }
-            job != null -> DownloadProgress(context, job, stringResource(R.string.pc_engine_getting), stringResource(R.string.phase_paused), app.gameDownloads, job.key)
         }
     }
 }

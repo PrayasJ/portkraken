@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Accounts and sources > GOG, and Download from GOG on a file's card. -->
+<!-- Accounts > GOG, and Download from GOG on a file's card. -->
 <resources>
     <string name="gog_help">Sign in with GOG\'s own page to download the files of the games you own on GOG.</string>
     <string name="gog_sign_in">Sign in to GOG</string>

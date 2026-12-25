@@ -77,6 +77,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -184,8 +185,9 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                         LibraryKeys(ui)
                     }
                     val codes = listOf<String?>(null) + ui.platforms.map { it.first }
+                    val chips = rememberScrollState()
                     Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = side, vertical = 12.dp),
+                        Modifier.fillMaxWidth().fadeEnds(chips).horizontalScroll(chips).padding(horizontal = side, vertical = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         codes.forEach { code ->
@@ -193,8 +195,9 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth().padding(horizontal = side, vertical = if (portrait) 0.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+                Row(Modifier.fillMaxWidth().padding(start = side, end = side, top = if (portrait) 0.dp else 16.dp, bottom = if (portrait) 8.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val tabs = rememberScrollState()
+                    Box(Modifier.weight(1f).fadeEnds(tabs).horizontalScroll(tabs)) {
                         KrakenTabs(ui.filters.map { stringResource(it.label) }, ui.filters.indexOf(ui.filter), { ui.onFilter(ui.filters[it]) })
                     }
                     if (!portrait) {
@@ -209,7 +212,7 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     if (ui.genres.isNotEmpty() || ui.genre != null) GenreButton(ui, p.text)
-                    SortButton(ui.sort, ui.onSort, p.text)
+                    if (ui.searching) SortButton(ui.sort, ui.onSort, p.text)
                     OutlinedButton(onClick = ui.onSuggest, modifier = Modifier.focusRing()) { Text(stringResource(R.string.suggest_title)) }
                 }
                 if (ui.items.isEmpty()) {
@@ -220,7 +223,9 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                     val shelves = (listOf(CONTINUE to ui.recent, OWNED to ui.owned) + ui.collections.map { it.first.id to it.second }).filter { it.second.isNotEmpty() }
                     // Until a store is connected, a line in the place of "Games you own" says what that gives.
                     val invite = ui.inviteAccounts && connectedSources().isEmpty() && !accountExpired()
-                    val over = (if (featured) 1 else 0) + shelves.size + if (invite) 1 else 0
+                    // Over the grid, what is in it and its order; while searching, the keys above already say so.
+                    val headed = !ui.searching
+                    val over = (if (featured) 1 else 0) + shelves.size + (if (invite) 1 else 0) + if (headed) 1 else 0
                     // The gamepad comes back to the row it left: a shelf, or the grid under them.
                     var onShelf by rememberSaveable { mutableStateOf<String?>(CONTINUE) }
                     val shelf = shelves.firstOrNull { it.first == onShelf } ?: shelves.firstOrNull().takeIf { onShelf != null }
@@ -239,7 +244,7 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                     ) {
                         if (featured) {
                             item(key = "featured", span = { GridItemSpan(maxLineSpan) }) {
-                                ui.selected?.let { FeaturedGame(ui, it, portrait) }
+                                ui.featured?.let { FeaturedGame(ui, it, portrait) }
                             }
                         }
                         shelves.forEach { (id, ports) ->
@@ -248,6 +253,16 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                             }
                         }
                         if (invite) item(key = "accounts", span = { GridItemSpan(maxLineSpan) }) { AccountsInvite(ui.onHideAccounts) }
+                        if (headed) item(key = "ports", span = { GridItemSpan(maxLineSpan) }) {
+                            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(ui.platform?.let { platformName(it) } ?: stringResource(if (ui.filter == Filter.ALL) R.string.shelf_ports else ui.filter.label),
+                                        style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                    Text("${ui.items.size}", style = MaterialTheme.typography.titleMedium, color = p.muted, modifier = Modifier.padding(start = 10.dp))
+                                }
+                                SortButton(ui.sort, ui.onSort, p.text)
+                            }
+                        }
                         itemsIndexed(ui.items, key = { _, it -> it.port.id }) { index, item ->
                             KrakenCover(latest, item, coverMark(ui, item), ui.isFavorite(item), shelf == null && item == ui.selected, Modifier.onFocusChanged { if (it.hasFocus) onShelf = null }.riseIn(index, entering && index < 16))
                         }
@@ -300,7 +315,8 @@ private fun PlatformRail(platforms: List<Pair<String, Int>>, platform: String?, 
             .padding(horizontal = 14.dp),
     ) {
         KrakenBrand(Modifier.padding(start = 4.dp, top = 16.dp, bottom = 14.dp), 46.dp, p.rail)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        val list = rememberScrollState()
+        Column(Modifier.weight(1f).fadeEnds(list, vertical = true).verticalScroll(list).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             RailKey(stringResource(R.string.list_all_platforms), total, platform == null) { latest.value.onPlatform(null) }
             platforms.forEach { (code, count) -> RailKey(platformName(code), count, platform == code) { latest.value.onPlatform(code) } }
         }
@@ -422,7 +438,8 @@ private fun Shelf(ui: LibraryUi, id: String, ports: List<PortItem>, focused: Boo
             Text(collection?.name ?: stringResource(if (playing) R.string.shelf_continue else R.string.shelf_owned), Modifier.weight(1f),
                 style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (collection != null) TextButton(onClick = { editing = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.shelf_edit)) }
-            if (id == OWNED) TextButton(onClick = { openBatch(null) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.shelf_batch)) }
+            if (id == OWNED && isPortrait()) IconButton(onClick = { openBatch(null) }, modifier = Modifier.focusRing()) { Icon(DownloadIcon, contentDescription = stringResource(R.string.shelf_batch)) }
+            else if (id == OWNED) TextButton(onClick = { openBatch(null) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.shelf_batch)) }
             if (id == OWNED) TextButton(onClick = { ui.onFilter(Filter.HAVE) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.shelf_all)) }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -568,6 +585,16 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
     }
     var picked by rememberSaveable(port.id) { mutableStateOf(PortGroup.OVERVIEW) }
     val group = picked.takeIf { it in groups } ?: PortGroup.OVERVIEW
+    // A tab picked low on the screen comes up, with what it holds.
+    val tabsAt = remember { floatArrayOf(0f) }
+    val opened = remember(port.id) { group }
+    var moved by remember(port.id) { mutableStateOf(false) }
+    LaunchedEffect(group) {
+        if (group == opened && !moved) return@LaunchedEffect
+        moved = true
+        withFrameNanos { }
+        if (tabsAt[0] - scroll.value > scroll.viewportSize * 0.45f) scroll.animateScrollTo((tabsAt[0] - scroll.viewportSize * 0.06f).toInt())
+    }
 
     // The page fades in while the cover flies from the library to its place here.
     val from = remember(port.id) { CoverFlight.from.takeIf { CoverFlight.portId == port.id && animationsOn() }.also { CoverFlight.from = null } }
@@ -622,7 +649,7 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
                     IconButton(onClick = onBack, modifier = Modifier.focusRing().size(46.dp)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
                     Spacer(Modifier.weight(1f))
                     var choosing by rememberSaveable { mutableStateOf(false) }
-                    TextButton(onClick = { choosing = true }, modifier = Modifier.focusRing().height(46.dp)) { Text(stringResource(R.string.action_collections)) }
+                    OutlinedButton(onClick = { choosing = true }, modifier = Modifier.focusRing().height(46.dp)) { Text(stringResource(R.string.action_collections)) }
                     if (choosing) CollectionsDialog(port.id) { choosing = false }
                     IconButton(onClick = onFavorite, modifier = Modifier.focusRing().size(46.dp)) { Heart(favorite) }
                     IconButton(onClick = onShare, modifier = Modifier.focusRing().size(46.dp)) { Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.share_port)) }
@@ -688,7 +715,8 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
                         PortGroup.IMAGES -> R.string.section_gallery
                     })
                 }
-                Box(Modifier.horizontalScroll(rememberScrollState())) { KrakenTabs(names, groups.indexOf(group), { picked = groups[it] }) }
+                val tabs = rememberScrollState()
+                Box(Modifier.onGloballyPositioned { tabsAt[0] = it.boundsInRoot().top.let { y -> if (y > 0f) y + scroll.value else tabsAt[0] } }.fadeEnds(tabs).horizontalScroll(tabs)) { KrakenTabs(names, groups.indexOf(group), { picked = groups[it] }) }
                 androidx.compose.animation.AnimatedContent(group, label = "page", transitionSpec = {
                     androidx.compose.animation.fadeIn(tween(200)) togetherWith androidx.compose.animation.fadeOut(tween(90))
                 }) { shown ->
@@ -822,7 +850,7 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
             Column(Modifier.weight(1f).fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Kraken(150.dp, p.accent, p.night)
                 Spacer(Modifier.height(18.dp))
-                Text(stringResource(R.string.downloads_none), style = MaterialTheme.typography.titleMedium, color = p.muted)
+                Text(stringResource(R.string.downloads_none), style = MaterialTheme.typography.titleMedium, color = p.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
             return@Column
         }

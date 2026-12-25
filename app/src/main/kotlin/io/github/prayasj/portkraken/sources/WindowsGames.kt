@@ -1,21 +1,19 @@
 package io.github.prayasj.portkraken.sources
 
 import android.content.Context
-import android.content.Intent
 import android.os.Build
 import android.app.Activity
 import app.amphora.sdk.AmphoraSdk
 import app.amphora.sdk.engine.InstallPhase
 import app.amphora.sdk.engine.RuntimeState
-import app.amphora.sdk.engine.Support
+import app.amphora.sdk.engine.Support as ChipSupport
 import app.amphora.sdk.library.AddResult
 import app.amphora.sdk.session.LaunchResult
 import app.amphora.sdk.session.LaunchTarget
-import com.winlator.WindowsEngine
-import io.github.prayasj.portkraken.BuildConfig
+import app.amphora.sdk.settings.SettingsCatalog
 import io.github.prayasj.portkraken.PortKrakenApplication
 import io.github.prayasj.portkraken.core.download.DownloadPlan
-import io.github.prayasj.portkraken.core.download.PlannedFile
+import io.github.prayasj.portkraken.core.library.PcSettings
 import io.github.prayasj.portkraken.core.library.WindowsPrograms
 import io.github.prayasj.portkraken.core.sources.FileSource
 import kotlinx.coroutines.CoroutineScope
@@ -43,9 +41,8 @@ import java.io.File
  * The player's Windows games, installed whole from their Steam, GOG or Epic account and run by the
  * engine inside PortKraken. The games go through [GameDownloads] like any other file.
  *
- * There are two engines. Wine built for Android ([AmphoraSdk]) starts and runs games fastest, on
- * devices with a recent Adreno. The others get the translated one ([WindowsEngine]), which also stays
- * as the second try for a game the first can't run. Either is fetched with the first game.
+ * The engine is Wine built for Android ([AmphoraSdk]), fetched with the first game. It needs Android 12
+ * and a recent Adreno; elsewhere [support] says so before anything is downloaded.
  */
 class WindowsGames(private val app: PortKrakenApplication) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -69,16 +66,21 @@ class WindowsGames(private val app: PortKrakenApplication) {
 
     enum class Engine { MISSING, GETTING, UNPACKING, READY, FAILED }
 
-    /** Wine for Android, where this device can run it; asked once, as the graphics chip has to be looked at. */
+    /** Whether this device can run Windows games. [UNKNOWN] until its graphics chip was looked at, once. */
+    enum class Support { UNKNOWN, YES, OLD_ANDROID, OTHER_CHIP }
+
+    /** Wine for Android, where this device can run it. */
     private val _native = MutableStateFlow(if (prefs.getBoolean(NATIVE, false)) sdk() else null)
-    val native: Boolean get() = _native.value != null
+    private val _support = MutableStateFlow(
+        when {
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.S -> Support.OLD_ANDROID
+            _native.value != null -> Support.YES
+            else -> Support.UNKNOWN
+        },
+    )
+    val support: StateFlow<Support> = _support.asStateFlow()
 
     private fun sdk(): AmphoraSdk? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) AmphoraSdk.get(app) else null
-
-    private val _old = MutableStateFlow(if (WindowsEngine.isInstalled(app)) Engine.READY else Engine.MISSING)
-
-    /** True when a game may be tried with the translated engine instead. */
-    val hasOther: Boolean get() = native && _old.value == Engine.READY
 
     /** Windows is set up, or couldn't be ahead of time: then the first game does it. */
     private val _warm = MutableStateFlow(false)
@@ -92,8 +94,8 @@ class WindowsGames(private val app: PortKrakenApplication) {
                 is RuntimeState.Failed -> Engine.FAILED
                 else -> Engine.MISSING
             }
-        } ?: _old
-    }.stateIn(scope, SharingStarted.Eagerly, _old.value)
+        } ?: flowOf(Engine.MISSING)
+    }.stateIn(scope, SharingStarted.Eagerly, Engine.MISSING)
 
     /** How much of the engine is here while it is [Engine.GETTING] or [Engine.UNPACKING], from 0 to 1. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -101,14 +103,16 @@ class WindowsGames(private val app: PortKrakenApplication) {
         sdk?.runtime?.state?.map { (it as? RuntimeState.Working)?.fraction ?: 0f } ?: flowOf(0f)
     }.stateIn(scope, SharingStarted.WhileSubscribed(5000), 0f)
 
-    val engineBytes: Long get() = _native.value?.runtime?.artifact?.size ?: BuildConfig.WINDOWS_PACK_BYTES
+    val engineBytes: Long get() = _native.value?.runtime?.artifact?.size ?: 0
 
     init {
-        if (!prefs.contains(NATIVE)) scope.launch {
+        // Asked again at each start while the answer is no: an Android update may bring what is missing.
+        if (_support.value == Support.UNKNOWN) scope.launch {
             val sdk = sdk()
-            val fits = sdk != null && runCatching { sdk.device().support !is Support.Unsupported }.getOrDefault(false)
+            val fits = sdk != null && runCatching { sdk.device().support !is ChipSupport.Unsupported }.getOrDefault(false)
             prefs.edit().putBoolean(NATIVE, fits).apply()
             if (fits) _native.value = sdk
+            _support.value = if (fits) Support.YES else Support.OTHER_CHIP
         }
         scope.launch {
             _native.filterNotNull().first().let { sdk ->
@@ -121,12 +125,6 @@ class WindowsGames(private val app: PortKrakenApplication) {
                     }
                     _warm.value = true
                 }
-            }
-        }
-        // The pack arrived, now or while PortKraken was closed.
-        scope.launch {
-            app.gameDownloads.items.collect { items ->
-                if (items[ENGINE_KEY]?.status == GameDownloads.Status.Done && _old.value != Engine.UNPACKING) unpack()
             }
         }
     }
@@ -188,30 +186,10 @@ class WindowsGames(private val app: PortKrakenApplication) {
         if (dir != null && dir.parentFile == root()) scope.launch { dir.deleteRecursively() }
     }
 
-    val canGetEngine: Boolean get() = native || BuildConfig.WINDOWS_PACK_URL.isNotEmpty()
+    val canGetEngine: Boolean get() = _native.value != null
 
     fun getEngine() {
-        _native.value?.let { sdk ->
-            if (sdk.runtime.current == null) sdk.runtime.install()
-            return
-        }
-        if (_old.value == Engine.READY || _old.value == Engine.UNPACKING || !canGetEngine) return
-        val status = app.gameDownloads.items.value[ENGINE_KEY]?.status
-        if (status is GameDownloads.Status.Running || status == GameDownloads.Status.Queued) return
-        _old.value = Engine.MISSING
-        val file = PlannedFile(PACK, BuildConfig.WINDOWS_PACK_BYTES, BuildConfig.WINDOWS_PACK_SHA1, BuildConfig.WINDOWS_PACK_URL)
-        val plan = DownloadPlan(ENGINE_KEY, ENGINE_SOURCE, app.getString(io.github.prayasj.portkraken.R.string.pc_engine), listOf(file))
-        // Room for the pack, its files and the Windows system made from them.
-        app.gameDownloads.start(plan, GameDownloads.Target.Dir(app.cacheDir.path), spaceFactor = 5)
-    }
-
-    private fun unpack() {
-        _old.value = Engine.UNPACKING
-        val pack = File(app.cacheDir, PACK)
-        val ok = runCatching { WindowsEngine.unpack(app, pack) && WindowsEngine.install(app) }.getOrDefault(false)
-        pack.delete()
-        app.gameDownloads.clear(ENGINE_KEY)
-        _old.value = if (ok) Engine.READY else Engine.FAILED
+        _native.value?.let { sdk -> if (sdk.runtime.current == null) sdk.runtime.install() }
     }
 
     /** The programs that may start an installed game, the likeliest first. */
@@ -234,26 +212,35 @@ class WindowsGames(private val app: PortKrakenApplication) {
         _games.value[game.key]?.let { save(game.key, it.copy(chosen = program)) }
     }
 
-    /** Opens the game with Wine for Android, or the translated engine where that isn't there or [other] is asked for. */
-    suspend fun play(activity: Activity, game: PcGame, program: String, other: Boolean = false): Boolean {
+    private val known: PcSettings by lazy {
+        runCatching { app.assets.open("pc-settings.json").bufferedReader().use { PcSettings.parse(it.readText()) } }.getOrDefault(PcSettings())
+    }
+
+    /** Has the engine do ahead what a game's start would wait for, while its page is open. */
+    suspend fun getReady() { _native.value?.sessions?.getReady() }
+
+    /** The page was left without starting the game. */
+    fun standDown() { _native.value?.sessions?.standDown() }
+
+    /** Opens the game. */
+    suspend fun play(activity: Activity, game: PcGame, program: String): Boolean {
         val dir = _games.value[game.key]?.dir ?: return false
-        val sdk = _native.value?.takeIf { !other } ?: return playTranslated(activity, game, program)
+        val sdk = _native.value ?: return false
         val exe = File(dir, program)
         val entry = when (val added = sdk.library.add(exe, dir)) {
             is AddResult.Added -> added.game.also { sdk.library.rename(it.id, game.title) }.copy(title = game.title)
             is AddResult.AlreadyAdded -> added.game
             else -> return false
         }
+        val steam = if (game.source == FileSource.STEAM) game.id.toIntOrNull() ?: 0 else app.gameInfos.infos.value[game.key]?.steam ?: 0
+        val needs = known.of(steam)
+        sdk.settings.setGame(entry, SettingsCatalog.ARGS, needs?.args?.ifEmpty { null })
+        sdk.settings.setGame(entry, SettingsCatalog.ENV, needs?.envLines?.ifEmpty { null })
+        sdk.settings.setGame(entry, SettingsCatalog.DLL_OVERRIDES, needs?.dllLine?.ifEmpty { null })
         return when (sdk.sessions.launch(LaunchTarget.Play(entry), hostActivity = activity, launchStartedAt = System.currentTimeMillis())) {
             is LaunchResult.Started, is LaunchResult.Busy -> true
             else -> false
         }
-    }
-
-    private suspend fun playTranslated(context: Context, game: PcGame, program: String): Boolean = withContext(Dispatchers.IO) {
-        val dir = _games.value[game.key]?.dir ?: return@withContext false
-        val intent: Intent = runCatching { WindowsEngine.launchIntent(app, game.title, dir, File(dir, program)) }.getOrNull() ?: return@withContext false
-        withContext(Dispatchers.Main) { runCatching { context.startActivity(intent) }.isSuccess }
     }
 
     private fun save(key: String, game: Installed) {
@@ -269,8 +256,5 @@ class WindowsGames(private val app: PortKrakenApplication) {
     companion object {
         private const val PREFIX = "windows/"
         private const val NATIVE = "native"
-        private const val PACK = "windows-engine.tar"
-        const val ENGINE_KEY = "windows-engine/pack"
-        const val ENGINE_SOURCE = "engine"
     }
 }

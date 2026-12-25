@@ -19,12 +19,6 @@ android {
         versionCode = buildNumber ?: 1
         versionName = releaseVersion ?: if (buildNumber != null) "1.0.0-nightly.$buildNumber" else "1.0.0"
 
-        // The Windows engine, downloaded with the first PC game (built by tools/engine-pack.sh).
-        val pack = providers.gradleProperty("portkraken.windowsPack").getOrElse("").split('|')
-        buildConfigField("String", "WINDOWS_PACK_URL", "\"${pack[0]}\"")
-        buildConfigField("String", "WINDOWS_PACK_SHA1", "\"${pack.getOrElse(1) { "" }}\"")
-        buildConfigField("long", "WINDOWS_PACK_BYTES", "${pack.getOrElse(2) { "0" }}L")
-
         buildConfigField(
             "String",
             "CATALOG_URL",
@@ -79,7 +73,7 @@ android {
     }
 
     packaging {
-        // proot starts the Windows engine's programs, so it has to be a real file on the device.
+        // Compressed in the APK: a smaller download.
         jniLibs.useLegacyPackaging = true
         resources {
             // JavaSteam's libraries (OkHttp 5, Ktor, protobuf) bring duplicate JVM-only metadata.
@@ -126,7 +120,6 @@ kotlin {
 
 dependencies {
     implementation(project(":core"))
-    implementation(project(":windows"))
     implementation(project(":wine"))
 
     implementation(libs.androidx.core.ktx)

@@ -197,9 +197,26 @@ private fun Stores(narrow: Boolean) {
     val stores = rows.filter { it.pane == SourcePane.STEAM || it.pane == SourcePane.GOG || it.pane == SourcePane.EPIC }
     val folders = rows - stores.toSet()
     Part(0, stringResource(R.string.settings_section_games)) {
-        Cells(if (narrow) 1 else 3, stores.size) { i, modifier ->
+        Cells(if (narrow) 1 else 3, stores.size, if (narrow) 10.dp else 14.dp) { i, modifier ->
             val row = stores[i]
-            Column(
+            val words = if (row.expired) R.string.settings_sign_in_again else if (row.on) R.string.key_manage else R.string.key_connect
+            val key: @Composable () -> Unit = {
+                Text(stringResource(words), style = MaterialTheme.typography.labelLarge, color = if (row.on) Color.White else Color(0xFF15131F),
+                    modifier = Modifier.background(if (row.on) Color.White.copy(alpha = 0.18f) else Color.White, ChipShape).padding(horizontal = 14.dp, vertical = 9.dp))
+            }
+            if (narrow) Row(
+                modifier.then(if (i == 0) Modifier.focusRequester(first) else Modifier).pressable { open = row.pane }
+                    .background(sourceColor(row.pane), CardShape).padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                sourceIcon(row.pane)?.let { Icon(it, contentDescription = null, tint = Color.White, modifier = Modifier.size(38.dp)) }
+                Column(Modifier.weight(1f)) {
+                    Text(row.title, style = MaterialTheme.typography.titleMedium, color = Color.White)
+                    val told = row.stats.lastOrNull()?.let { (n, what) -> "$n $what" } ?: row.status
+                    Text(told, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                key()
+            } else Column(
                 modifier.then(if (i == 0) Modifier.focusRequester(first) else Modifier).pressable { open = row.pane }
                     .background(sourceColor(row.pane), CardShape).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -207,11 +224,9 @@ private fun Stores(narrow: Boolean) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     sourceIcon(row.pane)?.let { Icon(it, contentDescription = null, tint = Color.White, modifier = Modifier.size(44.dp)) }
                     Spacer(Modifier.weight(1f))
-                    val words = if (row.expired) R.string.settings_sign_in_again else if (row.on) R.string.key_manage else R.string.key_connect
-                    Text(stringResource(words), style = MaterialTheme.typography.labelLarge, color = if (row.on) Color.White else Color(0xFF15131F),
-                        modifier = Modifier.background(if (row.on) Color.White.copy(alpha = 0.18f) else Color.White, ChipShape).padding(horizontal = 14.dp, vertical = 9.dp))
+                    key()
                 }
-                Spacer(Modifier.height(if (narrow) 4.dp else 22.dp))
+                Spacer(Modifier.height(22.dp))
                 Text(row.title, style = MaterialTheme.typography.headlineSmall, color = Color.White)
                 Text(row.status, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 row.stats.lastOrNull()?.let { (n, what) -> Text("$n $what", style = MaterialTheme.typography.titleMedium, color = Color.White) }

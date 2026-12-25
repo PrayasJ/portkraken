@@ -35,11 +35,12 @@ PortKraken finds native Android ports of console and PC games (recompilations, d
 - Your files from **Steam**, **GOG**, a **RomM** server or a local folder, checked against the versions the port accepts.
 - Updates for all your ports, and a way back to an earlier version when one breaks something.
 - Compatibility reports, ratings and port suggestions, shared with other players.
+- Ports the shared catalog doesn't have, from a list kept here in `tools/extra-ports`.
 - A second-screen view for devices such as the AYN Thor, and a frontend mode that makes the app your home screen.
 
 <p align="center">
   <img src="docs/screenshots/game.jpg" width="49%" alt="A game's page with its cover, two ports to choose from and tabs">
-  <img src="docs/screenshots/library-light.jpg" width="49%" alt="The library in light gray">
+  <img src="docs/screenshots/pc-light.jpg" width="49%" alt="PC games you own, in light gray">
 </p>
 
 ## Install

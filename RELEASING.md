@@ -33,3 +33,7 @@ The workflow tests, builds and signs the app, then publishes `portkraken.apk` an
 ## Website
 
 `site/` is the whole website. It is published at <https://prayasj.github.io/portkraken/> from the `gh-pages` branch: `tools/publish-site.sh` copies it there with the pictures from `docs/screenshots`.
+
+## The extra ports
+
+`tools/extra-ports/list.json` holds the ports the shared catalog doesn't have. Run `tools/extra-ports/refresh.py` to look up their latest versions; it writes `app/src/main/assets/extra-ports.json`. `tools/publish-site.sh` puts that file on the website, where the app looks for a newer copy once a day.

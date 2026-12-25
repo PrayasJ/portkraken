@@ -10,6 +10,7 @@ git -C "$work/pages" rm -rq .
 cp -R site/. "$work/pages/"
 mkdir -p "$work/pages/img"
 cp docs/screenshots/*.jpg "$work/pages/img/"
+cp app/src/main/assets/extra-ports.json "$work/pages/ports.json"
 touch "$work/pages/.nojekyll"
 git -C "$work/pages" add -A
 git -C "$work/pages" commit -qF - <<MSG

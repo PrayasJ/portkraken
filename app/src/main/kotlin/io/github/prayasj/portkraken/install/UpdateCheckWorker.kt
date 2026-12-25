@@ -28,6 +28,7 @@ import io.github.prayasj.portkraken.data.AppLanguage
 import io.github.prayasj.portkraken.data.AppUpdater
 import io.github.prayasj.portkraken.core.net.Servers
 import io.github.prayasj.portkraken.data.CatalogRepository
+import io.github.prayasj.portkraken.data.ExtraPorts
 import io.github.prayasj.portkraken.data.CatalogSource
 import io.github.prayasj.portkraken.data.Http
 import okhttp3.MediaType.Companion.toMediaType
@@ -66,6 +67,7 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
             CatalogRepository(
                 app.prefs.servers(Servers.CATALOG),
                 File(app.filesDir, "catalog/index.json"),
+                extra = ExtraPorts(app),
             ).load()
         } catch (e: CancellationException) {
             throw e

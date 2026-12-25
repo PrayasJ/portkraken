@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -172,18 +173,19 @@ internal fun GameSourcesDialog(start: SourcePane? = null, onDismiss: () -> Unit)
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp)) {
+            BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = if (isPortrait()) 16.dp else 32.dp, vertical = 16.dp)) {
                 val wide = maxWidth >= 700.dp
-                BackHandler(enabled = !wide && showingDetail) { showingDetail = false }
-                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val p = io.github.prayasj.portkraken.ui.theme.LocalPalette.current
+                // Opened on one source, there is no list to go back to.
+                val inside = !wide && showingDetail && start == null
+                BackHandler(enabled = inside) { showingDetail = false }
+                Column(Modifier.fillMaxSize().widthIn(max = 1120.dp).align(Alignment.TopCenter), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (!wide && showingDetail) {
-                            IconButton(onClick = { showingDetail = false }, modifier = Modifier.focusRing()) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                            }
+                        IconButton(onClick = { if (inside) showingDetail = false else onDismiss() }, modifier = Modifier.focusRing()) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                         }
-                        Text(stringResource(R.string.sources_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-                        TextButton(onClick = onDismiss, modifier = Modifier.focusRing()) { Text(stringResource(R.string.gallery_close)) }
+                        // One source's page on a phone says its name in its own header.
+                        if (wide || !showingDetail) Text(stringResource(R.string.accounts_title), style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(start = 16.dp))
                     }
                     val list: @Composable (Modifier) -> Unit = { mod ->
                         SourceList(rows, pane, wide, first, mod) { picked ->
@@ -192,9 +194,9 @@ internal fun GameSourcesDialog(start: SourcePane? = null, onDismiss: () -> Unit)
                         }
                     }
                     when {
-                        wide -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(36.dp)) {
+                        wide -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                             list(Modifier.width(320.dp).fillMaxHeight())
-                            Box(Modifier.weight(1f).fillMaxHeight()) { detail() }
+                            Box(Modifier.weight(1f).background(p.surface, CardShape).padding(28.dp)) { detail() }
                         }
                         showingDetail -> detail()
                         else -> list(Modifier.fillMaxSize())
@@ -270,17 +272,17 @@ private fun SourceList(rows: List<SourceRow>, selected: SourcePane, wide: Boolea
             val isSelected = wide && row.pane == selected
             Surface(
                 onClick = { onPick(row.pane) },
-                shape = RoundedCornerShape(14.dp),
-                color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                shape = CardShape,
+                color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else io.github.prayasj.portkraken.ui.theme.LocalPalette.current.surface,
                 modifier = Modifier.fillMaxWidth()
                     .then(if (row.pane == selected) Modifier.focusRequester(first) else Modifier)
                     .onFocusChanged { if (it.isFocused && wide) onPick(row.pane) }
-                    .focusRing(RoundedCornerShape(14.dp)),
+                    .focusRing(CardShape),
             ) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     SourceMark(row.pane, 44.dp)
                     Column(Modifier.weight(1f)) {
-                        Text(row.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(row.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         Text(row.status, style = MaterialTheme.typography.bodyMedium, color = if (row.expired) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }

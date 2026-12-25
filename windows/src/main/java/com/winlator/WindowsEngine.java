@@ -5,6 +5,7 @@ import android.content.Intent;
 
 import androidx.preference.PreferenceManager;
 
+import com.winlator.box64.Box64Preset;
 import com.winlator.container.Container;
 import com.winlator.container.ContainerManager;
 import com.winlator.core.FileUtils;
@@ -85,17 +86,30 @@ public abstract class WindowsEngine {
         }
         else container = manager.getContainers().get(0);
         container.setDrives("D:"+gameDir.getPath());
+        container.setBox64Preset(isUnity(gameDir) ? Box64Preset.CONSERVATIVE : Box64Preset.INTERMEDIATE);
         container.saveData();
         return container;
     }
 
+    /** Unity's scripts are translated while they run, on several threads: faster settings make such games end at random. */
+    private static boolean isUnity(File gameDir) {
+        File[] files = gameDir.listFiles();
+        if (files == null) return false;
+        for (File file : files) {
+            if (file.getName().equalsIgnoreCase("UnityPlayer.dll") || new File(file, "UnityPlayer.dll").isFile()) return true;
+            if (file.isDirectory() && file.getName().endsWith("_Data")) return true;
+        }
+        return false;
+    }
+
     /** What starts the game, or null when the setup could not be made. */
-    public static Intent launchIntent(Context context, File gameDir, File exe) throws JSONException {
+    public static Intent launchIntent(Context context, String name, File gameDir, File exe) throws JSONException {
         Container container = container(context, gameDir);
         if (container == null) return null;
         return new Intent(context, XServerDisplayActivity.class)
             .putExtra("container_id", container.id)
             .putExtra("exec_path", exe.getPath())
+            .putExtra("game_name", name)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 }

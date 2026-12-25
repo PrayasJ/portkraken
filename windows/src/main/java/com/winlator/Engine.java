@@ -14,6 +14,9 @@ import java.io.InputStream;
  * Box64 and the drivers are a pack ("lib/" and "assets/") downloaded with the first PC game.
  */
 public abstract class Engine {
+    /** Set by the app: its own starting screen. */
+    public static StartScreen startScreen;
+
     public static final boolean DEBUG = false;
     public static final byte CONTAINER_PATTERN_COMPRESSION_LEVEL = 9;
     public static final int OPEN_FILE_REQUEST_CODE = 2;

@@ -108,10 +108,14 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         FileUtils.copy(environment.getContext(), "pe_read.so", new File(rootDir, "/lib/pe_read.so"));
         envVars.put("BOX64_LD_PRELOAD", guest+"/lib/pe_read.so");
 
-        // For finding out why a game does not start: a file named "debug" holds the WINEDEBUG channels.
+        // For finding out why a game does not start: a file named "debug" holds settings for it.
         File debugFile = new File(Engine.getDir(), "debug");
         if (debugFile.isFile()) {
-            envVars.put("WINEDEBUG", FileUtils.readString(debugFile).trim());
+            // One NAME=value per line.
+            for (String line : FileUtils.readString(debugFile).split("\n")) {
+                int at = line.indexOf('=');
+                if (at > 0) envVars.put(line.substring(0, at).trim(), line.substring(at + 1).trim());
+            }
             envVars.put("DXVK_LOG_LEVEL", "info");
         }
 
@@ -125,6 +129,10 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
                 pid = -1;
             }
             android.util.Log.i("PortKrakenWindows", "the game ended: "+status);
+            try (java.io.FileWriter log = new java.io.FileWriter(new File(Engine.getDir(), "session.log"), true)) {
+                log.write("\nthe game ended: "+status+"\n");
+            }
+            catch (java.io.IOException e) {}
             if (terminationCallback != null) terminationCallback.call(status);
         });
     }

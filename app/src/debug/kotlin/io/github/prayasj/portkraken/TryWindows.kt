@@ -15,7 +15,7 @@ class TryWindows : Activity() {
         thread {
             try {
                 if (!WindowsEngine.isInstalled(this)) Log.i("TryWindows", "install: ${WindowsEngine.install(this)}")
-                WindowsEngine.launchIntent(this, exe.parentFile!!, exe)?.let(::startActivity) ?: Log.e("TryWindows", "no container")
+                WindowsEngine.launchIntent(this, "", exe.parentFile!!, exe)?.let(::startActivity) ?: Log.e("TryWindows", "no container")
             } catch (e: Exception) { Log.e("TryWindows", "failed", e) }
             finish()
         }

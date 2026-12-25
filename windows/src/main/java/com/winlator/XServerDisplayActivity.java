@@ -236,6 +236,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             this.dxwrapperConfig = DXWrappers.parseConfigs(dxwrapper, dxwrapperConfig);
         }
 
+        if (getIntent().hasExtra("exec_path")) preloaderDialog.setGame(getIntent().getStringExtra("game_name"), this::exit);
         preloaderDialog.show(R.string.starting_up);
 
         inputControlsManager = new InputControlsManager(this);
@@ -250,7 +251,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
             @Override
             public void onMapWindow(Window window) {
-                if (!flags[0] && window.isRenderable() && !window.getClassName().isEmpty()) {
+                // With a game, the desktop behind it is only a black screen: wait for the game itself.
+                if (!flags[0] && window.isRenderable() && !window.getClassName().isEmpty() && !(flags[1] && window.isDesktopWindow())) {
                     updateCursorVisibility();
                     preloaderDialog.closeOnUiThread();
                     flags[0] = true;

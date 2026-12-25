@@ -89,7 +89,10 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
     }
     val infos by app.gameInfos.infos.collectAsStateWithLifecycle()
     val looking by app.gameInfos.work.collectAsStateWithLifecycle()
-    LaunchedEffect(games.map { it.key }.hashCode()) { if (games.isNotEmpty()) app.gameInfos.refresh(games) }
+    LaunchedEffect(games.map { it.key }.hashCode()) {
+        // Once the names kept of Steam's and GOG's games are read, so that all stores are asked together.
+        if (games.isNotEmpty() && (known.isNotEmpty() || steam.isEmpty() && gog.isEmpty())) app.gameInfos.refresh(games)
+    }
     LaunchedEffect(epic.size) { if (epic.isNotEmpty()) runCatching { app.epic.completeCovers() }.onFailure { if (it is CancellationException) throw it } }
     var filterText by rememberSaveable { mutableStateOf("") }
     val filter = remember(filterText) { PcFilter.decode(filterText) }

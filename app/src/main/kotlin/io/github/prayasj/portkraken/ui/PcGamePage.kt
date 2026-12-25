@@ -81,7 +81,7 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
     val portrait = isPortrait()
     val side = if (portrait) 18.dp else 40.dp
     var about by remember(game.key) { mutableStateOf<String?>(null) }
-    LaunchedEffect(game.key, info == null) { if (info != null) about = app.gameInfos.description(game) }
+    LaunchedEffect(game.key, info == null) { if (info != null) about = app.gameInfos.description(game) else app.gameInfos.first(game) }
     var trailer by remember { mutableStateOf<Trailer?>(null) }
     var picture by remember { mutableStateOf<Int?>(null) }
     BackHandler(onBack = onBack)

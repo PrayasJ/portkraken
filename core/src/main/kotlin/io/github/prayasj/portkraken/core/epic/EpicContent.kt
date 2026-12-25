@@ -6,6 +6,7 @@ import io.github.prayasj.portkraken.core.catalog.PcFiles
 import io.github.prayasj.portkraken.core.catalog.Port
 import io.github.prayasj.portkraken.core.download.DownloadPlan
 import io.github.prayasj.portkraken.core.download.PlannedFile
+import io.github.prayasj.portkraken.core.library.StoreInfo
 import io.github.prayasj.portkraken.core.sources.GameNativeLayout
 import io.github.prayasj.portkraken.core.sources.PcEntry
 import io.github.prayasj.portkraken.core.sources.PcFilesPlan
@@ -102,6 +103,13 @@ object EpicContent {
         val item = json.parseToJsonElement(body).jsonObject[game.itemId] as? JsonObject ?: return game
         val main = item["mainGameItem"] as? JsonObject
         return game.copy(title = item.str("title").orEmpty(), dlc = main != null, mainItem = main?.str("id").orEmpty(), cover = coverOf(item))
+    }
+
+    /** What the catalog says [game] is, as plain text. Some only repeat the title. */
+    fun description(game: EpicGame, body: String): String {
+        val item = json.parseToJsonElement(body).jsonObject[game.itemId] as? JsonObject ?: return ""
+        val text = item.str("longDescription")?.ifBlank { null } ?: item.str("description").orEmpty()
+        return StoreInfo.plain(text).takeIf { !it.equals(game.title, ignoreCase = true) }.orEmpty()
     }
 
     /** The tall box of [item]'s pictures; "" without one. */

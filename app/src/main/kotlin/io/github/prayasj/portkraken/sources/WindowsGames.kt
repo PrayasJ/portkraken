@@ -157,7 +157,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
     /** Opens the game; false when it couldn't be prepared. */
     suspend fun play(context: Context, game: PcGame, program: String): Boolean = withContext(Dispatchers.IO) {
         val dir = _games.value[game.key]?.dir ?: return@withContext false
-        val intent: Intent = runCatching { WindowsEngine.launchIntent(app, dir, File(dir, program)) }.getOrNull() ?: return@withContext false
+        val intent: Intent = runCatching { WindowsEngine.launchIntent(app, game.title, dir, File(dir, program)) }.getOrNull() ?: return@withContext false
         withContext(Dispatchers.Main) { runCatching { context.startActivity(intent) }.isSuccess }
     }
 

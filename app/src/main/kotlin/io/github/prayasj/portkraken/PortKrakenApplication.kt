@@ -107,7 +107,10 @@ class PortKrakenApplication : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         // A Windows game runs in a process of its own, which needs nothing of the library.
-        if (processName().endsWith(":windows")) return
+        if (processName().endsWith(":windows")) {
+            com.winlator.Engine.startScreen = io.github.prayasj.portkraken.ui.GameStart
+            return
+        }
         UpdateCheckWorker.schedule(this)
         io.github.prayasj.portkraken.data.AppLanguage.forgetChoice(this)
         // A port installed for the first time: is its ROM on the player's RomM?

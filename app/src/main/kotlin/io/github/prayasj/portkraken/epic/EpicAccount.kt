@@ -215,8 +215,8 @@ class EpicAccount(val context: Context) {
 
     /** The covers of a library kept by a version that didn't note them, shown as they arrive. */
     suspend fun completeCovers() {
-        _library.value.filter { !it.dlc && it.cover == null && it.title.isNotEmpty() }.chunked(30).forEach { batch ->
-            val slots = Semaphore(6)
+        _library.value.filter { !it.dlc && it.cover == null && it.title.isNotEmpty() }.chunked(48).forEach { batch ->
+            val slots = Semaphore(12)
             val found = coroutineScope { batch.map { async { slots.withPermit { withDetails(it) } } }.awaitAll() }
             if (found.all { it.cover == null }) return
             val byName = found.filter { it.cover != null }.associateBy { it.appName }
@@ -225,13 +225,24 @@ class EpicAccount(val context: Context) {
         }
     }
 
+    /** What Epic's catalog says of an owned game; "" when it says nothing or doesn't answer. */
+    suspend fun about(appName: String): String {
+        val game = _library.value.firstOrNull { it.appName == appName } ?: return ""
+        return try {
+            EpicContent.description(game, get(itemUrl(game)))
+        } catch (e: EpicException) {
+            ""
+        }
+    }
+
+    private fun itemUrl(game: EpicGame): HttpUrl = "$CATALOG/namespace".toHttpUrl().newBuilder().addPathSegment(game.namespace).addPathSegments("bulk/items")
+        // In English: the catalog's names are.
+        .addQueryParameter("id", game.itemId).addQueryParameter("includeMainGameDetails", "true")
+        .addQueryParameter("country", "US").addQueryParameter("locale", "en").build()
+
     /** A title that can't be had now is asked again on the next look at the library. */
     private suspend fun withDetails(game: EpicGame): EpicGame = try {
-        // In English: the catalog's names are.
-        val url = "$CATALOG/namespace".toHttpUrl().newBuilder().addPathSegment(game.namespace).addPathSegments("bulk/items")
-            .addQueryParameter("id", game.itemId).addQueryParameter("includeMainGameDetails", "true")
-            .addQueryParameter("country", "US").addQueryParameter("locale", "en").build()
-        EpicContent.withDetails(game, get(url))
+        EpicContent.withDetails(game, get(itemUrl(game)))
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

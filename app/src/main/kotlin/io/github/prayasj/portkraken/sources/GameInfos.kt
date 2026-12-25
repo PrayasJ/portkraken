@@ -14,7 +14,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.CoroutineExceptionHandler
+import java.util.concurrent.atomic.AtomicInteger
+import okhttp3.Dispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,11 +38,12 @@ import java.io.IOException
  */
 class GameInfos(private val app: PortKrakenApplication) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val client = Http.client.newBuilder().dispatcher(Dispatcher().apply { maxRequestsPerHost = 8 }).build()
     private val file = File(app.noBackupFilesDir, "game_infos.json")
     private val _infos = MutableStateFlow<Map<String, GameInfo>>(emptyMap())
     private val _work = MutableStateFlow<PcLibrary.Work?>(null)
-    private var tags: Map<Int, String> = emptyMap()
-    private var loaded = false
+    @Volatile private var tags: Map<Int, String> = emptyMap()
+    @Volatile private var loaded = false
     private var running = false
     private var next: List<PcGame>? = null
 
@@ -74,36 +80,49 @@ class GameInfos(private val app: PortKrakenApplication) {
             loaded = true
         }
         val missing = games.filter { it.key !in _infos.value }
-        var done = 0
-        suspend fun add(found: Map<String, GameInfo>, asked: Int) {
+        if (missing.isNotEmpty() && tags.isEmpty()) tags = StoreInfo.tagNames(get(TAGS))
+        val done = AtomicInteger()
+        fun add(found: Map<String, GameInfo>, asked: Int) {
             _infos.update { it + found }
-            done += asked
-            _work.value = PcLibrary.Work(done, missing.size)
+            _work.value = PcLibrary.Work(done.addAndGet(asked), missing.size)
             save()
         }
-        if (missing.isNotEmpty()) {
-            if (tags.isEmpty()) tags = StoreInfo.tagNames(get(TAGS))
-            missing.filter { it.source == FileSource.STEAM }.chunked(BATCH).forEach { batch ->
-                val found = steam(batch.map { it.id.toInt() })
-                add(batch.associate { it.key to (found[it.id.toInt()] ?: GameInfo(steam = it.id.toInt())) }, batch.size)
-            }
-            missing.filter { it.source == FileSource.GOG }.chunked(8).forEach { batch ->
-                val found = coroutineScope { batch.map { g -> async { g.key to gog(g.id) } }.awaitAll() }
-                add(found.mapNotNull { (key, info) -> info?.let { key to it } }.toMap(), batch.size)
-            }
-            missing.filter { it.source == FileSource.EPIC }.chunked(24).forEach { batch ->
-                val ids = batch.map { g ->
-                    // One at a time and not in a hurry: it is a public page.
-                    delay(120)
-                    g to StoreInfo.sameGame(g.title, get(SEARCH.toHttpUrl().newBuilder().addQueryParameter("term", g.title)
-                        .addQueryParameter("l", "english").addQueryParameter("cc", "US").build().toString()))
+        // The stores side by side; one that fails doesn't stop the others.
+        supervisorScope {
+            missing.groupBy { it.source }.forEach { (source, list) ->
+                launch(quiet) {
+                    list.chunked(BATCH).forEach { batch -> add(ask(source, batch), batch.size) }
                 }
-                val found = ids.mapNotNull { it.second }.distinct().takeIf { it.isNotEmpty() }?.let { steam(it) }.orEmpty()
-                add(ids.associate { (g, id) -> g.key to (found[id] ?: GameInfo()) }, batch.size)
             }
         }
         sizes(games)
     }
+
+    /** Looks up a game whose page was opened before its turn came. */
+    fun first(game: PcGame) {
+        if (!loaded || tags.isEmpty() || game.key in _infos.value) return
+        scope.launch(quiet) { val found = ask(game.source, listOf(game)); _infos.update { found + it } }
+    }
+
+    private val quiet = CoroutineExceptionHandler { _, e -> Log.w("GameInfos", "Stopped: ${e.javaClass.simpleName}") }
+    private val slots = Semaphore(8)
+
+    /** What the stores say of [batch], by key; those that didn't answer are left out. */
+    private suspend fun ask(source: FileSource, batch: List<PcGame>): Map<String, GameInfo> = coroutineScope {
+        when (source) {
+            FileSource.STEAM -> steam(batch.map { it.id.toInt() }).let { found -> batch.associate { it.key to (found[it.id.toInt()] ?: GameInfo(steam = it.id.toInt())) } }
+            FileSource.GOG -> batch.map { g -> async { slots.withPermit { g.key to gog(g.id) } } }.awaitAll()
+                .mapNotNull { (key, info) -> info?.let { key to it } }.toMap()
+            else -> {
+                val ids = batch.map { g -> async { slots.withPermit { g to StoreInfo.sameGame(g.title, get(search(g.title))) } } }.awaitAll()
+                val found = ids.mapNotNull { it.second }.distinct().takeIf { it.isNotEmpty() }?.let { steam(it) }.orEmpty()
+                ids.associate { (g, id) -> g.key to (found[id] ?: GameInfo()) }
+            }
+        }
+    }
+
+    private fun search(title: String) = SEARCH.toHttpUrl().newBuilder().addQueryParameter("term", title)
+        .addQueryParameter("l", "english").addQueryParameter("cc", "US").build().toString()
 
     /** Sizes come from Steam's own service, which needs the player's sign-in. */
     private suspend fun sizes(games: List<PcGame>) {
@@ -128,7 +147,9 @@ class GameInfos(private val app: PortKrakenApplication) {
 
     /** The real download size, known once its store was asked for the game's files. */
     fun sized(game: PcGame, bytes: Long) {
-        if (bytes > 0) _infos.update { all -> all[game.key]?.let { all + (game.key to it.copy(bytes = bytes, roughSize = false)) } ?: all }
+        if (bytes <= 0) return
+        _infos.update { all -> all[game.key]?.let { all + (game.key to it.copy(bytes = bytes, roughSize = false)) } ?: all }
+        scope.launch(quiet) { save() }
     }
 
     /** The long description, asked when a game's page opens; "" when there is none. */
@@ -138,6 +159,7 @@ class GameInfos(private val app: PortKrakenApplication) {
             when {
                 game.source == FileSource.GOG -> StoreInfo.gogDescription(get(GOG + game.id + "?locale=en-US"))
                 id != 0 -> StoreInfo.steamDescription(get(items(listOf(id), "\"include_full_description\":true")))
+                game.source == FileSource.EPIC -> app.epic.about(game.id)
                 else -> ""
             }
         } catch (e: IOException) {
@@ -147,11 +169,11 @@ class GameInfos(private val app: PortKrakenApplication) {
         }
     }
 
-    private fun steam(ids: List<Int>): Map<Int, GameInfo> = StoreInfo.steam(get(items(ids, "\"include_tag_count\":20,\"include_reviews\":true," +
+    private suspend fun steam(ids: List<Int>): Map<Int, GameInfo> = StoreInfo.steam(get(items(ids, "\"include_tag_count\":20,\"include_reviews\":true," +
         "\"include_release\":true,\"include_basic_info\":true,\"include_screenshots\":true,\"include_trailers\":true,\"include_assets\":true")), tags)
 
     /** Null when it didn't answer, to ask again another time. */
-    private fun gog(id: String): GameInfo? = try {
+    private suspend fun gog(id: String): GameInfo? = try {
         StoreInfo.gog(get("$GOG$id?locale=en-US"))
     } catch (e: IOException) {
         null
@@ -164,11 +186,14 @@ class GameInfos(private val app: PortKrakenApplication) {
         "{\"ids\":[${ids.joinToString(",") { "{\"appid\":$it}" }}],\"context\":{\"language\":\"english\",\"country_code\":\"US\",\"steam_realm\":1},\"data_request\":{$wanted}}",
     ).build().toString()
 
-    private fun get(url: String): String = Http.client.newCall(Request.Builder().url(url).build()).execute().use { r ->
-        if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
-        r.body.string()
+    private suspend fun get(url: String): String = withContext(Dispatchers.IO) {
+        client.newCall(Request.Builder().url(url).build()).execute().use { r ->
+            if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
+            r.body.string()
+        }
     }
 
+    @Synchronized
     private fun save() {
         val temp = File(file.path + ".tmp")
         runCatching { temp.writeText(SavedInfos(tags, _infos.value).encode()); temp.renameTo(file) }

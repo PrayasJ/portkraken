@@ -1,6 +1,10 @@
 package io.github.kalasyan.recompa.ui
 
 
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.State
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -162,12 +166,14 @@ private object Entrance {
 internal fun KrakenLibrary(ui: LibraryUi) {
     val p = LocalPalette.current
     val portrait = isPortrait()
+    // What a press does is read when it happens, so a new selection redraws two covers and not all.
+    val latest = rememberUpdatedState(ui)
     BoxWithConstraints(Modifier.fillMaxSize().background(p.night)) {
         val short = maxHeight < 600.dp
         val rail = if (maxWidth < 1000.dp) 208.dp else 260.dp
         val width = if (portrait) maxWidth else maxWidth - rail
         Row(Modifier.fillMaxSize()) {
-            if (!portrait) PlatformRail(ui, Modifier.width(rail))
+            if (!portrait) PlatformRail(ui.platforms, ui.platform, ui.listCount, ui.updates + ui.signatureBreakCount, latest, Modifier.width(rail))
             Column(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(if (portrait) WindowInsetsSides.Horizontal + WindowInsetsSides.Top else WindowInsetsSides.Vertical + WindowInsetsSides.End))) {
                 val side = if (portrait) 16.dp else 26.dp
                 if (portrait) {
@@ -229,7 +235,7 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                             }
                         }
                         itemsIndexed(ui.items, key = { _, it -> it.port.id }) { index, item ->
-                            KrakenCover(ui, item, Modifier.onFocusChanged { if (it.hasFocus) onShelf = null }.riseIn(index, entering && index < 16), target = shelf == null && item == ui.selected)
+                            KrakenCover(latest, item, coverMark(ui, item), ui.isFavorite(item), shelf == null && item == ui.selected, Modifier.onFocusChanged { if (it.hasFocus) onShelf = null }.riseIn(index, entering && index < 16))
                         }
                     }
                 }
@@ -278,7 +284,7 @@ internal fun PickChip(label: String, picked: Boolean, onClick: () -> Unit) {
 
 /** The side rail: the name, a key per platform and, at the bottom, downloads and the main menu. */
 @Composable
-private fun PlatformRail(ui: LibraryUi, modifier: Modifier) {
+private fun PlatformRail(platforms: List<Pair<String, Int>>, platform: String?, total: Int, news: Int, latest: State<LibraryUi>, modifier: Modifier) {
     val p = LocalPalette.current
     val openDownloads = LocalOpenDownloads.current
     Column(
@@ -287,12 +293,12 @@ private fun PlatformRail(ui: LibraryUi, modifier: Modifier) {
     ) {
         KrakenBrand(Modifier.padding(start = 4.dp, top = 16.dp, bottom = 14.dp), 46.dp, p.rail)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            RailKey(stringResource(R.string.list_all_platforms), ui.listCount, ui.platform == null) { ui.onPlatform(null) }
-            ui.platforms.forEach { (code, count) -> RailKey(platformName(code), count, ui.platform == code) { ui.onPlatform(code) } }
+            RailKey(stringResource(R.string.list_all_platforms), total, platform == null) { latest.value.onPlatform(null) }
+            platforms.forEach { (code, count) -> RailKey(platformName(code), count, platform == code) { latest.value.onPlatform(code) } }
         }
         Column(Modifier.padding(vertical = 8.dp)) {
-            RailLink(DownloadIcon, stringResource(R.string.downloads_title), Modifier, ui.updates + ui.signatureBreakCount, openDownloads)
-            RailLink(GridIcon, stringResource(R.string.hub_title), Modifier.hubTourTarget(), 0, ui.onHub)
+            RailLink(DownloadIcon, stringResource(R.string.downloads_title), Modifier, news, openDownloads)
+            RailLink(GridIcon, stringResource(R.string.hub_title), Modifier.hubTourTarget(), 0) { latest.value.onHub() }
         }
     }
 }
@@ -397,6 +403,7 @@ private fun Shelf(ui: LibraryUi, title: Int, ports: List<PortItem>, focused: Boo
     val manager = rememberInstallManager()
     val playing = title == R.string.shelf_continue
     val target = ports.firstOrNull { it == ui.selected } ?: ports.first()
+    val latest = rememberUpdatedState(ui)
     Column(Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) onFocused() }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = p.text)
@@ -407,8 +414,8 @@ private fun Shelf(ui: LibraryUi, title: Int, ports: List<PortItem>, focused: Boo
                 Box(Modifier.width(132.dp)) {
                     val fork = if (playing) manager.installedFork(item.port) else null
                     KrakenCover(
-                        ui, item, Modifier, target = focused && item == target,
-                        onLong = { ui.onOpen(item) },
+                        latest, item, coverMark(ui, item), ui.isFavorite(item), focused && item == target, Modifier,
+                        onLong = { latest.value.onOpen(item) },
                         onClick = fork?.let { { manager.play(item.port, it) } },
                     )
                 }
@@ -417,15 +424,29 @@ private fun Shelf(ui: LibraryUi, title: Int, ports: List<PortItem>, focused: Boo
     }
 }
 
+private enum class CoverMark { SIGNATURE, UPDATE, INSTALLED, NEW }
+
+private fun coverMark(ui: LibraryUi, item: PortItem): CoverMark? {
+    val status = ui.statuses[item.port.id]
+    return when {
+        item.port.id in ui.signatureChanges -> CoverMark.SIGNATURE
+        status is PortStatus.UpdateAvailable -> CoverMark.UPDATE
+        status != null && status != PortStatus.NotInstalled -> CoverMark.INSTALLED
+        item.port.id in ui.newIds -> CoverMark.NEW
+        else -> null
+    }
+}
+
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun KrakenCover(ui: LibraryUi, item: PortItem, modifier: Modifier, target: Boolean = item == ui.selected, onLong: (() -> Unit)? = null, onClick: (() -> Unit)? = null) {
+private fun KrakenCover(latest: State<LibraryUi>, item: PortItem, mark: CoverMark?, favorite: Boolean, target: Boolean, modifier: Modifier, onLong: (() -> Unit)? = null, onClick: (() -> Unit)? = null) {
     val p = LocalPalette.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val scale by animateFloatAsState(if (focused) 1.03f else 1f, tween(160), label = "cover")
     val unavailable = !item.compatible || item.port.recommendedFork == null
-    var bounds by remember { mutableStateOf<Rect?>(null) }
+    // Asked for when it is pressed: following it would be work for every frame of a scroll.
+    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val shape = RoundedCornerShape(p.corner)
     Box(
         modifier
@@ -433,15 +454,15 @@ private fun KrakenCover(ui: LibraryUi, item: PortItem, modifier: Modifier, targe
             .aspectRatio(2f / 3f)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .consoleRing(focused, p.corner)
-            .then(if (target) Modifier.focusRequester(ui.focusTarget) else Modifier)
-            .onFocusChanged { if (it.isFocused) ui.onSelect(item) }
-            .onGloballyPositioned { bounds = it.boundsInRoot() }
+            .then(if (target) Modifier.focusRequester(latest.value.focusTarget) else Modifier)
+            .onFocusChanged { if (it.isFocused) latest.value.onSelect(item) }
+            .onPlaced { place[0] = it }
             .clip(shape)
             .combinedClickable(interaction, indication = null, role = Role.Button, onLongClick = onLong) {
                 if (onClick != null) return@combinedClickable onClick()
-                CoverFlight.from = bounds
+                CoverFlight.from = place[0]?.takeIf { it.isAttached }?.boundsInRoot()
                 CoverFlight.portId = item.port.id
-                ui.onOpen(item)
+                latest.value.onOpen(item)
             },
     ) {
         PortCover(item.port, Modifier.fillMaxSize().graphicsLayer { alpha = if (unavailable) 0.45f else 1f })
@@ -454,15 +475,15 @@ private fun KrakenCover(ui: LibraryUi, item: PortItem, modifier: Modifier, targe
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.BottomStart).padding(13.dp),
         )
-        val status = ui.statuses[item.port.id]
         val tag = Modifier.align(Alignment.TopStart).padding(10.dp)
-        when {
-            item.port.id in ui.signatureChanges -> Tag(stringResource(R.string.status_signature_badge), tag, SignatureWarn, Color(0xFF2B1400))
-            status is PortStatus.UpdateAvailable -> Tag(stringResource(R.string.status_update), tag, p.alert, p.onAlert)
-            status != null && status != PortStatus.NotInstalled -> Tag(stringResource(R.string.status_installed), tag, p.secondary, p.onSecondary)
-            item.port.id in ui.newIds -> Tag(stringResource(R.string.status_new), tag, p.accent, p.onAccent)
+        when (mark) {
+            CoverMark.SIGNATURE -> Tag(stringResource(R.string.status_signature_badge), tag, SignatureWarn, Color(0xFF2B1400))
+            CoverMark.UPDATE -> Tag(stringResource(R.string.status_update), tag, p.alert, p.onAlert)
+            CoverMark.INSTALLED -> Tag(stringResource(R.string.status_installed), tag, p.secondary, p.onSecondary)
+            CoverMark.NEW -> Tag(stringResource(R.string.status_new), tag, p.accent, p.onAccent)
+            null -> Unit
         }
-        if (ui.isFavorite(item)) {
+        if (favorite) {
             Icon(Icons.Filled.Favorite, contentDescription = stringResource(R.string.favorite), tint = p.alert,
                 modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).background(p.surface, TagShape).padding(5.dp).size(18.dp))
         }

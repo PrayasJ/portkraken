@@ -32,6 +32,12 @@ fun PackageManager.archiveInfo(path: String): PackageInfo? =
         getPackageArchiveInfo(path, SIGNATURE_FLAGS)
     }
 
+/** The names of the installed apps that this one may see. */
+@Suppress("DEPRECATION")
+fun PackageManager.installedNames(): Set<String> =
+    (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) getInstalledPackages(PackageManager.PackageInfoFlags.of(0)) else getInstalledPackages(0))
+        .mapTo(HashSet()) { it.packageName }
+
 @Suppress("DEPRECATION")
 fun PackageManager.installedPackagesWithSigners(): List<PackageInfo> =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

@@ -1,5 +1,7 @@
 package io.github.kalasyan.recompa.ui
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import io.github.kalasyan.recompa.core.library.Shelves
 import io.github.kalasyan.recompa.ui.theme.OnSecondary
 import io.github.kalasyan.recompa.ui.theme.OnAccent
@@ -226,9 +228,11 @@ private fun Library(
         onPauseOrDispose { }
     }
     LaunchedEffect(state.items) { manager.recoverRecords(state.items.map { it.port }) }
-    val statuses = remember(state.items, revision) { state.items.associate { it.port.id to manager.status(it.port) } }
-    val updates = remember(state.items, revision) { manager.pendingUpdates(state.items.map { it.port }) }
-    val signatureBreaks = remember(state.items, revision) { manager.signatureBreaks(state.items.map { it.port }) }
+    LaunchedEffect(state.items, revision) { manager.look(state.items.map { it.port }) }
+    val overview by manager.overview.collectAsStateWithLifecycle()
+    val statuses = overview.statuses
+    val updates = overview.updates
+    val signatureBreaks = overview.breaks
     val signatureChanges = remember(signatureBreaks) { signatureBreaks.map { it.port.id }.toSet() }
     val newIds = remember(state.items) { NewPorts.latestBatch(state.items.map { it.port }) }
     val app = LocalContext.current.applicationContext as RecompaApplication
@@ -248,10 +252,13 @@ private fun Library(
     val readyIds by app.sourceMatches.ready.collectAsStateWithLifecycle()
     val bySource by app.sourceMatches.sources.collectAsStateWithLifecycle()
     val readyMarks by app.filesReady.ids.collectAsStateWithLifecycle()
-    val gameFiles by app.gameDownloads.items.collectAsStateWithLifecycle()
-    val filesReady = remember(readyMarks, gameFiles) {
-        readyMarks + gameFiles.values.filter { it.status == io.github.kalasyan.recompa.sources.GameDownloads.Status.Done }.map { it.key.substringBefore('/') }
-    }
+    // Only which ones are done: their progress moves four times a second.
+    val gameFiles by remember(app) {
+        app.gameDownloads.items.map { all ->
+            all.values.filter { it.status == io.github.kalasyan.recompa.sources.GameDownloads.Status.Done }.map { it.key.substringBefore('/') }.toSet()
+        }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(emptySet())
+    val filesReady = remember(readyMarks, gameFiles) { readyMarks + gameFiles }
     val installedIds = remember(statuses) { statuses.filterValues { it != PortStatus.NotInstalled }.keys }
 
     var filter by rememberSaveable { mutableStateOf(Filter.ALL) }
@@ -274,7 +281,7 @@ private fun Library(
             Filter.ALL -> true
             Filter.NEW -> item.port.id in newIds
             Filter.COMPATIBLE -> item.compatible && item.port.recommendedFork != null
-            Filter.INSTALLED -> statuses[item.port.id] != PortStatus.NotInstalled
+            Filter.INSTALLED -> item.port.id in installedIds
             Filter.FAVORITES -> item.port.id in favorites
             Filter.DUAL_SCREEN -> item.port.dualScreen
             Filter.MALI -> item.port.maliGood
@@ -284,21 +291,27 @@ private fun Library(
     }
     // Compatible ports first, then the chosen order (the sort is stable).
     val sorted = remember(state.items, sort) { sort.sort(state.items) { it.port }.sortedBy { !it.compatible } }
-    val searched = sorted.filter { inFilter(it, filter) && PortSearch.matches(it.port, query) }
+    val names = remember(state.items) { PortSearch.Names() }
+    val searched = remember(sorted, filter, query, installedIds, favorites, newIds, bySource, filesReady) {
+        val search = PortSearch.Query(query)
+        sorted.filter { inFilter(it, filter) && search.matches(it.port, names) }
+    }
     val genres = remember(searched) { Genres.counts(searched.map { it.port }) }
     // A genre with no ports in the current list is dropped, like a platform.
     val activeGenre = genre?.takeIf { id -> genres.any { it.first == id } }
     LaunchedEffect(activeGenre) { genre = activeGenre }
-    val inList = searched.filter { activeGenre == null || activeGenre in it.port.genres }
+    val inList = remember(searched, activeGenre) { searched.filter { activeGenre == null || activeGenre in it.port.genres } }
     // Platforms of the current list, the most common first and "other" last.
     // A port counts once under each platform its versions come from.
-    val platforms = inList.flatMap { it.port.platforms }.groupingBy { it }.eachCount().entries
-        .sortedWith(compareBy({ it.key == "other" }, { -it.value }))
-        .map { it.key to it.value }
+    val platforms = remember(inList) {
+        inList.flatMap { it.port.platforms }.groupingBy { it }.eachCount().entries
+            .sortedWith(compareBy({ it.key == "other" }, { -it.value }))
+            .map { it.key to it.value }
+    }
     // A platform with no ports in the current list (say, after switching to Installed) is dropped.
     val activePlatform = platform?.takeIf { code -> platforms.any { it.first == code } }
     LaunchedEffect(activePlatform) { platform = activePlatform }
-    val visible = inList.filter { activePlatform == null || activePlatform in it.port.platforms }
+    val visible = remember(inList, activePlatform) { inList.filter { activePlatform == null || activePlatform in it.port.platforms } }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     // A new order starts at the top of the list (with Select, the sort button or Settings);
     // staying on the same port could jump from the start to the end of the list.

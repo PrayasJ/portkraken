@@ -1,0 +1,13 @@
+# Compiled when the app is installed instead of while it is used, so the first scroll is smooth.
+HSPLio/github/kalasyan/recompa/ui/**->**(**)**
+HSPLio/github/kalasyan/recompa/data/**->**(**)**
+HSPLio/github/kalasyan/recompa/core/catalog/**->**(**)**
+HSPLio/github/kalasyan/recompa/core/device/**->**(**)**
+HSPLio/github/kalasyan/recompa/core/install/**->**(**)**
+HSPLio/github/kalasyan/recompa/install/**->**(**)**
+HSPLio/github/kalasyan/recompa/MainActivity;->**(**)**
+HSPLio/github/kalasyan/recompa/RecompaApplication;->**(**)**
+HSPLkotlinx/serialization/json/**->**(**)**
+HSPLcoil3/**->**(**)**
+Lio/github/kalasyan/recompa/ui/**;
+Lio/github/kalasyan/recompa/core/catalog/**;

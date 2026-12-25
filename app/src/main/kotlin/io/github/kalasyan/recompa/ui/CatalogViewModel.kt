@@ -1,5 +1,7 @@
 package io.github.kalasyan.recompa.ui
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
@@ -83,7 +85,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
         cacheDir = File(application.filesDir, "catalog"),
     )
     /** Emulators and drivers: their own files, loaded beside the ports' catalog. */
-    private var sections: Sections = Sections()
+    @Volatile private var sections: Sections = Sections()
     private var sectionsJob: Job? = null
 
     private val _state = MutableStateFlow<CatalogState>(CatalogState.Loading)
@@ -91,13 +93,13 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
 
     private var loaded: LoadedCatalog? = null
     private var loadJob: Job? = null
-    private var language = AppLanguage.current(application)
+    @Volatile private var language = AppLanguage.current(application)
 
     /** Reports from the feedback endpoint, newer than the catalog's; null until they arrive. */
-    private var live: LiveReports? = null
+    @Volatile private var live: LiveReports? = null
     private val bugDrafts = MutableStateFlow<Map<String, BugDraft>>(emptyMap())
     /** Whether [live] came from the endpoint (all ports) or only holds reports sent from here. */
-    private var liveComplete = false
+    @Volatile private var liveComplete = false
     /** The reports kept on the phone, so they aren't downloaded again on every start. */
     private val reportsStore = ReportsStore(application)
     private var reportsJob: Job? = null
@@ -122,23 +124,50 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
 
     private fun republish() {
         val current = loaded ?: return
-        if (_state.value is CatalogState.Ready) _state.value = ready(current)
+        if (_state.value is CatalogState.Ready) publish()
+    }
+
+    private var publishing: Job? = null
+
+    /** Shows what there is now. Putting over a thousand ports together is work for another thread. */
+    private fun publish() {
+        val current = loaded ?: return
+        publishing?.cancel()
+        publishing = viewModelScope.launch {
+            _state.value = withContext(Dispatchers.Default) { ready(current) }
+        }
     }
 
     fun refresh() {
         refreshSections()
         if (loadJob?.isActive == true) return
-        _state.value = CatalogState.Loading
+        if (loaded == null) _state.value = CatalogState.Loading
         prefs.recordCatalogCheck()
         loadJob = viewModelScope.launch {
+            val saved = if (loaded == null) repository.saved() else null
+            if (saved != null) {
+                loaded = saved
+                NewPortsNotifier.seen(getApplication(), saved.index.ports)
+                publish()
+                refreshReports(force = true)
+                if (repository.refresh(prefs.catalogEtag).also { if (it is CatalogRefreshResult.Updated) apply(it.catalog) } == CatalogRefreshResult.Failed) {
+                    offline = true
+                    publish()
+                }
+                retryPendingVotes()
+                followMerges()
+                return@launch
+            }
+            publishing?.cancel()
             _state.value = try {
                 val catalog = repository.load().also { loaded = it }
+                offline = catalog.source == CatalogSource.CACHE
                 NewPortsNotifier.seen(getApplication(), catalog.index.ports)
                 if (catalog.source == CatalogSource.NETWORK) {
                     prefs.catalogEtag = catalog.etag
                     prefs.saveServers(catalog.index.servers, catalog.index.feedbackUrl)
                 }
-                ready(catalog).also {
+                withContext(Dispatchers.Default) { ready(catalog) }.also {
                     refreshReports(force = true)
                     retryPendingVotes()
                     followMerges()
@@ -168,21 +197,36 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
         refreshSections()
         loadJob = viewModelScope.launch {
             when (val result = repository.refresh(prefs.catalogEtag)) {
-                CatalogRefreshResult.NotModified -> Log.i(TAG, "Catalog check: 304, unchanged")
+                CatalogRefreshResult.NotModified -> {
+                    Log.i(TAG, "Catalog check: 304, unchanged")
+                    if (offline) {
+                        offline = false
+                        publish()
+                    }
+                }
                 CatalogRefreshResult.Failed -> Log.w(TAG, "Catalog check failed")
                 is CatalogRefreshResult.Updated -> {
                     val catalog = result.catalog
                     Log.i(TAG, "Catalog check: 200, ${catalog.index.ports.size} ports")
-                    loaded = catalog
-                    NewPortsNotifier.seen(getApplication(), catalog.index.ports)
-                    prefs.catalogEtag = catalog.etag
-                    prefs.saveServers(catalog.index.servers, catalog.index.feedbackUrl)
-                    _state.value = ready(catalog)
+                    apply(catalog)
                     followMerges()
                 }
             }
         }
     }
+
+    /** A new catalog from the servers. */
+    private fun apply(catalog: LoadedCatalog) {
+        loaded = catalog
+        offline = false
+        NewPortsNotifier.seen(getApplication(), catalog.index.ports)
+        prefs.catalogEtag = catalog.etag
+        prefs.saveServers(catalog.index.servers, catalog.index.feedbackUrl)
+        publish()
+    }
+
+    /** The servers did not answer: what shows is the saved copy. */
+    @Volatile private var offline = false
 
     private fun installing(): Boolean =
         getApplication<RecompaApplication>().installManager.phases.value.values.any {
@@ -195,7 +239,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
     fun setLanguage(language: String) {
         if (language == this.language) return
         this.language = language
-        loaded?.let { _state.value = ready(it) }
+        publish()
     }
 
     /**
@@ -214,14 +258,14 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
                 if (kept != null && live == null) {
                     live = kept
                     liveComplete = true
-                    loaded?.let { _state.value = ready(it) }
+                    publish()
                 }
             }
             if (System.currentTimeMillis() - reportsStore.fetchedAt() < REPORTS_EVERY) return@launch
             val fresh = reportsStore.fetch(filesUrls(), feedbackUrls()) ?: return@launch
             live = fresh
             liveComplete = true
-            loaded?.let { _state.value = ready(it) }
+            publish()
         }
     }
 
@@ -241,7 +285,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
             gameFallback = port?.game(game)?.reports.orEmpty(),
         )
         keepLocalForAWhile()
-        loaded?.let { _state.value = ready(it) }
+        publish()
     }
 
     /**
@@ -256,7 +300,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
         voteStore.vote(repo, stars)
         live = (live ?: LiveReports(ratings = emptyMap())).withVote(repo, old, stars)
         keepLocalForAWhile()
-        loaded?.let { _state.value = ready(it) }
+        publish()
         val token = voteStore.tokenFor(repo)
         viewModelScope.launch {
             when (val result = FeedbackClient(feedbackUrls()).sendRating(port.id, repo, token, stars)) {
@@ -268,7 +312,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
                 }
                 else -> return@launch // no answer or a rate limit: pending, retried later
             }
-            loaded?.let { _state.value = ready(it) }
+            publish()
         }
     }
 
@@ -301,7 +345,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
                     else -> break // still offline, or the endpoint is down: try again next load
                 }
             }
-            loaded?.let { _state.value = ready(it) }
+            publish()
         }
     }
 
@@ -368,7 +412,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
             .sortedWith(compareBy({ !it.compatible }, { it.port.name.lowercase() }))
         return CatalogState.Ready(
             items,
-            fromCache = loaded.source == CatalogSource.CACHE,
+            fromCache = offline,
             feedbackUrls = feedbackUrls(),
             platformNames = loaded.index.platforms.associate { it.id to it.name },
             platformRomm = loaded.index.platforms.filter { it.romm.isNotEmpty() }.associate { it.id to it.romm },

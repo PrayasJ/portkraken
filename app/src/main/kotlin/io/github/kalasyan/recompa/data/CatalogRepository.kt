@@ -48,6 +48,9 @@ class CatalogRepository(
         }
     }
 
+    /** The last good copy, if there is one: shown at once while the servers are asked for changes. */
+    suspend fun saved(): LoadedCatalog? = withContext(Dispatchers.IO) { readCache() }
+
     /**
      * Asks for the catalog again with [ifNoneMatch] (the ETag of the last good download).
      * A 304 means the copy on disk is still current; a 200 is parsed and replaces it.

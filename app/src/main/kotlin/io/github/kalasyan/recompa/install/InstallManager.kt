@@ -1,5 +1,6 @@
 package io.github.kalasyan.recompa.install
 
+import io.github.kalasyan.recompa.core.install.InstalledPackage
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -146,7 +147,43 @@ class InstallManager(
         _reinstallCancelled.value = null
     }
 
-    fun refresh() = _revision.update { it + 1 }
+    fun refresh() {
+        seen = null
+        _revision.update { it + 1 }
+    }
+
+    /**
+     * What Android has installed, asked once for a whole pass over the catalog: a question per
+     * version of every port took long enough to freeze the library. Kept for a moment only, so a
+     * check made on its own still sees the truth.
+     */
+    private class Seen(val at: Long, val names: Set<String>) {
+        val packages = ConcurrentHashMap<String, InstalledPackage>()
+    }
+
+    @Volatile private var seen: Seen? = null
+
+    private fun seen(): Seen {
+        val now = android.os.SystemClock.elapsedRealtime()
+        seen?.takeIf { now - it.at < SEEN_MS }?.let { return it }
+        return Seen(now, context.packageManager.installedNames()).also { seen = it }
+    }
+
+    private fun installedPackage(pkg: String): InstalledPackage? {
+        val now = seen()
+        if (pkg !in now.names) return null
+        return now.packages[pkg] ?: context.packageManager.packageInfoOrNull(pkg)?.toInstalledPackage()?.also { now.packages[pkg] = it }
+    }
+
+    /** The library's view of the device: worked out off the main thread, and kept between screens. */
+    class Overview(val statuses: Map<String, PortStatus>, val updates: List<PendingUpdate>, val breaks: List<PendingUpdate>)
+
+    private val _overview = MutableStateFlow(Overview(emptyMap(), emptyList(), emptyList()))
+    val overview: StateFlow<Overview> = _overview.asStateFlow()
+
+    suspend fun look(ports: List<Port>) {
+        _overview.value = withContext(Dispatchers.Default) { Overview(ports.associate { it.id to status(it) }, pendingUpdates(ports), signatureBreaks(ports)) }
+    }
 
     fun canInstall(): Boolean = context.packageManager.canRequestPackageInstalls()
 
@@ -233,7 +270,7 @@ class InstallManager(
         val pkg = (listOfNotNull(record?.packageName, fork.packageName) +
             fork.formerLines.mapNotNull { it.packageName }).firstOrNull(::isInstalled)
         if (record != null && !isInstalled(record.packageName)) forget(port, fork)
-        val installed = pkg?.let { context.packageManager.packageInfoOrNull(it)?.toInstalledPackage() }
+        val installed = pkg?.let(::installedPackage)
             ?: return PortStatus.NotInstalled
         val claimedBy = port.forks.firstOrNull { it.repo != fork.repo && record(port, it)?.packageName == pkg }
         val tag = record?.takeIf { it.packageName == pkg }?.tag?.takeIf { it.isNotEmpty() }
@@ -961,7 +998,7 @@ class InstallManager(
         setPhase(portId, InstallPhase.Failed(error))
     }
 
-    private fun isInstalled(pkg: String) = context.packageManager.packageInfoOrNull(pkg) != null
+    private fun isInstalled(pkg: String) = pkg in seen().names
 
     /**
      * The error to show when there is not room for [release]: the rest of the download and the
@@ -1014,6 +1051,8 @@ class InstallManager(
     )
 
     private companion object {
+        /** How long one look at the installed apps serves. */
+        const val SEEN_MS = 2_000L
         val IDLE_PHASES = setOf(InstallPhase.Idle, InstallPhase.NeedsPermission)
         const val DAY_MS = 24 * 60 * 60 * 1000L
         const val HOUR_MS = 60 * 60 * 1000L

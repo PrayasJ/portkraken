@@ -1,521 +1,89 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <base href="./">
-  <title>Recompa · Ports nativos de juegos para Android</title>
-  <meta name="description" content="Recompa es un launcher para Android con más de __PORTS__ ports nativos de juegos: recompilaciones, decompilaciones y source ports. Descarga el APK gratis.">
-  <meta name="theme-color" content="#0A0D14">
-  <link rel="icon" href="logo.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon.png">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Recompa · Ports nativos de juegos para Android">
-  <meta property="og:description" content="Instala ports nativos de tus juegos favoritos en Android, desde el GitHub de cada autor y verificados.">
-  <meta property="og:image" content="https://recompa.app/img/og.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PortKraken: recompiled games on Android</title>
+<meta name="description" content="Install native Android ports of PC and console games, and bring your own files from Steam, GOG and Epic Games. Free and open source.">
+<link rel="canonical" href="https://prayasj.github.io/portkraken/">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://prayasj.github.io/portkraken/">
+<meta property="og:title" content="PortKraken: recompiled games on Android">
+<meta property="og:description" content="Install native Android ports of PC and console games, and bring your own files from Steam, GOG and Epic Games.">
+<meta property="og:image" content="https://prayasj.github.io/portkraken/img/library.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script>try{document.documentElement.dataset.theme=localStorage.theme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="top">
-    <a class="brand" href="./" data-link>
-      <img src="logo.svg" alt="" width="36" height="36">
-      <span>Recompa</span>
-    </a>
-    <nav class="main-nav" aria-label="Principal">
-      <a href="catalogo/" data-link data-nav="catalog" data-i18n="nav.catalog">Catálogo</a>
-      <a href="comprobar/" data-link data-nav="check" data-i18n="nav.check">Comprobar ROM</a>
-      <a href="guia/" data-link data-nav="guide" data-i18n="nav.guide">Guía</a>
-      <a href="sugerir/" data-link data-nav="suggest" data-i18n="nav.suggest">Sugerir un port</a>
-      <a href="sdk/" data-link data-nav="sdk">SDK</a>
-    </nav>
-    <form class="top-search" id="top-search" role="search">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <input id="top-q" type="search" placeholder="Buscar un juego" data-i18n-placeholder="catalog.search" autocomplete="off" aria-label="Buscar un juego" data-i18n-aria="catalog.search">
-      <kbd>/</kbd>
-    </form>
-    <a class="icon-btn search-btn" href="catalogo/?buscar=1" data-link aria-label="Buscar" data-i18n-aria="nav.search">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    </a>
-    <a class="kofi-top" href="https://ko-fi.com/joeyrt" aria-label="Ko-fi">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Z" fill="currentColor"/><path d="M16 9.5h1.5a2.5 2.5 0 0 1 0 5H16" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 15.2s-2.6-1.6-2.6-3.2a1.4 1.4 0 0 1 2.6-.7 1.4 1.4 0 0 1 2.6.7c0 1.6-2.6 3.2-2.6 3.2Z" fill="#FF5E5B"/></svg>
-      <span>Ko-fi</span>
-    </a>
-    <select class="lang" id="lang" aria-label="Idioma / Language">
-      <option value="es">ES</option><option value="en">EN</option><option value="fr">FR</option><option value="pt">PT</option><option value="de">DE</option>
-    </select>
-  </header>
-
-  <main>
-    <!-- Home -->
-    <div class="view" id="view-home" data-view="home">
-      <section class="hero">
-        <div class="hero-text">
-          <p class="eyebrow" data-i18n="hero.eyebrow">Launcher de ports para Android · Gratis y open source</p>
-          <h1 data-i18n="hero.title">Ports nativos de tus juegos favoritos, en un solo launcher.</h1>
-          <p class="lead" data-i18n="hero.lead" data-count>Más de __PORTS__ recompilaciones, decompilaciones y source ports que corren sin emulación. Instálalos desde el GitHub de su autor, verificados, y juega con tu propia copia.</p>
-          <div class="cta">
-            <a class="btn primary download-link" id="download" href="https://github.com/kalasyan/recompa/releases/latest/download/recompa.apk">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span data-i18n="hero.download">Descargar APK</span>
-            </a>
-            <a class="btn" href="catalogo/" data-link data-i18n="hero.browse">Ver el catálogo</a>
-          </div>
-          <p class="meta"><span id="version" data-i18n="hero.meta">Android 8.0 o superior</span></p>
-        </div>
-        <div class="stack" id="stack" aria-hidden="true">
-          <img data-style="gallery" src="img/es/gallery.jpg" width="1280" height="720" alt="">
-          <img data-style="arcade" src="img/es/arcade.jpg" width="1280" height="720" alt="">
-          <img data-style="mosaic" src="img/es/mosaic.jpg" width="1280" height="720" alt="">
-          <img data-style="showcase" src="img/es/showcase.jpg" width="1280" height="720" alt="">
-          <img data-style="panorama" src="img/es/panorama.jpg" width="1280" height="720" alt="">
-          <span class="stack-label" id="stack-label"></span>
-        </div>
-      </section>
-
-      <section class="stats" aria-label="Recompa en cifras">
-        <div><strong id="stat-ports">__PORTS_EXACT__</strong><span data-i18n="stats.ports">ports en el catálogo</span></div>
-        <div><strong id="stat-platforms">20+</strong><span data-i18n="stats.platforms">plataformas originales</span></div>
-        <div><strong>9</strong><span data-i18n="stats.styles">estilos para la interfaz</span></div>
-        <div><strong>5</strong><span data-i18n="stats.langs">idiomas</span></div>
-      </section>
-
-      <section class="featured" id="featured" aria-label="Destacados" hidden>
-        <div class="carousel" id="carousel" aria-roledescription="carrusel"></div>
-      </section>
-
-      <section class="shelves" id="catalog">
-        <div id="shelves"><p class="empty" data-i18n="catalog.loading">Cargando el catálogo…</p></div>
-      </section>
-
-      <section class="styles" id="estilos">
-        <div class="section-head">
-          <p class="eyebrow" data-i18n="styles.eyebrow">Estilos</p>
-          <h2 data-i18n="styles.title">Nueve estilos, no solo nueve colores</h2>
-          <p class="sub" data-i18n="styles.sub">Cada estilo cambia cómo se ve y se recorre todo Recompa: la biblioteca, la ficha de cada port y los ajustes. Se cambia en Ajustes → Estilo.</p>
-        </div>
-        <div class="style-picker" role="tablist" id="style-tabs">
-          <button type="button" role="tab" data-style="classic" data-i18n="style.classic">Clásico</button>
-          <button type="button" role="tab" data-style="shelves" data-i18n="style.shelves">Estanterías</button>
-          <button type="button" role="tab" data-style="list" data-i18n="style.list">Lista</button>
-          <button type="button" role="tab" data-style="arcade" data-i18n="style.arcade">Arcade</button>
-          <button type="button" role="tab" data-style="mosaic" data-i18n="style.mosaic">Mosaico</button>
-          <button type="button" role="tab" data-style="showcase" data-i18n="style.showcase">Vitrina</button>
-          <button type="button" role="tab" data-style="panorama" data-i18n="style.panorama">MayStation</button>
-          <button type="button" role="tab" data-style="gallery" data-i18n="style.gallery">CrossBox</button>
-          <button type="button" role="tab" data-style="simple" data-i18n="style.simple">Nintenchu</button>
-        </div>
-        <figure class="style-view">
-          <div class="frame"><img id="style-img" src="img/es/classic.jpg" width="1280" height="720" loading="lazy" alt=""></div>
-          <figcaption id="style-desc"></figcaption>
-        </figure>
-        <div hidden>
-          <span data-i18n="style.classic.d">Cuadrícula de carátulas con la ficha del juego al lado.</span>
-          <span data-i18n="style.shelves.d">Una cabecera grande del juego sobre filas de baldosas, una por plataforma.</span>
-          <span data-i18n="style.list.d">Una lista alfabética y una vista previa grande del juego elegido.</span>
-          <span data-i18n="style.arcade.d">Una máquina recreativa de neón: rueda de carátulas sobre una rejilla synthwave y letra pixelada.</span>
-          <span data-i18n="style.mosaic.d">Baldosas planas de varios tamaños y un menú lateral en letra grande.</span>
-          <span data-i18n="style.showcase.d">Las cajas de los juegos en una estantería iluminada, giradas en 3D.</span>
-          <span data-i18n="style.panorama.d">El arte del juego llena la pantalla detrás de una fila de iconos, al estilo de las consolas de esta generación.</span>
-          <span data-i18n="style.gallery.d">El arte del juego arriba y filas de baldosas anchas debajo, una por plataforma.</span>
-          <span data-i18n="style.simple.d">Una pantalla limpia con una gran fila de iconos y botones redondos debajo.</span>
-        </div>
-      </section>
-
-      <section class="hub">
-        <div class="hub-text">
-          <p class="eyebrow" data-i18n="hub.eyebrow">Novedad en 0.6</p>
-          <h2 data-i18n="hub.title">Mucho más que ports</h2>
-          <p class="sub" data-i18n="hub.sub">El menú principal reúne todo lo que necesitas para jugar en Android. Herramientas y drivers se instalan y se actualizan igual que los ports.</p>
-          <ul class="hub-list">
-            <li><span class="dot ports"></span><div><h3 data-i18n="hub.ports.t">Ports</h3><p data-i18n="hub.ports.d" data-count>Más de __PORTS__ juegos que corren como apps nativas de Android.</p></div></li>
-            <li><span class="dot tools"></span><div><h3 data-i18n="hub.tools.t">Herramientas</h3><p data-i18n="hub.tools.d">Emuladores como NetherSX2, Flycast, Azahar o Winlator, y creadores de ports como Peanuts Native, que convierte tu copia de un juego de Switch en una app.</p></div></li>
-            <li><span class="dot drivers"></span><div><h3 data-i18n="hub.drivers.t">Drivers</h3><p data-i18n="hub.drivers.d">Drivers de GPU como Turnip. Recompa detecta tu GPU, te avisa si un driver no es para ella y guarda cada versión por si una anterior va mejor.</p></div></li>
-          </ul>
-        </div>
-        <div class="frame hub-shot"><img id="hub-img" src="img/es/hub.jpg" width="1280" height="720" loading="lazy" alt="El menú principal de Recompa con Ports, Herramientas y Drivers" data-i18n-alt="hub.alt"></div>
-      </section>
-
-      <section class="features">
-        <div class="section-head">
-          <p class="eyebrow" data-i18n="features.eyebrow">Por qué Recompa</p>
-          <h2 data-i18n="features.title">Instalar ports en Android, sin complicaciones</h2>
-        </div>
-        <div class="bento">
-          <article class="wide"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span>
-            <h3 data-i18n="f.catalog.t">Un catálogo vivo</h3><p data-i18n="f.catalog.d" data-count>Más de __PORTS__ ports de PC, Switch, Xbox 360, Nintendo 64, GameCube y muchas más. Se actualiza solo varias veces al día, y si un juego tiene varios ports los ves juntos para elegir.</p></article>
-          <article><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
-            <h3 data-i18n="f.verified.t">Instalaciones verificadas</h3><p data-i18n="f.verified.d">Cada APK se descarga del repositorio de su autor y se comprueban su SHA-256 y su firma antes de instalarlo.</p></article>
-          <article><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="m9 14 2 2 4-4"/></svg></span>
-            <h3 data-i18n="f.files.t">Tus archivos, listos</h3><p data-i18n-html="f.files.d">El asistente comprueba tu ROM o los datos del juego, los convierte si hace falta y los deja donde el port los busca. Descarga tus juegos de PC de tu cuenta de Steam o GOG (solo los archivos que usa el port) y trae tus ROMs de tu servidor RomM. También puedes <a href="comprobar/" data-link>comprobar tu ROM aquí</a>.</p></article>
-          <article><span class="ico"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></span>
-            <h3 data-i18n="f.updates.t">Siempre al día</h3><p data-i18n="f.updates.d">Actualiza todos los ports de una vez o vuelve a una versión anterior si algo falla. Las descargas siguen en segundo plano, y Recompa también se actualiza solo.</p></article>
-          <article><span class="ico"><svg viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 0 1 4 4v3a3 3 0 0 1-5.4 1.8L14.5 15h-5l-1.1 1.8A3 3 0 0 1 3 15v-3a4 4 0 0 1 4-4Z"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="16" cy="12" r=".6"/><circle cx="17.5" cy="13.5" r=".6"/></svg></span>
-            <h3 data-i18n="f.pad.t">Hecho para mando</h3><p data-i18n="f.pad.d">Se maneja entero con cruceta y gatillos, puede ser la pantalla de inicio de tu portátil y aprovecha la segunda pantalla de consolas como la AYN Thor.</p></article>
-          <article class="full"><span class="ico"><svg viewBox="0 0 24 24"><path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg></span>
-            <h3 data-i18n="f.reports.t">Lo que dicen otros jugadores</h3><p data-i18n="f.reports.d">Mira cómo va cada port en dispositivos como el tuyo antes de instalarlo, valora los que pruebes y sugiere los que falten, todo desde la app.</p></article>
-        </div>
-      </section>
-
-      <section class="install" id="install">
-        <div class="section-head">
-          <p class="eyebrow" data-i18n="install.eyebrow">Instalación</p>
-          <h2 data-i18n="install.title">Cómo instalarlo</h2>
-          <p class="sub" data-i18n="install.sub">Recompa no está en Google Play: los ports se instalan desde GitHub, algo que la tienda no permite. Se instala como cualquier APK.</p>
-        </div>
-        <ol class="steps">
-          <li><h3 data-i18n="s1.t">Descarga el APK</h3><p data-i18n="s1.d">Abre esta página en tu Android y pulsa «Descargar APK».</p></li>
-          <li><h3 data-i18n="s2.t">Permite la instalación</h3><p data-i18n="s2.d">Abre el archivo descargado. Android te pedirá permitir instalar apps desde tu navegador o gestor de archivos: actívalo para Recompa. Si Google Play Protect te avisa, pulsa «Más detalles» y luego «Instalar de todas formas».</p></li>
-          <li><h3 data-i18n="s3.t">Da permiso para instalar ports</h3><p data-i18n="s3.d">La primera vez que abras Recompa te explica el permiso que necesita para instalar ports.</p></li>
-          <li><h3 data-i18n="s4.t">Elige un juego</h3><p data-i18n="s4.d">Pulsa «Instalar» en un port y, si necesita archivos del juego, usa «Archivos que necesitas» en su página.</p></li>
-        </ol>
-      </section>
-
-      <section class="support" id="support">
-        <div class="card">
-          <div class="mug"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Z" fill="currentColor"/><path d="M16 9.5h1.5a2.5 2.5 0 0 1 0 5H16" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 15.2s-2.6-1.6-2.6-3.2a1.4 1.4 0 0 1 2.6-.7 1.4 1.4 0 0 1 2.6.7c0 1.6-2.6 3.2-2.6 3.2Z" fill="#FF5E5B"/></svg></div>
-          <div class="txt">
-            <h2 data-i18n="support.title">Apoya Recompa</h2>
-            <p data-i18n="support.d">Recompa es gratis, open source y sin anuncios. Si te resulta útil, puedes invitarme a un café en Ko-fi para ayudar a mantenerlo y seguir añadiendo ports.</p>
-            <p data-i18n-html="support.community">¿Dudas, ideas o un port que falta? Únete a la comunidad en <a href="https://www.reddit.com/r/recompa/">r/recompa</a>.</p>
-          </div>
-          <a class="btn primary" href="https://ko-fi.com/joeyrt">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Z" fill="currentColor"/><path d="M16 9.5h1.5a2.5 2.5 0 0 1 0 5H16" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 15.2s-2.6-1.6-2.6-3.2a1.4 1.4 0 0 1 2.6-.7 1.4 1.4 0 0 1 2.6.7c0 1.6-2.6 3.2-2.6 3.2Z" fill="#FF5E5B"/></svg>
-            <span data-i18n="support.btn">Invitar a un café</span>
-          </a>
-        </div>
-      </section>
-
-      <section class="faq" id="faq">
-        <h2 data-i18n="faq.title">Preguntas frecuentes</h2>
-        <details><summary data-i18n="q1.t">¿Recompa incluye juegos o ROMs?</summary><p data-i18n="q1.d">No. Recompa no incluye, aloja ni descarga juegos, ROMs, ISOs ni ningún archivo con copyright. Cada port necesita una copia legítima del juego original.</p></details>
-        <details><summary data-i18n="q2.t">¿Es seguro instalar un APK fuera de la tienda?</summary><p data-i18n="q2.d">Recompa está siempre firmado con la misma clave y su código es público en GitHub. Además, comprueba el SHA-256 y la firma de cada port antes de instalarlo. Si algo no coincide, no lo instala.</p></details>
-        <details><summary data-i18n="qpp.t">¿Por qué Play Protect dice que es una app dañina?</summary><p data-i18n-html="qpp.d">Google Play Protect desconfía de las apps nuevas que no están en Google Play y que pueden instalar otras apps, como hace cualquier tienda. No ha detectado nada concreto: puedes comprobarlo subiendo el APK a <a href="https://www.virustotal.com/">VirusTotal</a>. Para instalarlo, pulsa «Más detalles» y luego «Instalar de todas formas». El aviso irá desapareciendo a medida que más gente lo instale.</p></details>
-        <details><summary data-i18n="q3.t">¿En qué dispositivos funciona?</summary><p data-i18n="q3.d">En Android 8.0 o superior. Está pensado para portátiles con mando como la AYN Thor, pero funciona en móviles y tablets. Cada port tiene sus propios requisitos, y Recompa te dice cuáles son compatibles con tu dispositivo.</p></details>
-        <details><summary data-i18n="q5.t">¿Cómo informo de un problema?</summary><p data-i18n-html="q5.d">Si un port no te funciona, cuéntalo desde su ficha en Recompa: los problemas del propio port son de su autor, y tienes el enlace a su GitHub en la ficha. Para problemas de Recompa, abre un <a href="https://github.com/kalasyan/recompa/issues">issue en GitHub</a>.</p></details>
-      </section>
-    </div>
-
-    <!-- Full catalog -->
-    <div class="view" id="view-catalog" data-view="catalog" hidden>
-      <section class="page catalog">
-        <h1 data-i18n="catalog.title">El catálogo</h1>
-        <p class="sub" data-i18n="catalog.sub">Se actualiza solo varias veces al día con las nuevas versiones de cada port.</p>
-        <div class="filters">
-          <input id="search" type="search" placeholder="Buscar un juego" data-i18n-placeholder="catalog.search" autocomplete="off" aria-label="Buscar un juego" data-i18n-aria="catalog.search">
-          <div class="selects">
-            <label><span data-i18n="filter.genre">Género</span><select id="f-genre"></select></label>
-            <label><span data-i18n="filter.type">Tipo</span><select id="f-type"></select></label>
-            <label><span data-i18n="filter.sort">Ordenar</span><select id="f-sort"></select></label>
-            <label class="check"><input type="checkbox" id="f-works"><span data-i18n="filter.works">Solo los que funcionan bien</span></label>
-          </div>
-          <div class="chips" id="chips"></div>
-        </div>
-        <p class="count" id="count"></p>
-        <div class="ports" id="ports"><p class="empty" data-i18n="catalog.loading">Cargando el catálogo…</p></div>
-      </section>
-    </div>
-
-    <!-- One port -->
-    <div class="view" id="view-port" data-view="port" hidden>
-      <div id="port-page"></div>
-    </div>
-
-    <!-- ROM checker -->
-    <div class="view" id="view-check" data-view="check" hidden>
-      <section class="page narrow">
-        <h1 data-i18n="check.title">Comprueba tu ROM</h1>
-        <p class="sub" data-i18n="check.sub">Arrastra aquí tu ROM o el archivo del juego y te decimos con qué ports funciona. Se comprueba en tu navegador: el archivo no se sube a ningún sitio.</p>
-        <label class="drop" id="drop">
-          <input type="file" id="rom-file" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-5 5m5-5 5 5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <strong data-i18n="check.drop">Suelta el archivo aquí o pulsa para elegirlo</strong>
-          <span data-i18n="check.formats">ROMs de cartucho (.z64, .v64, .n64, .sfc, .smc, .gba…) y ZIP con la ROM dentro.</span>
-        </label>
-        <div id="check-result" aria-live="polite"></div>
-        <div class="note">
-          <h3 data-i18n="check.how.t">Cómo se comprueba</h3>
-          <p data-i18n="check.how.d">Calculamos el SHA-1 del archivo, igual que el asistente de Recompa, y lo buscamos entre las versiones que acepta cada port. Las ROMs de N64 en .v64 o .n64 se convierten antes a .z64, y a las de Super Nintendo se les quita la cabecera de copiador si la tienen.</p>
-        </div>
-      </section>
-    </div>
-
-    <!-- Suggest a port -->
-    <div class="view" id="view-suggest" data-view="suggest" hidden>
-      <section class="page">
-        <h1 data-i18n="suggest.title">Sugerir un port</h1>
-        <p class="sub" data-i18n="suggest.sub">¿Falta un port en el catálogo? Mándanos su repositorio y lo revisamos a mano. No hace falta cuenta de GitHub.</p>
-        <div class="suggest">
-          <form id="suggest-form" class="card-form" novalidate>
-            <label><span data-i18n="suggest.repo">Repositorio de GitHub del port</span>
-              <input id="sg-repo" type="url" required placeholder="https://github.com/autor/port-android" autocomplete="off" inputmode="url"></label>
-            <p class="hint" data-i18n="suggest.repo.hint">Para que entre, el repositorio tiene que publicar releases con un APK para Android.</p>
-            <label><span data-i18n="suggest.game">Juego</span>
-              <input id="sg-game" type="text" maxlength="120" placeholder="Super Mario 64" autocomplete="off"></label>
-            <label><span data-i18n="suggest.notes">Notas</span>
-              <textarea id="sg-notes" rows="4" maxlength="500" placeholder="En qué dispositivo lo has probado, qué archivos necesita…" data-i18n-placeholder="suggest.notes.ph"></textarea></label>
-            <button class="btn primary" type="submit" id="sg-send" data-i18n="suggest.send">Enviar sugerencia</button>
-            <p class="form-msg" id="sg-msg" aria-live="polite"></p>
-          </form>
-          <aside class="preview">
-            <p class="preview-title" data-i18n="suggest.preview">Vista previa</p>
-            <div id="sg-preview"></div>
-          </aside>
-        </div>
-      </section>
-    </div>
-
-    <!-- Guide -->
-    <div class="view" id="view-guide" data-view="guide" hidden>
-      <article class="page narrow guide">
-        <h1 data-i18n="guide.title">Guía de ports para Android</h1>
-        <p class="sub" data-i18n="guide.sub">Qué es cada tipo de port, cómo conseguir los archivos de tus juegos y dónde se ponen.</p>
-        <nav class="toc">
-          <a href="guia/#tipos" data-i18n="guide.toc1">Tipos de port</a>
-          <a href="guia/#archivos" data-i18n="guide.toc2">Tus archivos</a>
-          <a href="guia/#donde" data-i18n="guide.toc3">Dónde se ponen</a>
-          <a href="guia/#requisitos" data-i18n="guide.toc4">Requisitos</a>
-          <a href="guia/#problemas" data-i18n="guide.toc5">Si algo falla</a>
-        </nav>
-
-        <h2 id="tipos" data-i18n="guide.types.t">Tipos de port</h2>
-        <p data-i18n="guide.types.d">Ninguno de estos ports es un emulador al uso: el juego corre como una app nativa de Android. Cambia cómo se ha conseguido el código.</p>
-        <div class="types">
-          <div><h3 data-i18n="type.recomp">Recompilación</h3><p data-i18n="guide.recomp">Un programa traduce el código máquina original de la consola (por ejemplo, el de una ROM de N64 o un juego de Xbox 360) a código C que luego se compila para Android. Suele necesitar tu ROM para sacar el código y los gráficos.</p></div>
-          <div><h3 data-i18n="type.decomp">Decompilación</h3><p data-i18n="guide.decomp">La comunidad ha reescrito a mano el código del juego en C, función a función, hasta que compila igual que el original. Permite mejoras grandes: más resolución, más FPS, mods. Los recursos del juego salen de tu copia.</p></div>
-          <div><h3 data-i18n="type.source-port">Source port</h3><p data-i18n="guide.sourceport">Se parte del código fuente que publicó el estudio, o de un motor reimplementado desde cero (como OpenMW para Morrowind o DevilutionX para Diablo). Necesitas los datos del juego original, normalmente de tu copia de PC.</p></div>
-          <div><h3 data-i18n="type.emulator">Emulador embebido</h3><p data-i18n="guide.emulator">Un emulador preparado para un solo juego, con ajustes y controles hechos a medida. Lo indicamos para que sepas que no es nativo.</p></div>
-        </div>
-
-        <h2 id="archivos" data-i18n="guide.files.t">Tus archivos</h2>
-        <p data-i18n="guide.files.d">Recompa y los ports no incluyen ningún juego. Cada port necesita los archivos de una copia tuya, y muchas veces una versión concreta (por ejemplo, la ROM de EE. UU. 1.0). En la ficha de cada port ves qué archivo pide y qué versiones acepta.</p>
-        <ul>
-          <li data-i18n-html="guide.files.cart"><strong>Cartuchos</strong> (N64, SNES, Game Boy…): se vuelcan con un lector de cartuchos USB, que crea la ROM en tu ordenador.</li>
-          <li data-i18n-html="guide.files.disc"><strong>Discos</strong> (PlayStation, GameCube, Xbox…): se copian con una unidad de PC o con homebrew en la propia consola, siguiendo guías de volcado como las de Redump.</li>
-          <li data-i18n-html="guide.files.pc"><strong>Juegos de PC</strong>: copia los archivos de la carpeta de instalación de tu juego de Steam, GOG o del CD original.</li>
-        </ul>
-        <p data-i18n-html="guide.files.check">Antes de pasarla al móvil, puedes <a href="comprobar/" data-link>comprobar tu ROM aquí</a>: te dice si es la versión que acepta cada port.</p>
-
-        <h2 id="donde" data-i18n="guide.where.t">Dónde se ponen</h2>
-        <p data-i18n="guide.where.d">En la ficha de un port en Recompa, pulsa «Archivos que necesitas». El asistente comprueba tu archivo, lo convierte si hace falta (por ejemplo, de .v64 a .z64) y lo deja listo. Después, según el port:</p>
-        <ul>
-          <li data-i18n-html="guide.where.picker"><strong>Lo eliges dentro del port</strong>: Recompa guarda el archivo preparado donde quieras, y cuando el port lo pide lo eliges con el selector de archivos.</li>
-          <li data-i18n-html="guide.where.folder"><strong>En una carpeta</strong>: Recompa te pide permiso para la carpeta donde el port busca sus archivos y los copia ahí.</li>
-        </ul>
-        <p data-i18n="guide.where.data">En Android 11 o superior, las carpetas de Android/data están protegidas. Por eso Recompa usa el selector de archivos de Android y no necesita apps de terceros.</p>
-
-        <h2 id="requisitos" data-i18n="guide.req.t">Requisitos</h2>
-        <ul>
-          <li data-i18n="guide.req.arm">Casi todos los ports son para ARM de 64 bits (arm64-v8a), lo normal en cualquier móvil o portátil de los últimos años.</li>
-          <li data-i18n="guide.req.android">Cada port pide una versión mínima de Android; Recompa te dice cuáles funcionan en tu dispositivo.</li>
-          <li data-i18n="guide.req.vulkan">Algunos necesitan Vulkan. Los dispositivos con Snapdragon suelen ir mejor en los ports más exigentes.</li>
-          <li data-i18n="guide.req.pad">Muchos ports se juegan mejor con mando. Algunos traen controles táctiles.</li>
-        </ul>
-
-        <h2 id="problemas" data-i18n="guide.trouble.t">Si algo falla</h2>
-        <ul>
-          <li data-i18n="guide.trouble.version">«Esta no es una versión que acepte el port»: tu ROM es de otra región o revisión. Mira en la ficha qué versiones acepta.</li>
-          <li data-i18n="guide.trouble.install">Android no deja instalar el port: si ya tenías otra versión instalada por tu cuenta, desinstálala o vincúlala desde la ficha del port en Recompa.</li>
-          <li data-i18n="guide.trouble.crash">El port se cierra al abrirlo: mira los informes de otros jugadores en su ficha y prueba otra versión del port si hay varias.</li>
-          <li data-i18n-html="guide.trouble.report">¿Te funciona (o no)? Cuéntalo desde la ficha del port en Recompa, sin cuenta de GitHub. Los problemas del propio port son de su autor: tienes el enlace a su GitHub en la ficha.</li>
-        </ul>
-      </article>
-    </div>
-
-    <!-- For port developers -->
-    <div class="view" id="view-sdk" data-view="sdk" hidden>
-      <section class="sdk-hero">
-        <div class="page narrow">
-          <p class="eyebrow" data-i18n="sdk.eyebrow">Para desarrolladores de ports</p>
-          <h1 data-i18n="sdk.title">Lleva tu port a Recompa</h1>
-          <p class="sub" data-i18n="sdk.sub">Un archivo en tu release y tu port entra en el catálogo, con tu descripción y los archivos que pide. Cada release nueva llega sola a los jugadores.</p>
-          <div class="sdk-cta">
-            <a class="btn primary" href="sdk/#agente" data-i18n="sdk.cta.agent">Pásaselo a tu agente de IA</a>
-            <a class="btn" href="sdk/#generador" data-i18n="sdk.cta.make">Crear mi recompa.json</a>
-          </div>
-        </div>
-      </section>
-
-      <article class="page narrow guide sdk">
-        <ol class="sdk-steps">
-          <li><span class="num">1</span><h3 data-i18n="sdk.step1.t">Añade recompa.json</h3><p data-i18n="sdk.step1.d">Como asset de tu release o dentro del APK, en assets/recompa.json.</p></li>
-          <li><span class="num">2</span><h3 data-i18n="sdk.step2.t">Pon el topic «recompa»</h3><p data-i18n="sdk.step2.d">En tu repositorio de GitHub, con el engranaje de «About».</p></li>
-          <li><span class="num">3</span><h3 data-i18n="sdk.step3.t">Aparece en Recompa</h3><p data-i18n="sdk.step3.d">Lo encontramos en pocas horas, lo revisamos y entra en el catálogo.</p></li>
-        </ol>
-
-        <section id="agente" class="sdk-card ai">
-          <div class="ai-head">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z M18 14l.9 2.1 2.1.9-2.1.9L18 20l-.9-2.1L15 17l2.1-.9z" fill="currentColor"/></svg>
-            <div>
-              <h2 data-i18n="sdk.ai.t">¿Haces el port con IA?</h2>
-              <p data-i18n="sdk.ai.d">Dale a tu agente (Claude Code, Cursor, Copilot, Codex…) la guía para agentes: lee tu repositorio, escribe y comprueba el recompa.json, y prepara tus releases para publicarlo. La guía y el prompt están en inglés, que es lo que mejor entienden.</p>
-            </div>
-          </div>
-          <div class="ai-actions">
-            <a class="btn primary small" href="recompa-agent.md" download="recompa-agent.md">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span data-i18n="sdk.ai.download">Descargar recompa-agent.md</span></a>
-            <button class="btn small" type="button" id="sdk-copy-prompt">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-              <span data-i18n="sdk.ai.copy">Copiar el prompt</span></button>
-            <a class="btn small" href="recompa-agent.md" target="_blank" rel="noopener" data-i18n="sdk.ai.open">Ver la guía</a>
-          </div>
-          <pre class="code prompt" id="sdk-prompt"></pre>
-          <p class="hint" data-i18n="sdk.ai.hint">Pega el prompt en tu agente dentro del repositorio del port. Si no puede abrir enlaces, adjúntale el archivo descargado.</p>
-        </section>
-
-        <h2 id="generador" data-i18n="sdk.gen.t">Crea tu recompa.json</h2>
-        <p data-i18n="sdk.gen.d">Rellena lo que sepas y mira el archivo a la derecha. Para los hashes, suelta aquí tus volcados: se calculan en tu navegador, sin subir nada.</p>
-        <div class="sdk-gen">
-          <form id="sdk-form" class="sdk-form" autocomplete="off">
-            <label><span data-i18n="sdk.gen.kind">Qué es tu app</span>
-              <select name="kind">
-                <option value="port" data-i18n="sdk.gen.kindPort">El port de un juego</option>
-                <option value="emulator" data-i18n="sdk.gen.kindEmulator">Un emulador</option>
-                <option value="port-builder" data-i18n="sdk.gen.kindBuilder">Compila juegos en el móvil (port-builder)</option>
-              </select></label>
-            <label class="port-only"><span data-i18n="sdk.gen.game">Juego original</span> <input name="game" required placeholder="The Legend of Zelda: Majora's Mask"></label>
-            <label><span data-i18n="sdk.gen.name">Nombre del port</span> <input name="name" placeholder="Zelda 64: Recompiled"></label>
-            <div class="row2">
-              <label><span data-i18n="sdk.gen.platform" class="port-only">Plataforma original</span><span data-i18n="sdk.gen.system" class="tool-only" hidden>Sistema</span> <select name="original_platform" id="sdk-platforms"></select></label>
-              <label class="port-only"><span data-i18n="sdk.gen.type">Tipo</span>
-                <select name="type">
-                  <option value="recomp" data-i18n="type.recomp">Recompilación</option>
-                  <option value="decomp" data-i18n="type.decomp">Decompilación</option>
-                  <option value="source-port" data-i18n="type.source-port">Source port</option>
-                  <option value="emulator" data-i18n="type.emulator">Emulador embebido</option>
-                </select></label>
-            </div>
-            <label><span data-i18n="sdk.gen.description">Descripción para los jugadores</span> <textarea name="description" rows="2"></textarea></label>
-            <label><span data-i18n="sdk.gen.upstream">Proyecto original (URL, opcional)</span> <input name="upstream" type="url" placeholder="https://github.com/…"></label>
-            <label class="check port-only"><input type="checkbox" name="dual_screen"> <span data-i18n="sdk.gen.dual">Usa la segunda pantalla (AYN Thor, Retroid Pocket Duo…)</span></label>
-
-            <fieldset class="sdk-asset port-only">
-              <legend><label class="check"><input type="checkbox" name="has_asset" checked> <span data-i18n="sdk.gen.asset">Pide un archivo al jugador</span></label></legend>
-              <div class="asset-fields">
-                <div class="row2">
-                  <label><span data-i18n="sdk.gen.assetLabel">Qué archivo</span> <input name="asset_label" placeholder="ROM de Majora's Mask (N64)"></label>
-                  <label><span data-i18n="sdk.gen.delivery">Cómo llega al port</span>
-                    <select name="delivery">
-                      <option value="in_app_picker" data-i18n="sdk.gen.picker">El jugador lo elige en el port</option>
-                      <option value="shared_folder" data-i18n="sdk.gen.folder">Recompa lo copia en una carpeta</option>
-                      <option value="intent" data-i18n="sdk.gen.intent">Recompa lo comparte con el port</option>
-                    </select></label>
-                </div>
-                <label class="folder-only" hidden><span data-i18n="sdk.gen.path">Carpeta</span> <input name="path" placeholder="/sdcard/MyPort"></label>
-                <div class="drop sdk-drop" id="sdk-drop" tabindex="0" role="button">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0-4 4m4-4 4 4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <span data-i18n="sdk.gen.drop">Suelta o elige los volcados que acepta tu port</span>
-                  <input type="file" id="sdk-file" multiple hidden>
-                </div>
-                <div id="sdk-hashes" class="sdk-hashes"></div>
-                <button class="btn small" type="button" id="sdk-add-hash" data-i18n="sdk.gen.addHash">Añadir un SHA-1 a mano</button>
-              </div>
-            </fieldset>
-          </form>
-          <div class="sdk-out">
-            <div class="out-head">
-              <strong>recompa.json</strong>
-              <span>
-                <button class="btn small" type="button" id="sdk-copy-json" data-i18n="sdk.copy">Copiar</button>
-                <button class="btn small primary" type="button" id="sdk-download-json" data-i18n="sdk.download">Descargar</button>
-              </span>
-            </div>
-            <pre class="code" id="sdk-json"></pre>
-            <ul class="sdk-problems" id="sdk-gen-problems"></ul>
-          </div>
-        </div>
-
-        <h2 id="comprobar-json" data-i18n="sdk.check.t">Comprueba un recompa.json</h2>
-        <p data-i18n="sdk.check.d">Pega el tuyo o suéltalo encima. Te decimos qué usaría Recompa y qué no.</p>
-        <textarea id="sdk-check-input" class="sdk-check" rows="7" spellcheck="false" placeholder='{ "format": 1, … }'></textarea>
-        <ul class="sdk-problems" id="sdk-check-result"></ul>
-
-        <h2 id="reglas" data-i18n="sdk.rules.t">Reglas</h2>
-        <div class="sdk-rules">
-          <details open><summary data-i18n="sdk.rules.kindT">Ports, colecciones, emuladores y port-builders</summary>
-            <p data-i18n-html="sdk.rules.kind">Con <code>kind</code> dices qué es tu app: <code>port</code> (un juego, el valor por defecto), <code>collection</code> (varios juegos en un APK, en <code>games</code>), <code>emulator</code> o <code>port-builder</code> (compila los juegos en el móvil). Los dos últimos no llevan <code>game</code> sino <code>systems</code>, por ejemplo <code>["psvita"]</code>, y salen en la sección de emuladores. No describas una herramienta como el port del único juego que admite hoy.</p></details>
-          <details><summary data-i18n="sdk.rules.forbiddenT">Lo que decide el catálogo, no el archivo</summary>
-            <p data-i18n-html="sdk.rules.forbidden">El paquete, la firma, las ABI, el Android mínimo y si el port está verificado u oculto los sacamos del APK o los revisamos a mano: <code>id</code>, <code>package</code>, <code>signer_sha256</code>, <code>abi</code>, <code>min_sdk</code>, <code>verified</code>, <code>official</code>, <code>hidden</code>, <code>channel</code> y <code>repo</code> se ignoran.</p></details>
-          <details><summary data-i18n="sdk.rules.updateT">Cada release actualiza la ficha</summary>
-            <p data-i18n="sdk.rules.update">Si cambias la descripción o los hashes en una release nueva, Recompa los actualiza en la siguiente generación del catálogo. Si los corregimos a mano, manda lo nuestro para ese campo hasta que lo volvamos a enlazar con tu archivo.</p></details>
-          <details><summary data-i18n="sdk.rules.invalidT">Un archivo inválido no rompe nada</summary>
-            <p data-i18n="sdk.rules.invalid">Si no cumple el esquema se ignora y tu port sigue como estaba. El esquema está en recompa.app/schema/recompa.json: con la línea $schema, tu editor lo autocompleta y lo comprueba.</p></details>
-          <details><summary data-i18n="sdk.rules.signT">Firma siempre con la misma clave</summary>
-            <p data-i18n="sdk.rules.sign">Recompa confía en la primera clave que ve y avisa a los jugadores si cambia. No publiques APKs firmados en modo debug.</p></details>
-          <details><summary data-i18n="sdk.rules.nogamesT">Nada de juegos en tu release</summary>
-            <p data-i18n="sdk.rules.nogames">Tu release no puede incluir juegos, ROMs, ISOs ni otros archivos con copyright: los repositorios que los traen se descartan.</p></details>
-        </div>
-        <p data-i18n-html="sdk.join.suggest">¿Prefieres pedirlo tú? <a href="sugerir/" data-link>Sugiere tu port</a>: si tu release trae recompa.json, la sugerencia sale rellenada igual.</p>
-
-        <h2 id="insignia" data-i18n="sdk.badge.t">Insignia «Disponible en Recompa»</h2>
-        <p data-i18n="sdk.badge.d">Para el README de tu port. Escribe su id en el catálogo y copia el código.</p>
-        <div class="sdk-badge">
-          <div class="row2">
-            <label><span data-i18n="sdk.badge.port">Id del port</span> <input id="sdk-badge-id" list="sdk-port-ids" placeholder="zelda-64-recompiled"></label>
-            <label><span data-i18n="sdk.badge.lang">Idioma</span>
-              <select id="sdk-badge-lang"><option value="en">English</option><option value="es">Español</option></select></label>
-          </div>
-          <datalist id="sdk-port-ids"></datalist>
-          <p class="badge-preview"><a id="sdk-badge-link" href="./"><img id="sdk-badge-img" src="badge-en.svg" alt="Available on Recompa" width="180" height="56"></a></p>
-          <div class="out-head"><code class="badge-md" id="sdk-badge-md"></code><button class="btn small" type="button" id="sdk-copy-badge" data-i18n="sdk.copy">Copiar</button></div>
-        </div>
-
-        <h2 id="libreria" data-i18n="sdk.lib.t">Librería recompa-sdk</h2>
-        <div class="sdk-card">
-          <p data-i18n="sdk.lib.d">Una librería de Android pequeña (Apache 2.0, sin dependencias) para que tu port reciba la ROM que el jugador ya comprobó en Recompa, sin selector de archivos: al abrirlo desde Recompa, o con un botón «Elegir con Recompa». Recompa solo envía archivos a apps del catálogo firmadas con la clave que conoce.</p>
-          <p data-i18n="sdk.lib.how">Añádela desde JitPack (minSdk 24):</p>
-          <pre class="code">// settings.gradle.kts → dependencyResolutionManagement { repositories { … } }
-maven("https://jitpack.io")
-
-// app/build.gradle.kts
-implementation("com.github.kalasyan:recompa-sdk:0.1.0")</pre>
-          <p><a href="https://github.com/kalasyan/recompa-sdk#readme" target="_blank" rel="noopener" data-i18n="sdk.lib.docs">Guía y ejemplo en GitHub</a> · <span data-i18n="sdk.lib.optional">recompa.json sigue funcionando sin la librería.</span></p>
-        </div>
-      </article>
-    </div>
-
-    <div class="view" id="view-missing" data-view="missing" hidden>
-      <section class="page narrow">
-        <h1 data-i18n="missing.title">No encontramos esta página</h1>
-        <p class="sub" data-i18n="missing.d">Puede que el port haya cambiado de nombre o ya no esté en el catálogo.</p>
-        <p style="margin-top:24px"><a class="btn" href="catalogo/" data-link data-i18n="hero.browse">Ver el catálogo</a></p>
-      </section>
-    </div>
-  </main>
-
-  <footer>
-    <p data-i18n="privacy.ratings">Las valoraciones se envían desde la app sin cuenta, sin IP y sin identificadores.</p>
-    <p data-i18n="privacy.romm">Si conectas tu servidor RomM, la app habla directamente con él. La dirección y el acceso se guardan cifrados solo en tu dispositivo y nunca pasan por nuestros servidores.</p>
-    <p data-i18n="privacy.steam_gog">Los accesos a Steam y GOG se guardan cifrados solo en tu dispositivo; Recompa habla directamente con Steam y GOG y nada pasa por nuestros servidores.</p>
-    <p data-i18n="foot.legal">Recompa no incluye ni aloja juegos, ROMs, ISOs ni otros archivos con copyright; solo descarga los que ya tienes en tus propias cuentas o servidores. Los ports pertenecen a sus autores y se descargan de sus propios repositorios.</p>
-    <p><a href="https://github.com/kalasyan/recompa">GitHub</a> · <a href="https://www.reddit.com/r/recompa/">Reddit</a> · <a href="https://github.com/kalasyan/recompa/blob/main/LICENSE">GPL-3.0</a> · <a href="https://github.com/kalasyan/recompa/releases" data-i18n="foot.releases">Todas las versiones</a> · <a href="sdk/" data-link data-i18n="foot.dev">Para desarrolladores</a> · <a href="https://status.recompa.app/" data-i18n="foot.status">Estado del servicio</a> · <a href="https://ko-fi.com/joeyrt">Ko-fi</a></p>
-  </footer>
-
-  <nav class="bottom-nav" aria-label="Principal">
-    <a href="./" data-link data-nav="home">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-      <span data-i18n="nav.home">Inicio</span>
-    </a>
-    <a href="catalogo/" data-link data-nav="catalog">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-      <span data-i18n="nav.catalog">Catálogo</span>
-    </a>
-    <a href="comprobar/" data-link data-nav="check">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span data-i18n="nav.checkShort">ROM</span>
-    </a>
-    <a href="guia/" data-link data-nav="guide">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 9h6M9 13h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <span data-i18n="nav.guide">Guía</span>
-    </a>
-    <a href="sugerir/" data-link data-nav="suggest">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <span data-i18n="nav.suggestShort">Sugerir</span>
-    </a>
+<header class="wrap top">
+  <a class="brand" href="./"><svg class="kraken" viewBox="0 0 100 100" aria-hidden="true"><g class="body"><path class="mid" d="M50 56V84" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><g class="l"><path class="o" d="M25.58,53.06 25.41,54.75 25.09,56.27 24.61,57.75 23.97,59.18 23.17,60.56 22.15,61.93 21.24,62.86 20.19,63.67 19.2,64.25 18.12,64.71 17,65.05 15.74,65.27 14.47,65.19 13.89,65.01 13.24,64.7 12.64,64.27 12.11,63.74 11.67,63.11 11.38,62.51 11.17,61.86 11.05,61.06 11.07,60.25 11.2,59.5 11.49,58.98 11.98,58.62 12.56,58.46 13.16,58.51 13.73,58.78 14.18,59.21 14.46,59.73 14.58,60.39A2,2 0 0 0 18.58,60.4L18.6,59.76 18.52,58.86 18.09,57.42 17.75,56.74 17.24,55.98 16.14,54.89 14.81,54.09 13.92,53.77 13.15,53.6 11.55,53.55 9.98,53.88 8.79,54.41 7.6,55.27 6.61,56.38 5.88,57.65 5.3,59.48 5.05,61.28 5.11,63.1 5.48,64.91 5.82,65.91 6.39,67.12 7.1,68.25 7.77,69.1 8.72,70.06 9.57,70.75 10.71,71.5 11.7,72 12.73,72.4 13.79,72.7 14.88,72.9 16,72.99 17.68,72.97 19.11,72.83 20.51,72.58 21.89,72.22 24.24,71.33 25.53,70.67 26.77,69.91 27.94,69.05 29.05,68.11 31.11,65.94 32.89,63.53 34.38,60.9 35.55,58.09 36.42,54.94Z"/><path class="i" d="M38.25,53.97 38.43,59.9 38.28,65.54 37.75,71.74 37.32,75.04 37,76.49 36.36,77.99 35.42,79.36 34.22,80.52 33.38,81.12 32.86,81.35 31.98,81.5 31.14,81.37 30.35,80.98 29.69,80.35 29.4,79.89 29.17,79.31 29.05,78.74 29.14,78.39 29.47,78.07 29.95,77.99 30.39,78.16 30.7,78.54A1.8,1.8 0 0 0 33.94,76.97L33.63,76.34 33.24,75.77 32.77,75.27 32.23,74.84 31.62,74.49 30.97,74.23 30.29,74.07 29.58,74.01 28.88,74.05 28.18,74.2 27.5,74.45 26.87,74.79 26.29,75.22 25.78,75.74 25.05,76.86 24.64,78.15 24.58,79.5 24.78,80.89 25.3,82.37 26.12,83.73 27.05,84.78 28.16,85.65 29.41,86.32 30.96,86.81 32.6,86.97 34.25,86.81 35.79,86.34 37.8,85.28 39.54,83.97 41.08,82.42 42.37,80.64 43.39,78.67 43.99,76.96 44.86,73.62 45.72,69.76 46.44,65.86 47.02,61.93 47.43,58.28 47.75,54.03Z"/></g><g transform="translate(100 0) scale(-1 1)"><g class="l"><path class="o" d="M25.58,53.06 25.41,54.75 25.09,56.27 24.61,57.75 23.97,59.18 23.17,60.56 22.15,61.93 21.24,62.86 20.19,63.67 19.2,64.25 18.12,64.71 17,65.05 15.74,65.27 14.47,65.19 13.89,65.01 13.24,64.7 12.64,64.27 12.11,63.74 11.67,63.11 11.38,62.51 11.17,61.86 11.05,61.06 11.07,60.25 11.2,59.5 11.49,58.98 11.98,58.62 12.56,58.46 13.16,58.51 13.73,58.78 14.18,59.21 14.46,59.73 14.58,60.39A2,2 0 0 0 18.58,60.4L18.6,59.76 18.52,58.86 18.09,57.42 17.75,56.74 17.24,55.98 16.14,54.89 14.81,54.09 13.92,53.77 13.15,53.6 11.55,53.55 9.98,53.88 8.79,54.41 7.6,55.27 6.61,56.38 5.88,57.65 5.3,59.48 5.05,61.28 5.11,63.1 5.48,64.91 5.82,65.91 6.39,67.12 7.1,68.25 7.77,69.1 8.72,70.06 9.57,70.75 10.71,71.5 11.7,72 12.73,72.4 13.79,72.7 14.88,72.9 16,72.99 17.68,72.97 19.11,72.83 20.51,72.58 21.89,72.22 24.24,71.33 25.53,70.67 26.77,69.91 27.94,69.05 29.05,68.11 31.11,65.94 32.89,63.53 34.38,60.9 35.55,58.09 36.42,54.94Z"/><path class="i" d="M38.25,53.97 38.43,59.9 38.28,65.54 37.75,71.74 37.32,75.04 37,76.49 36.36,77.99 35.42,79.36 34.22,80.52 33.38,81.12 32.86,81.35 31.98,81.5 31.14,81.37 30.35,80.98 29.69,80.35 29.4,79.89 29.17,79.31 29.05,78.74 29.14,78.39 29.47,78.07 29.95,77.99 30.39,78.16 30.7,78.54A1.8,1.8 0 0 0 33.94,76.97L33.63,76.34 33.24,75.77 32.77,75.27 32.23,74.84 31.62,74.49 30.97,74.23 30.29,74.07 29.58,74.01 28.88,74.05 28.18,74.2 27.5,74.45 26.87,74.79 26.29,75.22 25.78,75.74 25.05,76.86 24.64,78.15 24.58,79.5 24.78,80.89 25.3,82.37 26.12,83.73 27.05,84.78 28.16,85.65 29.41,86.32 30.96,86.81 32.6,86.97 34.25,86.81 35.79,86.34 37.8,85.28 39.54,83.97 41.08,82.42 42.37,80.64 43.39,78.67 43.99,76.96 44.86,73.62 45.72,69.76 46.44,65.86 47.02,61.93 47.43,58.28 47.75,54.03Z"/></g></g><path d="M32 8 H68 A8 8 0 0 1 76 16 V23 H73 A1.5 1.5 0 0 0 71.5 24.5 V30.5 A1.5 1.5 0 0 0 73 32 H76 V60 H24 V32 H27 A1.5 1.5 0 0 0 28.5 30.5 V24.5 A1.5 1.5 0 0 0 27 23 H24 V16 A8 8 0 0 1 32 8Z"/><rect x="32" y="19" width="36" height="31" rx="8" class="screen"/><g class="face"><path d="M41 26.8V36.2M36.3 31.5H45.7" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/><circle cx="59" cy="31.5" r="5.2"/><path d="M45.5 43H54.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></g></g></svg><span>PortKraken</span></a>
+  <nav>
+    <a href="#install">Install</a>
+    <a href="https://github.com/PrayasJ/portkraken">Source code</a>
+    <button type="button" id="theme" class="key small" aria-pressed="false">Light gray</button>
   </nav>
+</header>
 
-  <script src="strings.js"></script>
-  <script src="app.js"></script>
+<main>
+  <section class="wrap hero">
+    <div>
+      <h1>Recompiled games on Android, with the copies you already own</h1>
+      <p class="lead">PortKraken installs native ports of PC and console games, then brings their files from your Steam, GOG or Epic Games library.</p>
+      <p class="keys"><a class="key main" href="https://github.com/PrayasJ/portkraken/releases">Download the APK</a></p>
+      <p class="muted">Free and open source. Android 8.0 or later.</p>
+    </div>
+    <svg class="kraken" viewBox="0 0 100 100" aria-hidden="true"><g class="body"><path class="mid" d="M50 56V84" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><g class="l"><path class="o" d="M25.58,53.06 25.41,54.75 25.09,56.27 24.61,57.75 23.97,59.18 23.17,60.56 22.15,61.93 21.24,62.86 20.19,63.67 19.2,64.25 18.12,64.71 17,65.05 15.74,65.27 14.47,65.19 13.89,65.01 13.24,64.7 12.64,64.27 12.11,63.74 11.67,63.11 11.38,62.51 11.17,61.86 11.05,61.06 11.07,60.25 11.2,59.5 11.49,58.98 11.98,58.62 12.56,58.46 13.16,58.51 13.73,58.78 14.18,59.21 14.46,59.73 14.58,60.39A2,2 0 0 0 18.58,60.4L18.6,59.76 18.52,58.86 18.09,57.42 17.75,56.74 17.24,55.98 16.14,54.89 14.81,54.09 13.92,53.77 13.15,53.6 11.55,53.55 9.98,53.88 8.79,54.41 7.6,55.27 6.61,56.38 5.88,57.65 5.3,59.48 5.05,61.28 5.11,63.1 5.48,64.91 5.82,65.91 6.39,67.12 7.1,68.25 7.77,69.1 8.72,70.06 9.57,70.75 10.71,71.5 11.7,72 12.73,72.4 13.79,72.7 14.88,72.9 16,72.99 17.68,72.97 19.11,72.83 20.51,72.58 21.89,72.22 24.24,71.33 25.53,70.67 26.77,69.91 27.94,69.05 29.05,68.11 31.11,65.94 32.89,63.53 34.38,60.9 35.55,58.09 36.42,54.94Z"/><path class="i" d="M38.25,53.97 38.43,59.9 38.28,65.54 37.75,71.74 37.32,75.04 37,76.49 36.36,77.99 35.42,79.36 34.22,80.52 33.38,81.12 32.86,81.35 31.98,81.5 31.14,81.37 30.35,80.98 29.69,80.35 29.4,79.89 29.17,79.31 29.05,78.74 29.14,78.39 29.47,78.07 29.95,77.99 30.39,78.16 30.7,78.54A1.8,1.8 0 0 0 33.94,76.97L33.63,76.34 33.24,75.77 32.77,75.27 32.23,74.84 31.62,74.49 30.97,74.23 30.29,74.07 29.58,74.01 28.88,74.05 28.18,74.2 27.5,74.45 26.87,74.79 26.29,75.22 25.78,75.74 25.05,76.86 24.64,78.15 24.58,79.5 24.78,80.89 25.3,82.37 26.12,83.73 27.05,84.78 28.16,85.65 29.41,86.32 30.96,86.81 32.6,86.97 34.25,86.81 35.79,86.34 37.8,85.28 39.54,83.97 41.08,82.42 42.37,80.64 43.39,78.67 43.99,76.96 44.86,73.62 45.72,69.76 46.44,65.86 47.02,61.93 47.43,58.28 47.75,54.03Z"/></g><g transform="translate(100 0) scale(-1 1)"><g class="l"><path class="o" d="M25.58,53.06 25.41,54.75 25.09,56.27 24.61,57.75 23.97,59.18 23.17,60.56 22.15,61.93 21.24,62.86 20.19,63.67 19.2,64.25 18.12,64.71 17,65.05 15.74,65.27 14.47,65.19 13.89,65.01 13.24,64.7 12.64,64.27 12.11,63.74 11.67,63.11 11.38,62.51 11.17,61.86 11.05,61.06 11.07,60.25 11.2,59.5 11.49,58.98 11.98,58.62 12.56,58.46 13.16,58.51 13.73,58.78 14.18,59.21 14.46,59.73 14.58,60.39A2,2 0 0 0 18.58,60.4L18.6,59.76 18.52,58.86 18.09,57.42 17.75,56.74 17.24,55.98 16.14,54.89 14.81,54.09 13.92,53.77 13.15,53.6 11.55,53.55 9.98,53.88 8.79,54.41 7.6,55.27 6.61,56.38 5.88,57.65 5.3,59.48 5.05,61.28 5.11,63.1 5.48,64.91 5.82,65.91 6.39,67.12 7.1,68.25 7.77,69.1 8.72,70.06 9.57,70.75 10.71,71.5 11.7,72 12.73,72.4 13.79,72.7 14.88,72.9 16,72.99 17.68,72.97 19.11,72.83 20.51,72.58 21.89,72.22 24.24,71.33 25.53,70.67 26.77,69.91 27.94,69.05 29.05,68.11 31.11,65.94 32.89,63.53 34.38,60.9 35.55,58.09 36.42,54.94Z"/><path class="i" d="M38.25,53.97 38.43,59.9 38.28,65.54 37.75,71.74 37.32,75.04 37,76.49 36.36,77.99 35.42,79.36 34.22,80.52 33.38,81.12 32.86,81.35 31.98,81.5 31.14,81.37 30.35,80.98 29.69,80.35 29.4,79.89 29.17,79.31 29.05,78.74 29.14,78.39 29.47,78.07 29.95,77.99 30.39,78.16 30.7,78.54A1.8,1.8 0 0 0 33.94,76.97L33.63,76.34 33.24,75.77 32.77,75.27 32.23,74.84 31.62,74.49 30.97,74.23 30.29,74.07 29.58,74.01 28.88,74.05 28.18,74.2 27.5,74.45 26.87,74.79 26.29,75.22 25.78,75.74 25.05,76.86 24.64,78.15 24.58,79.5 24.78,80.89 25.3,82.37 26.12,83.73 27.05,84.78 28.16,85.65 29.41,86.32 30.96,86.81 32.6,86.97 34.25,86.81 35.79,86.34 37.8,85.28 39.54,83.97 41.08,82.42 42.37,80.64 43.39,78.67 43.99,76.96 44.86,73.62 45.72,69.76 46.44,65.86 47.02,61.93 47.43,58.28 47.75,54.03Z"/></g></g><path d="M32 8 H68 A8 8 0 0 1 76 16 V23 H73 A1.5 1.5 0 0 0 71.5 24.5 V30.5 A1.5 1.5 0 0 0 73 32 H76 V60 H24 V32 H27 A1.5 1.5 0 0 0 28.5 30.5 V24.5 A1.5 1.5 0 0 0 27 23 H24 V16 A8 8 0 0 1 32 8Z"/><rect x="32" y="19" width="36" height="31" rx="8" class="screen"/><g class="face"><path d="M41 26.8V36.2M36.3 31.5H45.7" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/><circle cx="59" cy="31.5" r="5.2"/><path d="M45.5 43H54.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></g></g></svg>
+  </section>
+
+  <figure class="wrap shot"><img data-shot="library" src="img/library.jpg" width="1600" height="988" alt="The library: platforms at the side, a featured game and rows of covers"></figure>
+
+  <section class="wrap split">
+    <div>
+      <h2>Your games go straight to their ports</h2>
+      <p>Most ports need files from the original game. Sign in to your store and PortKraken finds the games you own, downloads what the port asks for and puts it in place.</p>
+      <ul class="tags"><li>Steam</li><li>GOG</li><li class="new">Epic Games</li><li>RomM server</li><li>Local folder</li></ul>
+      <p class="muted">Downloads can be paused, checked and repaired. Your sign-in stays encrypted on your device.</p>
+    </div>
+    <figure class="shot"><img loading="lazy" data-shot="game" src="img/game.jpg" width="1600" height="988" alt="A game's page with its cover, the ports to choose from and tabs for files, versions and reports"></figure>
+  </section>
+
+  <section class="wrap split flip">
+    <div>
+      <h2>Made for thumbs and gamepads</h2>
+      <p>Big keys, platforms at the side and a page of tabs for each game. L1 and R1 switch between them. On a phone or an upright tablet, everything moves to a bar at the bottom.</p>
+      <p>Use it in black and purple or light gray. Press the key at the top of this page to see the other one.</p>
+    </div>
+    <figure class="shot"><img loading="lazy" data-shot="menu" src="img/menu.jpg" width="1600" height="988" alt="The main menu: Ports, Tools, Drivers and Apps"></figure>
+  </section>
+
+  <section class="wrap facts">
+    <div><h3>Checked before installing</h3><p>Each APK comes from its author's page. Its SHA-256 and signature must match the catalog.</p></div>
+    <div><h3>Kept up to date</h3><p>Update every port at once, or go back to an earlier version when a new one breaks something.</p></div>
+    <div><h3>Know what runs</h3><p>See how a port does on other people's devices before you download it.</p></div>
+  </section>
+
+  <section class="wrap install" id="install">
+    <h2>Install it</h2>
+    <ol>
+      <li>On your Android device, open the <a href="https://github.com/PrayasJ/portkraken/releases">releases page</a> and download <code>portkraken.apk</code>.</li>
+      <li>Open the file and let Android install apps from your browser or file manager.</li>
+      <li>Pick a port and press Install. Its “Files you need” tab does the rest.</li>
+    </ol>
+    <p class="muted">PortKraken includes no games. You need your own legitimate copy of each one.</p>
+  </section>
+
+  <section class="wrap credit">
+    <h2>Built on Recompa</h2>
+    <p>PortKraken is a fork of <a href="https://github.com/kalasyan/recompa">Recompa</a> by kalasyan. The catalog of over 1,100 ports and most of the app are their work. You can browse the catalog at <a href="https://recompa.app/catalogo/">recompa.app</a> and support them on <a href="https://ko-fi.com/joeyrt">Ko-fi</a>.</p>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>GPL-3.0. Not affiliated with Recompa's author, Valve, GOG, Epic Games or any game's publisher. Trademarks belong to their owners.</p>
+</footer>
+<script src="app.js"></script>
 </body>
 </html>

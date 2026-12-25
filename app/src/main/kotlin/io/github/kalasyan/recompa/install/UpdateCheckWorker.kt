@@ -188,7 +188,7 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
     /** Tells once about each new version of Recompa; the banner in the app installs it. */
     @SuppressLint("MissingPermission") // canNotify() checks it.
     private suspend fun notifyAppUpdate(context: Context) {
-        val release = AppUpdater(context.applicationContext).check() ?: return
+        val release = AppUpdater().check() ?: return
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (release.tag == prefs.getString(LAST_APP_NOTIFIED, null) || !canNotify(context)) return
         val texts = AppLanguage.wrap(context)
@@ -218,7 +218,7 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
     private fun openPort(context: Context, portId: String): PendingIntent = PendingIntent.getActivity(
         context,
         portId.hashCode(),
-        Intent(Intent.ACTION_VIEW, Uri.parse("recompa://port/$portId"), context, MainActivity::class.java)
+        Intent(Intent.ACTION_VIEW, Uri.parse("portkraken://port/$portId"), context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )

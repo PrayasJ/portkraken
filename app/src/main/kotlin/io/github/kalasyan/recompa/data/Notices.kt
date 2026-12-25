@@ -16,7 +16,7 @@ import java.time.Instant
 import java.util.concurrent.TimeUnit
 
 /**
- * Recompa's notice.json: read from Recompa's servers when the app opens, at most every
+ * PortKraken's notice.json: read from its own repository (there may be none) when the app opens, at most every
  * [RECHECK_HOURS]. It shows once per id; a critical one also leaves a banner until its
  * link is opened. Network failures are ignored, and nothing about the user is sent.
  */
@@ -25,7 +25,6 @@ class NoticeCenter(
     private val client: OkHttpClient = Http.client,
 ) {
     private val prefs = context.getSharedPreferences("notices", Context.MODE_PRIVATE)
-    private val servers = UserPrefs(context).servers(Servers.FILES)
 
     private val _notice = MutableStateFlow<Notice?>(null)
 
@@ -87,7 +86,7 @@ class NoticeCenter(
     }
 
     private fun fetch(): String? {
-        for (url in servers.map { Servers.url(it, "notice.json") }) {
+        for (url in listOf(NOTICE_URL)) {
             val body = runCatching {
                 client.newCall(Request.Builder().url(url).header("Accept", "application/json").build())
                     .execute().use { if (it.isSuccessful) it.body?.string() else null }
@@ -98,6 +97,7 @@ class NoticeCenter(
     }
 
     private companion object {
+        const val NOTICE_URL = "https://raw.githubusercontent.com/PrayasJ/portkraken/portkraken/notice.json"
         const val RECHECK_HOURS = 6L
         const val LAST_CHECK = "last_check"
         const val SEEN = "seen_ids"

@@ -1,5 +1,6 @@
 package io.github.kalasyan.recompa.ui
 
+import io.github.kalasyan.recompa.ui.theme.Ink
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -20,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -166,7 +166,7 @@ fun NoticeDialog(notice: Notice, onClose: () -> Unit, onOpenLink: () -> Unit) {
                 },
         ) {
             when (style) {
-                AppStyle.CLASSIC -> ClassicSettings(skin, onClose, title, scroll, rows = content)
+                AppStyle.CONSOLE, AppStyle.CLASSIC -> ClassicSettings(skin, onClose, title, scroll, rows = content)
                 AppStyle.SHELVES -> ShelvesSettings(skin, onClose, title, scroll, rows = content)
                 AppStyle.LIST -> ListSettings(skin, subtitle, title, hints, scroll, rows = content)
                 AppStyle.ARCADE -> ArcadeSettings(skin, subtitle, title, hints, scroll, rows = content)
@@ -182,7 +182,7 @@ fun NoticeDialog(notice: Notice, onClose: () -> Unit, onOpenLink: () -> Unit) {
 
 @Composable
 private fun NoticeContent(notice: Notice, language: String, skin: SettingsSkin, onOpenLink: () -> Unit) {
-    val body = skin.help.copy(color = Color.White.copy(alpha = 0.87f), fontSize = 15.sp, lineHeight = 22.sp, fontStyle = FontStyle.Normal)
+    val body = skin.help.copy(color = Ink.copy(alpha = 0.87f), fontSize = 15.sp, lineHeight = 22.sp, fontStyle = FontStyle.Normal)
     val card = skin.row.takeIf { it.alpha > 0f }
     Column(
         Modifier
@@ -202,7 +202,7 @@ private fun NoticeContent(notice: Notice, language: String, skin: SettingsSkin, 
 private fun SkinButton(skin: SettingsSkin, label: String, onClick: () -> Unit) {
     Text(
         label,
-        style = skin.label.copy(color = Color.White),
+        style = skin.label.copy(color = Ink),
         modifier = Modifier
             .clip(skin.shape)
             .background(skin.option)

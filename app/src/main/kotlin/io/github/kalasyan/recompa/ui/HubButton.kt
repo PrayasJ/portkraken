@@ -1,15 +1,16 @@
 package io.github.kalasyan.recompa.ui
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import io.github.kalasyan.recompa.ui.theme.Ink
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +41,7 @@ internal val HubIcon: ImageVector by lazy {
 internal fun HubButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tint: Color = Color.White,
+    tint: Color = Ink,
     shape: Shape = CircleShape,
     label: String? = null,
 ) {
@@ -57,5 +58,19 @@ internal fun HubButton(
                 Text(label, color = tint, style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
         }
+    }
+}
+
+/** A section's name with a way back to the main menu, in the Console look. */
+@Composable
+internal fun SectionTitle(title: String, count: Int, onBack: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 8.dp, top = 6.dp, bottom = 6.dp)) {
+        IconButton(onClick = onBack, modifier = Modifier.focusRing()) {
+            Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.hub_title))
+        }
+        Spacer(Modifier.width(14.dp))
+        Text(title, style = MaterialTheme.typography.headlineSmall, color = Ink, maxLines = 1)
+        Spacer(Modifier.width(10.dp))
+        Text("$count", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

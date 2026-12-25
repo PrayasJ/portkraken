@@ -1,5 +1,7 @@
 package io.github.kalasyan.recompa.ui
 
+import io.github.kalasyan.recompa.ui.theme.OnSecondary
+import io.github.kalasyan.recompa.ui.theme.OnAccent
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -51,18 +53,14 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -146,7 +144,15 @@ fun CatalogScreen(
 ) {
     when (state) {
         is CatalogState.Ready -> Library(state, onOpen, onDiagnostics, onSettings, settingsOpen, onHub)
-        else -> Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        is CatalogState.Loading -> if (isConsole) KrakenSkeleton() else CatalogWait(state, onRetry, onDiagnostics, onSettings)
+        else -> CatalogWait(state, onRetry, onDiagnostics, onSettings)
+    }
+}
+
+/** The catalog on its way, or why it did not arrive. */
+@Composable
+private fun CatalogWait(state: CatalogState, onRetry: () -> Unit, onDiagnostics: () -> Unit, onSettings: () -> Unit) {
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             TopBar(filter = null, onFilter = {}, offline = false, onDiagnostics = onDiagnostics, onSettings = onSettings)
             Column(
                 Modifier.align(Alignment.Center).padding(24.dp),
@@ -156,6 +162,10 @@ fun CatalogScreen(
                     val message = when (state.reason) {
                         CatalogState.Reason.NETWORK -> R.string.error_network
                         CatalogState.Reason.NEWER_CATALOG -> R.string.error_newer_catalog
+                    }
+                    if (isConsole) {
+                        KrakenWait(null, bar = false, pose = ::searching)
+                        Spacer(Modifier.height(20.dp))
                     }
                     Text(stringResource(message), textAlign = TextAlign.Center)
                     Spacer(Modifier.height(16.dp))
@@ -174,7 +184,6 @@ fun CatalogScreen(
                 }
             }
         }
-    }
 }
 
 /**
@@ -424,6 +433,7 @@ private fun Library(
         },
     ) {
         when (LocalAppStyle.current) {
+            AppStyle.CONSOLE -> KrakenLibrary(ui)
             AppStyle.CLASSIC -> ClassicLibrary(ui)
             AppStyle.SHELVES -> ShelvesLibrary(ui)
             AppStyle.LIST -> ListLibrary(ui)
@@ -859,9 +869,9 @@ fun StatusPill(item: PortItem, status: PortStatus?) {
                 color = MaterialTheme.colorScheme.errorContainer,
                 textColor = MaterialTheme.colorScheme.onErrorContainer)
         status is PortStatus.UpdateAvailable ->
-            Pill(stringResource(R.string.status_update), color = Accent, textColor = Night)
+            Pill(stringResource(R.string.status_update), color = Accent, textColor = OnAccent)
         status != null && status != PortStatus.NotInstalled ->
-            Pill(stringResource(R.string.status_installed), color = MaterialTheme.colorScheme.secondary, textColor = Night)
+            Pill(stringResource(R.string.status_installed), color = MaterialTheme.colorScheme.secondary, textColor = OnSecondary)
         item.port.recommendedFork == null && item.port.collections.isEmpty() -> Pill(stringResource(R.string.no_release))
         !item.compatible ->
             Pill(stringResource(R.string.not_compatible), color = MaterialTheme.colorScheme.errorContainer, textColor = MaterialTheme.colorScheme.onErrorContainer)

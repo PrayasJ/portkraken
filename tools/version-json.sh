@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Writes version.json for a signed release APK, the file the app reads first to find updates:
-#   tools/version-json.sh recompa.apk 0.4.3 > version.json
-# Upload it with the APK to the recompa-files bucket (files.recompa.app), see RELEASING.md.
+#   tools/version-json.sh portkraken.apk 1.0.0 > version.json
+# It goes with the APK in the GitHub release (see RELEASING.md).
 set -euo pipefail
-apk="${1:?usage: $0 recompa.apk X.Y.Z}"
-version="${2:?usage: $0 recompa.apk X.Y.Z}"
+apk="${1:?usage: $0 portkraken.apk X.Y.Z}"
+version="${2:?usage: $0 portkraken.apk X.Y.Z}"
 version="${version#v}"
 if ! echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
   echo "Version '$version' is not X.Y.Z" >&2
@@ -16,7 +16,7 @@ cat <<JSON
 {
   "version": "$version",
   "tag": "v$version",
-  "apk_url": "https://files.recompa.app/recompa-$version.apk",
+  "apk_url": "https://github.com/PrayasJ/portkraken/releases/download/v$version/portkraken.apk",
   "size": $size,
   "sha256": "$sha"
 }

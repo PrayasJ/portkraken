@@ -1,5 +1,7 @@
 package io.github.kalasyan.recompa.ui
 
+import io.github.kalasyan.recompa.ui.theme.Ink
+import io.github.kalasyan.recompa.ui.theme.OnSecondary
 import androidx.compose.foundation.background
 import kotlin.math.tan
 import kotlin.math.roundToInt
@@ -26,11 +28,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -113,7 +112,7 @@ private fun GameCard(port: Port, game: Game, onOpen: () -> Unit) {
             .widthIn(min = 260.dp, max = 420.dp)
             .focusRing(shape)
             .clip(shape)
-            .background(Color.White.copy(alpha = 0.06f))
+            .background(Ink.copy(alpha = 0.06f))
             .clickable(onClickLabel = stringResource(R.string.game_files_open, game.name), onClick = onOpen)
             .padding(10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -165,7 +164,7 @@ internal fun GameCover(game: Game, port: Port, modifier: Modifier = Modifier) {
         Text(
             game.name,
             style = MaterialTheme.typography.labelSmall,
-            color = Color.White,
+            color = Ink,
             maxLines = 4,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.BottomStart).padding(6.dp),
@@ -278,7 +277,7 @@ internal fun CollectionEntries(page: Port) {
                     .fillMaxWidth()
                     .focusRing(shape)
                     .clip(shape)
-                    .background(Color.White.copy(alpha = 0.05f))
+                    .background(Ink.copy(alpha = 0.05f))
                     .clickable(onClickLabel = stringResource(R.string.collection_open)) { openPort(collection.id) }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -293,7 +292,7 @@ internal fun CollectionEntries(page: Port) {
                 }
                 if (installed) {
                     Pill(stringResource(R.string.collection_installed_with, collection.name),
-                        color = MaterialTheme.colorScheme.secondary, textColor = Night)
+                        color = MaterialTheme.colorScheme.secondary, textColor = OnSecondary)
                 }
             }
         }

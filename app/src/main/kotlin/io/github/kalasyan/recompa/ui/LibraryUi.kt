@@ -1,5 +1,7 @@
 package io.github.kalasyan.recompa.ui
 
+import io.github.kalasyan.recompa.ui.theme.OnAccent
+import io.github.kalasyan.recompa.ui.theme.Ink
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -17,11 +19,9 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
@@ -198,7 +198,7 @@ internal fun CornerBadge(text: String, color: Color, modifier: Modifier = Modifi
 @Composable
 internal fun LibraryActions(
     ui: LibraryUi,
-    tint: Color = Color.White,
+    tint: Color = Ink,
     container: Color = Color.Transparent,
     /**
      * Icons only for the sort and update-all buttons (the update one with its count), for
@@ -224,7 +224,7 @@ internal fun LibraryActions(
                         Text(
                             "${ui.updates}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Night,
+                            color = OnAccent,
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .offset(x = 8.dp, y = (-6).dp)
@@ -290,7 +290,7 @@ internal fun SignatureBreaksButton(count: Int, onClick: () -> Unit) {
             Text(
                 "$count",
                 style = MaterialTheme.typography.labelSmall,
-                color = Night,
+                color = Color(0xFF2B1400),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .offset(x = 8.dp, y = (-6).dp)
@@ -346,7 +346,7 @@ internal val PortSort.label: Int
  * there to pick another. Select on the gamepad still moves on to the next one.
  */
 @Composable
-internal fun SortButton(sort: PortSort, onPick: (PortSort) -> Unit, tint: Color = Color.White, iconOnly: Boolean = false) {
+internal fun SortButton(sort: PortSort, onPick: (PortSort) -> Unit, tint: Color = Ink, iconOnly: Boolean = false) {
     var open by remember { mutableStateOf(false) }
     Box {
         val description = stringResource(R.string.sort_title) + ": " + stringResource(sort.label)
@@ -394,7 +394,7 @@ internal fun SortButton(sort: PortSort, onPick: (PortSort) -> Unit, tint: Color 
  * is picked) and opens a menu to pick another, with how many ports each has.
  */
 @Composable
-internal fun GenreButton(ui: LibraryUi, tint: Color = Color.White, iconOnly: Boolean = false) {
+internal fun GenreButton(ui: LibraryUi, tint: Color = Ink, iconOnly: Boolean = false) {
     var open by remember { mutableStateOf(false) }
     val picked = ui.genre
     val label = picked?.let { genreName(it) } ?: stringResource(R.string.genre_title)
@@ -451,7 +451,7 @@ internal fun PortSort.next(): PortSort = PortSort.entries[(ordinal + 1) % PortSo
 
 /** A gamepad button and what it does, for the hint lines at the bottom of some styles. */
 @Composable
-internal fun ButtonHint(button: String, label: String, color: Color = Color.White) {
+internal fun ButtonHint(button: String, label: String, color: Color = Ink) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             button,

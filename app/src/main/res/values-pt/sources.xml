@@ -2,16 +2,16 @@
 <!-- Settings > Game sources: GameNative (and later RomM). -->
 <resources>
     <string name="sources_title">Contas e fontes</string>
-    <string name="sources_help">De onde o Recompa pega suas próprias cópias dos jogos: Steam, GOG, Epic Games, seu servidor RomM e uma pasta local.</string>
+    <string name="sources_help">De onde o PortKraken pega suas próprias cópias dos jogos: Steam, GOG, Epic Games, seu servidor RomM e uma pasta local.</string>
     <string name="sources_gn_no_folder">Escolha uma pasta com seus jogos de PC, uma pasta por jogo (por exemplo, a pasta do GameNative se você usa microSD).</string>
     <string name="sources_gn_pick">Escolher pasta</string>
     <string name="sources_gn_scanning">Procurando jogos…</string>
     <string name="sources_gn_rescan">Procurar de novo</string>
     <string name="sources_gn_remove">Remover</string>
-    <string name="sources_gn_lost">O Recompa não consegue mais ler essa pasta. Escolha-a de novo.</string>
-    <string name="sources_gn_wrong">O Recompa não consegue ler essa pasta. Escolha outra.</string>
+    <string name="sources_gn_lost">O PortKraken não consegue mais ler essa pasta. Escolha-a de novo.</string>
+    <string name="sources_gn_wrong">O PortKraken não consegue ler essa pasta. Escolha outra.</string>
     <string name="sources_gn_sync">Pasta do frontend sync (opcional)</string>
-    <string name="sources_gn_sync_help">Se você usa o frontend sync do GameNative, escolha também a pasta dele: ela diz ao Recompa a loja de cada jogo.</string>
+    <string name="sources_gn_sync_help">Se você usa o frontend sync do GameNative, escolha também a pasta dele: ela diz ao PortKraken a loja de cada jogo.</string>
     <string name="sources_romm">Servidor RomM</string>
     <plurals name="sources_gn_found">
         <item quantity="one">%d jogo encontrado</item>
@@ -21,7 +21,7 @@
     <string name="gn_take">Usar da sua pasta</string>
     <string name="gn_searching">Procurando no GameNative…</string>
     <string name="gn_linux">Este port precisa da versão de Linux do jogo, e o GameNative baixa a de Windows.</string>
-    <string name="gn_read_failed">O Recompa não conseguiu ler essa pasta. Escolha-a de novo em Configurações &gt; Contas e fontes.</string>
+    <string name="gn_read_failed">O PortKraken não conseguiu ler essa pasta. Escolha-a de novo em Configurações &gt; Contas e fontes.</string>
     <string name="gn_not_found">Não está na sua pasta local.</string>
     <string name="gn_pick_by_hand">Escolher a pasta do jogo manualmente</string>
     <string name="gn_confirm">Estes parecem ser este jogo. Qual é o seu?</string>
@@ -45,7 +45,7 @@
     <string name="gn_have_chip">Você tem na sua pasta</string>
     <string name="local_title">Pasta local</string>
     <string name="games_folder_title">Pasta de jogos</string>
-    <string name="games_folder_help">Onde o Recompa coloca os arquivos de jogo que traz da Steam, GOG, Epic Games ou RomM: uma pasta por jogo. Memória interna ou cartão SD.</string>
+    <string name="games_folder_help">Onde o PortKraken coloca os arquivos de jogo que traz da Steam, GOG, Epic Games ou RomM: uma pasta por jogo. Memória interna ou cartão SD.</string>
     <string name="games_folder_none">Ainda não escolhida. Uma pasta Juegos na memória interna serve.</string>
     <string name="games_folder_free">%1$s · %2$s livres</string>
     <string name="games_folder_pick">Escolher pasta</string>

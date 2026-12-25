@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Opens Recompa on a connected emulator and saves the README screenshots to docs/screenshots/.
+# Opens PortKraken on a connected emulator and saves the README screenshots to docs/screenshots/.
 # Used by the private Screenshots workflow.
 set -euo pipefail
 
-PKG=io.github.kalasyan.recompa
+PKG=io.github.prayasj.portkraken
 OUT=docs/screenshots
 mkdir -p "$OUT"
 
@@ -64,7 +64,7 @@ marked() {
   python3 tools/ui.py highlight "$OUT/$name.png" $box
 }
 
-adb shell am start -W -n "$PKG/.MainActivity"
+adb shell am start -W -n "$PKG/io.github.kalasyan.recompa.MainActivity"
 # Let the catalog and its cover art load.
 sleep 30
 key KEYCODE_DPAD_RIGHT

@@ -7,7 +7,7 @@
     <string name="steam_qr_help">Escaneie com o app da Steam no celular (ícone do escudo/QR).</string>
     <string name="steam_account_name">Nome da conta Steam</string>
     <string name="steam_password">Senha</string>
-    <string name="steam_password_note">O Recompa nunca guarda sua senha: só o acesso que a Steam dá.</string>
+    <string name="steam_password_note">O PortKraken nunca guarda sua senha: só o acesso que a Steam dá.</string>
     <string name="steam_sign_in">Entrar</string>
     <string name="steam_code_app">Digite o código do Steam Guard do app da Steam.</string>
     <string name="steam_code_email">Digite o código do Steam Guard enviado para %s.</string>

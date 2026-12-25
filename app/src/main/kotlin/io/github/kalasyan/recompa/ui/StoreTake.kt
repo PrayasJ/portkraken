@@ -1,5 +1,6 @@
 package io.github.kalasyan.recompa.ui
 
+import io.github.kalasyan.recompa.ui.theme.AccentText
 import android.content.Context
 import android.content.Intent
 import android.provider.DocumentsContract
@@ -12,13 +13,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -266,6 +262,11 @@ private fun DownloadProgress(context: Context, item: GameDownloads.Item, running
             }
         }
         is GameDownloads.Status.Checking -> {
+            if (isConsole) {
+                val clock = rememberClock()
+                val p = io.github.kalasyan.recompa.ui.theme.LocalPalette.current
+                Kraken(84.dp, p.accent, p.surface, scan = p.alert) { reading(clock.value) }
+            }
             Text(stringResource(R.string.files_checking), style = MaterialTheme.typography.bodySmall)
             val fraction = st.total?.takeIf { it > 0 }?.let { st.bytes.toFloat() / it }
             if (fraction != null) LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
@@ -417,7 +418,7 @@ fun UpdateNotice(port: Port, asset: Asset) {
     var failed by remember(key) { mutableStateOf(false) }
     var busy by remember(key) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.game_update_available, storeName(source)), color = MaterialTheme.colorScheme.primary)
+        Text(stringResource(R.string.game_update_available, storeName(source)), color = AccentText)
         if (failed) Text(stringResource(R.string.update_failed, storeName(source)), color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodySmall)
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())

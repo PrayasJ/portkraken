@@ -23,7 +23,7 @@ object PublicDownloads {
     @RequiresApi(Build.VERSION_CODES.Q)
     fun save(context: Context, folder: String, name: String, source: File, mime: String, onlyThis: Boolean = false): Uri {
         val resolver = context.contentResolver
-        val path = "${Environment.DIRECTORY_DOWNLOADS}/Recompa/$folder/"
+        val path = "${Environment.DIRECTORY_DOWNLOADS}/PortKraken/$folder/"
         val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         val selection = if (onlyThis) "${MediaStore.MediaColumns.RELATIVE_PATH}=?"
         else "${MediaStore.MediaColumns.RELATIVE_PATH}=? AND ${MediaStore.MediaColumns.DISPLAY_NAME}=?"

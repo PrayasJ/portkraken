@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit
  * (a fork can copy it: it keeps honest mistakes out, not abuse).
  */
 object Http {
-    val userAgent = "Recompa/${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.SDK_INT})"
+    val userAgent = "PortKraken/${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.SDK_INT})"
 
     val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(8, TimeUnit.SECONDS)

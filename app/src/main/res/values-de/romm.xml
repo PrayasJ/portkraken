@@ -8,7 +8,7 @@
     <string name="romm_err_unreachable">%s ist nicht erreichbar. Wenn dein RomM nur in deinem Netzwerk oder über Tailscale erreichbar ist, verbinde dieses Gerät mit diesem Netzwerk.</string>
     <string name="romm_err_certificate">Dieses Gerät vertraut dem Zertifikat des Servers nicht. Installiere das Zertifikat auf dem Gerät oder nutze die http://-Adresse des Servers in deinem Netzwerk.</string>
     <string name="romm_err_not_romm">Diese Adresse antwortet nicht wie ein RomM-Server.</string>
-    <string name="romm_err_too_old">Recompa braucht RomM 5.0 oder neuer (dieser hat %s).</string>
+    <string name="romm_err_too_old">PortKraken braucht RomM 5.0 oder neuer (dieser hat %s).</string>
     <string name="romm_err_bad_url">Das ist keine gültige Adresse.</string>
     <string name="romm_err_code_expired">Der Code ist abgelaufen. Versuch es noch einmal.</string>
     <string name="romm_err_denied">Die Verbindung wurde in RomM abgelehnt.</string>

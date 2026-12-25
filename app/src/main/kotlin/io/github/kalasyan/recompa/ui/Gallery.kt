@@ -1,5 +1,6 @@
 package io.github.kalasyan.recompa.ui
 
+import io.github.kalasyan.recompa.ui.theme.Ink
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -22,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -78,7 +78,7 @@ fun ScreenshotRow(urls: List<String>, game: String, height: Dp) {
                     .aspectRatio(16f / 9f)
                     .focusRing(ShotShape)
                     .clip(ShotShape)
-                    .background(Color.White.copy(alpha = 0.06f))
+                    .background(Ink.copy(alpha = 0.06f))
                     .clickable { open = index },
             )
         }

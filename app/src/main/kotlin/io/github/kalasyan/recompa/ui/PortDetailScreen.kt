@@ -1,5 +1,9 @@
 package io.github.kalasyan.recompa.ui
 
+import io.github.kalasyan.recompa.ui.theme.AccentText
+import io.github.kalasyan.recompa.ui.theme.Ink
+import io.github.kalasyan.recompa.ui.theme.OnSecondary
+import io.github.kalasyan.recompa.ui.theme.OnAccent
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -37,7 +41,6 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -80,6 +83,16 @@ fun PortDetailScreen(item: PortItem, onBack: () -> Unit) {
     val prefs = rememberUserPrefs()
     val favorites by prefs.favorites.collectAsStateWithLifecycle()
     val favorite = port.id in favorites
+    if (LocalAppStyle.current == AppStyle.CONSOLE) {
+        val context = LocalContext.current
+        val text = stringResource(R.string.share_port_text, port.name, sharePortUrl(port.id))
+        val title = stringResource(R.string.share_port)
+        KrakenPortPage(item, favorite, onBack, onFavorite = { prefs.toggleFavorite(port.id) }) {
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, port.name).putExtra(Intent.EXTRA_TEXT, text)
+            runCatching { context.startActivity(Intent.createChooser(send, title)) }
+        }
+        return
+    }
     val header: @Composable () -> Unit = {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             IconButton(
@@ -97,7 +110,7 @@ fun PortDetailScreen(item: PortItem, onBack: () -> Unit) {
                 Icon(
                     if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                     contentDescription = stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
-                    tint = if (favorite) Accent else Color.White,
+                    tint = if (favorite) Accent else Ink,
                 )
             }
             val context = LocalContext.current
@@ -119,7 +132,7 @@ fun PortDetailScreen(item: PortItem, onBack: () -> Unit) {
         }
     }
     when (LocalAppStyle.current) {
-        AppStyle.CLASSIC -> ClassicPortPage(item, header)
+        AppStyle.CONSOLE, AppStyle.CLASSIC -> ClassicPortPage(item, header)
         AppStyle.SHELVES -> ShelvesPortPage(item, header)
         AppStyle.LIST -> ListPortPage(item, header)
         AppStyle.ARCADE -> ArcadePortPage(item, header)
@@ -184,7 +197,7 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         (pickedFork(port).rating ?: port.rating)?.takeIf { it.n >= 1 }?.let {
-                            Pill(if (it.shown) "★ " + starText(it.avg) else "★ –", color = Accent, textColor = Night)
+                            Pill(if (it.shown) "★ " + starText(it.avg) else "★ –", color = Accent, textColor = OnAccent)
                         }
                         // A game's versions can come from different platforms: the chosen one's.
                         // A utility emulates nothing: no platform to show.
@@ -203,12 +216,13 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
                                 modifier = Modifier.align(Alignment.CenterVertically),
                             )
                         }
-                        if (port.isCollection) Pill(stringResource(R.string.collection_chip, port.games.size), color = Accent, textColor = Night)
+                        if (port.isCollection) Pill(stringResource(R.string.collection_chip, port.games.size), color = Accent, textColor = OnAccent)
                         StatusPill(item, status)
                         if (inSteam(port)) {
                             Pill(
                                 stringResource(R.string.steam_have_chip),
                                 color = OkGreenChip,
+                                textColor = Color.White,
                                 modifier = Modifier.focusRing().clickable { scope.launch { filesView.bringIntoView() } },
                             )
                         }
@@ -216,6 +230,7 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
                             Pill(
                                 stringResource(R.string.gog_have_chip),
                                 color = OkGreenChip,
+                                textColor = Color.White,
                                 modifier = Modifier.focusRing().clickable { scope.launch { filesView.bringIntoView() } },
                             )
                         }
@@ -223,6 +238,7 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
                             Pill(
                                 stringResource(R.string.epic_have_chip),
                                 color = OkGreenChip,
+                                textColor = Color.White,
                                 modifier = Modifier.focusRing().clickable { scope.launch { filesView.bringIntoView() } },
                             )
                         }
@@ -230,6 +246,7 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
                             Pill(
                                 stringResource(R.string.romm_have_chip),
                                 color = OkGreenChip,
+                                textColor = Color.White,
                                 modifier = Modifier.focusRing().clickable { scope.launch { filesView.bringIntoView() } },
                             )
                         }
@@ -237,6 +254,7 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
                             Pill(
                                 stringResource(R.string.gn_have_chip),
                                 color = OkGreenChip,
+                                textColor = Color.White,
                                 modifier = Modifier.focusRing().clickable { scope.launch { filesView.bringIntoView() } },
                             )
                         }
@@ -345,7 +363,7 @@ private fun VersionPicker(port: Port, selected: Fork, onPick: (Fork) -> Unit) {
                     .fillMaxWidth()
                     .focusRing(shape)
                     .clip(shape)
-                    .background(if (chosen) Accent.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.05f))
+                    .background(if (chosen) Accent.copy(alpha = 0.18f) else Ink.copy(alpha = 0.05f))
                     .border(1.dp, if (chosen) Accent else Color.Transparent, shape)
                     .selectable(selected = chosen, role = Role.RadioButton, onClick = { onPick(fork) })
                     .padding(horizontal = 8.dp, vertical = 6.dp),
@@ -369,9 +387,9 @@ private fun VersionPicker(port: Port, selected: Fork, onPick: (Fork) -> Unit) {
                     )
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (fork == recommended) Pill(stringResource(R.string.fork_recommended), color = Accent, textColor = Night)
+                    if (fork == recommended) Pill(stringResource(R.string.fork_recommended), color = Accent, textColor = OnAccent)
                     if (fork.repo in installed) {
-                        Pill(stringResource(R.string.status_installed), color = MaterialTheme.colorScheme.secondary, textColor = Night)
+                        Pill(stringResource(R.string.status_installed), color = MaterialTheme.colorScheme.secondary, textColor = OnSecondary)
                     }
                 }
             }
@@ -454,11 +472,11 @@ internal fun ForkRow(fork: Fork, recommended: Boolean) {
                 .padding(end = 12.dp)
                 .width(8.dp)
                 .height(8.dp)
-                .background(if (recommended) Accent else Color.White.copy(alpha = 0.2f), CircleShape),
+                .background(if (recommended) Accent else Ink.copy(alpha = 0.2f), CircleShape),
         )
         Column(Modifier.weight(1f)) {
             fork.name?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            Text("${fork.repo} ↗", style = MaterialTheme.typography.bodyLarge, color = Accent)
+            Text("${fork.repo} ↗", style = MaterialTheme.typography.bodyLarge, color = AccentText)
             val release = fork.release
             val asset = release?.let { AbiChoice.assetFor(it, deviceAbis()) }
             Text(
@@ -469,7 +487,7 @@ internal fun ForkRow(fork: Fork, recommended: Boolean) {
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (recommended) Pill(stringResource(R.string.fork_recommended), color = Accent, textColor = Night)
+            if (recommended) Pill(stringResource(R.string.fork_recommended), color = Accent, textColor = OnAccent)
             if (fork.official) Pill(stringResource(R.string.fork_official))
             if ((fork.release?.sdk ?: 0) >= 1) Pill(stringResource(R.string.fork_sdk))
             if (fork.dualScreen) Pill(stringResource(R.string.dual_screen))

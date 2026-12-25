@@ -5,6 +5,9 @@ package io.github.kalasyan.recompa.data
  * out. Stored by [id], so renaming an entry would reset the user's choice.
  */
 enum class AppStyle(val id: String) {
+    /** PortKraken's own look: platforms on a side rail, a featured game, big plastic keys. Dark or light. */
+    CONSOLE("console"),
+
     /** Cover grid with the selected port's details beside it: the original look. */
     CLASSIC("classic"),
 
@@ -33,6 +36,22 @@ enum class AppStyle(val id: String) {
     SIMPLE("simple");
 
     companion object {
-        fun fromId(id: String?): AppStyle = entries.firstOrNull { it.id == id } ?: CLASSIC
+        fun fromId(id: String?): AppStyle = entries.firstOrNull { it.id == id } ?: CONSOLE
+    }
+}
+
+/** The colours of the Console look; the other styles are always dark. */
+enum class ThemeChoice(val id: String) {
+    /** Black and purple. */
+    DARK("dark"),
+
+    /** Light gray, like the plastic of an old console. */
+    LIGHT("light"),
+
+    /** Whichever the device uses. */
+    SYSTEM("system");
+
+    companion object {
+        fun fromId(id: String?): ThemeChoice = entries.firstOrNull { it.id == id } ?: DARK
     }
 }

@@ -11,12 +11,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -178,8 +175,7 @@ fun RommTake(port: Port, asset: Asset, workDir: File, onFile: (File, String) -> 
         when (val s = step) {
             RommStep.Idle -> Unit
             RommStep.Searching -> {
-                Text(stringResource(R.string.romm_searching), style = MaterialTheme.typography.bodySmall)
-                LinearProgressIndicator(Modifier.fillMaxWidth())
+                SearchWait(stringResource(R.string.romm_searching))
             }
             is RommStep.Found -> {
                 Text(stringResource(R.string.romm_found, s.pick.rom.title, sizeText(context, s.pick.sizeBytes)), color = OkGreenRomm)

@@ -7,7 +7,7 @@
     <string name="steam_qr_help">Scannez-le avec l\'app Steam de votre téléphone (icône du bouclier / QR).</string>
     <string name="steam_account_name">Nom du compte Steam</string>
     <string name="steam_password">Mot de passe</string>
-    <string name="steam_password_note">Recompa ne garde jamais votre mot de passe : seulement l\'accès que Steam lui donne.</string>
+    <string name="steam_password_note">PortKraken ne garde jamais votre mot de passe : seulement l\'accès que Steam lui donne.</string>
     <string name="steam_sign_in">Se connecter</string>
     <string name="steam_code_app">Saisissez le code Steam Guard de l\'app Steam.</string>
     <string name="steam_code_email">Saisissez le code Steam Guard envoyé à %s.</string>

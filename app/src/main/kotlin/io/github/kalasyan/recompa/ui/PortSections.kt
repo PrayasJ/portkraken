@@ -1,5 +1,7 @@
 package io.github.kalasyan.recompa.ui
 
+import io.github.kalasyan.recompa.ui.theme.OnAccent
+import io.github.kalasyan.recompa.ui.theme.OnSecondary
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,9 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -139,7 +139,7 @@ private fun VersionRow(
                 Text(release.name.ifBlank { release.tag }, style = MaterialTheme.typography.bodyLarge)
                 if (latest) {
                     Spacer(Modifier.width(8.dp))
-                    Pill(stringResource(R.string.version_latest), color = Accent, textColor = Night)
+                    Pill(stringResource(R.string.version_latest), color = Accent, textColor = OnAccent)
                 }
             }
             release.publishedAt?.take(10)?.let {
@@ -154,7 +154,7 @@ private fun VersionRow(
             Spacer(Modifier.width(4.dp))
         }
         if (installed) {
-            Pill(stringResource(R.string.status_installed), color = MaterialTheme.colorScheme.secondary, textColor = Night)
+            Pill(stringResource(R.string.status_installed), color = MaterialTheme.colorScheme.secondary, textColor = OnSecondary)
         } else {
             OutlinedButton(onClick = onInstall, enabled = enabled, modifier = Modifier.focusRing()) {
                 Text(stringResource(R.string.version_install))
@@ -230,8 +230,8 @@ fun ReportsSection(port: Port, fork: Fork) {
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (report.great > 0) Pill(stringResource(R.string.reports_great, report.great), color = MaterialTheme.colorScheme.secondary, textColor = Night)
-                if (report.playable > 0) Pill(stringResource(R.string.reports_playable, report.playable), color = Accent, textColor = Night)
+                if (report.great > 0) Pill(stringResource(R.string.reports_great, report.great), color = MaterialTheme.colorScheme.secondary, textColor = OnSecondary)
+                if (report.playable > 0) Pill(stringResource(R.string.reports_playable, report.playable), color = Accent, textColor = OnAccent)
                 if (report.broken > 0) {
                     Pill(
                         stringResource(R.string.reports_broken, report.broken),

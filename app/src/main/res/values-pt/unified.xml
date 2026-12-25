@@ -21,7 +21,7 @@
     <string name="sources_connect_hint">Conecte Steam, GOG, Epic Games ou RomM em Contas e fontes para trazer os arquivos de lá.</string>
     <string name="romm_take_size">Trazer do RomM · %s</string>
     <string name="filter_have">Você tem</string>
-    <string name="sources_accounts_notice">O Recompa usa sua conta só para ver e baixar os jogos que você já tem. Steam, GOG e Epic Games não são afiliados ao Recompa.</string>
+    <string name="sources_accounts_notice">O PortKraken usa sua conta só para ver e baixar os jogos que você já tem. Steam, GOG e Epic Games não são afiliados ao PortKraken.</string>
     <string name="files_pick_file">No port, escolha este arquivo: %s</string>
     <string name="port_folder_title">Pasta do port</string>
     <string name="port_folder_help">O port procura os arquivos na pasta %1$s do armazenamento interno. Na próxima tela, abra essa pasta (se não existir, crie-a com Nova pasta) e toque em Usar esta pasta.</string>
@@ -32,14 +32,14 @@
     <string name="settings_section_look">Aparência</string>
     <string name="settings_section_device">Dispositivo</string>
     <string name="settings_section_privacy">Notificações e privacidade</string>
-    <string name="settings_section_about">Sobre o Recompa</string>
+    <string name="settings_section_about">Sobre o PortKraken</string>
     <string name="sources_not_connected">Não conectado</string>
     <string name="sources_expired">Entre de novo</string>
     <string name="sources_connected_as">Conectado como %s</string>
     <string name="asset_instructions">Instruções do port</string>
-    <string name="sources_privacy">O Recompa não coleta nenhum dado dos seus logins: você entra diretamente na Steam, na GOG e na Epic Games, e o que você digita vai direto para elas. O Recompa só guarda neste dispositivo, com criptografia, o token que mantém sua conta vinculada para baixar seus arquivos.</string>
+    <string name="sources_privacy">O PortKraken não coleta nenhum dado dos seus logins: você entra diretamente na Steam, na GOG e na Epic Games, e o que você digita vai direto para elas. O PortKraken só guarda neste dispositivo, com criptografia, o token que mantém sua conta vinculada para baixar seus arquivos.</string>
     <string name="files_repair">Verificar e reparar</string>
-    <string name="files_repair_text">O Recompa examina todos os arquivos do jogo e baixa de novo os que faltam ou são diferentes dos da loja. Os que você mudou (mods, configurações) também voltam ao original.</string>
+    <string name="files_repair_text">O PortKraken examina todos os arquivos do jogo e baixa de novo os que faltam ou são diferentes dos da loja. Os que você mudou (mods, configurações) também voltam ao original.</string>
     <string name="files_checking">Verificando os arquivos do jogo…</string>
     <string name="files_checking_title">Verificando: %s</string>
     <string name="files_check_stop">Parar a verificação</string>

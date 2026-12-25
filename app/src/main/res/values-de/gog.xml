@@ -10,7 +10,7 @@
     <string name="gog_err_unreachable">GOG ist gerade nicht erreichbar. Prüfe die Verbindung und versuch es erneut.</string>
     <string name="gog_err_failed">Bei GOG ist etwas schiefgegangen. Versuch es noch einmal.</string>
     <string name="gog_err_not_owned">Dieses GOG-Konto hat das Spiel nicht.</string>
-    <string name="gog_err_old_build">Dieses GOG-Spiel kann noch nicht über Recompa geladen werden.</string>
+    <string name="gog_err_old_build">Dieses GOG-Spiel kann noch nicht über PortKraken geladen werden.</string>
     <string name="gog_err_no_build">GOG hat keine Version dieses Spiels für das, was der Port braucht.</string>
     <string name="gog_have_chip">Du hast es auf GOG</string>
 </resources>

@@ -1,5 +1,7 @@
 package io.github.kalasyan.recompa.ui
 
+import io.github.kalasyan.recompa.ui.theme.Ink
+import io.github.kalasyan.recompa.ui.theme.OnAccent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.KeyEvent as AndroidKeyEvent
@@ -47,15 +49,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -169,14 +167,14 @@ internal fun AppsScreen(onHub: () -> Unit, onSettings: () -> Unit) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             val title = stringResource(R.string.hub_apps)
             val header: @Composable () -> Unit = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    HubButton(onHub, tint = if (style == io.github.kalasyan.recompa.data.AppStyle.ARCADE) Color(0xFF00FFF0) else Color.White, shape = if (skin.shape == RectangleShape) RectangleShape else CircleShape)
+                if (isConsole) SectionTitle(title, apps.size, onHub) else Row(verticalAlignment = Alignment.CenterVertically) {
+                    HubButton(onHub, tint = if (style == io.github.kalasyan.recompa.data.AppStyle.ARCADE) Color(0xFF00FFF0) else Ink, shape = if (skin.shape == RectangleShape) RectangleShape else CircleShape)
                     Spacer(Modifier.width(6.dp))
                     HubBrand()
                     Text(
                         "  ·  " + (if (skin.upper) title.uppercase() else title),
                         style = MaterialTheme.typography.titleMedium,
-                        color = Color.White.copy(alpha = 0.85f),
+                        color = Ink.copy(alpha = 0.85f),
                         maxLines = 1,
                     )
                     Text("  ${apps.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -184,10 +182,10 @@ internal fun AppsScreen(onHub: () -> Unit, onSettings: () -> Unit) {
             }
             val actions: @Composable () -> Unit = {
                 IconButton(onClick = { adding = true }, modifier = Modifier.focusRing(CircleShape)) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.apps_add), tint = Color.White)
+                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.apps_add), tint = Ink)
                 }
                 IconButton(onClick = onSettings, modifier = Modifier.focusRing(CircleShape)) {
-                    Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title), tint = Color.White)
+                    Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title), tint = Ink)
                 }
             }
             HeaderLine(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp), name = header, actions = actions)
@@ -201,14 +199,14 @@ internal fun AppsScreen(onHub: () -> Unit, onSettings: () -> Unit) {
                     Text(
                         stringResource(R.string.apps_empty),
                         textAlign = TextAlign.Center,
-                        color = Color.White.copy(alpha = 0.85f),
+                        color = Ink.copy(alpha = 0.85f),
                         modifier = Modifier.widthIn(max = 520.dp),
                     )
                     Spacer(Modifier.size(16.dp))
-                    androidx.compose.material3.Button(
+                    Button(
                         onClick = { adding = true },
                         modifier = Modifier.focusRequester(focusFirst).focusRing(),
-                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Night),
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
                     ) {
                         Icon(Icons.Filled.Add, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
@@ -290,7 +288,7 @@ private fun AppTile(
         Text(
             if (installed) app.name else stringResource(R.string.apps_not_installed_short, app.name),
             style = MaterialTheme.typography.labelLarge,
-            color = Color.White,
+            color = Ink,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
@@ -310,14 +308,14 @@ private fun AddTile(skin: HubSkin, onFocused: () -> Unit, onClick: () -> Unit) {
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
                 .background(Panel, CoverShape)
-                .border(if (focused) 3.dp else 1.dp, if (focused) skin.focus else Color.White.copy(alpha = 0.2f), CoverShape)
+                .border(if (focused) 3.dp else 1.dp, if (focused) skin.focus else Ink.copy(alpha = 0.2f), CoverShape)
                 .clickable(interactionSource = interaction, indication = null, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Filled.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(48.dp))
+            Icon(Icons.Filled.Add, contentDescription = null, tint = Ink, modifier = Modifier.size(48.dp))
         }
         Spacer(Modifier.size(6.dp))
-        Text(stringResource(R.string.apps_add), style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 1)
+        Text(stringResource(R.string.apps_add), style = MaterialTheme.typography.labelLarge, color = Ink, maxLines = 1)
     }
 }
 

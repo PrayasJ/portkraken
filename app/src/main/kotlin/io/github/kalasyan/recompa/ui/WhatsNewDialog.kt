@@ -1,5 +1,6 @@
 package io.github.kalasyan.recompa.ui
 
+import io.github.kalasyan.recompa.ui.theme.Ink
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -94,7 +95,7 @@ fun WhatsNewDialog(whatsNew: WhatsNew, onDismiss: () -> Unit) {
         return
     }
     val title = stringResource(R.string.whats_new_title)
-    val subtitle = "Recompa $version"
+    val subtitle = "PortKraken $version"
     val hints = listOf("▲ ▼" to stringResource(R.string.whats_new_scroll), "A" to stringResource(R.string.whats_new_ok))
     NotesWindow(title = title, subtitle = subtitle, hints = hints, onDismiss = onDismiss) { skin, inlineSubtitle ->
         NotesContent(blocks, skin, inlineSubtitle)
@@ -162,7 +163,7 @@ internal fun NotesWindow(
                 },
         ) {
             when (style) {
-                AppStyle.CLASSIC -> ClassicSettings(skin, onDismiss, title, scroll, kofi, body)
+                AppStyle.CONSOLE, AppStyle.CLASSIC -> ClassicSettings(skin, onDismiss, title, scroll, kofi, body)
                 AppStyle.SHELVES -> ShelvesSettings(skin, onDismiss, title, scroll, kofi, body)
                 AppStyle.LIST -> ListSettings(skin, subtitle, title, hints, scroll, kofi, body)
                 AppStyle.ARCADE -> ArcadeSettings(skin, subtitle, title, hints, scroll, kofi, body)
@@ -178,8 +179,9 @@ internal fun NotesWindow(
 
 @Composable
 internal fun NotesContent(blocks: List<NotesBlock>, skin: SettingsSkin, subtitle: String?) {
-    val body = skin.help.copy(color = Color.White.copy(alpha = 0.87f), fontSize = 15.sp, lineHeight = 22.sp, fontStyle = FontStyle.Normal)
-    val headingColor = if (skin.inline) skin.optionSelectedText else skin.accent
+    val body = skin.help.copy(color = Ink.copy(alpha = 0.87f), fontSize = 15.sp, lineHeight = 22.sp, fontStyle = FontStyle.Normal)
+    val ink = Ink
+    val headingColor = if (isConsole) ink else if (skin.inline) skin.optionSelectedText else skin.accent
     val heading = skin.label.copy(color = headingColor)
     val links = TextLinkStyles(SpanStyle(color = headingColor, textDecoration = TextDecoration.Underline))
     val card = skin.row.takeIf { it.alpha > 0f }
@@ -194,16 +196,16 @@ internal fun NotesContent(blocks: List<NotesBlock>, skin: SettingsSkin, subtitle
         blocks.forEachIndexed { index, block ->
             when (block) {
                 is NotesBlock.Heading -> Text(
-                    block.text.annotated(skin.uppercase, links),
+                    block.text.annotated(skin.uppercase, links, ink),
                     style = heading,
                     modifier = if (index > 0) Modifier.padding(top = 8.dp) else Modifier,
                 )
-                is NotesBlock.Paragraph -> Text(block.text.annotated(false, links), style = body)
+                is NotesBlock.Paragraph -> Text(block.text.annotated(false, links, ink), style = body)
                 is NotesBlock.Bullet -> Row(Modifier.padding(start = (block.level * 18).dp)) {
                     val marker = block.number ?: if (block.level > 0) "◦" else skin.marker?.takeIf { it.isNotBlank() } ?: "•"
                     Text(marker, style = body.copy(color = headingColor))
                     Spacer(Modifier.width(10.dp))
-                    Text(block.text.annotated(false, links), style = body, modifier = Modifier.weight(1f))
+                    Text(block.text.annotated(false, links, ink), style = body, modifier = Modifier.weight(1f))
                 }
                 is NotesBlock.Code -> Text(
                     block.text,
@@ -211,7 +213,7 @@ internal fun NotesContent(blocks: List<NotesBlock>, skin: SettingsSkin, subtitle
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(6.dp))
-                        .background(Color.White.copy(alpha = 0.06f))
+                        .background(Ink.copy(alpha = 0.06f))
                         .horizontalScroll(rememberScrollState())
                         .padding(10.dp),
                     softWrap = false,
@@ -221,13 +223,13 @@ internal fun NotesContent(blocks: List<NotesBlock>, skin: SettingsSkin, subtitle
     }
 }
 
-private fun List<Inline>.annotated(uppercase: Boolean, links: TextLinkStyles): AnnotatedString = buildAnnotatedString {
+private fun List<Inline>.annotated(uppercase: Boolean, links: TextLinkStyles, ink: Color): AnnotatedString = buildAnnotatedString {
     for (run in this@annotated) {
         val text = if (uppercase) run.text.uppercase() else run.text
         val url = run.url
         when {
             url != null -> withLink(LinkAnnotation.Url(url, links)) { append(text) }
-            run.bold -> withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Color.White)) { append(text) }
+            run.bold -> withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = ink)) { append(text) }
             run.code -> withStyle(SpanStyle(fontFamily = FontFamily.Monospace)) { append(text) }
             else -> append(text)
         }

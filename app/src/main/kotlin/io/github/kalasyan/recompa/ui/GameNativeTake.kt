@@ -11,11 +11,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -149,8 +146,7 @@ fun GameNativeTake(port: Port, asset: Asset, onZipReady: (File, String) -> Unit)
         when (val current = step) {
             GnStep.Idle -> Unit
             GnStep.Searching -> {
-                Text(stringResource(R.string.gn_searching), style = MaterialTheme.typography.bodySmall)
-                LinearProgressIndicator(Modifier.fillMaxWidth())
+                SearchWait(stringResource(R.string.gn_searching))
             }
             GnStep.Linux -> Text(stringResource(R.string.gn_linux), color = MaterialTheme.colorScheme.error)
             GnStep.Failed -> Text(stringResource(R.string.gn_read_failed), color = MaterialTheme.colorScheme.error)

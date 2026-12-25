@@ -5,7 +5,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** A published version of Recompa itself, from version.json on Recompa's own servers. */
+/** A published version of PortKraken itself, from the version.json of its latest release. */
 data class AppRelease(
     val tag: String,
     val version: String,
@@ -15,7 +15,8 @@ data class AppRelease(
 )
 
 object AppReleases {
-    const val APK_NAME = "recompa.apk"
+    const val APK_NAME = "portkraken.apk"
+    const val VERSION_FILE = "version.json"
 
     private val nightlyTag = Regex("""nightly-(\d+)""")
 

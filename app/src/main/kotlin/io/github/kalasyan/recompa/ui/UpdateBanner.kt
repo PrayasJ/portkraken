@@ -8,12 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,7 +52,7 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
     val nightlyToken by remember(context) { NightlyToken.flow(context) }.collectAsStateWithLifecycle()
     LaunchedEffect(lifecycle, nightlyToken) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            val updater = AppUpdater(context.applicationContext)
+            val updater = AppUpdater()
             while (true) {
                 // A failed check keeps the release already found.
                 updater.check()?.let { release = it }
@@ -69,8 +66,7 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
     if (available.tag == dismissedTag) return
     val phases by manager.phases.collectAsStateWithLifecycle()
     val phase = phases[AppUpdater.UPDATE_ID] ?: InstallPhase.Idle
-    val files = remember { (context.applicationContext as RecompaApplication).prefs.servers(Servers.FILES) }
-    val port = remember(available, files) { AppUpdater.asPort(available, context.packageName, files) }
+    val port = remember(available) { AppUpdater.asPort(available, context.packageName) }
 
     Card(modifier.padding(16.dp).widthIn(max = 480.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

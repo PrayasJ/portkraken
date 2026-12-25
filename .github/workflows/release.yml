@@ -1,8 +1,8 @@
 name: Release
 
 # Pushing a tag like v0.3.0, or running this workflow by hand with a version, builds
-# Recompa with the private release key and publishes it as the latest GitHub release,
-# with the APK at https://github.com/kalasyan/recompa/releases/latest/download/recompa.apk
+# PortKraken with the private release key and publishes it as the latest GitHub release,
+# with the APK at https://github.com/PrayasJ/portkraken/releases/latest/download/portkraken.apk
 on:
   push:
     tags: ["v*"]
@@ -14,7 +14,6 @@ on:
 
 permissions:
   contents: write
-  actions: write
 
 concurrency:
   group: release
@@ -32,33 +31,33 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Decode the release key
         env:
-          KEYSTORE_BASE64: ${{ secrets.RECOMPA_KEYSTORE_BASE64 }}
+          KEYSTORE_BASE64: ${{ secrets.PORTKRAKEN_KEYSTORE_BASE64 }}
           INPUT_VERSION: ${{ inputs.version }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::Missing RECOMPA_KEYSTORE_BASE64 secret; see RELEASING.md"
+            echo "::error::Missing PORTKRAKEN_KEYSTORE_BASE64 secret; see RELEASING.md"
             exit 1
           fi
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-          echo "RECOMPA_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          echo "PORTKRAKEN_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
           if [ -n "$INPUT_VERSION" ]; then version="${INPUT_VERSION#v}"; else version="${GITHUB_REF_NAME#v}"; fi
           if ! echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
             echo "::error::Version '$version' is not X.Y.Z"
             exit 1
           fi
-          echo "RECOMPA_VERSION=$version" >> "$GITHUB_ENV"
+          echo "PORTKRAKEN_VERSION=$version" >> "$GITHUB_ENV"
       - name: Test, lint and build the release APK
         env:
-          RECOMPA_KEYSTORE_PASSWORD: ${{ secrets.RECOMPA_KEYSTORE_PASSWORD }}
-          RECOMPA_KEY_ALIAS: ${{ secrets.RECOMPA_KEY_ALIAS }}
-          RECOMPA_KEY_PASSWORD: ${{ secrets.RECOMPA_KEY_PASSWORD }}
+          PORTKRAKEN_KEYSTORE_PASSWORD: ${{ secrets.PORTKRAKEN_KEYSTORE_PASSWORD }}
+          PORTKRAKEN_KEY_ALIAS: ${{ secrets.PORTKRAKEN_KEY_ALIAS }}
+          PORTKRAKEN_KEY_PASSWORD: ${{ secrets.PORTKRAKEN_KEY_PASSWORD }}
         run: ./gradlew :core:test :app:lintRelease :app:assembleRelease
       - name: Check the signature
         run: |
           apk=$(ls app/build/outputs/apk/release/*.apk)
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk"
-          cp "$apk" recompa.apk
-          tools/version-json.sh recompa.apk "$RECOMPA_VERSION" > version.json
+          cp "$apk" portkraken.apk
+          tools/version-json.sh portkraken.apk "$PORTKRAKEN_VERSION" > version.json
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -66,25 +65,13 @@ jobs:
         run: |
           # A manual run creates the tag on the commit it built. Hand-written notes in
           # docs/release-notes/X.Y.Z.md win over GitHub's generated list of commits.
-          notes="docs/release-notes/$RECOMPA_VERSION.md"
+          notes="docs/release-notes/$PORTKRAKEN_VERSION.md"
           if [ -f "$notes" ]; then notes_args=(--notes-file "$notes"); else notes_args=(--generate-notes); fi
-          # version.json and the APK also go to files.recompa.app by hand (RELEASING.md).
-          gh release create "v$RECOMPA_VERSION" recompa.apk version.json \
+          gh release create "v$PORTKRAKEN_VERSION" portkraken.apk version.json \
             --latest \
             --target "$GITHUB_SHA" \
-            --title "Recompa $RECOMPA_VERSION" \
+            --title "PortKraken $PORTKRAKEN_VERSION" \
             "${notes_args[@]}"
       - name: Remove the key
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
-      # Only release builds stay in the public Actions tab: Pages deployments and anything
-      # else that ran since the last release are removed.
-      - name: Delete the runs of other workflows
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          gh api --paginate "repos/$GH_REPO/actions/runs?per_page=100" \
-            --jq '.workflow_runs[] | select(.name != "Release") | .id' \
-            | xargs -r -I{} gh api -X DELETE "repos/$GH_REPO/actions/runs/{}"

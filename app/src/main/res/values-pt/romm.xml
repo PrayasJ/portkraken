@@ -8,7 +8,7 @@
     <string name="romm_err_unreachable">Não foi possível chegar a %s. Se o seu RomM só está na sua rede ou no Tailscale, conecte este dispositivo a essa rede.</string>
     <string name="romm_err_certificate">Este dispositivo não confia no certificado do servidor. Instale esse certificado no dispositivo ou use o endereço http:// do servidor na sua rede.</string>
     <string name="romm_err_not_romm">Esse endereço não responde como um servidor RomM.</string>
-    <string name="romm_err_too_old">O Recompa precisa do RomM 5.0 ou mais novo (este é %s).</string>
+    <string name="romm_err_too_old">O PortKraken precisa do RomM 5.0 ou mais novo (este é %s).</string>
     <string name="romm_err_bad_url">Esse endereço não é válido.</string>
     <string name="romm_err_code_expired">O código expirou. Tente de novo.</string>
     <string name="romm_err_denied">A conexão foi recusada no RomM.</string>

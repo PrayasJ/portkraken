@@ -44,12 +44,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- "Abrir en Recompa" on the website: recompa://port/<id> opens that port's page. -->
+            <!-- portkraken://port/<id> opens that port's page (Recompa keeps recompa://, so both can be installed). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="recompa" android:host="port" />
+                <data android:scheme="portkraken" android:host="port" />
             </intent-filter>
         </activity>
 

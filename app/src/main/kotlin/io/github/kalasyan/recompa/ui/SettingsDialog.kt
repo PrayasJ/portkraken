@@ -1,5 +1,18 @@
 package io.github.kalasyan.recompa.ui
 
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.Icons
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import android.net.Uri
+import io.github.kalasyan.recompa.data.ThemeChoice
+import io.github.kalasyan.recompa.ui.theme.paletteOf
+import io.github.kalasyan.recompa.ui.theme.StylePalette
+import io.github.kalasyan.recompa.ui.theme.LocalPalette
+import io.github.kalasyan.recompa.ui.theme.Ink
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -47,12 +60,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.MutableState
@@ -98,13 +109,11 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
-import io.github.kalasyan.recompa.BuildConfig
 import io.github.kalasyan.recompa.R
 import io.github.kalasyan.recompa.RecompaApplication
 import io.github.kalasyan.recompa.data.AppLanguage
 import io.github.kalasyan.recompa.data.AppStyle
 import io.github.kalasyan.recompa.core.catalog.PortSort
-import io.github.kalasyan.recompa.data.NightlyToken
 import io.github.kalasyan.recompa.data.StorageChoice
 import io.github.kalasyan.recompa.data.WhatsNew
 import io.github.kalasyan.recompa.ui.theme.Accent
@@ -114,6 +123,10 @@ import io.github.kalasyan.recompa.ui.theme.Playfair
 import io.github.kalasyan.recompa.ui.theme.PressStart
 import io.github.kalasyan.recompa.ui.theme.Rajdhani
 import io.github.kalasyan.recompa.ui.theme.SpaceGrotesk
+
+/** This app's code, and the project it is made from. */
+private const val SOURCE_URL = "https://github.com/PrayasJ/portkraken"
+private const val ORIGINAL_URL = "https://github.com/kalasyan/recompa"
 
 /** One line of the settings: a choice among options, an on/off switch or a button. */
 private sealed interface SettingItem {
@@ -191,7 +204,6 @@ fun SettingsDialog(onDismiss: () -> Unit) {
     val frontend by prefs.frontendMode.collectAsStateWithLifecycle()
     val notify by prefs.updateNotifications.collectAsStateWithLifecycle()
     val notifyNew by prefs.newPortsNotifications.collectAsStateWithLifecycle()
-    val versionStats by prefs.versionStats.collectAsStateWithLifecycle()
     val secondScreen by prefs.secondScreen.collectAsStateWithLifecycle()
     val style by prefs.style.collectAsStateWithLifecycle()
     val sort by prefs.sort.collectAsStateWithLifecycle()
@@ -199,8 +211,6 @@ fun SettingsDialog(onDismiss: () -> Unit) {
     val storage = rememberDownloadStorage()
     val sdLabel = remember { storage.sdLabel() }
     val hasSd = remember { storage.hasSdCard() }
-    val nightlyToken by remember(context) { NightlyToken.flow(context) }.collectAsStateWithLifecycle()
-    var editingToken by remember { mutableStateOf(false) }
     var forgettingVotes by remember { mutableStateOf(false) }
     var showingSources by remember { mutableStateOf(false) }
     val sourcesHelp = gameSourcesSummary()
@@ -245,6 +255,19 @@ fun SettingsDialog(onDismiss: () -> Unit) {
                 onPick = { prefs.setStyle(styles[it]) },
             ),
         )
+        // Only the Console look comes in light too.
+        if (style == AppStyle.CONSOLE) {
+            val theme by prefs.theme.collectAsStateWithLifecycle()
+            val themes = ThemeChoice.entries
+            add(
+                SettingItem.Choice(
+                    "theme", stringResource(R.string.settings_theme), null,
+                    options = listOf(R.string.theme_dark, R.string.theme_light, R.string.theme_system).map { stringResource(it) },
+                    selected = themes.indexOf(theme),
+                    onPick = { prefs.setTheme(themes[it]) },
+                ),
+            )
+        }
         val startScreen by prefs.startScreen.collectAsStateWithLifecycle()
         add(
             SettingItem.Choice(
@@ -272,7 +295,6 @@ fun SettingsDialog(onDismiss: () -> Unit) {
         add(SettingItem.Section("sec_privacy", stringResource(R.string.settings_section_privacy)))
         add(SettingItem.Toggle("notify", stringResource(R.string.settings_notify), stringResource(R.string.settings_notify_help), notify, prefs::setUpdateNotifications))
         add(SettingItem.Toggle("notify_new", stringResource(R.string.settings_notify_new), stringResource(R.string.settings_notify_new_help), notifyNew, prefs::setNewPortsNotifications))
-        add(SettingItem.Toggle("stats", stringResource(R.string.settings_version_stats), stringResource(R.string.settings_version_stats_help), versionStats, prefs::setVersionStats))
         add(
             SettingItem.Action(
                 "forget_votes",
@@ -281,6 +303,9 @@ fun SettingsDialog(onDismiss: () -> Unit) {
             ) { forgettingVotes = true },
         )
         add(SettingItem.Section("sec_about", stringResource(R.string.settings_section_about)))
+        if (style == AppStyle.CONSOLE) add(SettingItem.Action("kofi", stringResource(R.string.settings_kofi), stringResource(R.string.settings_kofi_help)) { context.openKofi() })
+        add(SettingItem.Action("source", stringResource(R.string.settings_source), stringResource(R.string.settings_source_help)) { context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(SOURCE_URL))) })
+        add(SettingItem.Action("based_on", stringResource(R.string.settings_based_on), stringResource(R.string.settings_based_on_help)) { context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(ORIGINAL_URL))) })
         whatsNew.version?.let { version ->
             add(
                 SettingItem.Action("whats_new", stringResource(R.string.settings_whats_new), stringResource(R.string.settings_whats_new_help, version)) {
@@ -294,11 +319,6 @@ fun SettingsDialog(onDismiss: () -> Unit) {
                 HubTour.replay()
             },
         )
-        // Only nightlies update from the private nightlies repo, with the user's token.
-        if (BuildConfig.DEBUG) {
-            val help = stringResource(if (nightlyToken != null) R.string.settings_nightly_token_set else R.string.settings_nightly_token_unset)
-            add(SettingItem.Action("nightly", stringResource(R.string.settings_nightly_token), help) { editingToken = true })
-        }
     }
 
     // Focus stays on the same line when the style (and so the whole screen) changes.
@@ -344,6 +364,7 @@ fun SettingsDialog(onDismiss: () -> Unit) {
             }
         }
         CompositionLocalProvider(LocalKofiBanner provides true, LocalSettingsSection provides sectionState) { when (currentStyle) {
+            AppStyle.CONSOLE -> KrakenSettings(skin, onDismiss, sections, sectionRows)
             AppStyle.CLASSIC -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows)
             AppStyle.SHELVES -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows)
             AppStyle.LIST -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows, focusedHelp)
@@ -356,13 +377,6 @@ fun SettingsDialog(onDismiss: () -> Unit) {
         } }
         if (showingNotes) WhatsNewDialog(whatsNew, onDismiss = { showingNotes = false })
         if (showingSources) GameSourcesDialog(onDismiss = { showingSources = false })
-        if (editingToken) {
-            NightlyTokenDialog(
-                saved = nightlyToken != null,
-                onSave = { NightlyToken.set(context, it); editingToken = false },
-                onDismiss = { editingToken = false },
-            )
-        }
         if (forgettingVotes) {
             AlertDialog(
                 onDismissRequest = { forgettingVotes = false },
@@ -433,11 +447,11 @@ private fun SectionedSettings(
                                 style = skin.label.copy(
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                     // Dark on the accent, whatever the style's own option colours.
-                                    color = if (selected) Night else Color.White.copy(alpha = 0.85f),
+                                    color = if (selected) Night else Ink.copy(alpha = 0.85f),
                                 ),
                                 modifier = Modifier.fillMaxWidth()
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(if (selected) skin.accent else if (focused) Color.White.copy(alpha = 0.1f) else Color.Transparent)
+                                    .background(if (selected) skin.accent else if (focused) Ink.copy(alpha = 0.1f) else Color.Transparent)
                                     .border(if (focused) 2.dp else 0.dp, if (focused) skin.focusBorder else Color.Transparent, RoundedCornerShape(12.dp))
                                     .onFocusChanged { if (it.isFocused) current = index }
                                     .clickable(interactionSource = interaction, indication = null) { current = index }
@@ -450,7 +464,7 @@ private fun SectionedSettings(
                         KofiBanner(skin)
                         sections.getOrNull(current)?.let { (section, lines) ->
                             // The section's title stays put under the banner; only its options scroll.
-                            Text(skin.text(section.title), style = skin.title.copy(fontSize = 22.sp, color = Color.White))
+                            Text(skin.text(section.title), style = skin.title.copy(fontSize = 22.sp, color = Ink))
                             Column(
                                 Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -466,6 +480,108 @@ private fun SectionedSettings(
     }
 }
 
+/** Console's settings: a key per section on a rail, that section's lines beside it; on a phone, one under the other. */
+@Composable
+private fun KrakenSettings(
+    skin: SettingsSkin,
+    onDismiss: () -> Unit,
+    sections: List<Pair<SettingItem.Section, List<SettingItem>>>,
+    sectionRows: @Composable ColumnScope.(List<SettingItem>) -> Unit,
+) {
+    var current by LocalSettingsSection.current
+    val p = LocalPalette.current
+    // The dialog has its own window, so its own clock and battery colour.
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.LaunchedEffect(p.light) {
+        val window = (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window ?: return@LaunchedEffect
+        androidx.core.view.WindowCompat.getInsetsController(window, view).run {
+            isAppearanceLightStatusBars = p.light
+            isAppearanceLightNavigationBars = p.light
+        }
+    }
+    val title: @Composable (Modifier) -> Unit = { modifier ->
+        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onDismiss, modifier = Modifier.focusRing()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
+            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall, color = p.text, modifier = Modifier.padding(start = 12.dp))
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().background(p.night)) {
+        val railWidth = if (maxWidth < 1000.dp) 240.dp else 310.dp
+        if (maxWidth < 700.dp) {
+            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                title(Modifier)
+                sections.forEach { (section, lines) ->
+                    Text(section.title, style = MaterialTheme.typography.titleLarge, color = p.text, modifier = Modifier.padding(top = 14.dp))
+                    sectionRows(lines)
+                }
+            }
+            return@BoxWithConstraints
+        }
+        Row(Modifier.fillMaxSize()) {
+            Column(
+                Modifier.width(railWidth).fillMaxHeight().background(p.rail).windowInsetsPadding(WindowInsets.safeDrawing)
+                    .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                title(Modifier.padding(bottom = 10.dp))
+                sections.forEachIndexed { index, (section, _) ->
+                    RailKey(section.title, null, index == current, Modifier.onFocusChanged { if (it.hasFocus) current = index }) { current = index }
+                }
+            }
+            Column(
+                Modifier.weight(1f).fillMaxHeight().windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 32.dp, end = 32.dp, top = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                sections.getOrNull(current)?.let { (section, lines) ->
+                    Text(section.title, style = skin.title, modifier = Modifier.padding(start = 8.dp))
+                    androidx.compose.runtime.key(current) {
+                        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 8.dp).padding(top = 8.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            sectionRows(lines)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A small picture of the app in one theme: dark, light, or both cut across for the device's own. */
+@Composable
+private fun ThemeTile(label: String, index: Int, selected: Boolean, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val dark = paletteOf(AppStyle.CONSOLE)
+    val light = paletteOf(AppStyle.CONSOLE, light = true)
+    Column(
+        modifier.width(210.dp)
+            .onFocusChanged { if (it.isFocused) onFocused() }
+            .consoleRing(focused, 14.dp)
+            .background(if (selected) p.accent else p.raised, RoundedCornerShape(14.dp))
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(100.dp).clip(ChipShape)) {
+            fun paint(c: StylePalette) {
+                val r = CornerRadius(5.dp.toPx())
+                fun box(color: Color, x: Float, y: Float, w: Float, h: Float) = drawRoundRect(color, Offset(size.width * x, size.height * y), Size(size.width * w, size.height * h), r)
+                drawRect(c.night)
+                box(c.rail, 0.04f, 0.08f, 0.18f, 0.84f)
+                box(c.surface, 0.27f, 0.08f, 0.69f, 0.52f)
+                box(c.accent, 0.31f, 0.18f, 0.24f, 0.13f)
+                box(c.raised, 0.27f, 0.68f, 0.69f, 0.24f)
+            }
+            paint(if (index == 1) light else dark)
+            if (index == 2) {
+                val half = Path().apply { moveTo(size.width * 0.62f, 0f); lineTo(size.width, 0f); lineTo(size.width, size.height); lineTo(size.width * 0.42f, size.height); close() }
+                clipPath(half) { paint(light) }
+            }
+        }
+        Text(label, style = MaterialTheme.typography.titleSmall, color = if (selected) p.onAccent else p.text, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
+    }
+}
+
 /** The section shown, kept by the settings screen so changing the style stays on it. */
 private val LocalSettingsSection = staticCompositionLocalOf<MutableState<Int>> { mutableStateOf(0) }
 
@@ -476,6 +592,8 @@ private val LocalKofiBanner = staticCompositionLocalOf { false }
 @Composable
 private fun KofiBanner(skin: SettingsSkin) {
     if (!LocalKofiBanner.current) return
+    // Console says it once, in About.
+    if (isConsole) return
     val context = LocalContext.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -483,7 +601,7 @@ private fun KofiBanner(skin: SettingsSkin) {
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(Brush.horizontalGradient(listOf(skin.accent.copy(alpha = 0.95f), skin.accent.copy(alpha = 0.55f))))
-            .border(if (focused) 2.dp else 0.dp, if (focused) Color.White else Color.Transparent, RoundedCornerShape(16.dp))
+            .border(if (focused) 2.dp else 0.dp, if (focused) Ink else Color.Transparent, RoundedCornerShape(16.dp))
             .clickable(interactionSource = interaction, indication = null) { context.openKofi() }
             .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -497,51 +615,26 @@ private fun KofiBanner(skin: SettingsSkin) {
     }
 }
 
-/** Pasting, replacing or removing the token a nightly build reads the nightlies repo with. */
-@Composable
-private fun NightlyTokenDialog(saved: Boolean, onSave: (String?) -> Unit, onDismiss: () -> Unit) {
-    var value by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_nightly_token)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.settings_nightly_token_help))
-                OutlinedTextField(
-                    value = value,
-                    onValueChange = { value = it.trim() },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.settings_nightly_token_field)) },
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth().freesSecondScreen(),
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = value.isNotEmpty(), onClick = { onSave(value) }, modifier = Modifier.focusRing()) {
-                Text(stringResource(R.string.settings_nightly_token_save))
-            }
-        },
-        dismissButton = {
-            Row {
-                if (saved) {
-                    TextButton(onClick = { onSave(null) }, modifier = Modifier.focusRing()) {
-                        Text(stringResource(R.string.settings_nightly_token_remove))
-                    }
-                }
-                TextButton(onClick = onDismiss, modifier = Modifier.focusRing()) { Text(stringResource(R.string.dismiss)) }
-            }
-        },
-    )
-}
-
 @Composable
 internal fun skinFor(style: AppStyle): SettingsSkin {
     val type = MaterialTheme.typography
     val accent = Accent
     val night = Night
     return when (style) {
+        AppStyle.CONSOLE -> {
+            val p = LocalPalette.current
+            SettingsSkin(
+                shape = ChipShape,
+                title = type.headlineMedium.copy(color = p.text),
+                label = type.titleMedium.copy(color = p.text), help = type.bodyMedium.copy(color = p.muted),
+                accent = p.accent,
+                row = p.surface, rowFocused = p.surface, focusBorder = p.ink,
+                option = p.raised, optionText = p.text,
+                optionSelected = p.accent, optionSelectedText = p.onAccent,
+                inline = false,
+                switch = { KrakenSwitch(it) },
+            )
+        }
         AppStyle.PANORAMA -> SettingsSkin(
             shape = RoundedCornerShape(50),
             title = type.headlineMedium.copy(fontWeight = FontWeight.Bold, color = Color.White),
@@ -719,7 +812,7 @@ private fun InlineRow(item: SettingItem, skin: SettingsSkin, requester: FocusReq
         }
         Text(
             skin.text(item.title),
-            style = skin.label.copy(color = if (focused) Color.White else skin.label.color.copy(alpha = 0.75f)),
+            style = skin.label.copy(color = if (focused) Ink else skin.label.color.copy(alpha = 0.75f)),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(start = 10.dp),
@@ -759,6 +852,7 @@ private fun LaidOutRow(item: SettingItem, skin: SettingsSkin, requester: FocusRe
     Column(
         Modifier
             .fillMaxWidth()
+            .then(if (isConsole) Modifier.consoleRing(focused, 10.dp) else Modifier)
             .clip(skin.shape.takeIf { skin.row != Color.Transparent } ?: RectangleShape)
             .background(if (focused) skin.rowFocused else skin.row)
             .then(
@@ -766,7 +860,7 @@ private fun LaidOutRow(item: SettingItem, skin: SettingsSkin, requester: FocusRe
                     Modifier
                         .focusRequester(requester)
                         .onFocusChanged { if (it.isFocused) onFocused() }
-                        .border(if (focused) 2.dp else 0.dp, if (focused) skin.focusBorder else Color.Transparent, skin.shape.takeIf { skin.row != Color.Transparent } ?: RectangleShape)
+                        .border(if (focused && !isConsole) 2.dp else 0.dp, if (focused && !isConsole) skin.focusBorder else Color.Transparent, skin.shape.takeIf { skin.row != Color.Transparent } ?: RectangleShape)
                         .clickable(interactionSource = interaction, indication = null) {
                             when (item) {
                                 is SettingItem.Toggle -> item.onChange(!item.checked)
@@ -788,7 +882,7 @@ private fun LaidOutRow(item: SettingItem, skin: SettingsSkin, requester: FocusRe
             }
             when (item) {
                 is SettingItem.Toggle -> Box(Modifier.padding(start = 16.dp)) { skin.switch(item.checked) }
-                is SettingItem.Action -> Text("↗", style = skin.label.copy(color = skin.accent), modifier = Modifier.padding(start = 16.dp))
+                is SettingItem.Action -> Text("↗", style = skin.label.copy(color = if (isConsole) LocalPalette.current.muted else skin.accent, fontSize = if (isConsole) 22.sp else skin.label.fontSize), modifier = Modifier.padding(start = 16.dp))
                 is SettingItem.Choice, is SettingItem.Section -> Unit
             }
         }
@@ -799,7 +893,13 @@ private fun LaidOutRow(item: SettingItem, skin: SettingsSkin, requester: FocusRe
                 Modifier.focusProperties { enter = { requester } }.focusGroup(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item.options.forEachIndexed { index, label ->
-                    OptionChip(
+                    if (item.id == "theme") {
+                        ThemeTile(
+                            label, index, selected = index == item.selected,
+                            modifier = if (index == item.selected) Modifier.focusRequester(requester) else Modifier,
+                            onFocused = onFocused, onClick = { if (index != item.selected) item.onPick(index) },
+                        )
+                    } else OptionChip(
                         label,
                         selected = index == item.selected,
                         skin = skin,
@@ -829,15 +929,16 @@ private fun OptionChip(label: String, selected: Boolean, skin: SettingsSkin, mod
         maxLines = 1,
         modifier = modifier
             .onFocusChanged { if (it.isFocused) onFocused() }
+            .then(if (isConsole) Modifier.consoleRing(focused, 10.dp) else Modifier)
             .clip(skin.shape)
-            .background(if (selected) skin.optionSelected else if (focused && underline) Color.White.copy(alpha = 0.1f) else skin.option)
+            .background(if (selected) skin.optionSelected else if (focused && underline) Ink.copy(alpha = 0.1f) else skin.option)
             .border(
-                width = if (focused) 2.dp else if (underline && !selected) 1.dp else 0.dp,
-                color = if (focused) skin.focusBorder else if (underline) Color.White.copy(alpha = 0.25f) else Color.Transparent,
+                width = if (isConsole) 0.dp else if (focused) 2.dp else if (underline && !selected) 1.dp else 0.dp,
+                color = if (isConsole) Color.Transparent else if (focused) skin.focusBorder else if (underline) Ink.copy(alpha = 0.25f) else Color.Transparent,
                 shape = skin.shape,
             )
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 7.dp),
+            .padding(horizontal = if (isConsole) 18.dp else 14.dp, vertical = if (isConsole) 12.dp else 7.dp),
     )
 }
 
@@ -848,11 +949,11 @@ private fun PillSwitch(checked: Boolean, on: Color, knobOn: Color, outline: Colo
         Modifier
             .size(width = 44.dp, height = 24.dp)
             .clip(CircleShape)
-            .background(if (checked) on else Color.White.copy(alpha = 0.15f))
-            .then(if (outline != null) Modifier.border(1.5.dp, if (checked) outline else Color.White.copy(alpha = 0.3f), CircleShape) else Modifier)
+            .background(if (checked) on else Ink.copy(alpha = 0.15f))
+            .then(if (outline != null) Modifier.border(1.5.dp, if (checked) outline else Ink.copy(alpha = 0.3f), CircleShape) else Modifier)
             .padding(3.dp),
     ) {
-        Box(Modifier.offset(x = knob).size(18.dp).clip(CircleShape).background(if (checked) knobOn else Color.White.copy(alpha = 0.7f)))
+        Box(Modifier.offset(x = knob).size(18.dp).clip(CircleShape).background(if (checked) knobOn else Ink.copy(alpha = 0.7f)))
     }
 }
 
@@ -885,7 +986,7 @@ private fun TextSwitch(checked: Boolean, on: Color, style: TextStyle, off: Color
 
 /** Close hint for the styles without a close button: B or Back. */
 @Composable
-internal fun BackHint(color: Color = Color.White) = ButtonHint("B", stringResource(R.string.dismiss), color)
+internal fun BackHint(color: Color = Ink) = ButtonHint("B", stringResource(R.string.dismiss), color)
 
 @Composable
 internal fun CloseButton(skin: SettingsSkin, onDismiss: () -> Unit) {
@@ -893,7 +994,7 @@ internal fun CloseButton(skin: SettingsSkin, onDismiss: () -> Unit) {
     val focused by interaction.collectIsFocusedAsState()
     Text(
         stringResource(R.string.dismiss),
-        style = skin.label.copy(fontSize = skin.help.fontSize * 1.15f, color = if (focused) skin.optionSelectedText else Color.White),
+        style = skin.label.copy(fontSize = skin.help.fontSize * 1.15f, color = if (focused) skin.optionSelectedText else Ink),
         modifier = Modifier
             .clip(skin.shape)
             .background(if (focused) skin.optionSelected else skin.option)
@@ -1154,6 +1255,7 @@ internal fun ShowcaseSettings(
 
 private val AppStyle.label: Int
     get() = when (this) {
+        AppStyle.CONSOLE -> R.string.style_console
         AppStyle.CLASSIC -> R.string.style_classic
         AppStyle.SHELVES -> R.string.style_shelves
         AppStyle.LIST -> R.string.style_list
@@ -1167,6 +1269,7 @@ private val AppStyle.label: Int
 
 private val AppStyle.help: Int
     get() = when (this) {
+        AppStyle.CONSOLE -> R.string.style_console_help
         AppStyle.CLASSIC -> R.string.style_classic_help
         AppStyle.SHELVES -> R.string.style_shelves_help
         AppStyle.LIST -> R.string.style_list_help

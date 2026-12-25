@@ -1,5 +1,7 @@
 package io.github.kalasyan.recompa.ui
 
+import io.github.kalasyan.recompa.ui.theme.Ink
+import io.github.kalasyan.recompa.ui.theme.OnAccent
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -16,11 +18,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateMapOf
@@ -141,17 +141,17 @@ internal fun HubTourOverlay(target: Rect, onOpen: () -> Unit, onDismiss: () -> U
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(stringResource(R.string.hub_tour_title), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Color.White)
-            Text(stringResource(R.string.hub_tour_text), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
+            Text(stringResource(R.string.hub_tour_title), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Ink)
+            Text(stringResource(R.string.hub_tour_text), style = MaterialTheme.typography.bodyMedium, color = Ink.copy(alpha = 0.85f))
             // A wide pixel font (Arcade) sends the second button to the next line instead of breaking it.
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Button(
                     onClick = onOpen,
-                    colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Night),
+                    colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
                     
                 ) { Text("A  " + stringResource(R.string.hub_tour_open), maxLines = 1) }
                 TextButton(onClick = onDismiss) {
-                    Text("B  " + stringResource(R.string.hub_tour_dismiss), color = Color.White, maxLines = 1)
+                    Text("B  " + stringResource(R.string.hub_tour_dismiss), color = Ink, maxLines = 1)
                 }
             }
         }

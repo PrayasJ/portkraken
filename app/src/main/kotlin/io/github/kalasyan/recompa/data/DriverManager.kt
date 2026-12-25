@@ -29,7 +29,7 @@ import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
 
-/** A driver version saved in Download/Recompa/drivers/<id>/. */
+/** A driver version saved in Download/PortKraken/drivers/<id>/. */
 data class KeptDriver(
     val key: String,
     val tag: String,
@@ -43,7 +43,7 @@ data class KeptDriver(
 enum class DriverError { NETWORK, HASH, STORAGE, PERMISSION }
 
 /**
- * Downloads GPU drivers to the public Download/Recompa/drivers/<driver id>/ folder, where any
+ * Downloads GPU drivers to the public Download/PortKraken/drivers/<driver id>/ folder, where any
  * emulator's file picker finds them. Recompa never installs them. Every version is kept until
  * the player deletes it: an older driver sometimes runs a given game better. The SHA-256 the
  * catalog publishes is checked before the file is saved.
@@ -125,9 +125,9 @@ class DriverManager(private val context: Context) {
         save((_kept.value + (driverId to keptFor(driverId).filter { it.key != key })).filterValues { it.isNotEmpty() })
     }
 
-    /** Opens Download/Recompa/drivers/<id>/ in the files app, or the Downloads app when it can't. */
+    /** Opens Download/PortKraken/drivers/<id>/ in the files app, or the Downloads app when it can't. */
     fun folderIntents(driverId: String): List<Intent> {
-        val folder = "Download/Recompa/drivers/$driverId"
+        val folder = "Download/PortKraken/drivers/$driverId"
         val doc = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:$folder")
         return listOf(
             Intent(Intent.ACTION_VIEW).setDataAndType(doc, DocumentsContract.Document.MIME_TYPE_DIR)
@@ -204,7 +204,7 @@ class DriverManager(private val context: Context) {
     /** Android 8 and 9: the public folder by path, which needs the storage permission. */
     @Suppress("DEPRECATION")
     private fun storeLegacy(driverId: String, name: String, source: File): Uri {
-        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Recompa/drivers/$driverId")
+        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "PortKraken/drivers/$driverId")
         if (!dir.isDirectory && !dir.mkdirs()) throw SecurityException("cannot create $dir")
         val target = File(dir, name)
         source.copyTo(target, overwrite = true)
@@ -219,7 +219,7 @@ class DriverManager(private val context: Context) {
         if (uri.authority == "${context.packageName}.files") {
             @Suppress("DEPRECATION")
             val base = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-            uri.lastPathSegment?.let { File(base, "Recompa/drivers/$it").delete() }
+            uri.lastPathSegment?.let { File(base, "PortKraken/drivers/$it").delete() }
         } else {
             context.contentResolver.delete(uri, null, null)
         }

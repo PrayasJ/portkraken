@@ -1,5 +1,7 @@
 package io.github.kalasyan.recompa.ui
 
+import io.github.kalasyan.recompa.ui.theme.OnAccent
+import io.github.kalasyan.recompa.ui.theme.OnSecondary
 import android.os.SystemClock
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
@@ -36,14 +38,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -216,8 +214,8 @@ private fun Reports(port: Port, modifier: Modifier) {
                     modifier = Modifier.weight(1f),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (report.great > 0) Pill(stringResource(R.string.reports_great, report.great), color = MaterialTheme.colorScheme.secondary, textColor = Night)
-                    if (report.playable > 0) Pill(stringResource(R.string.reports_playable, report.playable), color = MaterialTheme.colorScheme.primary, textColor = Night)
+                    if (report.great > 0) Pill(stringResource(R.string.reports_great, report.great), color = MaterialTheme.colorScheme.secondary, textColor = OnSecondary)
+                    if (report.playable > 0) Pill(stringResource(R.string.reports_playable, report.playable), color = MaterialTheme.colorScheme.primary, textColor = OnAccent)
                     if (report.broken > 0) {
                         Pill(
                             stringResource(R.string.reports_broken, report.broken),

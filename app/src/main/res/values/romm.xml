@@ -8,7 +8,7 @@
     <string name="romm_err_unreachable">Can\'t reach %s. If your RomM is only on your home network or on Tailscale, connect this device to that network.</string>
     <string name="romm_err_certificate">This device doesn\'t trust the server\'s certificate. Install that certificate on the device, or use the server\'s http:// address on your network.</string>
     <string name="romm_err_not_romm">That address doesn\'t answer like a RomM server.</string>
-    <string name="romm_err_too_old">Recompa needs RomM 5.0 or newer (this one is %s).</string>
+    <string name="romm_err_too_old">PortKraken needs RomM 5.0 or newer (this one is %s).</string>
     <string name="romm_err_bad_url">That isn\'t a valid address.</string>
     <string name="romm_err_code_expired">The code ran out. Try again.</string>
     <string name="romm_err_denied">The connection was turned down in RomM.</string>

@@ -1,5 +1,6 @@
 package io.github.kalasyan.recompa.ui
 
+import io.github.kalasyan.recompa.ui.theme.Ink
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -30,7 +31,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -100,6 +100,7 @@ internal fun hubSkin(): HubSkin {
     val corner = LocalPalette.current.corner
     val type = MaterialTheme.typography
     return when (style) {
+        AppStyle.CONSOLE -> HubSkin(RoundedCornerShape(corner), type.headlineMedium, false, false, Ink)
         AppStyle.CLASSIC -> HubSkin(RoundedCornerShape(corner + 6.dp), type.headlineMedium, false, false, Color.White)
         AppStyle.SHELVES -> HubSkin(RoundedCornerShape(corner), type.headlineMedium.copy(fontWeight = FontWeight.Black), false, false, Color.White)
         AppStyle.LIST -> HubSkin(RoundedCornerShape(corner), TextStyle(fontFamily = Rajdhani, fontWeight = FontWeight.Bold, fontSize = 30.sp, letterSpacing = 3.sp), true, false, Accent)
@@ -116,6 +117,7 @@ internal fun hubSkin(): HubSkin {
 @Composable
 internal fun HubBrand() {
     when (LocalAppStyle.current) {
+        AppStyle.CONSOLE -> KrakenBrand(logo = 52.dp)
         AppStyle.CLASSIC -> Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, color = Accent)
         AppStyle.SHELVES -> Text(
             stringResource(R.string.app_name).uppercase(),
@@ -128,7 +130,7 @@ internal fun HubBrand() {
             color = Accent,
         )
         AppStyle.ARCADE -> Text(
-            "RECOMPA",
+            stringResource(R.string.app_name).uppercase(),
             style = TextStyle(fontFamily = PressStart, fontSize = 18.sp, color = ArcadeYellow, shadow = Shadow(ArcadePink, Offset(4f, 4f), 0f)),
             maxLines = 1,
         )
@@ -146,6 +148,7 @@ internal fun HubBrand() {
 @Composable
 internal fun HubBackground() {
     when (LocalAppStyle.current) {
+        AppStyle.CONSOLE -> Box(Modifier.fillMaxSize().background(Night))
         AppStyle.ARCADE -> Box(Modifier.fillMaxSize().background(Color(0xFF07010F))) { SynthwaveBackground(Modifier.fillMaxSize()) }
         AppStyle.SHOWCASE -> Box(
             Modifier.fillMaxSize().background(
@@ -209,10 +212,11 @@ internal fun HubScreen(
                 HubBrand()
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = { context.openKofi() }, modifier = Modifier.focusRing(CircleShape)) {
-                    Icon(KofiCup, contentDescription = stringResource(R.string.settings_kofi), tint = Color.White)
+                    Icon(KofiCup, contentDescription = stringResource(R.string.settings_kofi), tint = Ink)
                 }
+                if (isConsole) Spacer(Modifier.width(10.dp))
                 IconButton(onClick = onSettings, modifier = Modifier.focusRing(CircleShape)) {
-                    Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title), tint = Color.White)
+                    Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title), tint = Ink)
                 }
             }
             val cards: @Composable (Modifier) -> Unit = { modifier ->
@@ -271,7 +275,7 @@ internal fun HubScreen(
                 Column(
                     Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) { cards(Modifier.weight(1f).fillMaxWidth()) }
+                ) { cards(Modifier.weight(1f, fill = !isConsole).fillMaxWidth()) }
             } else {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Row(
@@ -306,6 +310,10 @@ private fun HubCard(
     enabled: Boolean = true,
     art: @Composable BoxScope.() -> Unit,
 ) {
+    if (isConsole) {
+        KrakenHubCard(section, title, count, updates, requester, onClick, modifier, enabled, art)
+        return
+    }
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val scale by animateFloatAsState(if (focused) 1.05f else 1f, label = "hubCard$section")

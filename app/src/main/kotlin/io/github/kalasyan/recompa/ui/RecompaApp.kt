@@ -2,6 +2,12 @@ package io.github.kalasyan.recompa.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -10,6 +16,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -26,10 +33,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 private const val DIAGNOSTICS = "#diagnostics"
+private const val DOWNLOADS = "#downloads"
 
 /** Three screens for now: the catalog, a port's detail page and diagnostics, plus the settings dialog. */
 @Composable
-fun RecompaApp(viewModel: CatalogViewModel = viewModel()) {
+fun RecompaApp(
+    viewModel: CatalogViewModel = viewModel(),
+    /** The opening animation is over everything: nothing pops up until it ends. */
+    covered: Boolean = false,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Back from the background: check the catalog if its interval has passed, without a spinner.
     LifecycleStartEffect(Unit) {
@@ -37,6 +49,8 @@ fun RecompaApp(viewModel: CatalogViewModel = viewModel()) {
         onStopOrDispose { }
     }
     var route by rememberSaveable { mutableStateOf<String?>(null) }
+    // A game opened from the downloads goes back to them.
+    var back by rememberSaveable { mutableStateOf<String?>(null) }
     var settings by rememberSaveable { mutableStateOf(false) }
     val prefs = rememberUserPrefs()
     val frontendMode by prefs.frontendMode.collectAsStateWithLifecycle()
@@ -93,7 +107,7 @@ fun RecompaApp(viewModel: CatalogViewModel = viewModel()) {
     val tourReplays by HubTour.replays.collectAsStateWithLifecycle()
     val tourTarget = HubTour.target()
     val tourVisible = tourDue && route == null && section == AppSection.PORTS && ready != null && !settings &&
-        !showWelcome && !showWhatsNew && tourTarget != null
+        !showWelcome && !showWhatsNew && !covered && tourTarget != null
     val tourClose: () -> Unit = {
         HubTour.markSeen(appContext)
         tourDue = false
@@ -112,6 +126,7 @@ fun RecompaApp(viewModel: CatalogViewModel = viewModel()) {
         LocalFeedbackUrls provides ready?.feedbackUrls.orEmpty(),
         LocalPlatformNames provides ready?.platformNames.orEmpty(),
         LocalPlatformRomm provides ready?.platformRomm.orEmpty(),
+        LocalOpenDownloads provides { route = DOWNLOADS },
     ) {
         // Surface sets the default text colour; without it, text outside a Scaffold is black.
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -138,10 +153,42 @@ fun RecompaApp(viewModel: CatalogViewModel = viewModel()) {
                 }
                 val selected = (state as? CatalogState.Ready)?.let { r -> r.items + r.emulators }?.firstOrNull { it.port.id == route }
                 LaunchedEffect(selected) { secondScreen.open(selected) }
+                val leave = {
+                    route = back
+                    back = null
+                }
                 if (selected != null) {
-                    BackHandler { route = null }
-                    PortDetailScreen(item = selected, onBack = { route = null })
-                } else {
+                    BackHandler { leave() }
+                    PortDetailScreen(item = selected, onBack = leave)
+                } else PhoneFrame(
+                    // On a phone, Console keeps a bar at the bottom: games, downloads, tools and settings.
+                    shown = isConsole && isPortrait() && (section != AppSection.HUB || route == DOWNLOADS),
+                    current = when {
+                        route == DOWNLOADS -> PhoneTab.DOWNLOADS
+                        section == AppSection.PORTS -> PhoneTab.GAMES
+                        else -> PhoneTab.TOOLS
+                    },
+                    items = ready?.items.orEmpty(),
+                    onPick = { tab ->
+                        when (tab) {
+                            PhoneTab.SETTINGS -> settings = true
+                            PhoneTab.DOWNLOADS -> route = DOWNLOADS
+                            else -> {
+                                route = null
+                                sectionDetail = null
+                                section = if (tab == PhoneTab.GAMES) AppSection.PORTS else AppSection.EMULATORS
+                            }
+                        }
+                    },
+                ) {
+                    if (route == DOWNLOADS) {
+                        BackHandler { route = null }
+                        DownloadsScreen(state, onBack = { route = null }) {
+                            back = DOWNLOADS
+                            route = it.port.id
+                        }
+                        return@PhoneFrame
+                    }
                     when (section) {
                         AppSection.HUB -> {
                             // As the home app, Back on the menu has nowhere to go.
@@ -195,14 +242,29 @@ fun RecompaApp(viewModel: CatalogViewModel = viewModel()) {
                     }
                     UpdateBanner(Modifier.align(Alignment.BottomCenter))
                     if (tourVisible) tourTarget?.let { HubTourOverlay(it, onOpen = tourOpen, onDismiss = tourClose) }
-                    WelcomeDialog(showWelcome) { showWelcome = false }
-                    WhatsNewOnUpdate(showWhatsNew) { showWhatsNew = false }
-                    NotificationPermissionRequest()
+                    WelcomeDialog(showWelcome && !covered) { showWelcome = false }
+                    WhatsNewOnUpdate(showWhatsNew && !covered) { showWhatsNew = false }
+                    if (!covered) NotificationPermissionRequest()
                 }
                 if (settings) SettingsDialog(onDismiss = { settings = false })
-                NoticeOnOpen(notices, enabled = !showWhatsNew && !showWelcome)
+                NoticeOnOpen(notices, enabled = !showWhatsNew && !showWelcome && !covered)
                 CriticalNoticeBanner(notices, Modifier.align(Alignment.TopCenter))
             }
+        }
+    }
+}
+
+/** [content] with the phone's bar under it, when it is [shown]. */
+@Composable
+private fun PhoneFrame(shown: Boolean, current: PhoneTab, items: List<PortItem>, onPick: (PhoneTab) -> Unit, content: @Composable BoxScope.() -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        // The bar already keeps clear of the system's: the screen over it must not do it again.
+        Box(Modifier.weight(1f).fillMaxWidth().then(if (shown) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier), content = content)
+        if (shown) {
+            val installs = rememberInstallManager()
+            val revision by installs.revision.collectAsStateWithLifecycle()
+            val updates = remember(items, revision) { installs.pendingUpdates(items.map { it.port }).size }
+            PhoneBar(current, updates, onPick)
         }
     }
 }

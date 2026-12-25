@@ -1,5 +1,6 @@
 package io.github.kalasyan.recompa.ui
 
+import io.github.kalasyan.recompa.ui.theme.Ink
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -75,13 +76,14 @@ val Panel: Color
     @Composable @ReadOnlyComposable get() = Night.copy(alpha = 0.72f)
 
 /**
- * A thick white ring while this element, or the control inside it, has focus, so the gamepad
+ * A thick ring while this element, or the control inside it, has focus, so the gamepad
  * cursor is easy to follow. Material's own focus overlay is too subtle on a TV-like screen.
  */
 fun Modifier.focusRing(shape: Shape = RoundedCornerShape(50)): Modifier = composed {
     var focused by remember { mutableStateOf(false) }
-    onFocusChanged { focused = it.hasFocus }
-        .then(if (focused) Modifier.border(3.dp, Color.White, shape) else Modifier)
+    val watched = onFocusChanged { focused = it.hasFocus }
+    if (isConsole) watched.consoleRing(focused, if (shape == TagShape) 8.dp else if (shape == ChipShape) 10.dp else 12.dp)
+    else watched.then(if (focused) Modifier.border(3.dp, Color.White, shape) else Modifier)
 }
 
 /**
@@ -274,13 +276,14 @@ fun Modifier.dpadScroll(state: ScrollState): Modifier = composed {
 
 /** Small rounded label, for platform, type and status. */
 @Composable
-fun Pill(text: String, modifier: Modifier = Modifier, color: Color = Color.White.copy(alpha = 0.12f), textColor: Color = Color.White) {
+fun Pill(text: String, modifier: Modifier = Modifier, color: Color = Ink.copy(alpha = 0.12f), textColor: Color = Ink) {
+    val shape = if (isConsole) TagShape else RoundedCornerShape(50)
     Text(
         text,
         style = MaterialTheme.typography.labelMedium,
         color = textColor,
         maxLines = 1,
-        modifier = modifier.clip(RoundedCornerShape(50)).background(color).padding(horizontal = 10.dp, vertical = 4.dp),
+        modifier = modifier.clip(shape).background(color).padding(horizontal = 10.dp, vertical = if (isConsole) 5.dp else 4.dp),
     )
 }
 

@@ -13,13 +13,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -122,7 +120,7 @@ fun BugDialog(
         info.abi?.let { append(" · ").append(it) }
         info.soc?.let { append(" · ").append(it) }
         info.ramGb?.let { append(" · ").append(it).append(" GB") }
-        append(" · Recompa ").append(BuildConfig.VERSION_NAME)
+        append(" · PortKraken ").append(BuildConfig.VERSION_NAME)
     }
     val titleName = buildString {
         append(port.name)
@@ -136,6 +134,17 @@ fun BugDialog(
     fun send() {
         val picked = categories.firstOrNull { it.first.key == category }?.first ?: return
         if (description.trim().length < MIN_DESCRIPTION) return
+        // A fault of this app is not Recompa's: its own repository, with the text ready to send.
+        if (picked == BugCategory.INSTALL || picked == BugCategory.RECOMPA) {
+            val body = listOfNotNull(description.trim(), titleName, deviceLine.takeIf { includeDevice }).joinToString("\n\n")
+            val url = Uri.parse("https://github.com/PrayasJ/portkraken/issues/new").buildUpon()
+                .appendQueryParameter("title", description.trim().lineSequence().first().take(80))
+                .appendQueryParameter("body", body).build()
+            context.startSafely(Intent(Intent.ACTION_VIEW, url))
+            catalog.clearBugDraft(port.id)
+            onDismiss()
+            return
+        }
         sending = true
         failure = null
         scope.launch {

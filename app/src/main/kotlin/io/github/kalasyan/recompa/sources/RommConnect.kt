@@ -129,7 +129,7 @@ class RommConnect(private val account: RommAccount, private val api: RommApi, pr
         polling = scope.launch {
             val request = DeviceInitRequest(
                 clientDeviceIdentifier = account.clientDeviceIdentifier(),
-                name = "Recompa (${Build.MODEL})",
+                name = "PortKraken (${Build.MODEL})",
                 clientVersion = BuildConfig.VERSION_NAME,
             )
             val init: DeviceInit = when (val r = withContext(Dispatchers.IO) { api.deviceInit(url, request) }) {

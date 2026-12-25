@@ -12,7 +12,7 @@
     <string name="settings_start">Ecrã inicial</string>
     <string name="settings_start_ports">Ports</string>
     <string name="settings_start_hub">Menu principal</string>
-    <string name="settings_start_help">Onde o Recompa abre. Voltar a partir dos Ports leva sempre ao menu.</string>
+    <string name="settings_start_help">Onde o PortKraken abre. Voltar a partir dos Ports leva sempre ao menu.</string>
     <string name="section_filter_downloaded">Transferidos</string>
     <string name="section_filter_updates">Com atualização</string>
     <string name="section_install">Instalar</string>
@@ -34,7 +34,7 @@
     <string name="driver_gpu">A tua GPU: %1$s (%2$s).</string>
     <string name="driver_gpu_other">A tua GPU: %1$s.</string>
     <string name="driver_gpu_unknown">Não foi possível verificar a tua GPU: estes drivers podem funcionar ou não.</string>
-    <string name="driver_only_download">O Recompa só transfere o driver; importa-o no teu emulador.</string>
+    <string name="driver_only_download">O PortKraken só transfere o driver; importa-o no teu emulador.</string>
     <string name="driver_not_for_gpu">Não é para a tua GPU</string>
     <string name="driver_fits">Feito para a tua GPU (%1$s).</string>
     <string name="driver_warn_gpu">Este driver não é para a tua GPU (%1$s, %2$s). Podes transferi-lo, mas o teu emulador provavelmente não arranca com ele.</string>
@@ -44,11 +44,11 @@
     <string name="hub_empty_emulators">Ainda não há ferramentas</string>
     <string name="hub_empty_drivers">Ainda não há drivers</string>
     <string name="driver_gpu_unchecked">GPU por verificar</string>
-    <string name="driver_no_files_app">Nenhuma app consegue abrir a pasta. Procura Download/Recompa/drivers com um gestor de ficheiros.</string>
+    <string name="driver_no_files_app">Nenhuma app consegue abrir a pasta. Procura Download/PortKraken/drivers com um gestor de ficheiros.</string>
     <string name="driver_error_network">A transferência falhou. Verifica a ligação e tenta de novo.</string>
     <string name="driver_error_hash">O ficheiro não coincide com a soma do catálogo e foi apagado. Tenta mais tarde.</string>
-    <string name="driver_error_storage">Não foi possível guardar em Download/Recompa/drivers. Verifica o espaço livre.</string>
-    <string name="driver_error_permission">Nesta versão do Android, o Recompa precisa de permissão para guardar em Download.</string>
+    <string name="driver_error_storage">Não foi possível guardar em Download/PortKraken/drivers. Verifica o espaço livre.</string>
+    <string name="driver_error_permission">Nesta versão do Android, o PortKraken precisa de permissão para guardar em Download.</string>
     <string name="type_emulator_app">Emulador</string>
     <string name="console_see_game">Ver o jogo</string>
     <string name="console_all_games">Todos os jogos (%1$d)</string>
@@ -66,7 +66,7 @@
     <string name="section_filter_utilities">Utilitários</string>
     <string name="type_utility">Utilitário</string>
     <string name="hub_tour_title">Novo: o menu principal</string>
-    <string name="hub_tour_text">O Recompa tem agora um menu com Ports, Ferramentas e Drivers. Abre-o com este botão ou com START no comando.</string>
+    <string name="hub_tour_text">O PortKraken tem agora um menu com Ports, Ferramentas e Drivers. Abre-o com este botão ou com START no comando.</string>
     <string name="hub_tour_open">Abrir o menu</string>
     <string name="hub_tour_dismiss">Percebi</string>
     <string name="settings_hub_tour">Guia do menu principal</string>

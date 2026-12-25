@@ -9,3 +9,4 @@ They are subset to Latin characters in `app/src/main/res/font/`.
 | Rajdhani | List | [Rajdhani-OFL.txt](Rajdhani-OFL.txt) |
 | Space Grotesk | Mosaic | [SpaceGrotesk-OFL.txt](SpaceGrotesk-OFL.txt) |
 | Playfair Display | Showcase | [PlayfairDisplay-OFL.txt](PlayfairDisplay-OFL.txt) |
+| Rubik | Console | [Rubik-OFL.txt](Rubik-OFL.txt) |

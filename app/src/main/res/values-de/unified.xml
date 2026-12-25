@@ -21,7 +21,7 @@
     <string name="sources_connect_hint">Verbinde Steam, GOG, Epic Games oder RomM unter Konten und Quellen, um die Dateien von dort zu holen.</string>
     <string name="romm_take_size">Aus RomM holen · %s</string>
     <string name="filter_have">Hast du</string>
-    <string name="sources_accounts_notice">Recompa nutzt dein Konto nur, um die Spiele zu sehen und zu laden, die du schon besitzt. Steam, GOG und Epic Games sind nicht mit Recompa verbunden.</string>
+    <string name="sources_accounts_notice">PortKraken nutzt dein Konto nur, um die Spiele zu sehen und zu laden, die du schon besitzt. Steam, GOG und Epic Games sind nicht mit PortKraken verbunden.</string>
     <string name="files_pick_file">Wähle im Port diese Datei: %s</string>
     <string name="port_folder_title">Ordner des Ports</string>
     <string name="port_folder_help">Der Port sucht seine Dateien im Ordner %1$s des internen Speichers. Öffne im nächsten Bildschirm diesen Ordner (falls es ihn nicht gibt, erstelle ihn mit Neuer Ordner) und tippe auf Diesen Ordner verwenden.</string>
@@ -32,14 +32,14 @@
     <string name="settings_section_look">Aussehen</string>
     <string name="settings_section_device">Gerät</string>
     <string name="settings_section_privacy">Benachrichtigungen und Datenschutz</string>
-    <string name="settings_section_about">Über Recompa</string>
+    <string name="settings_section_about">Über PortKraken</string>
     <string name="sources_not_connected">Nicht verbunden</string>
     <string name="sources_expired">Erneut anmelden</string>
     <string name="sources_connected_as">Verbunden als %s</string>
     <string name="asset_instructions">Anleitung des Ports</string>
-    <string name="sources_privacy">Recompa sammelt nichts über deine Anmeldungen: Du meldest dich direkt bei Steam, GOG und Epic Games an, und was du eingibst, geht direkt an sie. Recompa speichert nur auf diesem Gerät, verschlüsselt, das Token, das dein Konto verbunden hält, um deine Dateien zu laden.</string>
+    <string name="sources_privacy">PortKraken sammelt nichts über deine Anmeldungen: Du meldest dich direkt bei Steam, GOG und Epic Games an, und was du eingibst, geht direkt an sie. PortKraken speichert nur auf diesem Gerät, verschlüsselt, das Token, das dein Konto verbunden hält, um deine Dateien zu laden.</string>
     <string name="files_repair">Prüfen und reparieren</string>
-    <string name="files_repair_text">Recompa prüft alle Dateien des Spiels und lädt fehlende oder vom Store abweichende neu. Auch von dir geänderte Dateien (Mods, Einstellungen) werden auf das Original zurückgesetzt.</string>
+    <string name="files_repair_text">PortKraken prüft alle Dateien des Spiels und lädt fehlende oder vom Store abweichende neu. Auch von dir geänderte Dateien (Mods, Einstellungen) werden auf das Original zurückgesetzt.</string>
     <string name="files_checking">Spieldateien werden geprüft…</string>
     <string name="files_checking_title">Prüfung: %s</string>
     <string name="files_check_stop">Prüfung beenden</string>

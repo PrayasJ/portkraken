@@ -11,12 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -109,8 +106,7 @@ fun RommSection() {
                 modifier = Modifier.fillMaxWidth().freesSecondScreen(),
             )
             if (s == RommConnect.Step.Checking) {
-                Text(stringResource(R.string.romm_checking), style = MaterialTheme.typography.bodySmall)
-                LinearProgressIndicator(Modifier.fillMaxWidth())
+                SearchWait(stringResource(R.string.romm_checking))
             } else {
                 OutlinedButton(onClick = { note = null; connect.check(url) }, enabled = url.isNotBlank(), modifier = Modifier.focusRing()) {
                     Text(stringResource(R.string.romm_check))

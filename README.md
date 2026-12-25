@@ -1,125 +1,88 @@
 <div align="center">
 
-  <img src="docs/logo.svg" width="160" alt="Recompa logo">
+  <img src="docs/logo.svg" width="150" alt="PortKraken logo: a purple game cartridge with a face and five arms">
 
-  <h1>Recompa</h1>
+  <h1>PortKraken</h1>
 
-  **Native ports of your favorite games, in one Android launcher.**
+  **Recompiled games on Android, with your own files from Steam, GOG and Epic Games.**
 
   <p>
-    <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+">
-    <img src="https://img.shields.io/badge/Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin">
-    <img src="https://img.shields.io/badge/Jetpack%20Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose">
-    <img src="https://img.shields.io/badge/Status-beta-F97316?style=flat-square" alt="Status: beta">
-    <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-1F3A5F?style=flat-square" alt="License GPL-3.0"></a>
+    <a href="https://github.com/PrayasJ/portkraken/releases"><b>Download</b></a> ·
+    <a href="https://prayasj.github.io/portkraken/"><b>Website</b></a> ·
+    <a href="#build-it"><b>Build it</b></a>
   </p>
 
-  <a href="https://github.com/kalasyan/recompa/releases/latest/download/recompa.apk">
-    <img src="https://img.shields.io/badge/Download-APK-F97316?style=for-the-badge&logo=android&logoColor=white" alt="Download APK">
-  </a>
-  <a href="https://recompa.app/">
-    <img src="https://img.shields.io/badge/Website-recompa.app-1F3A5F?style=for-the-badge" alt="Website: recompa.app">
-  </a>
+  <img src="docs/screenshots/library.jpg" width="100%" alt="The library in black and purple: platforms at the side, a featured game and covers">
 
 </div>
 
----
+PortKraken finds native Android ports of console and PC games (recompilations, decompilations and source ports), installs them from their authors' pages, keeps them up to date and helps you give each one the game files it needs. It works by touch and with a gamepad, on handhelds, tablets and phones.
 
-## 📖 About
+It is a fork of [**Recompa**](https://github.com/kalasyan/recompa) by [kalasyan](https://github.com/kalasyan). The catalog of over 1,100 ports and most of the app are their work. If you like PortKraken, [support Recompa on Ko-fi](https://ko-fi.com/joeyrt).
 
-**Recompa** is an Android launcher for **over 250 native game ports**: recompilations, decompilations and source ports that run without emulation.
+## What this fork adds
 
-Pick a game, install its port straight from the author's GitHub, set up your copy of the game and play. Recompa is built for controllers and handhelds like the AYN Thor.
-
-## ✨ Features
-
-- 🎮 **Over 250 ports** from PC, N64, Xbox 360, GameCube, GBA, PSP and more: recompilations, decompilations, source ports and games packaged with an embedded emulator.
-- 🎨 **Six styles:** Classic, Shelves, List, Arcade, Mosaic and Showcase. Each one changes the layout of the library, port pages and Settings, not just the colors (Settings → Style).
-- 🖥 **Second screen:** on dual-screen handhelds like the AYN Thor, the bottom screen shows the port's page, its gallery and the download queue.
-- 🗂 **One page per game:** when a game has several ports, they share one page where you pick which one to install, each with its own ratings.
-- 🖼 **Cover art and galleries** on every port, a **Recently added** section, and a UI made for the D-pad and shoulder buttons.
-- 🔒 **Verified installs:** every APK's SHA-256 and signature are checked before installing.
-- 🧩 **Game files wizard** that checks your ROM or data files and gets them ready.
-- 🔄 **Updates** for ports from inside the app: update everything at once, get notified when ports have new versions, or go back to an earlier version if an update breaks something.
-- ⬆️ **Recompa updates itself:** it tells you when a new version is out (in the app and with a notification), installs it over the current one and shows what's new.
-- 📥 **Background downloads:** pause and resume downloads without losing progress, or leave the app while ports download, verify and install. Progress shows as a notification.
-- 🔗 **Fork links:** every fork on a port's page opens its GitHub repository, so you can see where a port comes from.
-- 📌 **Link ports you already have:** "I already have it installed" links a port you installed outside Recompa. If it doesn't match the catalog's package or signature, Recompa warns you and won't update it.
-- 🔍 **Search and favorites**, both one button away on the gamepad (X and Y).
-- 🕹 **Frontend mode:** full screen, and Recompa can be your handheld's home screen.
-- 📊 **Compatibility reports:** see how each port runs on other players' devices, and report your own. No GitHub account needed.
-- ⭐ **Ratings and bug reports:** rate each version you install from 1 to 5 stars and report bugs from the port's page, no account needed. Stars are kept with a random code per version, and bug reports carry only the device data you choose to include; no IP or identifier is stored.
-- 💡 **Suggest a port:** send a GitHub repository for the catalog from the library, or when a search finds nothing. Also without a GitHub account.
-- 🌍 **Languages:** English, Spanish, French, Portuguese and German, picked in Settings (or in Android's app language settings on Android 13+).
-
-## 📸 Screenshots
+- **Epic Games.** Sign in on Epic's own page, see which of your games have a port, and download their files straight to it, DLC included. Pause, resume, check and repair work the same as for Steam and GOG.
+- **Its own look, Console.** Black and purple, or light gray, or whichever your device uses. Platforms at the side, big keys, and game pages split into tabs that L1 and R1 switch. Recompa's nine styles are still in Settings.
+- **One screen for downloads and updates.** Everything on its way, and every port with a new version.
+- **A separate app.** It installs beside Recompa and doesn't touch it.
+- **No usage counts.** Recompa's anonymous version count is switched off here.
 
 <p align="center">
-  <img src="docs/screenshots/library.png" width="49%" alt="Library with cover art and platform filters">
-  <img src="docs/screenshots/platform.png" width="49%" alt="Nintendo 64 ports">
+  <img src="docs/screenshots/game.jpg" width="49%" alt="A game's page with its cover, two ports to choose from and tabs">
+  <img src="docs/screenshots/library-light.jpg" width="49%" alt="The library in light gray">
 </p>
 <p align="center">
-  <img src="docs/screenshots/port.png" width="49%" alt="A port's page">
+  <img src="docs/screenshots/menu.jpg" width="49%" alt="The main menu: Ports, Tools, Drivers and Apps">
+  <img src="docs/screenshots/look.jpg" width="49%" alt="Settings: language, style and theme">
 </p>
 
-### Styles
+## What comes from Recompa
 
-Pick one in **Settings → Style**.
+- Every APK's SHA-256 and signature are checked before it is installed.
+- Your files from **Steam**, **GOG**, a **RomM** server or a local folder, checked against the versions the port accepts.
+- Updates for all your ports, and a way back to an earlier version when one breaks something.
+- Compatibility reports, ratings and port suggestions, shared with Recompa's players.
+- A second-screen view for devices such as the AYN Thor, and a frontend mode that makes the app your home screen.
+- English, Spanish, French, Portuguese and German.
 
-<p align="center">
-  <img src="docs/screenshots/style-classic.png" width="32%" alt="Classic style">
-  <img src="docs/screenshots/style-shelves.png" width="32%" alt="Shelves style">
-  <img src="docs/screenshots/style-list.png" width="32%" alt="List style">
-</p>
-<p align="center">
-  <img src="docs/screenshots/style-arcade.png" width="32%" alt="Arcade style">
-  <img src="docs/screenshots/style-mosaic.png" width="32%" alt="Mosaic style">
-  <img src="docs/screenshots/style-showcase.png" width="32%" alt="Showcase style">
-</p>
-<p align="center"><sub>Classic · Shelves · List · Arcade · Mosaic · Showcase</sub></p>
+## Install
 
-### Where to find things
+You need Android 8.0 or later.
 
-| | |
-|---|---|
-| <img width="480" src="docs/screenshots/toolbar.png" alt="The suggest and settings buttons at the top of the library"> | **Suggest a port** with the **+** button at the top of the library, and open **Settings** with the gear next to it. |
-| <img width="480" src="docs/screenshots/suggest.png" alt="The Suggest a port dialog"> | Paste the port's GitHub repository. No GitHub account needed. |
-| <img width="480" src="docs/screenshots/settings.png" alt="The language picker in Settings"> | **Change the language** at the top of Settings: English, Español, Français, Português or Deutsch. |
-| <img width="480" src="docs/screenshots/port-link.png" alt="The I already have it installed button on a port's page"> | **Link a port you installed elsewhere** with **I already have it installed**, under the Install button. |
-| <img width="480" src="docs/screenshots/report-button.png" alt="The Report how it runs button at the bottom of a port's page"> | **Report how a port runs** from **On other devices**, at the bottom of its page. |
-| <img width="480" src="docs/screenshots/report.png" alt="The compatibility report dialog"> | Pick how it runs and send it, also without a GitHub account. |
+1. Open the [releases page](https://github.com/PrayasJ/portkraken/releases) on your device and download `portkraken.apk`.
+2. Open it. Android asks you to allow installs from your browser or file manager.
+3. Pick a port and press **Install**. If it needs game files, its **Files you need** tab brings them from your account or your device.
 
-## 📥 Install
+Play Protect may warn about it, as it does with most apps from outside Google Play that install other apps. The code is all here if you want to check it.
 
-Website and download page: <https://recompa.app/>
+## Your accounts
 
-1. On your Android device (8.0 or later), open <https://github.com/kalasyan/recompa/releases/latest/download/recompa.apk> and open the downloaded file.
-2. Android will ask you to allow installing apps from your browser or file manager. Allow it to install Recompa. If Google Play Protect says it is harmful, tap **More details** and then **Install anyway** (see below).
-3. The first time you open Recompa, it explains the permission it needs to install ports.
-4. Pick a port, tap **Install** and, if it needs game files, use **Files you need** on its page.
+You sign in to GOG and Epic on their own pages, and to Steam with a QR code or your password, which goes to Steam and is not kept. PortKraken keeps only the access each store gives it, encrypted on your device, and uses it to list and download games you already own. Epic has no public way for other apps to do this, so PortKraken connects the way [Legendary](https://github.com/derrod/legendary) and [Heroic](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher) do. Epic could change or block that at any time.
 
-**About the Play Protect warning:** Play Protect distrusts new apps that are not on Google Play and can install other apps, as any store does. It has not found anything specific in Recompa: you can check by uploading the APK to [VirusTotal](https://www.virustotal.com/). Since 0.3.0 Recompa no longer asks to see every installed app (`QUERY_ALL_PACKAGES`), one of the things that made Play Protect suspicious. Its code is public, it is always signed with the same key, and the warning fades as more people install it.
+## Build it
 
-Recompa tells you when a new version is out and updates itself from inside the app.
+With JDK 17 and the Android SDK:
 
-Only stable versions are published. See [RELEASING.md](RELEASING.md) for how they are made.
+```bash
+./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug
+```
 
-## 💬 Feedback
+The APK is written to `app/build/outputs/apk/debug/`. [RELEASING.md](RELEASING.md) explains signed versions. The code keeps Recompa's package names so that its changes can still be merged and ports can still ask for files through `recompa-sdk`.
 
-- **Problems with a port:** use **Report how it runs** on its page in Recompa. Reports go to this repository's issues, with or without a GitHub account.
-- **A port missing from the catalog:** use **Suggest a port** in the library, or open a [port suggestion](https://github.com/kalasyan/recompa/issues/new?template=port.yml).
-- **Problems with Recompa itself:** open an [issue](https://github.com/kalasyan/recompa/issues).
+## Problems
 
-## 🤖 Use of AI
+- **With a port:** use **Report a bug** or **Report how it runs** on its page. Those go to Recompa's shared reports.
+- **With PortKraken:** open an [issue here](https://github.com/PrayasJ/portkraken/issues), not in Recompa's repository.
 
-This project was built with the help of AI tools (Claude, by Anthropic) for research, design and part of the code.
+## Legal
 
-## ⚖️ Legal notice
+PortKraken includes no games, ROMs or game files. You need your own legitimate copy of each game. Ports belong to their authors and are downloaded from their pages.
 
-Recompa does not include, host or download games, ROMs, ISOs or any other copyrighted files. Each port needs a legitimate copy of the original game. Ports belong to their authors and are downloaded from their own repositories.
+PortKraken is not affiliated with Recompa's author, Valve, GOG, Epic Games, Nintendo, Sega, Sony, Microsoft or any game's publisher. Trademarks belong to their owners.
 
-Recompa is not affiliated with or endorsed by Nintendo, Sega, Sony, Microsoft or any game publisher or developer. All trademarks belong to their respective owners.
+Like Recompa, it was built with the help of AI tools (Claude, by Anthropic).
 
-## 📄 License
+## License
 
-[GPL-3.0](LICENSE).
+[GPL-3.0](LICENSE), the same as Recompa. Copyright of the original code belongs to Recompa's authors; the changes made in this fork are listed in its [commit history](https://github.com/PrayasJ/portkraken/commits). Third-party licenses are in [`licenses/`](licenses).

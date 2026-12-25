@@ -7,7 +7,7 @@
     <string name="steam_qr_help">Scanne ihn mit der Steam-App auf dem Handy (Schild-/QR-Symbol).</string>
     <string name="steam_account_name">Steam-Kontoname</string>
     <string name="steam_password">Passwort</string>
-    <string name="steam_password_note">Recompa speichert nie dein Passwort, nur den Zugang, den Steam gibt.</string>
+    <string name="steam_password_note">PortKraken speichert nie dein Passwort, nur den Zugang, den Steam gibt.</string>
     <string name="steam_sign_in">Anmelden</string>
     <string name="steam_code_app">Gib den Steam-Guard-Code aus der Steam-App ein.</string>
     <string name="steam_code_email">Gib den Steam-Guard-Code ein, der an %s geschickt wurde.</string>

@@ -7,6 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
@@ -21,13 +22,14 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.kalasyan.recompa.R
 import io.github.kalasyan.recompa.data.AppStyle
 
 /**
- * The colours of one style. Every style is dark: a launcher looks the same in every system
- * theme, so cover art stands out.
+ * The colours of one style. Every style is dark, so cover art stands out, except Console, which
+ * also comes in light gray.
  */
 data class StylePalette(
     /** Focus glow, primary actions, "update" badges. */
@@ -44,6 +46,51 @@ data class StylePalette(
     val muted: Color,
     /** Corner radius of covers, panels and tiles. */
     val corner: Dp,
+    /** What is drawn on [night]: white in every dark style. */
+    val ink: Color = Color.White,
+    /** Text on top of [secondary]. */
+    val onSecondary: Color = night,
+    /** Text on top of [accent] in the parts every style shares. */
+    val inkOnAccent: Color = night,
+    /** Panels on top of [night], then keys and chips on top of those. */
+    val surface: Color = lerp(night, Color.White, 0.06f),
+    val raised: Color = lerp(night, Color.White, 0.14f),
+    /** The side rail and the bottom bar. */
+    val rail: Color = surface,
+    /** The lower edge of a key: on the accent, on [raised], and on the rail. */
+    val accentEdge: Color = lerp(accent, Color.Black, 0.35f),
+    val raisedEdge: Color = lerp(raised, Color.Black, 0.4f),
+    val railKey: Color = raised,
+    val railEdge: Color = raisedEdge,
+    /** Updates and warnings. */
+    val alert: Color = accent,
+    val onAlert: Color = onAccent,
+    val scrim: Color = Color.Black.copy(alpha = 0.6f),
+    val light: Boolean = false,
+    /** [accent] as small text on the screen colour, where the accent itself is too dark to read. */
+    val accentText: Color = accent,
+)
+
+private val ConsoleDark = StylePalette(
+    accent = Color(0xFF7A55E6), onAccent = Color.White, night = Color.Black,
+    secondary = Color(0xFF4B3A86), text = Color(0xFFF5F2FF), muted = Color(0xFFB6AECB), corner = 14.dp,
+    ink = Color(0xFFF5F2FF), onSecondary = Color(0xFFF5F2FF), inkOnAccent = Color.White,
+    surface = Color(0xFF1A1724), raised = Color(0xFF2F2945), rail = Color(0xFF110F19),
+    accentEdge = Color(0xFF4A2DA3), raisedEdge = Color(0xFF1D182C),
+    railKey = Color(0xFF2F2945), railEdge = Color(0xFF1D182C),
+    alert = Color(0xFFFF6B78), onAlert = Color(0xFF2B0006), scrim = Color.Black.copy(alpha = 0.76f),
+    accentText = Color(0xFFB7A1FF),
+)
+
+private val ConsoleLight = StylePalette(
+    accent = Color(0xFF5A3FA6), onAccent = Color.White, night = Color(0xFFD9D8DF),
+    secondary = Color(0xFFA79BD0), text = Color(0xFF232030), muted = Color(0xFF514D61), corner = 14.dp,
+    ink = Color(0xFF232030), onSecondary = Color(0xFF232030), inkOnAccent = Color.White,
+    surface = Color(0xFFEFEEF3), raised = Color(0xFFBDBBC8), rail = Color(0xFFBDBBC8),
+    accentEdge = Color(0xFF3E2A7A), raisedEdge = Color(0xFF96939F),
+    railKey = Color(0xFFEFEEF3), railEdge = Color(0xFFA3A0B0),
+    alert = Color(0xFFD23A4B), onAlert = Color.White, scrim = Color(0xFF232030).copy(alpha = 0.66f),
+    light = true,
 )
 
 private val Palettes = mapOf(
@@ -85,11 +132,12 @@ private val Palettes = mapOf(
     ),
 )
 
-fun paletteOf(style: AppStyle): StylePalette = Palettes.getValue(style)
+fun paletteOf(style: AppStyle, light: Boolean = false): StylePalette =
+    if (style == AppStyle.CONSOLE) (if (light) ConsoleLight else ConsoleDark) else Palettes.getValue(style)
 
 /** The style in use; screens read it to pick their layout. */
-val LocalAppStyle = staticCompositionLocalOf { AppStyle.CLASSIC }
-val LocalPalette = staticCompositionLocalOf { paletteOf(AppStyle.CLASSIC) }
+val LocalAppStyle = staticCompositionLocalOf { AppStyle.CONSOLE }
+val LocalPalette = staticCompositionLocalOf { paletteOf(AppStyle.CONSOLE) }
 
 /** Accent used for focus rings and primary actions. */
 val Accent: Color
@@ -98,6 +146,22 @@ val Accent: Color
 /** Colour of the screen behind the art; scrims fade into it. */
 val Night: Color
     @Composable @ReadOnlyComposable get() = LocalPalette.current.night
+
+/** Text and icons on the screen colour: white in the dark styles. */
+val Ink: Color
+    @Composable @ReadOnlyComposable get() = LocalPalette.current.ink
+
+/** [Accent] for small text. */
+val AccentText: Color
+    @Composable @ReadOnlyComposable get() = LocalPalette.current.accentText
+
+/** Text on top of [Accent]. */
+val OnAccent: Color
+    @Composable @ReadOnlyComposable get() = LocalPalette.current.inkOnAccent
+
+/** Text on top of the "installed" colour. */
+val OnSecondary: Color
+    @Composable @ReadOnlyComposable get() = LocalPalette.current.onSecondary
 
 val PressStart = FontFamily(Font(R.font.press_start_2p))
 val Rajdhani = FontFamily(Font(R.font.rajdhani_medium, FontWeight.Medium), Font(R.font.rajdhani_bold, FontWeight.Bold))
@@ -109,6 +173,8 @@ private fun variable(res: Int, vararg weights: FontWeight) = FontFamily(
 
 val SpaceGrotesk = variable(R.font.space_grotesk, FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold)
 val Playfair = variable(R.font.playfair_display, FontWeight.Normal, FontWeight.Bold, FontWeight.Black)
+
+val Rubik = variable(R.font.rubik, FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold)
 
 private val Base = Typography()
 private val ClassicType = Base.copy(
@@ -142,10 +208,27 @@ private fun Typography.withAll(family: FontFamily) = Typography(
     labelSmall = labelSmall.copy(fontFamily = family),
 )
 
+// Console: Rubik everywhere, with heavy, tight headings and body text a little bolder than usual.
+private fun Typography.console(): Typography {
+    fun head(s: TextStyle) = s.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.025).em)
+    fun body(s: TextStyle) = s.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.sp)
+    fun label(s: TextStyle) = s.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp)
+    return withAll(Rubik).run {
+        copy(
+            displayLarge = head(displayLarge), displayMedium = head(displayMedium), displaySmall = head(displaySmall),
+            headlineLarge = head(headlineLarge), headlineMedium = head(headlineMedium), headlineSmall = head(headlineSmall),
+            titleLarge = head(titleLarge), titleMedium = label(titleMedium), titleSmall = label(titleSmall),
+            bodyLarge = body(bodyLarge), bodyMedium = body(bodyMedium), bodySmall = body(bodySmall),
+            labelLarge = label(labelLarge), labelMedium = label(labelMedium), labelSmall = label(labelSmall),
+        )
+    }
+}
+
 // Pixel type is wide: headings and labels shrink so they fit where the others do.
 private fun pixel(style: TextStyle, size: Int) = style.copy(fontFamily = PressStart, fontSize = size.sp, lineHeight = (size * 1.5).sp, letterSpacing = 0.sp)
 
 private fun typographyOf(style: AppStyle): Typography = when (style) {
+    AppStyle.CONSOLE -> ClassicType.console()
     AppStyle.CLASSIC, AppStyle.SHELVES -> ClassicType
     AppStyle.LIST -> ClassicType.copy(
         titleLarge = ClassicType.titleLarge.copy(fontFamily = Rajdhani, fontWeight = FontWeight.Bold),
@@ -169,8 +252,8 @@ private fun typographyOf(style: AppStyle): Typography = when (style) {
 
 // Stronger focus and press overlays than Material's defaults, for gamepad navigation.
 @OptIn(ExperimentalMaterial3Api::class)
-private val Ripple = RippleConfiguration(
-    color = Color.White,
+private fun rippleOf(ink: Color) = RippleConfiguration(
+    color = ink,
     rippleAlpha = RippleAlpha(draggedAlpha = 0.16f, focusedAlpha = 0.35f, hoveredAlpha = 0.08f, pressedAlpha = 0.3f),
 )
 
@@ -199,13 +282,45 @@ private fun colorsOf(p: StylePalette) = darkColorScheme(
     error = Color(0xFFFF8A80),
 )
 
+private fun consoleColors(p: StylePalette) = (if (p.light) lightColorScheme() else darkColorScheme()).copy(
+    primary = p.accent,
+    onPrimary = p.onAccent,
+    primaryContainer = p.secondary,
+    onPrimaryContainer = p.onSecondary,
+    secondary = p.secondary,
+    onSecondary = p.onSecondary,
+    secondaryContainer = p.secondary,
+    onSecondaryContainer = p.onSecondary,
+    tertiary = p.accent,
+    onTertiary = p.onAccent,
+    background = p.night,
+    onBackground = p.text,
+    surface = p.night,
+    onSurface = p.text,
+    surfaceVariant = p.raised,
+    onSurfaceVariant = p.muted,
+    surfaceTint = Color.Transparent,
+    surfaceContainerLowest = p.night,
+    surfaceContainerLow = p.surface,
+    surfaceContainer = p.surface,
+    surfaceContainerHigh = p.surface,
+    surfaceContainerHighest = p.raised,
+    outline = p.muted,
+    outlineVariant = p.raised,
+    scrim = p.scrim,
+    error = if (p.light) Color(0xFFA81F31) else Color(0xFFFF8A94),
+    onError = if (p.light) Color.White else Color(0xFF2B0006),
+    errorContainer = if (p.light) Color(0xFFF3C4CA) else Color(0xFF5A1622),
+    onErrorContainer = if (p.light) Color(0xFF4A0812) else Color(0xFFFFDADD),
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RecompaTheme(style: AppStyle = AppStyle.CLASSIC, content: @Composable () -> Unit) {
-    val palette = paletteOf(style)
-    MaterialTheme(colorScheme = colorsOf(palette), typography = typographyOf(style)) {
+fun RecompaTheme(style: AppStyle = AppStyle.CONSOLE, light: Boolean = false, content: @Composable () -> Unit) {
+    val palette = paletteOf(style, light)
+    MaterialTheme(colorScheme = if (style == AppStyle.CONSOLE) consoleColors(palette) else colorsOf(palette), typography = typographyOf(style)) {
         CompositionLocalProvider(
-            LocalRippleConfiguration provides Ripple,
+            LocalRippleConfiguration provides rippleOf(palette.ink),
             LocalAppStyle provides style,
             LocalPalette provides palette,
             content = content,

@@ -6,8 +6,8 @@
     <string name="new_ports_channel">Juegos nuevos</string>
     <string name="new_ports_notification_more">%1$s y %2$d más</string>
     <plurals name="new_ports_notification_title">
-        <item quantity="one">%1$d juego nuevo en Recompa</item>
-        <item quantity="many">%1$d juegos nuevos en Recompa</item>
-        <item quantity="other">%1$d juegos nuevos en Recompa</item>
+        <item quantity="one">%1$d juego nuevo en PortKraken</item>
+        <item quantity="many">%1$d juegos nuevos en PortKraken</item>
+        <item quantity="other">%1$d juegos nuevos en PortKraken</item>
     </plurals>
 </resources>

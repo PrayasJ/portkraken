@@ -47,7 +47,7 @@ class SteamAccount(val context: Context) {
     val library: StateFlow<Set<Int>> = _library.asStateFlow()
     val libraryCheckedAt: Long get() = prefs.getLong(CHECKED, 0)
 
-    val deviceName: String get() = "Recompa (${Build.MODEL})"
+    val deviceName: String get() = "PortKraken (${Build.MODEL})"
 
     /** Saves a new sign-in (from QR or name and password). */
     fun save(accountName: String, refreshToken: String, steamId: Long, guardData: String?) {

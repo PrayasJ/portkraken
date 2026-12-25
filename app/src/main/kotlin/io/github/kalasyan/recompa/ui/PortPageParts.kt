@@ -1,5 +1,6 @@
 package io.github.kalasyan.recompa.ui
 
+import io.github.kalasyan.recompa.ui.theme.Ink
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,7 +28,10 @@ import io.github.kalasyan.recompa.data.AndroidDevice
 import io.github.kalasyan.recompa.ui.theme.LocalPalette
 
 /** One section of a port's page: a titled block, or a tab in the styles that use tabs. */
-internal class PortTab(val title: String, val content: @Composable () -> Unit)
+internal class PortTab(val title: String, val group: PortGroup = PortGroup.OVERVIEW, val content: @Composable () -> Unit)
+
+/** The tabs of the Console page, which gather those sections. */
+internal enum class PortGroup { OVERVIEW, FILES, VERSIONS, REPORTS, IMAGES }
 
 /** The architectures of this device, to pick the APK of a release that publishes one per ABI. */
 @Composable
@@ -46,10 +50,10 @@ internal fun portTabs(item: PortItem, galleryHeight: Dp): List<PortTab> {
         // A collection's games come first: each has its own files and reports.
         if (port.isCollection) add(PortTab(stringResource(R.string.section_games)) { CollectionGamesSection(port) })
         if (screenshots.isNotEmpty()) {
-            add(PortTab(stringResource(R.string.section_gallery)) { ScreenshotRow(screenshots, port.game, height = galleryHeight) })
+            add(PortTab(stringResource(R.string.section_gallery), PortGroup.IMAGES) { ScreenshotRow(screenshots, port.game, height = galleryHeight) })
         }
         val assets = port.assetsFor(fork)
-        if (assets.isNotEmpty()) add(PortTab(stringResource(R.string.section_files)) { AssetWizard(port, assets) })
+        if (assets.isNotEmpty()) add(PortTab(stringResource(R.string.section_files), PortGroup.FILES) { AssetWizard(port, assets) })
         add(
             PortTab(stringResource(R.string.section_requirements)) {
                 // With one APK per ABI, the requirements name them all, not only the port's own.
@@ -67,16 +71,16 @@ internal fun portTabs(item: PortItem, galleryHeight: Dp): List<PortTab> {
             },
         )
         // The picked version's releases and reports (see PortActions).
-        if (fork.release != null) add(PortTab(stringResource(R.string.section_versions)) { VersionsSection(item, fork) })
+        if (fork.release != null) add(PortTab(stringResource(R.string.section_versions), PortGroup.VERSIONS) { VersionsSection(item, fork) })
         if (port.forks.isEmpty()) {
             // Only in a collection: its reports there are the ones to show.
-            if (port.collections.isNotEmpty()) add(PortTab(stringResource(R.string.section_reports)) { CollectionReports(port) })
+            if (port.collections.isNotEmpty()) add(PortTab(stringResource(R.string.section_reports), PortGroup.REPORTS) { CollectionReports(port) })
         } else {
             add(PortTab(stringResource(R.string.section_rating)) { RatingSection(item, fork) })
-            add(PortTab(stringResource(R.string.section_reports)) { ReportsSection(port, fork) })
+            add(PortTab(stringResource(R.string.section_reports), PortGroup.REPORTS) { ReportsSection(port, fork) })
         }
         if (port.forks.isNotEmpty()) add(
-            PortTab(stringResource(R.string.section_forks)) {
+            PortTab(stringResource(R.string.section_forks), PortGroup.VERSIONS) {
                 port.forks.forEach { fork -> ForkRow(fork, recommended = fork == recommendedOnPage(port)) }
             },
         )
@@ -121,9 +125,9 @@ internal fun portStats(item: PortItem): List<PortStat> {
 @Composable
 internal fun PortStats(
     item: PortItem,
-    box: Color = Color.White.copy(alpha = 0.08f),
+    box: Color = Ink.copy(alpha = 0.08f),
     valueStyle: TextStyle = MaterialTheme.typography.titleLarge,
-    labelColor: Color = Color.White.copy(alpha = 0.7f),
+    labelColor: Color = Ink.copy(alpha = 0.7f),
 ) {
     val shape = RoundedCornerShape(LocalPalette.current.corner)
     // Wraps onto a second line when the screen is narrow, as in portrait.

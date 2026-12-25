@@ -9,12 +9,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kalasyan.recompa.core.sources.FileSource
@@ -346,7 +343,7 @@ internal fun markdownLite(text: String): androidx.compose.ui.text.AnnotatedStrin
             pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)); append(bold); pop()
         } else {
             pushStyle(androidx.compose.ui.text.SpanStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                background = Color.White.copy(alpha = 0.08f)))
+                background = androidx.compose.ui.graphics.Color.Gray.copy(alpha = 0.2f)))
             append(m.groups[2]!!.value); pop()
         }
         at = m.range.last + 1

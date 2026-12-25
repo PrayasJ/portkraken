@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Console look and what this fork adds. -->
+<resources>
+    <string name="style_console">Console</string>
+    <string name="style_console_help">Le style propre à PortKraken, sombre ou clair : plateformes sur le côté, grosses touches.</string>
+    <string name="settings_theme">Thème</string>
+    <string name="theme_dark">Noir et violet</string>
+    <string name="theme_light">Gris clair</string>
+    <string name="theme_system">Comme l’appareil</string>
+    <string name="action_details">Détails</string>
+    <string name="downloads_title">Téléchargements et mises à jour</string>
+    <string name="downloads_tab">Téléch.</string>
+    <string name="downloads_now">En cours</string>
+    <string name="downloads_updates">Mises à jour</string>
+    <string name="downloads_none">Aucun téléchargement, et tout est à jour.</string>
+    <string name="settings_source">Code source</string>
+    <string name="settings_source_help">PortKraken est un logiciel libre sous licence GPL-3.0</string>
+    <string name="settings_based_on">Basé sur Recompa</string>
+    <string name="settings_based_on_help">Par kalasyan. Le catalogue et l’essentiel de cette app sont son travail</string>
+</resources>

@@ -30,6 +30,15 @@ class UserPrefs(private val context: Context) {
     private val _style = MutableStateFlow(AppStyle.fromId(prefs.getString(STYLE, null)))
     val style: StateFlow<AppStyle> = _style.asStateFlow()
 
+    private val _theme = MutableStateFlow(ThemeChoice.fromId(prefs.getString(THEME, null)))
+    /** Dark, light or the device's, for the Console look. */
+    val theme: StateFlow<ThemeChoice> = _theme.asStateFlow()
+
+    fun setTheme(theme: ThemeChoice) {
+        prefs.edit().putString(THEME, theme.id).apply()
+        _theme.value = theme
+    }
+
     private val _startScreen = MutableStateFlow(prefs.getString(START_SCREEN, null) ?: "ports")
     /** Where the app opens: "ports" (the library, the default) or "hub" (the main menu). */
     val startScreen: StateFlow<String> = _startScreen.asStateFlow()
@@ -49,8 +58,8 @@ class UserPrefs(private val context: Context) {
     /** Whether the background check tells, at most once a day, that the catalog gained ports. */
     val newPortsNotifications: StateFlow<Boolean> = _newPortsNotifications.asStateFlow()
 
-    private val _versionStats = MutableStateFlow(prefs.getBoolean(VERSION_STATS, true))
-    /** Whether the anonymous version ping (and the version on update downloads) is sent. */
+    private val _versionStats = MutableStateFlow(prefs.getBoolean(VERSION_STATS, false))
+    /** Whether the anonymous version ping (and the version on update downloads) is sent. Never here: that count is Recompa's own. */
     val versionStats: StateFlow<Boolean> = _versionStats.asStateFlow()
 
     private val _downloadStorage = MutableStateFlow(StorageChoice.fromId(prefs.getString(STORAGE, null)) ?: StorageChoice.INTERNAL)
@@ -249,6 +258,7 @@ class UserPrefs(private val context: Context) {
         const val NEW_PORTS_NOTIFIED_AT = "new_ports_notified_at"
         const val SECOND_SCREEN = "second_screen"
         const val STYLE = "style"
+        const val THEME = "theme"
         const val START_SCREEN = "start_screen"
         const val SORT = "library_sort"
         const val STORAGE = "download_storage"

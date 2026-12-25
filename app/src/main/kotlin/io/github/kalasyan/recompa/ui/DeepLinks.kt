@@ -30,7 +30,7 @@ object DeepLinks {
             }
         }
         val data = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data ?: return
-        if (data.scheme != "recompa" || data.host != "port") return
+        if (data.scheme != "portkraken" || data.host != "port") return
         val id = data.pathSegments.firstOrNull()?.takeIf { it.isNotBlank() } ?: return
         pending.value = id
     }

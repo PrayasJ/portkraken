@@ -1,5 +1,8 @@
 package io.github.kalasyan.recompa.ui
 
+import io.github.kalasyan.recompa.ui.theme.OnAccent
+import io.github.kalasyan.recompa.ui.theme.Ink
+import io.github.kalasyan.recompa.ui.theme.OnSecondary
 import android.view.KeyEvent as AndroidKeyEvent
 import android.content.Intent
 import android.widget.Toast
@@ -40,13 +43,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.Icons
@@ -148,7 +147,7 @@ private class Entry(
  * The Emulators or the Drivers section: a header with the menu button beside the RECOMPA name,
  * filters (L1/R1), and a grid of wide cards in landscape or a list in portrait. An emulator opens
  * its port page, where it installs and updates like any port. A driver opens a page with all its
- * published versions, any of which can be downloaded to Download/Recompa/drivers/<id>/.
+ * published versions, any of which can be downloaded to Download/PortKraken/drivers/<id>/.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -268,14 +267,14 @@ internal fun SectionScreen(
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             // Header: the menu button, then the RECOMPA name untouched, then the section.
             val header: @Composable () -> Unit = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    HubButton(onHub, tint = if (style == AppStyle.ARCADE) Color(0xFF00FFF0) else Color.White, shape = if (skin.shape == RectangleShape) RectangleShape else CircleShape)
+                if (isConsole) SectionTitle(title, entries.size, onHub) else Row(verticalAlignment = Alignment.CenterVertically) {
+                    HubButton(onHub, tint = if (style == AppStyle.ARCADE) Color(0xFF00FFF0) else Ink, shape = if (skin.shape == RectangleShape) RectangleShape else CircleShape)
                     Spacer(Modifier.width(6.dp))
                     HubBrand()
                     Text(
                         "  ·  " + (if (skin.upper) title.uppercase() else title),
                         style = MaterialTheme.typography.titleMedium,
-                        color = Color.White.copy(alpha = 0.85f),
+                        color = Ink.copy(alpha = 0.85f),
                         maxLines = 1,
                     )
                     Text(
@@ -291,14 +290,14 @@ internal fun SectionScreen(
                         SectionChip(
                             stringResource(if (drivers) f.driverLabel else f.emulatorLabel).let { if (skin.upper) it.uppercase() else it },
                             selected = f == filter,
-                            shape = if (skin.shape == RectangleShape) RectangleShape else RoundedCornerShape(50),
+                            shape = if (skin.shape == RectangleShape) RectangleShape else if (isConsole) ChipShape else RoundedCornerShape(50),
                         ) { filter = f }
                     }
                 }
             }
             val settings: @Composable () -> Unit = {
                 IconButton(onClick = onSettings, modifier = Modifier.focusRing(CircleShape)) {
-                    Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title), tint = Color.White)
+                    Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title), tint = Ink)
                 }
             }
             if (portrait) {
@@ -324,7 +323,7 @@ internal fun SectionScreen(
             }
             if (ready == null) {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    androidx.compose.material3.CircularProgressIndicator()
+                    if (isConsole) KrakenWait(stringResource(R.string.loading)) else CircularProgressIndicator()
                 }
             } else if (shown.isEmpty()) {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -382,15 +381,15 @@ private fun SectionChip(label: String, selected: Boolean, shape: Shape, onClick:
     Text(
         label,
         style = MaterialTheme.typography.labelLarge,
-        color = if (selected) Night else Color.White,
+        color = if (selected) (if (isConsole) OnAccent else Night) else Ink,
         maxLines = 1,
         modifier = Modifier
             .bringIntoViewRequester(reveal)
             .clip(shape)
-            .background(if (selected) Color.White else Panel)
+            .background(if (selected) (if (isConsole) Accent else Ink) else if (isConsole) LocalPalette.current.raised else Panel)
             .then(if (focused) Modifier.border(2.dp, Accent, shape) else Modifier)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = if (isConsole) 12.dp else 8.dp),
     )
 }
 
@@ -404,7 +403,7 @@ private fun GpuNotice(renderer: String?, family: Gpu?, modifier: Modifier) {
             else -> stringResource(R.string.driver_gpu, renderer, family.name)
         } + "  " + stringResource(R.string.driver_only_download),
         style = MaterialTheme.typography.bodySmall,
-        color = Color.White.copy(alpha = 0.85f),
+        color = Ink.copy(alpha = 0.85f),
         modifier = modifier.fillMaxWidth().background(Panel, RoundedCornerShape(LocalPalette.current.corner)).padding(10.dp),
     )
 }
@@ -427,7 +426,7 @@ private fun EntryCard(
             .alpha(if (entry.fit == DriverFit.NO) 0.5f else 1f)
             .clip(shape)
             .background(Panel)
-            .then(if (focused) Modifier.border(3.dp, skin.focus, shape) else Modifier.border(1.dp, Color.White.copy(alpha = 0.08f), shape))
+            .then(if (focused) Modifier.border(3.dp, skin.focus, shape) else Modifier.border(1.dp, Ink.copy(alpha = 0.08f), shape))
             .then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
             .clickable(interactionSource = interaction, indication = null, onClick = onOpen)
             .padding(12.dp),
@@ -436,7 +435,7 @@ private fun EntryCard(
         if (entry.emulator != null) EmulatorIcon(entry.emulator.port, 56) else DriverIcon(56)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(entry.name, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(entry.name, style = MaterialTheme.typography.titleMedium, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 listOfNotNull(entry.by.takeIf { it.isNotBlank() }, entry.version, entry.size?.let { formatSize(it) }).joinToString(" · "),
                 style = MaterialTheme.typography.labelMedium,
@@ -450,8 +449,8 @@ private fun EntryCard(
                     Text(
                         tag,
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (mine) Night else Color.White,
-                        modifier = Modifier.background(if (mine) LocalPalette.current.secondary else Color.White.copy(alpha = 0.12f), RoundedCornerShape(4.dp))
+                        color = if (mine) OnSecondary else Ink,
+                        modifier = Modifier.background(if (mine) LocalPalette.current.secondary else Ink.copy(alpha = 0.12f), RoundedCornerShape(4.dp))
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                     )
                 }
@@ -497,10 +496,10 @@ private fun StatusAction(state: EntryState, drivers: Boolean, compact: Boolean, 
         OutlinedButton(
             onClick = onAction,
             shape = shape,
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.3f)),
+            border = BorderStroke(1.dp, Ink.copy(alpha = 0.3f)),
             contentPadding = PaddingValues(horizontal = if (compact) 14.dp else 22.dp),
             modifier = modifier.focusRing(shape),
-        ) { Text(label, maxLines = 1, color = Color.White) }
+        ) { Text(label, maxLines = 1, color = Ink) }
     }
 }
 
@@ -571,19 +570,19 @@ private fun DriverDetail(
                     DriverIcon(72)
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(driver.name, style = MaterialTheme.typography.headlineSmall, color = Color.White)
+                        Text(driver.name, style = MaterialTheme.typography.headlineSmall, color = Ink)
                         Text(driver.vendor, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 driver.description?.let {
                     Spacer(Modifier.height(14.dp))
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.9f))
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = Ink.copy(alpha = 0.9f))
                 }
                 Spacer(Modifier.height(14.dp))
                 Fact(stringResource(R.string.section_version), latest?.tag ?: "—")
                 Fact(stringResource(R.string.section_downloaded), kept.joinToString(", ") { it.tag }.ifEmpty { "—" })
                 Fact(stringResource(R.string.section_size), formatSize(latest?.release?.asset?.size))
-                Fact(stringResource(R.string.section_folder), "Download/Recompa/drivers/${driver.id}/")
+                Fact(stringResource(R.string.section_folder), "Download/PortKraken/drivers/${driver.id}/")
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.section_gpus), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
@@ -594,8 +593,8 @@ private fun DriverDetail(
                         Text(
                             if (mine) "$name ✓" else name,
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (mine) Night else Color.White,
-                            modifier = Modifier.background(if (mine) LocalPalette.current.secondary else Color.White.copy(alpha = 0.12f), RoundedCornerShape(4.dp))
+                            color = if (mine) OnSecondary else Ink,
+                            modifier = Modifier.background(if (mine) LocalPalette.current.secondary else Ink.copy(alpha = 0.12f), RoundedCornerShape(4.dp))
                                 .padding(horizontal = 8.dp, vertical = 3.dp),
                         )
                     }
@@ -608,7 +607,7 @@ private fun DriverDetail(
                         DriverFit.UNKNOWN -> stringResource(R.string.driver_gpu_unknown)
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (fit == DriverFit.NO) Night else Color.White,
+                    color = if (fit == DriverFit.NO) Night else Ink,
                     modifier = Modifier.fillMaxWidth()
                         .background(if (fit == DriverFit.NO) Color(0xFFFFB27D) else Panel, RoundedCornerShape(8.dp))
                         .padding(10.dp),
@@ -636,10 +635,10 @@ private fun DriverDetail(
                             if (manager.folderIntents(driver.id).none(start)) {
                                 Toast.makeText(context, R.string.driver_no_files_app, Toast.LENGTH_SHORT).show()
                             }
-                        }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.section_open_folder), color = Color.White) }
+                        }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.section_open_folder), color = Ink) }
                         newest?.let { entry ->
                             OutlinedButton(onClick = { start(manager.shareIntent(entry)) }, modifier = Modifier.focusRing()) {
-                                Text(stringResource(R.string.section_share), color = Color.White)
+                                Text(stringResource(R.string.section_share), color = Ink)
                             }
                         }
                     }
@@ -663,7 +662,7 @@ private fun DriverVersions(
     errors: Map<String, DriverError>,
 ) {
     Spacer(Modifier.height(22.dp))
-    Text(stringResource(R.string.driver_versions), style = MaterialTheme.typography.titleMedium, color = Color.White)
+    Text(stringResource(R.string.driver_versions), style = MaterialTheme.typography.titleMedium, color = Ink)
     Text(stringResource(R.string.driver_versions_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(Modifier.height(8.dp))
     driver.versions.forEachIndexed { index, v ->
@@ -679,7 +678,7 @@ private fun DriverVersions(
         ) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(v.tag, style = MaterialTheme.typography.titleSmall, color = Color.White)
+                    Text(v.tag, style = MaterialTheme.typography.titleSmall, color = Ink)
                     if (index == 0) Tag(stringResource(R.string.driver_latest), Accent)
                     if (have != null) Tag(stringResource(R.string.section_downloaded), LocalPalette.current.secondary)
                 }
@@ -703,10 +702,10 @@ private fun DriverVersions(
             val shape = if (LocalPalette.current.corner == 0.dp) RectangleShape else RoundedCornerShape(50)
             when {
                 working != null -> OutlinedButton(onClick = { manager.cancel(driver.id, v) }, shape = shape, modifier = Modifier.focusRing(shape)) {
-                    Text("${(working * 100).toInt()} %", color = Color.White, maxLines = 1)
+                    Text("${(working * 100).toInt()} %", color = Ink, maxLines = 1)
                 }
                 have != null -> OutlinedButton(onClick = { manager.delete(driver.id, v.key) }, shape = shape, modifier = Modifier.focusRing(shape)) {
-                    Text(stringResource(R.string.section_delete), color = Color.White, maxLines = 1)
+                    Text(stringResource(R.string.section_delete), color = Ink, maxLines = 1)
                 }
                 else -> Button(
                     onClick = { manager.download(driver, v) },
@@ -740,7 +739,7 @@ private fun Tag(text: String, color: Color) {
 private fun Fact(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(170.dp))
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = Color.White)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = Ink)
     }
 }
 

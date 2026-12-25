@@ -2,16 +2,16 @@
 <!-- Settings > Game sources: GameNative (and later RomM). -->
 <resources>
     <string name="sources_title">Cuentas y fuentes</string>
-    <string name="sources_help">De dónde saca Recompa tus propias copias de los juegos: Steam, GOG, Epic Games, tu servidor RomM y una carpeta local.</string>
+    <string name="sources_help">De dónde saca PortKraken tus propias copias de los juegos: Steam, GOG, Epic Games, tu servidor RomM y una carpeta local.</string>
     <string name="sources_gn_no_folder">Elige una carpeta con tus juegos de PC, una carpeta por juego (por ejemplo, la carpeta de GameNative si usas microSD).</string>
     <string name="sources_gn_pick">Elegir carpeta</string>
     <string name="sources_gn_scanning">Buscando juegos…</string>
     <string name="sources_gn_rescan">Volver a buscar</string>
     <string name="sources_gn_remove">Quitar</string>
-    <string name="sources_gn_lost">Recompa ya no puede leer esa carpeta. Vuelve a elegirla.</string>
-    <string name="sources_gn_wrong">Recompa no puede leer esa carpeta. Elige otra.</string>
+    <string name="sources_gn_lost">PortKraken ya no puede leer esa carpeta. Vuelve a elegirla.</string>
+    <string name="sources_gn_wrong">PortKraken no puede leer esa carpeta. Elige otra.</string>
     <string name="sources_gn_sync">Carpeta de frontend sync (opcional)</string>
-    <string name="sources_gn_sync_help">Si usas el frontend sync de GameNative, elige también su carpeta: le dice a Recompa la tienda de cada juego.</string>
+    <string name="sources_gn_sync_help">Si usas el frontend sync de GameNative, elige también su carpeta: le dice a PortKraken la tienda de cada juego.</string>
     <string name="sources_romm">Servidor RomM</string>
     <plurals name="sources_gn_found">
         <item quantity="one">%d juego encontrado</item>
@@ -21,7 +21,7 @@
     <string name="gn_take">Usar de tu carpeta</string>
     <string name="gn_searching">Buscando en GameNative…</string>
     <string name="gn_linux">Este port necesita la versión de Linux del juego, y GameNative descarga la de Windows.</string>
-    <string name="gn_read_failed">Recompa no ha podido leer esa carpeta. Vuelve a elegirla en Ajustes &gt; Cuentas y fuentes.</string>
+    <string name="gn_read_failed">PortKraken no ha podido leer esa carpeta. Vuelve a elegirla en Ajustes &gt; Cuentas y fuentes.</string>
     <string name="gn_not_found">No está en tu carpeta local.</string>
     <string name="gn_pick_by_hand">Elegir la carpeta del juego a mano</string>
     <string name="gn_confirm">Estos se parecen a este juego. ¿Cuál es el tuyo?</string>
@@ -45,7 +45,7 @@
     <string name="gn_have_chip">Lo tienes en tu carpeta</string>
     <string name="local_title">Carpeta local</string>
     <string name="games_folder_title">Carpeta de juegos</string>
-    <string name="games_folder_help">Donde Recompa deja los archivos de juego que trae de Steam, GOG, Epic Games o RomM: una carpeta por juego. Memoria interna o tarjeta SD.</string>
+    <string name="games_folder_help">Donde PortKraken deja los archivos de juego que trae de Steam, GOG, Epic Games o RomM: una carpeta por juego. Memoria interna o tarjeta SD.</string>
     <string name="games_folder_none">Aún sin elegir. Una carpeta Juegos en la memoria interna va bien.</string>
     <string name="games_folder_free">%1$s · %2$s libres</string>
     <string name="games_folder_pick">Elegir carpeta</string>

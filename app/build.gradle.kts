@@ -9,15 +9,17 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "io.github.kalasyan.recompa"
+        // Its own id, so it installs beside Recompa. The code keeps Recompa's packages, and with them
+        // the names ports use to ask for files (recompa-sdk).
+        applicationId = "io.github.prayasj.portkraken"
         minSdk = 26
         targetSdk = 35
         // CI numbers each build so Android and Obtainium see every build as an update.
-        // Tagged releases (see release.yml) pass their version in RECOMPA_VERSION.
+        // Tagged releases (see release.yml) pass their version in PORTKRAKEN_VERSION.
         val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
-        val releaseVersion = System.getenv("RECOMPA_VERSION")
+        val releaseVersion = System.getenv("PORTKRAKEN_VERSION")
         versionCode = buildNumber ?: 1
-        versionName = releaseVersion ?: if (buildNumber != null) "0.1.0-nightly.$buildNumber" else "0.1.0"
+        versionName = releaseVersion ?: if (buildNumber != null) "1.0.0-nightly.$buildNumber" else "1.0.0"
 
         buildConfigField(
             "String",
@@ -36,12 +38,12 @@ android {
             keyPassword = "android"
         }
         // The private release key only exists in CI, decoded from repository secrets.
-        System.getenv("RECOMPA_KEYSTORE")?.let { keystore ->
+        System.getenv("PORTKRAKEN_KEYSTORE")?.let { keystore ->
             create("release") {
                 storeFile = file(keystore)
-                storePassword = System.getenv("RECOMPA_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("RECOMPA_KEY_ALIAS")
-                keyPassword = System.getenv("RECOMPA_KEY_PASSWORD")
+                storePassword = System.getenv("PORTKRAKEN_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("PORTKRAKEN_KEY_ALIAS")
+                keyPassword = System.getenv("PORTKRAKEN_KEY_PASSWORD")
             }
         }
     }

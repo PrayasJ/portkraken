@@ -21,7 +21,7 @@
     <string name="sources_connect_hint">Connectez Steam, GOG, Epic Games ou RomM dans Comptes et sources pour y prendre les fichiers.</string>
     <string name="romm_take_size">Prendre dans RomM · %s</string>
     <string name="filter_have">Vous l\'avez</string>
-    <string name="sources_accounts_notice">Recompa utilise votre compte uniquement pour voir et télécharger les jeux que vous possédez déjà. Steam, GOG et Epic Games ne sont pas affiliés à Recompa.</string>
+    <string name="sources_accounts_notice">PortKraken utilise votre compte uniquement pour voir et télécharger les jeux que vous possédez déjà. Steam, GOG et Epic Games ne sont pas affiliés à PortKraken.</string>
     <string name="files_pick_file">Dans le port, choisissez ce fichier : %s</string>
     <string name="port_folder_title">Dossier du port</string>
     <string name="port_folder_help">Le port cherche ses fichiers dans le dossier %1$s du stockage interne. À l\'écran suivant, ouvrez ce dossier (s\'il n\'existe pas, créez-le avec Nouveau dossier) et touchez Utiliser ce dossier.</string>
@@ -32,14 +32,14 @@
     <string name="settings_section_look">Apparence</string>
     <string name="settings_section_device">Appareil</string>
     <string name="settings_section_privacy">Notifications et confidentialité</string>
-    <string name="settings_section_about">À propos de Recompa</string>
+    <string name="settings_section_about">À propos de PortKraken</string>
     <string name="sources_not_connected">Non connecté</string>
     <string name="sources_expired">Reconnectez-vous</string>
     <string name="sources_connected_as">Connecté en tant que %s</string>
     <string name="asset_instructions">Instructions du port</string>
-    <string name="sources_privacy">Recompa ne collecte rien sur vos connexions : vous vous connectez directement auprès de Steam, GOG et Epic Games, et ce que vous saisissez leur est envoyé directement. Recompa garde seulement sur cet appareil, chiffré, le jeton qui maintient votre compte lié pour télécharger vos fichiers.</string>
+    <string name="sources_privacy">PortKraken ne collecte rien sur vos connexions : vous vous connectez directement auprès de Steam, GOG et Epic Games, et ce que vous saisissez leur est envoyé directement. PortKraken garde seulement sur cet appareil, chiffré, le jeton qui maintient votre compte lié pour télécharger vos fichiers.</string>
     <string name="files_repair">Vérifier et réparer</string>
-    <string name="files_repair_text">Recompa examine tous les fichiers du jeu et télécharge à nouveau ceux qui manquent ou diffèrent de ceux de la boutique. Ceux que vous avez modifiés (mods, réglages) reviennent aussi à l\'original.</string>
+    <string name="files_repair_text">PortKraken examine tous les fichiers du jeu et télécharge à nouveau ceux qui manquent ou diffèrent de ceux de la boutique. Ceux que vous avez modifiés (mods, réglages) reviennent aussi à l\'original.</string>
     <string name="files_checking">Vérification des fichiers du jeu…</string>
     <string name="files_checking_title">Vérification : %s</string>
     <string name="files_check_stop">Arrêter la vérification</string>

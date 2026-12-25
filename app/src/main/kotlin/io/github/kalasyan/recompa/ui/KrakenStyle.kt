@@ -1,0 +1,970 @@
+package io.github.kalasyan.recompa.ui
+
+
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.foundation.layout.wrapContentHeight
+import android.text.format.Formatter
+import android.view.KeyEvent as AndroidKeyEvent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Search
+
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.nativeKeyCode
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.kalasyan.recompa.BuildConfig
+import io.github.kalasyan.recompa.R
+import io.github.kalasyan.recompa.RecompaApplication
+import io.github.kalasyan.recompa.core.device.AbiChoice
+import io.github.kalasyan.recompa.core.install.PortStatus
+import io.github.kalasyan.recompa.install.InstallPhase
+import io.github.kalasyan.recompa.sources.GameDownloads
+import io.github.kalasyan.recompa.ui.theme.LocalPalette
+
+/*
+ * Console: PortKraken's own look. Platforms on a rail at the left, a featured game over a grid of
+ * covers, pages with tabs, and on a phone the same with a bar at the bottom.
+ */
+
+/** Icons drawn with one thick line, like the marks printed on a console. */
+private fun lineIcon(name: String, vararg paths: String): ImageVector =
+    ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+        paths.forEach {
+            addPath(addPathNodes(it), stroke = SolidColor(Color.Black), strokeLineWidth = 2.4f)
+        }
+    }.build()
+
+internal val DownloadIcon by lazy { lineIcon("Download", "M12 4V14.5M7 10l5 5 5-5M5 20H19") }
+internal val ToolsIcon by lazy { lineIcon("Tools", "M4 8H20V19H4zM9 8V5h6v3M4 13H20") }
+internal val GridIcon by lazy { lineIcon("Grid", "M4 4H10V10H4zM14 4H20V10H14zM4 14H10V20H4zM14 14H20V20H14z") }
+internal val TuneIcon by lazy { lineIcon("Tune", "M4 7H13M18.4 7A2.7 2.7 0 1 1 13 7 2.7 2.7 0 0 1 18.4 7M20 17H11M11 17A2.7 2.7 0 1 1 5.6 17 2.7 2.7 0 0 1 11 17") }
+internal val ChipIcon by lazy { lineIcon("Chip", "M6.5 6.5H17.500V17.500H6.5zM9.5 6.5V3M14.500 6.5V3M9.5 21V17.500M14.500 21V17.500M3 9.5H6.5M3 14.500H6.5M17.500 9.5H21M17.500 14.500H21") }
+
+/** The kraken beside the name. */
+@Composable
+internal fun KrakenBrand(modifier: Modifier = Modifier, logo: Dp = 48.dp, behind: Color = LocalPalette.current.night) {
+    val p = LocalPalette.current
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Kraken(logo, p.text, behind)
+        Spacer(Modifier.width(10.dp))
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge.copy(fontSize = (logo.value * 0.5f).sp), color = p.text, maxLines = 1)
+    }
+}
+
+/** Where the cover that was opened sat on the screen, so it can fly into its place on the game's page. */
+internal object CoverFlight {
+    var from: Rect? = null
+    var portId: String? = null
+}
+
+/** Whether the covers already made their entrance; only the first library after opening the app does. */
+private object Entrance {
+    var done = false
+}
+
+@Composable
+internal fun KrakenLibrary(ui: LibraryUi) {
+    val p = LocalPalette.current
+    val portrait = isPortrait()
+    BoxWithConstraints(Modifier.fillMaxSize().background(p.night)) {
+        val short = maxHeight < 600.dp
+        val rail = if (maxWidth < 1000.dp) 208.dp else 260.dp
+        val width = if (portrait) maxWidth else maxWidth - rail
+        Row(Modifier.fillMaxSize()) {
+            if (!portrait) PlatformRail(ui, Modifier.width(rail))
+            Column(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(if (portrait) WindowInsetsSides.Horizontal + WindowInsetsSides.Top else WindowInsetsSides.Vertical + WindowInsetsSides.End))) {
+                val side = if (portrait) 16.dp else 26.dp
+                if (portrait) {
+                    Row(Modifier.fillMaxWidth().padding(start = side, end = side, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        KrakenBrand(Modifier.weight(1f), 42.dp)
+                        LibraryKeys(ui)
+                    }
+                    val codes = listOf<String?>(null) + ui.platforms.map { it.first }
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = side, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        codes.forEach { code ->
+                            PickChip(code?.let { platformName(it) } ?: stringResource(R.string.list_all_platforms), code == ui.platform) { ui.onPlatform(code) }
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth().padding(horizontal = side, vertical = if (portrait) 0.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+                        KrakenTabs(ui.filters.map { stringResource(it.label) }, ui.filters.indexOf(ui.filter), { ui.onFilter(ui.filters[it]) })
+                    }
+                    if (!portrait) {
+                        Spacer(Modifier.width(12.dp))
+                        LibraryKeys(ui)
+                    }
+                }
+                ui.searchBar(Modifier.padding(horizontal = side).padding(bottom = 10.dp).fillMaxWidth(if (portrait) 1f else 0.7f))
+                if (ui.items.isEmpty()) {
+                    ui.emptyState(Modifier.weight(1f).fillMaxWidth())
+                } else {
+                    val state = rememberLazyGridState()
+                    val featured = !ui.searching && !short && !ui.secondShowing
+                    val columns = ((width - side * 2) / if (portrait) 170.dp else if (short) 130.dp else 200.dp).toInt().coerceIn(2, 8)
+                    // On the first row the featured game stays in sight over it.
+                    FocusSelectedOnChange(ui, portrait) { state.scrollToItem(if (featured && it >= columns) it + 1 else if (featured) 0 else it) }
+                    val entering = remember { !Entrance.done }
+                    LaunchedEffect(Unit) { Entrance.done = true }
+                    LazyVerticalGrid(
+                        GridCells.Fixed(columns),
+                        state = state,
+                        contentPadding = PaddingValues(start = side, end = side, top = 6.dp, bottom = 26.dp),
+                        horizontalArrangement = Arrangement.spacedBy(if (portrait) 14.dp else 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (portrait) 14.dp else 20.dp),
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                    ) {
+                        if (featured) {
+                            item(key = "featured", span = { GridItemSpan(maxLineSpan) }) {
+                                ui.selected?.let { FeaturedGame(ui, it, portrait) }
+                            }
+                        }
+                        itemsIndexed(ui.items, key = { _, it -> it.port.id }) { index, item ->
+                            KrakenCover(ui, item, Modifier.riseIn(index, entering && index < 16))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Search, order, genre and the rest, as square keys. */
+@Composable
+private fun LibraryKeys(ui: LibraryUi) {
+    val p = LocalPalette.current
+    val portrait = isPortrait()
+    val context = LocalContext.current
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (ui.offline) Tag(stringResource(R.string.offline_badge), Modifier.focusRing().clickable { context.openStatus() }, p.alert, p.onAlert)
+        SortButton(ui.sort, ui.onSort, p.text, iconOnly = true)
+        if (ui.genres.isNotEmpty() || ui.genre != null) GenreButton(ui, p.text, iconOnly = true)
+        if (!portrait) IconButton(onClick = ui.onSuggest, modifier = Modifier.focusRing()) {
+            Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.suggest_title))
+        }
+        IconButton(onClick = ui.onSearch, modifier = Modifier.focusRing()) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search)) }
+        if (!portrait) IconButton(onClick = ui.onSettings, modifier = Modifier.focusRing()) {
+            Icon(TuneIcon, contentDescription = stringResource(R.string.settings_title))
+        }
+        // Diagnostics (hashes and signers of installed apps) only in nightlies, not in releases.
+        if (BuildConfig.DEBUG && !portrait) IconButton(onClick = ui.onDiagnostics, modifier = Modifier.focusRing()) {
+            Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.diagnostics_title))
+        }
+    }
+}
+
+/** A chip that is picked or not; the picked one in the colour of the text. */
+@Composable
+internal fun PickChip(label: String, picked: Boolean, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Text(
+        label,
+        style = MaterialTheme.typography.titleSmall,
+        color = if (picked) p.night else p.text,
+        maxLines = 1,
+        modifier = Modifier.keepInView(picked).focusRing().background(if (picked) p.ink else p.raised, ChipShape)
+            .clickable(remember { MutableInteractionSource() }, null, onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp),
+    )
+}
+
+/** The side rail: the name, a key per platform and, at the bottom, downloads and the main menu. */
+@Composable
+private fun PlatformRail(ui: LibraryUi, modifier: Modifier) {
+    val p = LocalPalette.current
+    val openDownloads = LocalOpenDownloads.current
+    Column(
+        modifier.fillMaxHeight().background(p.rail).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical))
+            .padding(horizontal = 14.dp),
+    ) {
+        KrakenBrand(Modifier.padding(start = 4.dp, top = 16.dp, bottom = 14.dp), 46.dp, p.rail)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            RailKey(stringResource(R.string.list_all_platforms), ui.listCount, ui.platform == null) { ui.onPlatform(null) }
+            ui.platforms.forEach { (code, count) -> RailKey(platformName(code), count, ui.platform == code) { ui.onPlatform(code) } }
+        }
+        Column(Modifier.padding(vertical = 8.dp)) {
+            RailLink(DownloadIcon, stringResource(R.string.downloads_title), Modifier, ui.updates + ui.signatureBreakCount, openDownloads)
+            RailLink(GridIcon, stringResource(R.string.hub_title), Modifier.hubTourTarget(), 0, ui.onHub)
+        }
+    }
+}
+
+@Composable
+internal fun RailKey(label: String, count: Int?, picked: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Key(
+        onClick,
+        modifier.fillMaxWidth().keepInView(picked).focusRing(),
+        kind = if (picked) KeyKind.PRIMARY else KeyKind.SECONDARY,
+        face = if (picked) null else p.railKey,
+        edge = if (picked) null else p.railEdge,
+        contentPadding = PaddingValues(horizontal = 16.dp),
+    ) {
+        Text(label, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+        if (count != null) Text("$count", style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun RailLink(icon: ImageVector, label: String, modifier: Modifier, count: Int, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Row(
+        modifier.fillMaxWidth().focusRing().clip(KeyShape).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = p.text, modifier = Modifier.size(22.dp))
+        Text(label, Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.titleMedium, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (count > 0) Tag("$count", color = p.alert, textColor = p.onAlert)
+    }
+}
+
+/** Opens the downloads and updates screen, from the rail. */
+internal val LocalOpenDownloads = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
+
+/** The selected game, big: its name, what it is, a key to install or open it, and its art. */
+@Composable
+private fun FeaturedGame(ui: LibraryUi, item: PortItem, portrait: Boolean) {
+    val p = LocalPalette.current
+    val manager = rememberInstallManager()
+    val context = LocalContext.current
+    val port = item.port
+    val status = ui.statuses[port.id]
+    val fork = manager.installedFork(port) ?: port.recommendedFork
+    val keys: @Composable () -> Unit = {
+        when {
+            fork != null && status != null && status.installed && status !is PortStatus.UpdateAvailable ->
+                Button(onClick = { manager.launchIntent(port, fork)?.let(context::startSafely) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_open)) }
+            fork?.release != null && item.compatible && status is PortStatus.UpdateAvailable ->
+                Button(onClick = { manager.install(port, fork); ui.onOpen(item) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.section_update)) }
+            fork?.release != null && item.compatible && status == PortStatus.NotInstalled ->
+                Button(onClick = { manager.install(port, fork); ui.onOpen(item) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_install)) }
+        }
+        if (!portrait) OutlinedButton(onClick = { ui.onOpen(item) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_details)) }
+    }
+    val shape = RoundedCornerShape(p.corner)
+    val art: @Composable (Modifier) -> Unit = { m ->
+        androidx.compose.animation.Crossfade(port, m, tween(250), label = "featured") { PortHero(it, Modifier.fillMaxSize(), Alignment.Center) }
+    }
+    if (portrait) {
+        Column(Modifier.fillMaxWidth().clip(shape).background(p.surface).clickable { ui.onOpen(item) }) {
+            art(Modifier.fillMaxWidth().height(170.dp))
+            Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(port.name, style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(portFacts(item), style = MaterialTheme.typography.bodyMedium, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                keys()
+            }
+        }
+        return
+    }
+    Row(Modifier.fillMaxWidth().height(300.dp).clip(shape).background(p.surface)) {
+        Column(Modifier.weight(1f).fillMaxHeight().padding(28.dp)) {
+            Text(port.name, style = MaterialTheme.typography.displaySmall.copy(fontSize = 42.sp, lineHeight = 46.sp), color = p.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(10.dp))
+            Text(portFacts(item), style = MaterialTheme.typography.bodyLarge, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            owned(item).firstOrNull()?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = p.muted) }
+                ?: port.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = p.muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            Spacer(Modifier.weight(1f))
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) { keys() }
+        }
+        art(Modifier.fillMaxHeight().fillMaxWidth(0.46f))
+    }
+}
+
+/** "You have it on Epic" and the like, for every store or folder that has the game. */
+@Composable
+private fun owned(item: PortItem): List<String> = listOfNotNull(
+    if (inEpic(item.port)) stringResource(R.string.epic_have_chip) else null,
+    if (inSteam(item.port)) stringResource(R.string.steam_have_chip) else null,
+    if (inGog(item.port)) stringResource(R.string.gog_have_chip) else null,
+    if (inRomm(item.port)) stringResource(R.string.romm_have_chip) else null,
+    if (inGameNative(item.port)) stringResource(R.string.gn_have_chip) else null,
+)
+
+@Composable
+private fun KrakenCover(ui: LibraryUi, item: PortItem, modifier: Modifier) {
+    val p = LocalPalette.current
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val scale by animateFloatAsState(if (focused) 1.03f else 1f, tween(160), label = "cover")
+    val unavailable = !item.compatible || item.port.recommendedFork == null
+    var bounds by remember { mutableStateOf<Rect?>(null) }
+    val shape = RoundedCornerShape(p.corner)
+    Box(
+        modifier
+            .fillMaxWidth()
+            .aspectRatio(2f / 3f)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .consoleRing(focused, p.corner)
+            .then(if (item == ui.selected) Modifier.focusRequester(ui.focusTarget) else Modifier)
+            .onFocusChanged { if (it.isFocused) ui.onSelect(item) }
+            .onGloballyPositioned { bounds = it.boundsInRoot() }
+            .clip(shape)
+            .clickable(interaction, indication = null, role = Role.Button) {
+                CoverFlight.from = bounds
+                CoverFlight.portId = item.port.id
+                ui.onOpen(item)
+            },
+    ) {
+        PortCover(item.port, Modifier.fillMaxSize().graphicsLayer { alpha = if (unavailable) 0.45f else 1f })
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.62f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.82f))))
+        Text(
+            item.port.name,
+            style = MaterialTheme.typography.titleLarge.copy(fontSize = 17.sp, lineHeight = 20.sp),
+            color = Color.White,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.BottomStart).padding(13.dp),
+        )
+        val status = ui.statuses[item.port.id]
+        val tag = Modifier.align(Alignment.TopStart).padding(10.dp)
+        when {
+            item.port.id in ui.signatureChanges -> Tag(stringResource(R.string.status_signature_badge), tag, SignatureWarn, Color(0xFF2B1400))
+            status is PortStatus.UpdateAvailable -> Tag(stringResource(R.string.status_update), tag, p.alert, p.onAlert)
+            status != null && status != PortStatus.NotInstalled -> Tag(stringResource(R.string.status_installed), tag, p.secondary, p.onSecondary)
+            item.port.id in ui.newIds -> Tag(stringResource(R.string.status_new), tag, p.accent, p.onAccent)
+        }
+        if (ui.isFavorite(item)) {
+            Icon(Icons.Filled.Favorite, contentDescription = stringResource(R.string.favorite), tint = p.alert,
+                modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).background(p.surface, TagShape).padding(5.dp).size(18.dp))
+        }
+    }
+}
+
+/** The library before the catalog arrives: its shapes, with a light running over them. */
+@Composable
+internal fun KrakenSkeleton() {
+    val p = LocalPalette.current
+    val portrait = isPortrait()
+    val label = stringResource(R.string.loading)
+    Row(Modifier.fillMaxSize().background(p.night).semantics { contentDescription = label }) {
+        if (!portrait) {
+            Column(Modifier.width(260.dp).fillMaxHeight().background(p.rail).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Top)).padding(horizontal = 14.dp)) {
+                KrakenBrand(Modifier.padding(start = 4.dp, top = 16.dp, bottom = 14.dp), 46.dp, p.rail)
+                repeat(8) { Box(Modifier.padding(vertical = 5.dp).fillMaxWidth().height(50.dp).shimmer(KeyShape)) }
+            }
+        }
+        Column(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = if (portrait) 16.dp else 26.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            if (portrait) KrakenBrand(logo = 42.dp) else Box(Modifier.width(420.dp).height(44.dp).shimmer())
+            Box(Modifier.fillMaxWidth().height(if (portrait) 250.dp else 300.dp).shimmer(RoundedCornerShape(14.dp)))
+            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                repeat(if (portrait) 2 else 4) { Box(Modifier.weight(1f).aspectRatio(2f / 3f).shimmer(RoundedCornerShape(14.dp))) }
+            }
+        }
+    }
+}
+
+/** A game's page: its art across the top, the cover over it, the actions beside, and tabs below. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Unit, onFavorite: () -> Unit, onShare: () -> Unit) {
+    val p = LocalPalette.current
+    val port = item.port
+    val portrait = isPortrait()
+    val scroll = rememberScrollState()
+    val sections = portTabs(item, galleryHeight = if (portrait) 150.dp else 220.dp)
+    val groups = buildList {
+        add(PortGroup.OVERVIEW)
+        listOf(PortGroup.FILES, PortGroup.VERSIONS, PortGroup.REPORTS, PortGroup.IMAGES).forEach { g -> if (sections.any { it.group == g }) add(g) }
+    }
+    var picked by rememberSaveable(port.id) { mutableStateOf(PortGroup.OVERVIEW) }
+    val group = picked.takeIf { it in groups } ?: PortGroup.OVERVIEW
+
+    // The page fades in while the cover flies from the library to its place here.
+    val from = remember(port.id) { CoverFlight.from.takeIf { CoverFlight.portId == port.id && animationsOn() }.also { CoverFlight.from = null } }
+    val arrive = remember(port.id) { Animatable(0f) }
+    LaunchedEffect(port.id) { arrive.animateTo(1f, tween(360, easing = CubicBezierEasing(0.3f, 0.9f, 0.3f, 1f))) }
+    val settle = Modifier.graphicsLayer { alpha = arrive.value; translationY = (1 - arrive.value) * 26.dp.toPx() }
+    var place by remember(port.id) { mutableStateOf<Rect?>(null) }
+    val flying = Modifier.graphicsLayer {
+        val to = place
+        if (from == null || to == null || to.width <= 0f) {
+            alpha = arrive.value
+        } else {
+            val back = 1 - arrive.value
+            transformOrigin = TransformOrigin(0f, 0f)
+            scaleX = 1 + (from.width / to.width - 1) * back
+            scaleY = scaleX
+            translationX = (from.left - to.left) * back
+            translationY = (from.top - to.top) * back
+        }
+    }
+
+    Box(
+        Modifier.fillMaxSize().background(p.night).onPreviewKeyEvent { event ->
+            val step = when (event.key.nativeKeyCode) {
+                AndroidKeyEvent.KEYCODE_BUTTON_L1 -> -1
+                AndroidKeyEvent.KEYCODE_BUTTON_R1 -> 1
+                else -> return@onPreviewKeyEvent false
+            }
+            if (event.type == KeyEventType.KeyDown) picked = groups[(groups.indexOf(group) + step).mod(groups.size)]
+            true
+        },
+    ) {
+        // Opened by touch, nothing holds the focus and L1/R1 would reach nobody: this unseen spot takes it.
+        val keysHere = remember { FocusRequester() }
+        var focused by remember { mutableStateOf(false) }
+        LaunchedEffect(port.id) {
+            kotlinx.coroutines.delay(450)
+            if (!focused) runCatching { keysHere.requestFocus() }
+            // Focusing the main button can nudge the page: it opens from its top.
+            if (scroll.value in 1..200) scroll.animateScrollTo(0)
+        }
+        Box(Modifier.size(1.dp).focusRequester(keysHere).focusTarget())
+        Column(Modifier.fillMaxSize().onFocusChanged { focused = it.hasFocus }.verticalScroll(scroll).dpadScroll(scroll)) {
+            val side = if (portrait) 18.dp else 36.dp
+            val banner = if (portrait) 250.dp else 200.dp
+            Box {
+                PortHero(port, Modifier.fillMaxWidth().height(banner).graphicsLayer { alpha = arrive.value }, Alignment.Center)
+                Row(
+                    Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)).padding(horizontal = side, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    IconButton(onClick = onBack, modifier = Modifier.focusRing().size(46.dp)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
+                    Spacer(Modifier.weight(1f))
+                    IconButton(onClick = onFavorite, modifier = Modifier.focusRing().size(46.dp)) { Heart(favorite) }
+                    IconButton(onClick = onShare, modifier = Modifier.focusRing().size(46.dp)) { Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.share_port)) }
+                }
+            }
+            val facts: @Composable () -> Unit = {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!(port.isUtility && port.systems.isEmpty())) {
+                        Tag(if (port.isEmulator) platformLabel(port) else platformName(port.platformOf(pickedFork(port))))
+                    }
+                    Tag(if (port.isPortBuilder || port.isUtility) typeName(port) else typeName(pickedFork(port).type ?: port.type))
+                    port.genres.forEach { Tag(genreName(it)) }
+                    owned(item).forEach { text ->
+                        Tag(text, Modifier.focusRing().clickable { if (PortGroup.FILES in groups) picked = PortGroup.FILES }, p.secondary, p.onSecondary)
+                    }
+                }
+            }
+            val title: @Composable () -> Unit = {
+                Text(port.name, style = MaterialTheme.typography.displaySmall.copy(fontSize = if (portrait) 34.sp else 46.sp, lineHeight = if (portrait) 38.sp else 50.sp),
+                    color = p.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                if (port.game != port.name) Text(stringResource(R.string.original_game, port.game), style = MaterialTheme.typography.bodyLarge, color = p.muted)
+            }
+            if (portrait) {
+                Column(settle.padding(horizontal = side, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    title()
+                    facts()
+                    CompositionLocalProvider(LocalRider provides true) { PortActions(item) }
+                }
+            } else {
+                Row(Modifier.padding(horizontal = side), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                    // Lifted over the banner without taking its space below.
+                    Box(Modifier.width(224.dp).height(260.dp)) {
+                        PortCover(
+                            port,
+                            // Taller than its place: it hangs from the top instead of being centred over it.
+                            Modifier.offset(y = (-76).dp).wrapContentHeight(Alignment.Top, unbounded = true).width(224.dp)
+                                .onGloballyPositioned { if (place == null) place = it.boundsInRoot() }
+                                .then(flying)
+                                .drawBehind {
+                                    val o = 6.dp.toPx()
+                                    drawRoundRect(p.night, androidx.compose.ui.geometry.Offset(-o, -o), androidx.compose.ui.geometry.Size(size.width + 2 * o, size.height + 2 * o),
+                                        androidx.compose.ui.geometry.CornerRadius(p.corner.toPx() + o))
+                                },
+                        )
+                    }
+                    Column(settle.weight(1f).padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        facts()
+                        title()
+                        CompositionLocalProvider(LocalRider provides true) { PortActions(item) }
+                    }
+                }
+            }
+            Column(settle.padding(horizontal = side).padding(top = if (portrait) 4.dp else 24.dp, bottom = 32.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                val names = groups.map {
+                    stringResource(when (it) {
+                        PortGroup.OVERVIEW -> R.string.section_overview
+                        PortGroup.FILES -> R.string.section_files
+                        PortGroup.VERSIONS -> R.string.section_versions
+                        PortGroup.REPORTS -> R.string.section_reports
+                        PortGroup.IMAGES -> R.string.section_gallery
+                    })
+                }
+                Box(Modifier.horizontalScroll(rememberScrollState())) { KrakenTabs(names, groups.indexOf(group), { picked = groups[it] }) }
+                androidx.compose.animation.AnimatedContent(group, label = "page", transitionSpec = {
+                    androidx.compose.animation.fadeIn(tween(200)) togetherWith androidx.compose.animation.fadeOut(tween(90))
+                }) { shown ->
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                        if (shown == PortGroup.OVERVIEW) {
+                            port.description?.let { KrakenPanel(Modifier.fillMaxWidth()) { Text(it, style = MaterialTheme.typography.bodyLarge, color = p.text) } }
+                            val stats = portStats(item)
+                            if (stats.isNotEmpty()) KrakenPanel(Modifier.fillMaxWidth()) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(44.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                    stats.forEach { stat ->
+                                        Column {
+                                            Text(stat.value, style = MaterialTheme.typography.headlineMedium, color = p.text, maxLines = 1)
+                                            Text(stat.label, style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        val inTab = sections.filter { it.group == shown }
+                        inTab.forEach { tab ->
+                            KrakenPanel(Modifier.fillMaxWidth(), spacing = 4.dp) {
+                                if (inTab.size > 1 || shown == PortGroup.OVERVIEW) {
+                                    Text(tab.title, style = MaterialTheme.typography.titleLarge, color = p.text)
+                                    Spacer(Modifier.height(8.dp))
+                                }
+                                CompositionLocalProvider(LocalSourceChipsInHeader provides true, LocalRider provides true) { tab.content() }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The heart fills and bounces once when a game becomes a favourite. */
+@Composable
+private fun Heart(favorite: Boolean) {
+    val p = LocalPalette.current
+    val size = remember { Animatable(1f) }
+    var first by remember { mutableStateOf(true) }
+    LaunchedEffect(favorite) {
+        if (first) { first = false; return@LaunchedEffect }
+        if (!favorite) return@LaunchedEffect
+        size.snapTo(0.3f)
+        size.animateTo(1f, tween(350, easing = CubicBezierEasing(0.2f, 2.2f, 0.4f, 1f)))
+    }
+    Icon(
+        if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+        contentDescription = stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
+        tint = if (favorite) p.alert else p.text,
+        modifier = Modifier.graphicsLayer { scaleX = size.value; scaleY = size.value },
+    )
+}
+
+/** A check that draws itself inside a disc: something finished well. */
+@Composable
+internal fun DoneMark(size: Dp = 40.dp) {
+    val p = LocalPalette.current
+    val drawn = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { drawn.animateTo(1f, tween(500)) }
+    Canvas(Modifier.size(size)) {
+        val u = this.size.width / 24f
+        drawCircle(p.accent, radius = this.size.width / 2 * keys(drawn.value, 0f to 0f, 0.35f to 1.1f, 0.55f to 1f).coerceAtMost(1.1f))
+        val t = ((drawn.value - 0.45f) / 0.55f).coerceIn(0f, 1f)
+        if (t > 0f) {
+            val path = androidx.compose.ui.graphics.Path().apply {
+                moveTo(7f * u, 12.5f * u)
+                val a = (t / 0.35f).coerceAtMost(1f)
+                lineTo((7f + 3.5f * a) * u, (12.5f + 3.5f * a) * u)
+                val b = ((t - 0.35f) / 0.65f).coerceIn(0f, 1f)
+                if (b > 0f) lineTo((10.5f + 7f * b) * u, (16f - 7.5f * b) * u)
+            }
+            drawPath(path, p.onAccent, style = Stroke(2.8f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+/** What is downloading now and what has a new version, all in one place. */
+@Composable
+internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (PortItem) -> Unit) {
+    val p = LocalPalette.current
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as RecompaApplication }
+    val manager = rememberInstallManager()
+    val items = (state as? CatalogState.Ready)?.let { it.items + it.emulators }.orEmpty()
+    val byId = remember(items) { items.associateBy { it.port.id } }
+    val revision by manager.revision.collectAsStateWithLifecycle()
+    val phases by manager.phases.collectAsStateWithLifecycle()
+    val files by app.gameDownloads.items.collectAsStateWithLifecycle()
+    val updatingAll by manager.updatingAll.collectAsStateWithLifecycle()
+    val ports = remember(items) { items.map { it.port } }
+    val updates = remember(ports, revision) { manager.pendingUpdates(ports) }
+    val breaks = remember(ports, revision) { manager.signatureBreaks(ports) }
+    val installing = phases.filterValues { it != InstallPhase.Idle }
+    val copying = files.values.filter { it.status != GameDownloads.Status.Done }
+    // What finished while this screen was open stays, with its tick.
+    val seen = remember { mutableSetOf<String>() }
+    copying.forEach { seen += it.key }
+    val finished = files.values.filter { it.status == GameDownloads.Status.Done && it.key in seen }
+    val waiting = updates.filter { it.port.id !in installing }
+    val portrait = isPortrait()
+    val side = if (portrait) 16.dp else 36.dp
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+    Column(Modifier.fillMaxSize().background(p.night).windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = side, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (!portrait) IconButton(onClick = onBack, modifier = Modifier.focusRequester(first).focusRing().size(46.dp)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+            }
+            Text(stringResource(R.string.downloads_title), Modifier.weight(1f), style = if (portrait) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium, color = p.text)
+            if (waiting.size > 1 || updatingAll) Button(onClick = { manager.updateAll(ports) }, enabled = !updatingAll, modifier = Modifier.focusRing()) {
+                if (updatingAll) {
+                    CircularProgressIndicator(Modifier.size(22.dp), color = p.onAccent)
+                    Spacer(Modifier.width(10.dp))
+                }
+                Text(if (updatingAll) stringResource(R.string.updating_all) else stringResource(R.string.update_all, waiting.size))
+            }
+        }
+        if (installing.isEmpty() && copying.isEmpty() && finished.isEmpty() && waiting.isEmpty() && breaks.isEmpty()) {
+            Column(Modifier.weight(1f).fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Kraken(150.dp, p.accent, p.night)
+                Spacer(Modifier.height(18.dp))
+                Text(stringResource(R.string.downloads_none), style = MaterialTheme.typography.titleMedium, color = p.muted)
+            }
+            return@Column
+        }
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = side).padding(bottom = 26.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            if (installing.isNotEmpty() || copying.isNotEmpty() || finished.isNotEmpty()) KrakenPanel(Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.downloads_now), style = MaterialTheme.typography.titleLarge, color = p.text)
+                var n = 0
+                installing.forEach { (id, phase) ->
+                    if (n++ > 0) HorizontalDivider(color = p.raised, thickness = 2.dp)
+                    val progress = when (phase) {
+                        is InstallPhase.Downloading -> phase.progress
+                        is InstallPhase.Paused -> phase.progress ?: 0f
+                        else -> null
+                    }
+                    val text = when (phase) {
+                        is InstallPhase.Downloading -> stringResource(R.string.phase_downloading)
+                        is InstallPhase.Paused -> stringResource(R.string.phase_paused)
+                        InstallPhase.Verifying -> stringResource(R.string.phase_verifying)
+                        InstallPhase.Installing -> stringResource(R.string.phase_installing)
+                        InstallPhase.AwaitingUser -> stringResource(R.string.phase_awaiting_user)
+                        InstallPhase.NeedsPermission -> stringResource(R.string.needs_permission)
+                        is InstallPhase.Failed -> errorText(phase.error)
+                        else -> ""
+                    }
+                    val moving = phase is InstallPhase.Downloading || phase is InstallPhase.Paused || phase == InstallPhase.Verifying || phase == InstallPhase.Installing
+                    DownloadLine(byId[id], manager.label(id), text, moving, progress, onOpen) {
+                        when (phase) {
+                            is InstallPhase.Downloading -> OutlinedButton(onClick = { manager.pause(id) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_pause)) }
+                            is InstallPhase.Paused -> Button(onClick = { manager.resume(id) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_resume)) }
+                            is InstallPhase.Failed -> OutlinedButton(onClick = { manager.dismiss(id) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.dismiss)) }
+                            else -> Unit
+                        }
+                    }
+                }
+                copying.forEach { item ->
+                    if (n++ > 0) HorizontalDivider(color = p.raised, thickness = 2.dp)
+                    val key = item.key
+                    val status = item.status
+                    val (bytes, total) = when (status) {
+                        is GameDownloads.Status.Running -> status.bytes to status.total
+                        is GameDownloads.Status.Paused -> status.bytes to status.total
+                        is GameDownloads.Status.Zipping -> status.bytes to status.total
+                        is GameDownloads.Status.Checking -> status.bytes to status.total
+                        else -> 0L to null
+                    }
+                    val sizes = if (total != null && total > 0) Formatter.formatShortFileSize(context, bytes) + " / " + Formatter.formatShortFileSize(context, total) else ""
+                    val text = listOf(when (status) {
+                        is GameDownloads.Status.Paused -> stringResource(R.string.phase_paused)
+                        is GameDownloads.Status.Zipping -> stringResource(R.string.store_zipping)
+                        is GameDownloads.Status.Checking -> stringResource(R.string.files_checking)
+                        is GameDownloads.Status.Failed, is GameDownloads.Status.NoSpace -> stringResource(R.string.error_download)
+                        else -> stringResource(R.string.section_files)
+                    }, sizes).filter { it.isNotEmpty() }.joinToString(", ")
+                    val stopped = status is GameDownloads.Status.Failed || status is GameDownloads.Status.NoSpace
+                    DownloadLine(byId[key.substringBefore('/')], item.label, text, !stopped, if (total != null && total > 0) bytes.toFloat() / total else null, onOpen) {
+                        when (status) {
+                            is GameDownloads.Status.Paused, is GameDownloads.Status.Failed, is GameDownloads.Status.NoSpace ->
+                                Button(onClick = { app.gameDownloads.resume(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_resume)) }
+                            is GameDownloads.Status.Running, is GameDownloads.Status.Checking ->
+                                OutlinedButton(onClick = { app.gameDownloads.pause(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_pause)) }
+                            else -> Unit
+                        }
+                    }
+                }
+                finished.forEach { item ->
+                    if (n++ > 0) HorizontalDivider(color = p.raised, thickness = 2.dp)
+                    DownloadLine(byId[item.key.substringBefore('/')], item.label, stringResource(R.string.section_files), false, null, onOpen) { DoneMark() }
+                }
+            }
+            if (waiting.isNotEmpty() || breaks.isNotEmpty()) KrakenPanel(Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.downloads_updates), style = MaterialTheme.typography.titleLarge, color = p.text)
+                var n = 0
+                waiting.forEach { update ->
+                    if (n++ > 0) HorizontalDivider(color = p.raised, thickness = 2.dp)
+                    val old = manager.installedTag(update.port, update.fork)
+                    val size = update.fork.release?.let { AbiChoice.assetFor(it, deviceAbis()).size }
+                    val versions = listOfNotNull(old, update.fork.release?.tag).joinToString(" → ")
+                    DownloadLine(byId[update.port.id], update.port.name, listOfNotNull(versions, size?.let { sizeText(it) }).joinToString(", "), false, null, onOpen) {
+                        OutlinedButton(onClick = { manager.install(update.port, update.fork) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.section_update)) }
+                    }
+                }
+                breaks.forEach { update ->
+                    if (n++ > 0) HorizontalDivider(color = p.raised, thickness = 2.dp)
+                    DownloadLine(byId[update.port.id], update.port.name, stringResource(R.string.status_signature_changed), false, null, onOpen) {
+                        OutlinedButton(onClick = { byId[update.port.id]?.let(onOpen) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_details)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadLine(item: PortItem?, name: String, text: String, bar: Boolean, progress: Float?, onOpen: (PortItem) -> Unit, action: @Composable () -> Unit) {
+    val p = LocalPalette.current
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        Row(
+            Modifier.weight(1f).focusRing().clip(ChipShape).clickable(enabled = item != null) { item?.let(onOpen) },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            if (item != null) PortCover(item.port, Modifier.width(48.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(item?.port?.name ?: name, style = MaterialTheme.typography.titleMedium, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (text.isNotEmpty()) Text(text, style = MaterialTheme.typography.bodyMedium, color = p.muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                if (bar) {
+                    if (progress != null) LinearProgressIndicator({ progress }, Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
+            }
+        }
+        action()
+    }
+}
+
+internal enum class PhoneTab { GAMES, DOWNLOADS, TOOLS, SETTINGS }
+
+/** The bar at the bottom of a phone. */
+@Composable
+internal fun PhoneBar(current: PhoneTab, badge: Int, onPick: (PhoneTab) -> Unit) {
+    val p = LocalPalette.current
+    Row(Modifier.fillMaxWidth().background(p.rail).navigationBarsPadding().padding(vertical = 10.dp)) {
+        PhoneTab.entries.forEach { tab ->
+            val picked = tab == current
+            val (icon, label) = when (tab) {
+                PhoneTab.GAMES -> GridIcon to R.string.hub_ports
+                PhoneTab.DOWNLOADS -> DownloadIcon to R.string.downloads_tab
+                PhoneTab.TOOLS -> ToolsIcon to R.string.hub_emulators
+                PhoneTab.SETTINGS -> TuneIcon to R.string.settings_title
+            }
+            val back by animateFloatAsState(if (picked) 1f else 0f, tween(200), label = "bar")
+            Column(
+                Modifier.weight(1f).clickable(remember { MutableInteractionSource() }, null, role = Role.Tab) { onPick(tab) },
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Box(Modifier.focusRing().width(54.dp).height(30.dp).drawBehind {
+                    val w = size.width * (0.6f + 0.4f * back)
+                    drawRoundRect(p.accent, androidx.compose.ui.geometry.Offset((size.width - w) / 2, 0f), androidx.compose.ui.geometry.Size(w, size.height),
+                        androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()), alpha = back)
+                }, contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = null, tint = if (picked) p.onAccent else p.muted, modifier = Modifier.size(20.dp))
+                    if (badge > 0 && tab == PhoneTab.DOWNLOADS) {
+                        Text("$badge", style = MaterialTheme.typography.labelSmall, color = p.onAlert,
+                            modifier = Modifier.align(Alignment.TopEnd).background(p.alert, TagShape).padding(horizontal = 5.dp))
+                    }
+                }
+                Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = if (picked) p.text else p.muted, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** A card of the main menu: a picture on top, its name and count below. */
+@Composable
+internal fun KrakenHubCard(
+    section: AppSection,
+    title: String,
+    count: String,
+    updates: Int,
+    requester: FocusRequester,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    enabled: Boolean,
+    collage: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
+) {
+    val p = LocalPalette.current
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val scale by animateFloatAsState(if (focused) 1.02f else 1f, tween(160), label = "hub")
+    val portrait = isPortrait()
+    val frame = modifier
+        .riseIn(section.ordinal)
+        .graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (enabled) 1f else 0.5f }
+        .consoleRing(focused, p.corner)
+        .focusRequester(requester)
+        .clip(RoundedCornerShape(p.corner))
+        .background(p.surface)
+        .clickable(interaction, indication = null, role = Role.Button) { if (enabled) onClick() }
+    val icon = when (section) {
+        AppSection.PORTS -> null
+        AppSection.EMULATORS -> ToolsIcon
+        AppSection.DRIVERS -> ChipIcon
+        else -> GridIcon
+    }
+    val words: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.headlineMedium, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(count, style = MaterialTheme.typography.bodyLarge, color = p.muted)
+            if (updates > 0) Tag(pluralStringResource(R.plurals.hub_updates, updates, updates), color = p.alert, textColor = p.onAlert)
+        }
+    }
+    if (portrait) {
+        Row(frame.heightIn(max = 150.dp).padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(70.dp).clip(ChipShape).background(p.accent), contentAlignment = Alignment.Center) {
+                if (icon == null) collage() else Icon(icon, contentDescription = null, tint = p.onAccent, modifier = Modifier.size(38.dp))
+            }
+            Spacer(Modifier.width(20.dp))
+            words()
+        }
+    } else {
+        Column(frame) {
+            Box(Modifier.weight(1f).fillMaxWidth().background(p.accent), contentAlignment = Alignment.Center) {
+                if (icon == null) collage() else Icon(icon, contentDescription = null, tint = p.onAccent, modifier = Modifier.size(140.dp))
+            }
+            Box(Modifier.fillMaxWidth().heightIn(min = 136.dp).padding(24.dp)) { words() }
+        }
+    }
+}
+
+/** The opening: the kraken lands, wakes up and says its name. Any touch or button skips it ([onDone]). */
+@Composable
+internal fun Splash(onDone: () -> Unit) {
+    val p = LocalPalette.current
+    val clock = rememberClock()
+    val moving = remember { animationsOn() }
+    val leaving = remember { Animatable(1f) }
+    LaunchedEffect(Unit) {
+        // Animations off: no opening at all.
+        if (moving) {
+            kotlinx.coroutines.delay((SPLASH_SECONDS * 1000).toLong())
+            leaving.animateTo(0f, tween(220))
+        }
+        onDone()
+    }
+    val name = stringResource(R.string.app_name)
+    Box(
+        Modifier.fillMaxSize().graphicsLayer { alpha = leaving.value }.background(p.night)
+            .clickable(remember { MutableInteractionSource() }, null, onClick = onDone),
+        contentAlignment = Alignment.Center,
+    ) {
+        val size = if (isPortrait()) 210.dp else 280.dp
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Kraken(
+                size, p.accent, p.night,
+                Modifier.drawBehind {
+                    // A ring spreads from where it lands.
+                    val t = (clock.value - 0.4f) / 0.9f
+                    if (t in 0f..1f) {
+                        val e = 1 - (1 - t) * (1 - t) * (1 - t)
+                        drawCircle(p.accent, radius = this.size.width * (0.24f + 0.71f * e), alpha = 0.9f * (1 - e), style = Stroke(this.size.width / 14))
+                    }
+                },
+            ) { landing(clock.value) }
+            Spacer(Modifier.height(22.dp))
+            Row(Modifier.semantics(mergeDescendants = true) { contentDescription = name }) {
+                name.forEachIndexed { i, letter ->
+                    Text(
+                        letter.toString(),
+                        style = MaterialTheme.typography.displaySmall.copy(fontSize = if (isPortrait()) 44.sp else 62.sp, lineHeight = 70.sp),
+                        color = p.text,
+                        modifier = Modifier.graphicsLayer {
+                            val v = keys(clock.value - 1.5f - i * 0.035f, 0f to 0f, 0.35f to 1f, easing = CubicBezierEasing(0.2f, 1.3f, 0.4f, 1f))
+                            alpha = v.coerceIn(0f, 1f)
+                            translationY = (1 - v) * 44.dp.toPx()
+                        },
+                    )
+                }
+            }
+        }
+    }
+}

@@ -197,7 +197,7 @@ class EpicAccount(val context: Context) {
         val games = coroutineScope {
             owned.map { game ->
                 val old = known[game.appName]
-                val now = if (old == null) game else game.copy(title = old.title, dlc = old.dlc, mainItem = old.mainItem)
+                val now = if (old == null) game else game.copy(title = old.title, dlc = old.dlc, mainItem = old.mainItem, cover = old.cover)
                 async { if (isComplete(now)) now else slots.withPermit { withDetails(now) } }
             }.awaitAll()
         }
@@ -211,6 +211,18 @@ class EpicAccount(val context: Context) {
     /** A library kept by a version that didn't note which game each DLC is for: asked again, once per DLC. */
     suspend fun completeDlc() {
         if (_library.value.any { it.dlc && it.mainItem.isEmpty() }) refreshLibrary()
+    }
+
+    /** The covers of a library kept by a version that didn't note them, shown as they arrive. */
+    suspend fun completeCovers() {
+        _library.value.filter { !it.dlc && it.cover == null && it.title.isNotEmpty() }.chunked(30).forEach { batch ->
+            val slots = Semaphore(6)
+            val found = coroutineScope { batch.map { async { slots.withPermit { withDetails(it) } } }.awaitAll() }
+            if (found.all { it.cover == null }) return
+            val byName = found.filter { it.cover != null }.associateBy { it.appName }
+            _library.value = _library.value.map { byName[it.appName]?.let { new -> it.copy(cover = new.cover) } ?: it }
+            prefs.edit { putString(GAMES, EpicContent.encodeLibrary(_library.value)) }
+        }
     }
 
     /** A title that can't be had now is asked again on the next look at the library. */

@@ -69,6 +69,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
         _plans.update { it + (game.key to Plan.Asking) }
         scope.launch {
             val answer = runCatching { plan(game) }.getOrElse { Plan.Error(app.storePlans.message(it)) }
+            if (answer is Plan.Ready) app.gameInfos.sized(game, answer.bytes)
             _plans.update { it + (game.key to answer) }
         }
     }
@@ -93,8 +94,11 @@ class WindowsGames(private val app: PortKrakenApplication) {
         return Plan.Ready(plan.totalBytes ?: 0, plan, dir, told, record)
     }
 
-    /** On the shared storage, where there is most room and file names ignore case as Windows does. */
-    private fun root() = File(app.getExternalFilesDir(null) ?: app.filesDir, "windows")
+    /**
+     * In the app's own storage: the same disk, without Android's shared storage in between. That one
+     * is slower, and its service can crash under what Windows does, closing every app that uses it.
+     */
+    private fun root() = File(app.filesDir, "windows-games")
 
     /** Installs a game [ask]ed for, and the engine when it isn't here yet. */
     fun install(game: PcGame) {

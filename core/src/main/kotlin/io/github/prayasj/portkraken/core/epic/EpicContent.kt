@@ -14,6 +14,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -35,6 +36,8 @@ data class EpicGame(
     val dlc: Boolean = false,
     /** For a DLC, its game's [itemId]. */
     val mainItem: String = "",
+    /** Its cover's address; "" when Epic has none, null until asked. */
+    val cover: String? = null,
 )
 
 /** An owned game for a port ([untested]: nobody has said that it takes Epic's build): [sure] when the player chose it or the catalog names it, not when only the names look the same. */
@@ -98,8 +101,17 @@ object EpicContent {
     fun withDetails(game: EpicGame, body: String): EpicGame {
         val item = json.parseToJsonElement(body).jsonObject[game.itemId] as? JsonObject ?: return game
         val main = item["mainGameItem"] as? JsonObject
-        return game.copy(title = item.str("title").orEmpty(), dlc = main != null, mainItem = main?.str("id").orEmpty())
+        return game.copy(title = item.str("title").orEmpty(), dlc = main != null, mainItem = main?.str("id").orEmpty(), cover = coverOf(item))
     }
+
+    /** The tall box of [item]'s pictures; "" without one. */
+    private fun coverOf(item: JsonObject): String {
+        val images = (item["keyImages"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+        return COVER_KINDS.firstNotNullOfOrNull { kind -> images.firstOrNull { it.str("type") == kind }?.str("url") }
+            ?.takeIf { it.startsWith("https://") }.orEmpty()
+    }
+
+    private val COVER_KINDS = listOf("DieselGameBoxTall", "OfferImageTall", "DieselStoreFrontTall")
 
     fun encodeLibrary(games: List<EpicGame>): String = json.encodeToString(ListSerializer(EpicGame.serializer()), games)
 

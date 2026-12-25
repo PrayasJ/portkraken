@@ -94,6 +94,7 @@ class PortKrakenApplication : Application(), SingletonImageLoader.Factory {
     val workshop by lazy { io.github.prayasj.portkraken.mods.SteamWorkshop(this) }
     val oneTapSetup by lazy { io.github.prayasj.portkraken.sources.OneTapSetup(this) }
     val pcLibrary by lazy { io.github.prayasj.portkraken.sources.PcLibrary(this) }
+    val gameInfos by lazy { io.github.prayasj.portkraken.sources.GameInfos(this) }
     val windowsGames by lazy { io.github.prayasj.portkraken.sources.WindowsGames(this) }
     val storePlans by lazy { io.github.prayasj.portkraken.sources.StorePlans(this) }
     val updateChecker by lazy { io.github.prayasj.portkraken.sources.GameUpdateChecker(this) }

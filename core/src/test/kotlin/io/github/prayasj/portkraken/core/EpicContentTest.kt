@@ -211,6 +211,8 @@ class EpicContentTest {
             {"appName":"UE_5","buildVersion":"5","catalogItemId":"i2","namespace":"ue"}]""")
         assertEquals(listOf(EpicGame("Fox", "n1", "i1", "1.2")), games)
         assertEquals("Fox Tale", EpicContent.withDetails(games[0], """{"i1":{"title":"Fox Tale"}}""").title)
+        val art = """{"i1":{"title":"Fox Tale","keyImages":[{"type":"Thumbnail","url":"https://x/t.png"},{"type":"DieselGameBoxTall","url":"https://x/tall.png"}]}}"""
+        assertEquals("https://x/tall.png", EpicContent.withDetails(games[0], art).cover)
         assertTrue(EpicContent.withDetails(games[0], """{"i1":{"title":"Fox Tale: Hats","mainGameItem":{"id":"x"}}}""").let { it.dlc && it.mainItem == "x" })
         // As kept by the version before DLC were downloaded.
         assertEquals("", EpicContent.decodeLibrary("""[{"appName":"a","namespace":"n","itemId":"i","build":"1","dlc":true}]""").single().mainItem)

@@ -1,0 +1,296 @@
+package io.github.prayasj.portkraken.ui
+
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.prayasj.portkraken.BuildConfig
+import io.github.prayasj.portkraken.PortKrakenApplication
+import io.github.prayasj.portkraken.R
+import io.github.prayasj.portkraken.core.library.GameInfo
+import io.github.prayasj.portkraken.core.library.PcFilter
+import io.github.prayasj.portkraken.core.library.Trailer
+import io.github.prayasj.portkraken.sources.GameDownloads
+import io.github.prayasj.portkraken.sources.PcGame
+import io.github.prayasj.portkraken.sources.WindowsGames
+import io.github.prayasj.portkraken.ui.theme.LocalPalette
+import kotlinx.coroutines.launch
+import java.text.DateFormat
+import java.util.Date
+
+/** Everything about a PC game: Install or Play, what it is, its videos and pictures, and its tags. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, onBack: () -> Unit) {
+    val p = LocalPalette.current
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as PortKrakenApplication }
+    val portrait = isPortrait()
+    val side = if (portrait) 18.dp else 40.dp
+    var about by remember(game.key) { mutableStateOf<String?>(null) }
+    LaunchedEffect(game.key, info == null) { if (info != null) about = app.gameInfos.description(game) }
+    var trailer by remember { mutableStateOf<Trailer?>(null) }
+    var picture by remember { mutableStateOf<Int?>(null) }
+    BackHandler(onBack = onBack)
+    Column(Modifier.fillMaxSize().background(p.night).verticalScroll(rememberScrollState())) {
+        Box(Modifier.fillMaxWidth()) {
+            val art = remember(info) { listOfNotNull(info?.hero?.ifEmpty { null }, info?.shots?.firstOrNull()) }
+            Box(Modifier.matchParentSize()) {
+                if (art.isNotEmpty()) FallbackImage(art, Modifier.matchParentSize(), waiting = androidx.compose.ui.graphics.RectangleShape)
+                Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(p.night.copy(alpha = 0.55f), p.night.copy(alpha = 0.8f), p.night))))
+            }
+            Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = side, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                IconButton(onClick = onBack, modifier = Modifier.focusRing()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
+                Row(horizontalArrangement = Arrangement.spacedBy(if (portrait) 16.dp else 28.dp)) {
+                    PcCover(game, info, Modifier.width(if (portrait) 112.dp else 190.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(game.title, style = MaterialTheme.typography.headlineLarge, color = p.text)
+                        Text(
+                            (listOf(storeName(game.source)) + info?.genres.orEmpty().take(3) + listOfNotNull(info?.let(::pcSize))).joinToString(" \u2022 "),
+                            style = MaterialTheme.typography.bodyLarge, color = p.muted,
+                        )
+                        if (!portrait) Actions(game)
+                    }
+                }
+                if (portrait) Actions(game)
+            }
+        }
+        Column(Modifier.padding(horizontal = side).padding(bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
+            if (info == null) KrakenBusy(stringResource(R.string.one_moment)) else {
+                Facts(info)
+                if (info.trailers.isNotEmpty() || info.shots.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.pcg_media), style = MaterialTheme.typography.titleLarge, color = p.text)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        itemsIndexed(info.trailers) { _, t -> Thumb(t.image, stringResource(R.string.pcg_trailer), t.name) { trailer = t } }
+                        itemsIndexed(info.shots) { n, url -> Thumb(url, stringResource(R.string.pcg_picture, n + 1, info.shots.size), null) { picture = n } }
+                    }
+                }
+                About(info.about, about)
+                if (info.tags.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.pcg_tags), style = MaterialTheme.typography.titleLarge, color = p.text)
+                    Text(stringResource(R.string.pcg_tags_help), style = MaterialTheme.typography.bodySmall, color = p.muted)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        info.tags.forEach { tag -> PickChip(tag, false) { onTag(tag) } }
+                    }
+                }
+                if (info.about.isEmpty() && about != null && about!!.isEmpty()) Text(stringResource(R.string.pcg_nothing), style = MaterialTheme.typography.bodyLarge, color = p.muted)
+            }
+        }
+    }
+    trailer?.let { t -> Full({ trailer = null }) { TrailerPlayer(t, Modifier.fillMaxSize()) } }
+    picture?.let { first ->
+        val shots = info?.shots.orEmpty()
+        Full({ picture = null }) {
+            HorizontalPager(rememberPagerState(first) { shots.size }, Modifier.fillMaxSize()) { n ->
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    FallbackImage(listOf(shots[n]), Modifier.fillMaxWidth().aspectRatio(16f / 9f, matchHeightConstraintsFirst = !portrait), stringResource(R.string.pcg_picture, n + 1, shots.size),
+                        ContentScale.Fit, waiting = androidx.compose.ui.graphics.RectangleShape)
+                }
+            }
+        }
+    }
+}
+
+/** Over the whole screen, with a way out. */
+@Composable
+private fun Full(onClose: () -> Unit, content: @Composable () -> Unit) {
+    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            content()
+            IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp).focusRing()) {
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.pc_close))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Thumb(url: String, label: String, name: String?, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    Box(
+        Modifier.height(if (isPortrait()) 126.dp else 170.dp).aspectRatio(16f / 9f).consoleRing(focused, p.corner).clip(CardShape).background(p.surface)
+            .clickable(interaction, null, onClickLabel = label, role = Role.Button, onClick = onClick),
+    ) {
+        // Steam has a small one of each screenshot.
+        FallbackImage(listOf(url.replace(Regex("/(ss_[0-9a-f]+)\\.jpg"), "/$1.600x338.jpg"), url).distinct().filter { it.isNotEmpty() }, Modifier.matchParentSize(), label, waiting = CardShape)
+        if (name != null) {
+            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.3f)))
+            Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = p.onAccent, modifier = Modifier.align(Alignment.Center).background(p.accent, ChipShape).padding(10.dp).size(28.dp))
+            if (name.isNotEmpty()) Text(name, style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).padding(10.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Facts(info: GameInfo) {
+    val p = LocalPalette.current
+    val facts = listOfNotNull(
+        if (info.reviews >= PcFilter.ENOUGH_REVIEWS) R.string.pcg_reviews to stringResource(R.string.pcg_reviews_value, info.score, countText(info.reviews.toLong())) else null,
+        if (info.released > 0) R.string.pcg_released to DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(info.released * 1000)) else null,
+        info.developer.ifEmpty { null }?.let { R.string.pcg_developer to it },
+        info.publisher.ifEmpty { null }?.takeIf { it != info.developer }?.let { R.string.pcg_publisher to it },
+        info.modes.ifEmpty { null }?.let { R.string.pcg_players to it.joinToString(", ") },
+        when (info.controller) { 2 -> R.string.pcg_controller_full; 1 -> R.string.pcg_controller_some; else -> null }?.let { R.string.pcg_controller to stringResource(it) },
+    )
+    if (facts.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        facts.forEach { (label, value) ->
+            Column(Modifier.widthIn(max = 340.dp).background(p.surface, CardShape).padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = p.muted)
+                Text(value, style = MaterialTheme.typography.titleSmall, color = p.text)
+            }
+        }
+    }
+}
+
+/** The short description, then the whole one, folded while it is long. */
+@Composable
+private fun About(short: String, long: String?) {
+    val p = LocalPalette.current
+    if (short.isEmpty() && long.isNullOrEmpty()) return
+    var whole by remember { mutableStateOf(false) }
+    Column(Modifier.widthIn(max = 900.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.pcg_about), style = MaterialTheme.typography.titleLarge, color = p.text)
+        if (short.isNotEmpty()) Text(short, style = MaterialTheme.typography.bodyLarge, color = p.text)
+        if (long == null) Box(Modifier.fillMaxWidth().height(72.dp).shimmer(CardShape))
+        else if (long.isNotEmpty() && long != short) {
+            Text(long, style = MaterialTheme.typography.bodyMedium, color = p.muted, maxLines = if (whole) Int.MAX_VALUE else 6, overflow = TextOverflow.Ellipsis)
+            if (long.length > 400) TextButton(onClick = { whole = !whole }, modifier = Modifier.focusRing()) { Text(stringResource(if (whole) R.string.pcg_less else R.string.pcg_more)) }
+        }
+    }
+}
+
+/** Its size and Install, then its download, then Play. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Actions(game: PcGame) {
+    val p = LocalPalette.current
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as PortKrakenApplication }
+    val windows = app.windowsGames
+    val installed by windows.games.collectAsStateWithLifecycle()
+    val plans by windows.plans.collectAsStateWithLifecycle()
+    val engine by windows.engine.collectAsStateWithLifecycle()
+    val downloads by app.gameDownloads.items.collectAsStateWithLifecycle()
+    val job = downloads[windows.jobKey(game)]
+    val here = game.key in installed && job?.status == GameDownloads.Status.Done
+    val getting = game.key in installed && job != null && !here
+    val plan = plans[game.key]
+    LaunchedEffect(game.key, here, getting) { if (!here && !getting) windows.ask(game) }
+    var programs by remember(game.key) { mutableStateOf<List<String>?>(null) }
+    LaunchedEffect(here) { if (here) programs = windows.programs(game) }
+    var picking by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    Column(Modifier.widthIn(max = 620.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        when {
+            here -> {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = {
+                            val program = programs?.firstOrNull() ?: return@Button
+                            scope.launch { if (!windows.play(context, game, program)) Toast.makeText(context, R.string.pc_cant_start, Toast.LENGTH_LONG).show() }
+                        },
+                        enabled = !programs.isNullOrEmpty() && engine == WindowsGames.Engine.READY, modifier = Modifier.focusRing(),
+                    ) { Text(stringResource(R.string.pc_play)) }
+                    if (programs.orEmpty().size > 1) OutlinedButton(onClick = { picking = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_other_program)) }
+                    OutlinedButton(onClick = { deleting = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_delete)) }
+                }
+                val list = programs
+                if (list != null) Text(if (list.isEmpty()) stringResource(R.string.pc_no_program) else stringResource(R.string.pc_starts_with, list.first().substringAfterLast('/')),
+                    style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                EngineCard()
+            }
+            getting -> DownloadProgress(context, job!!, stringResource(R.string.pc_getting, storeName(game.source)), stringResource(R.string.phase_paused), app.gameDownloads, job.key)
+            plan is WindowsGames.Plan.Error -> Text(stringResource(plan.message), color = p.text)
+            plan is WindowsGames.Plan.Ready -> {
+                Button(onClick = { windows.install(game) }, enabled = engine == WindowsGames.Engine.READY || windows.canGetEngine, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_install)) }
+                Text(stringResource(R.string.pc_size, sizeText(plan.bytes), storeName(game.source)), style = MaterialTheme.typography.bodyMedium, color = p.text)
+                if (engine != WindowsGames.Engine.READY) Text(
+                    if (windows.canGetEngine) stringResource(R.string.pc_engine_with, sizeText(BuildConfig.WINDOWS_PACK_BYTES)) else stringResource(R.string.pc_engine_none),
+                    style = MaterialTheme.typography.bodyMedium, color = p.muted,
+                )
+            }
+            else -> ShortWait(stringResource(R.string.pc_asking, storeName(game.source)))
+        }
+        Text(stringResource(R.string.pc_may_not_run), style = MaterialTheme.typography.bodySmall, color = p.muted)
+    }
+    if (picking) AlertDialog(
+        onDismissRequest = { picking = false },
+        title = { Text(stringResource(R.string.pc_pick_program)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                programs.orEmpty().take(20).forEach { program ->
+                    PickChip(program, program == programs?.firstOrNull()) {
+                        windows.choose(game, program)
+                        programs = listOf(program) + programs.orEmpty().filter { it != program }
+                        picking = false
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { picking = false }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_close)) } },
+    )
+    if (deleting) AlertDialog(
+        onDismissRequest = { deleting = false },
+        title = { Text(game.title) },
+        text = { Text(stringResource(R.string.pc_delete_sure)) },
+        confirmButton = { Button(onClick = { deleting = false; windows.delete(game) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_delete)) } },
+        dismissButton = { TextButton(onClick = { deleting = false }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_close)) } },
+    )
+}

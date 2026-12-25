@@ -188,10 +188,11 @@ internal fun PortStats(
 
 /** [bytes] as MB, or KB when small; GB from 1 GB on. */
 internal fun sizeText(bytes: Long): String = when {
-    bytes >= 10L * 1_073_741_824 -> "${(bytes + 536_870_912) / 1_073_741_824} GB"
-    bytes >= 1_073_741_824 -> String.format(java.util.Locale.US, "%.1f GB", bytes / 1_073_741_824.0)
-    bytes >= 1_048_576 -> "${(bytes + 524_288) / 1_048_576} MB"
-    else -> "${((bytes + 512) / 1024).coerceAtLeast(1)} KB"
+    // In thousands, as Android and the downloads count them.
+    bytes >= 10_000_000_000 -> "${(bytes + 500_000_000) / 1_000_000_000} GB"
+    bytes >= 1_000_000_000 -> String.format(java.util.Locale.US, "%.1f GB", bytes / 1_000_000_000.0)
+    bytes >= 1_000_000 -> "${(bytes + 500_000) / 1_000_000} MB"
+    else -> "${((bytes + 500) / 1000).coerceAtLeast(1)} KB"
 }
 
 /** A count with the locale's thousands separator (1.234 in Spanish). */

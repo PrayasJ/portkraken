@@ -18,7 +18,10 @@ import org.json.JSONObject
 import java.io.File
 
 /** A game of a store account. [title] is empty for what the store has that is not a game (a DLC, a tool, a demo). */
-data class PcGame(val source: FileSource, val id: String, val title: String, val covers: List<String>) {
+data class PcGame(val source: FileSource, val id: String, val title: String, val covers: List<String>,
+    /** Its cover is still being asked for. */
+    val waiting: Boolean = false,
+) {
     val key: String get() = "${source.id}:$id"
 }
 
@@ -101,7 +104,7 @@ class PcLibrary(private val app: PortKrakenApplication) {
         val steam = app.steam.library.value.map { "$it" }.filter { it !in steamPorts }.mapNotNull { known["${FileSource.STEAM.id}:$it"] }
         val gog = app.gog.library.value.filter { it !in gogPorts }.mapNotNull { known["${FileSource.GOG.id}:$it"] }
         val epic = app.epic.library.value.filter { !it.dlc && it.title.isNotEmpty() && plain(it.title) !in epicPorts }
-            .map { PcGame(FileSource.EPIC, it.appName, it.title, emptyList()) }
+            .map { PcGame(FileSource.EPIC, it.appName, it.title, listOfNotNull(it.cover?.ifEmpty { null }), waiting = it.cover == null) }
         return (steam + gog + epic).filter { it.title.isNotEmpty() }.sortedBy { it.title.lowercase() }
     }
 

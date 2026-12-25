@@ -222,6 +222,21 @@ class SteamSession : Closeable {
         }
     }
 
+    /** What each game takes to download on Windows in English, without its DLC; what Steam doesn't say is left out. */
+    suspend fun sizes(appIds: List<Int>): Map<Int, Long> {
+        val (tokens, _) = accessTokens(appIds, emptyList())
+        val result = apps.picsGetProductInfo(appIds.map { PICSRequest(it, tokens[it] ?: 0L) }, emptyList()).await()
+        return result.results.flatMap { it.apps.entries }.associate { (id, info) ->
+            id to info.keyValues["depots"].children.filter { d ->
+                val config = d["config"]
+                val os = config["oslist"].value.orEmpty()
+                val language = config["language"].value.orEmpty()
+                d.name?.toIntOrNull() != null && d["dlcappid"].value == null && !d["sharedinstall"].asBoolean(false) && d["depotfromapp"].value == null &&
+                    (os.isEmpty() || "windows" in os) && (language.isEmpty() || language == "english") && config["osarch"].value != "32"
+            }.sumOf { d -> d["manifests"]["public"].let { it["download"].value ?: it["size"].value }?.toLongOrNull() ?: 0L }
+        }.filterValues { it > 0 }
+    }
+
     data class AppInfo(val depots: List<SteamDepot>, val branches: List<SteamBranch>, val installdir: String?, val buildId: Long?, val launchExe: String)
 
     private fun parseAppInfo(kv: KeyValue): AppInfo {

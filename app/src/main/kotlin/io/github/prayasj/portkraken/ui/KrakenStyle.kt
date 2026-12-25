@@ -278,14 +278,14 @@ private fun LibraryKeys(ui: LibraryUi) {
 
 /** A chip that is picked or not; the picked one in the colour of the text. */
 @Composable
-internal fun PickChip(label: String, picked: Boolean, onClick: () -> Unit) {
+internal fun PickChip(label: String, picked: Boolean, reveal: Boolean = true, onClick: () -> Unit) {
     val p = LocalPalette.current
     Text(
         label,
         style = MaterialTheme.typography.titleSmall,
         color = if (picked) p.night else p.text,
         maxLines = 1,
-        modifier = Modifier.keepInView(picked).focusRing().background(if (picked) p.ink else p.raised, ChipShape)
+        modifier = Modifier.keepInView(picked && reveal).focusRing().background(if (picked) p.ink else p.raised, ChipShape)
             .clickable(remember { MutableInteractionSource() }, null, onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp),
     )
 }

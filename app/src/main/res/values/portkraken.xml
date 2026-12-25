@@ -17,4 +17,46 @@
     <string name="settings_source_help">PortKraken is free software under the GPL-3.0</string>
     <string name="settings_based_on">Based on Recompa</string>
     <string name="settings_based_on_help">By kalasyan. The catalog and most of this app are their work</string>
+    <string name="shelf_continue">Continue playing</string>
+    <string name="shelf_owned">Games you own</string>
+    <string name="shelf_all">See all</string>
+    <string name="section_saves">Saves</string>
+    <string name="setup_all">Install with your %s files</string>
+    <string name="setup_only_port">Install only the port</string>
+    <string name="setup_planning">Looking for the files in your library…</string>
+    <string name="setup_in_files">The files continue in “Files you need”.</string>
+    <string name="setup_files">Downloading the game’s files…</string>
+    <string name="setup_files_done">The game’s files are ready. “Files you need” says how the port takes them.</string>
+    <string name="action_shortcut">Add to home screen</string>
+    <string name="storage_title">Storage</string>
+    <string name="storage_help">What each game takes up, and ways to free space.</string>
+    <string name="storage_summary">Games use %1$s. %2$s free on the device.</string>
+    <string name="storage_none">No games installed yet.</string>
+    <string name="storage_app">App %s</string>
+    <string name="storage_files">files %s</string>
+    <string name="storage_not_installed">Not installed</string>
+    <string name="saves_help">Keep copies of this game’s saves in a folder you choose. Choose the folder where the port keeps them. Some ports keep saves inside the app, where Android doesn’t let other apps look: for those, use the port’s own export.</string>
+    <string name="saves_from">The port’s save folder</string>
+    <string name="saves_to">Where copies go, for every game</string>
+    <string name="saves_not_chosen">Not chosen yet</string>
+    <string name="saves_choose">Choose</string>
+    <string name="saves_change">Change</string>
+    <string name="saves_back_up">Back up now</string>
+    <string name="saves_backing_up">Copying the saves…</string>
+    <string name="saves_restoring">Putting the saves back…</string>
+    <string name="saves_restore">Restore</string>
+    <string name="saves_restore_title">Go back to %s?</string>
+    <string name="saves_restore_text">The files in the port’s save folder are replaced with the ones in this copy. What is there now is kept as another copy first. Close the game before you go on.</string>
+    <string name="saves_err_none">There are no files in the port’s save folder.</string>
+    <string name="saves_err_big">That folder has more than 1 GB, so it probably holds the whole game. Choose the one with only the saves.</string>
+    <string name="saves_err_copy">That copy is damaged. Nothing was changed.</string>
+    <string name="saves_err_folder">It could not be finished. Check that both folders still exist and that there is free space.</string>
+    <plurals name="saves_saved">
+        <item quantity="one">Saved %d file.</item>
+        <item quantity="other">Saved %d files.</item>
+    </plurals>
+    <plurals name="saves_restored">
+        <item quantity="one">Put %d file back.</item>
+        <item quantity="other">Put %d files back.</item>
+    </plurals>
 </resources>

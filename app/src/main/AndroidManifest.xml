@@ -53,6 +53,15 @@
             </intent-filter>
         </activity>
 
+        <!-- A game's shortcut on the home screen: opens it and closes itself. -->
+        <activity
+            android:name=".PlayActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
         <!-- Shows the selected port on the other screen of dual-screen devices (display/SecondScreen.kt).
              Its own task, so it can run on another display beside the library. -->
         <activity

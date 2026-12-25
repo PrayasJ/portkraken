@@ -1,5 +1,6 @@
 package io.github.kalasyan.recompa.ui
 
+import io.github.kalasyan.recompa.core.library.Shelves
 import io.github.kalasyan.recompa.ui.theme.OnSecondary
 import io.github.kalasyan.recompa.ui.theme.OnAccent
 import android.view.KeyEvent as AndroidKeyEvent
@@ -329,6 +330,14 @@ private fun Library(
     val hasMali = remember(state.items) { state.items.any { it.port.maliGood } }
     val filters = availableFilters(hasNew = newIds.isNotEmpty(), hasDual = hasDual, hasMali = hasMali, hasSources = gameNativeFolder != null || steamLogin != null || gogLogin != null || epicLogin != null || readyIds.isNotEmpty())
 
+    val played by app.playLog.last.collectAsStateWithLifecycle()
+    val plain = filter == Filter.ALL && activePlatform == null && activeGenre == null && !searching
+    val byPort = remember(state.items) { state.items.associateBy { it.port.id } }
+    val recent = remember(byPort, played, installedIds) { Shelves.recent(played, installedIds).mapNotNull(byPort::get) }
+    val ownedGames = remember(sorted, bySource, installedIds) {
+        Shelves.owned(sorted.filter { it.compatible && it.port.recommendedFork != null }.map { it.port.id }, { LibraryFilters.have(it, bySource) }, installedIds).mapNotNull(byPort::get)
+    }
+
     val ui = LibraryUi(
         items = visible,
         listCount = inList.size,
@@ -379,6 +388,8 @@ private fun Library(
         focusTarget = focusTarget,
         secondShowing = secondShowing,
         onHub = onHub,
+        recent = if (plain) recent else emptyList(),
+        owned = if (plain) ownedGames else emptyList(),
         searchBar = { modifier ->
             if (searching) {
                 SearchField(

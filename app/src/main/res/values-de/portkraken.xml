@@ -17,4 +17,46 @@
     <string name="settings_source_help">PortKraken ist freie Software unter der GPL-3.0</string>
     <string name="settings_based_on">Basiert auf Recompa</string>
     <string name="settings_based_on_help">Von kalasyan. Der Katalog und der größte Teil dieser App stammen von dort</string>
+    <string name="shelf_continue">Weiterspielen</string>
+    <string name="shelf_owned">Spiele, die du hast</string>
+    <string name="shelf_all">Alle anzeigen</string>
+    <string name="section_saves">Spielstände</string>
+    <string name="setup_all">Mit deinen Dateien von %s installieren</string>
+    <string name="setup_only_port">Nur den Port installieren</string>
+    <string name="setup_planning">Dateien werden in deiner Bibliothek gesucht…</string>
+    <string name="setup_in_files">Weiter geht es unter „Benötigte Dateien“.</string>
+    <string name="setup_files">Spieldateien werden geladen…</string>
+    <string name="setup_files_done">Die Spieldateien sind bereit. Unter „Benötigte Dateien“ steht, wie der Port sie nutzt.</string>
+    <string name="action_shortcut">Zum Startbildschirm</string>
+    <string name="storage_title">Speicher</string>
+    <string name="storage_help">Wie viel Platz jedes Spiel braucht und wie du ihn freigibst.</string>
+    <string name="storage_summary">Spiele belegen %1$s. Auf dem Gerät sind %2$s frei.</string>
+    <string name="storage_none">Noch keine Spiele installiert.</string>
+    <string name="storage_app">App %s</string>
+    <string name="storage_files">Dateien %s</string>
+    <string name="storage_not_installed">Nicht installiert</string>
+    <string name="saves_help">Bewahre Kopien der Spielstände dieses Spiels in einem Ordner deiner Wahl auf. Wähle den Ordner, in dem der Port sie ablegt. Manche Ports speichern in der App selbst, wo Android andere Apps nicht hineinsehen lässt: Nutze dann den Export des Ports.</string>
+    <string name="saves_from">Spielstandordner des Ports</string>
+    <string name="saves_to">Ziel der Kopien, für alle Spiele</string>
+    <string name="saves_not_chosen">Noch nicht gewählt</string>
+    <string name="saves_choose">Wählen</string>
+    <string name="saves_change">Ändern</string>
+    <string name="saves_back_up">Jetzt sichern</string>
+    <string name="saves_backing_up">Spielstände werden kopiert…</string>
+    <string name="saves_restoring">Spielstände werden zurückgeholt…</string>
+    <string name="saves_restore">Zurückholen</string>
+    <string name="saves_restore_title">Zurück zu %s?</string>
+    <string name="saves_restore_text">Die Dateien im Spielstandordner des Ports werden durch die dieser Kopie ersetzt. Der jetzige Stand wird vorher als weitere Kopie gesichert. Schließe das Spiel, bevor du weitermachst.</string>
+    <string name="saves_err_none">Im Spielstandordner des Ports sind keine Dateien.</string>
+    <string name="saves_err_big">Dieser Ordner hat mehr als 1 GB und enthält wohl das ganze Spiel. Wähle den, der nur die Spielstände hat.</string>
+    <string name="saves_err_copy">Diese Kopie ist beschädigt. Es wurde nichts geändert.</string>
+    <string name="saves_err_folder">Das hat nicht geklappt. Prüfe, ob beide Ordner noch da sind und genug Platz frei ist.</string>
+    <plurals name="saves_saved">
+        <item quantity="one">%d Datei gesichert.</item>
+        <item quantity="other">%d Dateien gesichert.</item>
+    </plurals>
+    <plurals name="saves_restored">
+        <item quantity="one">%d Datei zurückgeholt.</item>
+        <item quantity="other">%d Dateien zurückgeholt.</item>
+    </plurals>
 </resources>

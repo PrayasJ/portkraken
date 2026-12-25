@@ -83,6 +83,10 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
     val filesReady by lazy { io.github.kalasyan.recompa.sources.FilesReadyMarks(this) }
     val storeOffers by lazy { io.github.kalasyan.recompa.sources.StoreOffers(this) }
     val updateFlags by lazy { io.github.kalasyan.recompa.sources.UpdateFlags(this) }
+    /** What "Continue playing" remembers. */
+    val playLog by lazy { io.github.kalasyan.recompa.data.PlayLog(this) }
+    val saveBackups by lazy { io.github.kalasyan.recompa.data.SaveBackups(this) { gameDownloads.items.value.values } }
+    val oneTapSetup by lazy { io.github.kalasyan.recompa.sources.OneTapSetup(this) }
     val storePlans by lazy { io.github.kalasyan.recompa.sources.StorePlans(this) }
     val updateChecker by lazy { io.github.kalasyan.recompa.sources.GameUpdateChecker(this) }
     val rommConnect: RommConnect by lazy { RommConnect(romm, RommHttp.api, CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
@@ -96,6 +100,7 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
             // A PC port: its page offers the game from Steam, GOG or Epic when the player has it there.
             storeOffers.offer(portId)
         }
+        installManager.onUpdate = saveBackups::beforeUpdate
         // The daily RomM sweep by hash runs only while connected.
         CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
             romm.connection.collect { c ->

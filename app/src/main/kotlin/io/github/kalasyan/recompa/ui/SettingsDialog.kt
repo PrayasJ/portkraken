@@ -220,11 +220,13 @@ fun SettingsDialog(onDismiss: () -> Unit) {
     val language = remember { AppLanguage.current(activity) }
     val languages = AppLanguage.supported.entries.toList()
     val styles = AppStyle.entries
+    val openStorage = LocalOpenStorage.current
     val sorts = PortSort.entries
 
     val items = buildList {
         add(SettingItem.Section("sec_games", stringResource(R.string.settings_section_games)))
         add(SettingItem.Action("sources", stringResource(R.string.sources_title), sourcesHelp) { showingSources = true })
+        add(SettingItem.Action("room", stringResource(R.string.storage_title), stringResource(R.string.storage_help), openStorage))
         val storages = StorageChoice.entries
         add(
             SettingItem.Choice(

@@ -34,6 +34,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 private const val DIAGNOSTICS = "#diagnostics"
 private const val DOWNLOADS = "#downloads"
+private const val STORAGE = "#storage"
 
 /** Three screens for now: the catalog, a port's detail page and diagnostics, plus the settings dialog. */
 @Composable
@@ -127,6 +128,11 @@ fun RecompaApp(
         LocalPlatformNames provides ready?.platformNames.orEmpty(),
         LocalPlatformRomm provides ready?.platformRomm.orEmpty(),
         LocalOpenDownloads provides { route = DOWNLOADS },
+        LocalOpenStorage provides {
+            settings = false
+            back = route?.takeIf { it == DOWNLOADS }
+            route = STORAGE
+        },
     ) {
         // Surface sets the default text colour; without it, text outside a Scaffold is black.
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -162,9 +168,9 @@ fun RecompaApp(
                     PortDetailScreen(item = selected, onBack = leave)
                 } else PhoneFrame(
                     // On a phone, Console keeps a bar at the bottom: games, downloads, tools and settings.
-                    shown = isConsole && isPortrait() && (section != AppSection.HUB || route == DOWNLOADS),
+                    shown = isConsole && isPortrait() && (section != AppSection.HUB || route == DOWNLOADS || route == STORAGE),
                     current = when {
-                        route == DOWNLOADS -> PhoneTab.DOWNLOADS
+                        route == DOWNLOADS || route == STORAGE -> PhoneTab.DOWNLOADS
                         section == AppSection.PORTS -> PhoneTab.GAMES
                         else -> PhoneTab.TOOLS
                     },
@@ -181,6 +187,14 @@ fun RecompaApp(
                         }
                     },
                 ) {
+                    if (route == STORAGE) {
+                        BackHandler { leave() }
+                        StorageScreen(state, onBack = leave) {
+                            back = STORAGE
+                            route = it.port.id
+                        }
+                        return@PhoneFrame
+                    }
                     if (route == DOWNLOADS) {
                         BackHandler { route = null }
                         DownloadsScreen(state, onBack = { route = null }) {

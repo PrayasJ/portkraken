@@ -50,7 +50,7 @@ import java.io.File
 
 private val ReadyGreen = Color(0xFF2E7D32)
 
-private fun storeName(source: FileSource) = when (source) {
+internal fun storeName(source: FileSource) = when (source) {
     FileSource.STEAM -> "Steam"
     FileSource.EPIC -> "Epic Games"
     else -> "GOG"
@@ -334,7 +334,7 @@ fun ReadyFromStore(port: Port, asset: Asset, item: GameDownloads.Item) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (!ownFolder) {
                 Button(onClick = {
-                    manager.packageName(port)?.let { pkg -> context.packageManager.getLaunchIntentForPackage(pkg)?.let(context::startSafely) }
+                    (manager.installedFork(port) ?: port.recommendedFork)?.let { manager.play(port, it) }
                 }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.gn_open_port)) }
             }
             RepairButton { app.gameDownloads.repair(item.key) }

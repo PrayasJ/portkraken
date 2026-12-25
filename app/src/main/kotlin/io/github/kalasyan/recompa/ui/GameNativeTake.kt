@@ -61,8 +61,8 @@ private sealed interface GnStep {
 @Composable
 fun inGameNative(port: Port): Boolean {
     val context = LocalContext.current
-    val ready by remember(context) { (context.applicationContext as RecompaApplication).sourceMatches.ready }.collectAsStateWithLifecycle()
-    return port.id in ready
+    val sources by remember(context) { (context.applicationContext as RecompaApplication).sourceMatches.sources }.collectAsStateWithLifecycle()
+    return port.id in sources[LocalFolderSource.ID].orEmpty()
 }
 
 /** Whether the card of [asset] offers "Take from GameNative" now. */

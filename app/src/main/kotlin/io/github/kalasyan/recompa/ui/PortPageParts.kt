@@ -31,7 +31,7 @@ import io.github.kalasyan.recompa.ui.theme.LocalPalette
 internal class PortTab(val title: String, val group: PortGroup = PortGroup.OVERVIEW, val content: @Composable () -> Unit)
 
 /** The tabs of the Console page, which gather those sections. */
-internal enum class PortGroup { OVERVIEW, FILES, VERSIONS, REPORTS, IMAGES }
+internal enum class PortGroup { OVERVIEW, FILES, SAVES, VERSIONS, REPORTS, IMAGES }
 
 /** The architectures of this device, to pick the APK of a release that publishes one per ABI. */
 @Composable
@@ -46,6 +46,9 @@ internal fun portTabs(item: PortItem, galleryHeight: Dp): List<PortTab> {
     val port = item.port
     val fork = pickedFork(port)
     val screenshots = port.art?.screenshots.orEmpty()
+    val manager = rememberInstallManager()
+    val revision by manager.revision.collectAsStateWithLifecycle()
+    val installed = remember(port, revision) { manager.installedFork(port) != null }
     return buildList {
         // A collection's games come first: each has its own files and reports.
         if (port.isCollection) add(PortTab(stringResource(R.string.section_games)) { CollectionGamesSection(port) })
@@ -54,6 +57,7 @@ internal fun portTabs(item: PortItem, galleryHeight: Dp): List<PortTab> {
         }
         val assets = port.assetsFor(fork)
         if (assets.isNotEmpty()) add(PortTab(stringResource(R.string.section_files), PortGroup.FILES) { AssetWizard(port, assets) })
+        if (installed && !port.isEmulator) add(PortTab(stringResource(R.string.section_saves), PortGroup.SAVES) { SavesSection(port) })
         add(
             PortTab(stringResource(R.string.section_requirements)) {
                 // With one APK per ABI, the requirements name them all, not only the port's own.

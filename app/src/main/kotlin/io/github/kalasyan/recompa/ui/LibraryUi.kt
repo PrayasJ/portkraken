@@ -117,6 +117,10 @@ internal class LibraryUi(
     val emptyState: @Composable (Modifier) -> Unit,
     /** Opens the main menu. */
     val onHub: () -> Unit = {},
+    /** Installed ports, the last played first; empty while the list is filtered. */
+    val recent: List<PortItem> = emptyList(),
+    /** Games the player owns in some store and has not installed; empty while the list is filtered. */
+    val owned: List<PortItem> = emptyList(),
 ) {
     val selectedIndex: Int get() = items.indexOfFirst { it.port.id == selected?.port?.id }
 

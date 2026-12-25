@@ -384,6 +384,12 @@ class InstallManager(
         return SdkApps.decorate(context, port, fork, pkg, intent)
     }
 
+    /** Starts the installed version, and remembers it as the last one played. */
+    fun play(port: Port, fork: Fork) {
+        val intent = launchIntent(port, fork) ?: return
+        if (runCatching { context.startActivity(intent) }.isSuccess) (context.applicationContext as? io.github.kalasyan.recompa.RecompaApplication)?.playLog?.opened(port.id)
+    }
+
     fun uninstallIntent(port: Port, fork: Fork): Intent? =
         packageName(port, fork)?.let { Intent(Intent.ACTION_DELETE, Uri.parse("package:$it")) }
 
@@ -564,6 +570,7 @@ class InstallManager(
             return
         }
         val held = release.tag != fork.release?.tag
+        if (current !is InstallPhase.Paused && installedFork(port) != null) runCatching { onUpdate?.invoke(port.id) }
         // Set before the download starts, so callers waiting on the phase see the install begin.
         val progress = if (restart) null else (current as? InstallPhase.Paused)?.progress
         setPhase(port.id, InstallPhase.Downloading(progress))
@@ -661,6 +668,9 @@ class InstallManager(
 
     /** Called after a port is installed for the first time (not an update), on the caller's thread. */
     @Volatile var onFirstInstall: ((String) -> Unit)? = null
+
+    /** Called when an update of an installed port starts, before anything of it is replaced. */
+    @Volatile var onUpdate: ((String) -> Unit)? = null
 
     internal fun onInstalled(portId: String) {
         val record = synchronized(pending) { pending.remove(portId) }

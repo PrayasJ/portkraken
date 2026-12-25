@@ -1,5 +1,14 @@
 package io.github.kalasyan.recompa.ui
 
+import kotlinx.coroutines.launch
+import io.github.kalasyan.recompa.core.catalog.Port
+import io.github.kalasyan.recompa.sources.GameDownloads
+import io.github.kalasyan.recompa.sources.OneTapSetup
+import io.github.kalasyan.recompa.sources.StorePlans
+import io.github.kalasyan.recompa.core.sources.PcSourceRules
+import io.github.kalasyan.recompa.core.sources.FileSource
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -254,9 +263,16 @@ fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = remembe
 
         val busy = phase !is InstallPhase.Idle && phase !is InstallPhase.Failed && phase != InstallPhase.NeedsPermission
         val canInstall = fork.release != null && item.compatible && !busy
+        val setup = if (status == PortStatus.NotInstalled && canInstall) setupFrom(port, fork) else null
+        if (setup != null) SetupButton(port, fork, setup)
+        SetupProgress(port)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             when (status) {
-                PortStatus.NotInstalled -> Button(
+                PortStatus.NotInstalled -> if (setup != null) OutlinedButton(
+                    onClick = { manager.install(port, fork) },
+                    enabled = canInstall,
+                    modifier = Modifier.weight(1f).focusRing(),
+                ) { Text(stringResource(R.string.setup_only_port)) } else Button(
                     onClick = { manager.install(port, fork) },
                     enabled = canInstall,
                     modifier = Modifier.weight(1f).focusRing(),
@@ -340,12 +356,19 @@ fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = remembe
                 value = withContext(Dispatchers.IO) { manager.installedSize(port, fork) }
             }
             installedSize?.let { Note(stringResource(R.string.installed_size, sizeText(it))) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = { manager.uninstallIntent(port, fork)?.let(context::startSafely) }, modifier = Modifier.focusRing()) {
                     Text(stringResource(R.string.action_uninstall))
                 }
                 TextButton(onClick = { manager.appInfoIntent(port, fork)?.let(context::startSafely) }, modifier = Modifier.focusRing()) {
                     Text(stringResource(R.string.action_app_info))
+                }
+                if (remember { canPinShortcuts(context) }) {
+                    val scope = androidx.compose.runtime.rememberCoroutineScope()
+                    TextButton(onClick = { manager.packageName(port, fork)?.let { pkg -> scope.launch { pinShortcut(context, port, pkg) } } }, modifier = Modifier.focusRing()) {
+                        Text(stringResource(R.string.action_shortcut))
+                    }
                 }
                 if (linked) {
                     TextButton(onClick = { manager.unlink(port, fork) }, modifier = Modifier.focusRing()) {
@@ -381,10 +404,91 @@ internal fun ConfirmDialog(title: String, text: String, confirm: String, onConfi
     )
 }
 
+/** The one file a port needs, and the store the player can get it from. */
+private class SetupSource(val asset: io.github.kalasyan.recompa.core.catalog.Asset, val source: FileSource)
+
+/** Where [port]'s files can come from without asking anything more; null when it takes more than one step. */
+@Composable
+private fun setupFrom(port: Port, fork: Fork): SetupSource? {
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as RecompaApplication }
+    val have = sourcesWith(port)
+    val connected = connectedSources()
+    val downloads by app.gameDownloads.items.collectAsStateWithLifecycle()
+    val asset = port.assetsFor(fork).singleOrNull() ?: return null
+    if (port.isCollection || "${port.id}/${asset.id}" in downloads || !PcSourceRules.canTakeFromInstall(port, asset)) return null
+    // The port's own folder is only there once the port has run.
+    if (app.storePlans.where(port, asset, "") == StorePlans.Where.NeedPortFolder) return null
+    return listOf(FileSource.STEAM, FileSource.GOG, FileSource.EPIC).firstOrNull { it in have && it in connected }?.let { SetupSource(asset, it) }
+}
+
+/** "Install with your Epic Games files": the port and its files in one go, after choosing the games folder once. */
+@Composable
+private fun SetupButton(port: Port, fork: Fork, from: SetupSource) {
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as RecompaApplication }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val tree = result.data?.data ?: return@rememberLauncherForActivityResult
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        }.onSuccess {
+            app.prefs.setGamesFolder(tree.toString())
+            app.oneTapSetup.start(port, fork, from.source, from.asset)
+        }
+    }
+    var asking by remember { mutableStateOf(false) }
+    Button(
+        onClick = {
+            if (app.storePlans.where(port, from.asset, "") == StorePlans.Where.NeedGamesFolder) asking = true
+            else app.oneTapSetup.start(port, fork, from.source, from.asset)
+        },
+        modifier = Modifier.fillMaxWidth().focusRing(),
+    ) { Text(stringResource(R.string.setup_all, storeName(from.source))) }
+    if (asking) AlertDialog(
+        onDismissRequest = { asking = false },
+        title = { Text(stringResource(R.string.games_folder_title)) },
+        text = { Text(stringResource(R.string.games_folder_help)) },
+        confirmButton = {
+            TextButton(onClick = {
+                asking = false
+                runCatching { pick.launch(gamesFolderPicker()) }
+            }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.games_folder_pick)) }
+        },
+        dismissButton = { TextButton(onClick = { asking = false }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** The files' side of the one-tap setup: the port's own progress shows by itself. */
+@Composable
+private fun SetupProgress(port: Port) {
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as RecompaApplication }
+    val steps by app.oneTapSetup.steps.collectAsStateWithLifecycle()
+    val downloads by app.gameDownloads.items.collectAsStateWithLifecycle()
+    when (val step = steps[port.id]) {
+        OneTapSetup.Step.Planning -> SearchWait(stringResource(R.string.setup_planning))
+        is OneTapSetup.Step.Failed -> Text(stringResource(step.message), color = MaterialTheme.colorScheme.error)
+        OneTapSetup.Step.NeedsFolder -> Text(stringResource(R.string.setup_in_files), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OneTapSetup.Step.Downloading -> {
+            val item = downloads.values.firstOrNull { it.key.substringBefore('/') == port.id } ?: return
+            val running = item.status as? GameDownloads.Status.Running
+            val fraction = running?.total?.takeIf { it > 0 }?.let { running.bytes.toFloat() / it }
+            when {
+                item.status == GameDownloads.Status.Done -> Text(stringResource(R.string.setup_files_done))
+                fraction != null -> {
+                    Text(stringResource(R.string.setup_files))
+                    LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                }
+                else -> Text(stringResource(R.string.setup_in_files), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        null -> Unit
+    }
+}
+
 @Composable
 private fun OpenButton(manager: InstallManager, item: PortItem, fork: Fork, modifier: Modifier) {
-    val context = LocalContext.current
-    OutlinedButton(onClick = { manager.launchIntent(item.port, fork)?.let(context::startSafely) }, modifier = modifier.focusRing()) {
+    OutlinedButton(onClick = { manager.play(item.port, fork) }, modifier = modifier.focusRing()) {
         Text(stringResource(R.string.action_open))
     }
 }

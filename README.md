@@ -23,10 +23,15 @@ It is a fork of [**Recompa**](https://github.com/kalasyan/recompa) by [kalasyan]
 ## What this fork adds
 
 - **Epic Games.** Sign in on Epic's own page, see which of your games have a port, and download their files straight to it, DLC included. Pause, resume, check and repair work the same as for Steam and GOG.
+- **Install with your files.** When a port takes a game you own on Steam, GOG or Epic, one button installs the port and downloads the game's files.
+- **Continue playing and Games you own.** Two rows in the library: what you opened last, and the games in your accounts that have a port.
+- **Save backups.** Choose a port's save folder and where copies go. PortKraken keeps the last five, makes one before each update and can put any of them back. Ports that keep saves inside their own app can't be copied this way, because Android doesn't allow it.
+- **Storage.** What every game and its files take up, with buttons to uninstall or delete them.
+- **Home screen shortcuts** to any installed port, with its cover.
 - **Its own look, Console.** Black and purple, or light gray, or whichever your device uses. Platforms at the side, big keys, and game pages split into tabs that L1 and R1 switch. Recompa's nine styles are still in Settings.
 - **One screen for downloads and updates.** Everything on its way, and every port with a new version.
 - **A separate app.** It installs beside Recompa and doesn't touch it.
-- **No usage counts.** Recompa's anonymous version count is switched off here.
+- **No server of its own, and no usage counts.** Your play history and save copies stay on your device. Recompa's anonymous version count is switched off here.
 
 <p align="center">
   <img src="docs/screenshots/game.jpg" width="49%" alt="A game's page with its cover, two ports to choose from and tabs">

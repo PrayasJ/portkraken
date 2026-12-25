@@ -1,6 +1,7 @@
 package io.github.kalasyan.recompa.ui
 
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.foundation.layout.wrapContentHeight
 import android.text.format.Formatter
@@ -199,9 +200,14 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                 } else {
                     val state = rememberLazyGridState()
                     val featured = !ui.searching && !short && !ui.secondShowing
+                    val shelves = listOf(R.string.shelf_continue to ui.recent, R.string.shelf_owned to ui.owned).filter { it.second.isNotEmpty() }
+                    val over = (if (featured) 1 else 0) + shelves.size
+                    // The gamepad comes back to the row it left: a shelf, or the grid under them.
+                    var onShelf by rememberSaveable { mutableStateOf<Int?>(R.string.shelf_continue) }
+                    val shelf = shelves.firstOrNull { it.first == onShelf } ?: shelves.firstOrNull().takeIf { onShelf != null }
                     val columns = ((width - side * 2) / if (portrait) 170.dp else if (short) 130.dp else 200.dp).toInt().coerceIn(2, 8)
                     // On the first row the featured game stays in sight over it.
-                    FocusSelectedOnChange(ui, portrait) { state.scrollToItem(if (featured && it >= columns) it + 1 else if (featured) 0 else it) }
+                    FocusSelectedOnChange(ui, portrait) { state.scrollToItem(if (shelf != null || it < columns && shelves.isEmpty()) 0 else it + over) }
                     val entering = remember { !Entrance.done }
                     LaunchedEffect(Unit) { Entrance.done = true }
                     LazyVerticalGrid(
@@ -217,8 +223,13 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                                 ui.selected?.let { FeaturedGame(ui, it, portrait) }
                             }
                         }
+                        shelves.forEach { (title, ports) ->
+                            item(key = title, span = { GridItemSpan(maxLineSpan) }) {
+                                Shelf(ui, title, ports, focused = shelf?.first == title) { onShelf = title }
+                            }
+                        }
                         itemsIndexed(ui.items, key = { _, it -> it.port.id }) { index, item ->
-                            KrakenCover(ui, item, Modifier.riseIn(index, entering && index < 16))
+                            KrakenCover(ui, item, Modifier.onFocusChanged { if (it.hasFocus) onShelf = null }.riseIn(index, entering && index < 16), target = shelf == null && item == ui.selected)
                         }
                     }
                 }
@@ -330,7 +341,7 @@ private fun FeaturedGame(ui: LibraryUi, item: PortItem, portrait: Boolean) {
     val keys: @Composable () -> Unit = {
         when {
             fork != null && status != null && status.installed && status !is PortStatus.UpdateAvailable ->
-                Button(onClick = { manager.launchIntent(port, fork)?.let(context::startSafely) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_open)) }
+                Button(onClick = { manager.play(port, fork) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_open)) }
             fork?.release != null && item.compatible && status is PortStatus.UpdateAvailable ->
                 Button(onClick = { manager.install(port, fork); ui.onOpen(item) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.section_update)) }
             fork?.release != null && item.compatible && status == PortStatus.NotInstalled ->
@@ -379,8 +390,36 @@ private fun owned(item: PortItem): List<String> = listOfNotNull(
     if (inGameNative(item.port)) stringResource(R.string.gn_have_chip) else null,
 )
 
+/** A row of covers over the grid: what was played last (a press goes on with it), or the games the player owns. */
 @Composable
-private fun KrakenCover(ui: LibraryUi, item: PortItem, modifier: Modifier) {
+private fun Shelf(ui: LibraryUi, title: Int, ports: List<PortItem>, focused: Boolean, onFocused: () -> Unit) {
+    val p = LocalPalette.current
+    val manager = rememberInstallManager()
+    val playing = title == R.string.shelf_continue
+    val target = ports.firstOrNull { it == ui.selected } ?: ports.first()
+    Column(Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) onFocused() }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = p.text)
+            if (!playing) TextButton(onClick = { ui.onFilter(Filter.HAVE) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.shelf_all)) }
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            ports.forEach { item ->
+                Box(Modifier.width(132.dp)) {
+                    val fork = if (playing) manager.installedFork(item.port) else null
+                    KrakenCover(
+                        ui, item, Modifier, target = focused && item == target,
+                        onLong = { ui.onOpen(item) },
+                        onClick = fork?.let { { manager.play(item.port, it) } },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun KrakenCover(ui: LibraryUi, item: PortItem, modifier: Modifier, target: Boolean = item == ui.selected, onLong: (() -> Unit)? = null, onClick: (() -> Unit)? = null) {
     val p = LocalPalette.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -394,11 +433,12 @@ private fun KrakenCover(ui: LibraryUi, item: PortItem, modifier: Modifier) {
             .aspectRatio(2f / 3f)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .consoleRing(focused, p.corner)
-            .then(if (item == ui.selected) Modifier.focusRequester(ui.focusTarget) else Modifier)
+            .then(if (target) Modifier.focusRequester(ui.focusTarget) else Modifier)
             .onFocusChanged { if (it.isFocused) ui.onSelect(item) }
             .onGloballyPositioned { bounds = it.boundsInRoot() }
             .clip(shape)
-            .clickable(interaction, indication = null, role = Role.Button) {
+            .combinedClickable(interaction, indication = null, role = Role.Button, onLongClick = onLong) {
+                if (onClick != null) return@combinedClickable onClick()
                 CoverFlight.from = bounds
                 CoverFlight.portId = item.port.id
                 ui.onOpen(item)
@@ -463,7 +503,7 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
     val sections = portTabs(item, galleryHeight = if (portrait) 150.dp else 220.dp)
     val groups = buildList {
         add(PortGroup.OVERVIEW)
-        listOf(PortGroup.FILES, PortGroup.VERSIONS, PortGroup.REPORTS, PortGroup.IMAGES).forEach { g -> if (sections.any { it.group == g }) add(g) }
+        listOf(PortGroup.FILES, PortGroup.SAVES, PortGroup.VERSIONS, PortGroup.REPORTS, PortGroup.IMAGES).forEach { g -> if (sections.any { it.group == g }) add(g) }
     }
     var picked by rememberSaveable(port.id) { mutableStateOf(PortGroup.OVERVIEW) }
     val group = picked.takeIf { it in groups } ?: PortGroup.OVERVIEW
@@ -576,6 +616,7 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
                     stringResource(when (it) {
                         PortGroup.OVERVIEW -> R.string.section_overview
                         PortGroup.FILES -> R.string.section_files
+                        PortGroup.SAVES -> R.string.section_saves
                         PortGroup.VERSIONS -> R.string.section_versions
                         PortGroup.REPORTS -> R.string.section_reports
                         PortGroup.IMAGES -> R.string.section_gallery
@@ -693,6 +734,8 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
             }
             Text(stringResource(R.string.downloads_title), Modifier.weight(1f), style = if (portrait) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium, color = p.text)
+            val openStorage = LocalOpenStorage.current
+            OutlinedButton(onClick = openStorage, modifier = Modifier.focusRing()) { Text(stringResource(R.string.storage_title)) }
             if (waiting.size > 1 || updatingAll) Button(onClick = { manager.updateAll(ports) }, enabled = !updatingAll, modifier = Modifier.focusRing()) {
                 if (updatingAll) {
                     CircularProgressIndicator(Modifier.size(22.dp), color = p.onAccent)

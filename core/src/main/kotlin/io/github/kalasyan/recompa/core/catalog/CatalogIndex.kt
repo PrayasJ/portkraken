@@ -14,7 +14,7 @@ data class CatalogIndex(
     @SerialName("feedback_url") val feedbackUrl: String? = null,
     /** The original platforms with their names, so the app can show ones added after it was built. */
     val platforms: List<Platform> = emptyList(),
-    /** Fallback hosts for the catalog, Recompa's files and feedback; see `core/net/Servers`. */
+    /** Fallback hosts for the catalog, PortKraken's files and feedback; see `core/net/Servers`. */
     val servers: Map<String, List<String>> = emptyMap(),
     /**
      * Emulator apps, installed like ports: each has the shape of a [Port] (`type` is
@@ -86,7 +86,7 @@ data class Port(
     val i18n: Map<String, PortTexts> = emptyMap(),
     /** When the catalog first published this port (UTC, ISO 8601); null in catalogs older than the field. */
     @SerialName("added_at") val addedAt: String? = null,
-    /** Ids of ports merged into this one: what Recompa installed under them belongs here now. */
+    /** Ids of ports merged into this one: what PortKraken installed under them belongs here now. */
     val aliases: List<String> = emptyList(),
     /** The game's genres, ids from [Genres.ALL]; empty in catalogs older than the field. */
     val genres: List<String> = emptyList(),
@@ -113,7 +113,8 @@ data class Port(
     val isCollection: Boolean get() = !isEmulator && toolKind == COLLECTION_KIND && games.isNotEmpty()
 
     /** The Steam game of [fork]: the version's own wins over the port's. */
-    fun steamFor(fork: Fork? = null): SteamApp? = fork?.steam ?: steam
+    fun steamFor(fork: Fork? = null): SteamApp? =
+        fork?.steam ?: steam ?: io.github.kalasyan.recompa.core.steam.SteamIds.GAMES[id]?.let { SteamApp(it) }
 
     /** The GOG product id of [fork]: the version's own wins over the port's. */
     fun gogIdFor(fork: Fork? = null): String? = fork?.gogId ?: gogId
@@ -128,7 +129,7 @@ data class Port(
     fun game(id: String?): Game? = games.firstOrNull { it.id == id }
 
     /**
-     * The ids Recompa may have recorded an install of this port under: its own, those merged
+     * The ids PortKraken may have recorded an install of this port under: its own, those merged
      * into it, and for a collection the pages of its games (its APK was listed there before).
      */
     val recordIds: List<String> get() = (listOf(id) + aliases + games.mapNotNull { it.port }).distinct()
@@ -249,7 +250,7 @@ data class Game(
     @SerialName("original_platform") val originalPlatform: String? = null,
     /** The id of the game's own page in the catalog, if it has one. */
     val port: String? = null,
-    /** The id of a page this game absorbed: what Recompa knew by that id is this game now. */
+    /** The id of a page this game absorbed: what PortKraken knew by that id is this game now. */
     val formerly: String? = null,
     val cover: String? = null,
     val logo: String? = null,
@@ -459,7 +460,7 @@ data class Fork(
 
     /**
      * The page to open a new issue on the repository with [title] and [body] filled in, or null
-     * when the forge is not one Recompa knows how to fill in.
+     * when the forge is not one PortKraken knows how to fill in.
      */
     fun newIssueUrl(title: String, body: String): String? {
         fun enc(value: String) = java.net.URLEncoder.encode(value, "UTF-8").replace("+", "%20")
@@ -587,9 +588,9 @@ data class ReleaseAsset(
     val url: String,
     val size: Long? = null,
     val sha256: String? = null,
-    /** Set when the asset is a ZIP: the APK inside it that Recompa installs. */
+    /** Set when the asset is a ZIP: the APK inside it that PortKraken installs. */
     val entry: ArchiveEntry? = null,
-    /** The same file on Recompa's other servers, tried when [url] fails (the app's own update). */
+    /** The same file on PortKraken's other servers, tried when [url] fails (the app's own update). */
     val mirrors: List<String> = emptyList(),
     /**
      * The APK's architectures, read from its native libraries. `[]` means it has none and

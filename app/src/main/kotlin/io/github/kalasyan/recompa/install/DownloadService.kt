@@ -32,7 +32,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 
 /**
- * Keeps Recompa running while ports download, verify and install, so leaving the app
+ * Keeps PortKraken running while ports download, verify and install, so leaving the app
  * does not stop a download of hundreds of MB. It shows the progress as a notification
  * and stops itself when nothing is left to do. The work itself stays in [InstallManager].
  */
@@ -41,7 +41,7 @@ class DownloadService : Service() {
     private var started = false
 
     override fun attachBaseContext(newBase: Context) {
-        // The notification follows Recompa's language, not the system's.
+        // The notification follows PortKraken's language, not the system's.
         super.attachBaseContext(AppLanguage.wrap(newBase))
     }
 
@@ -181,7 +181,7 @@ class DownloadService : Service() {
 
         /**
          * A paused download leaves the ongoing notification, so it gets its own, with buttons
-         * to resume it or drop it without opening Recompa.
+         * to resume it or drop it without opening PortKraken.
          */
         @SuppressLint("MissingPermission") // canNotify() checks it; lint can't see through the helper.
         fun notifyPaused(context: Context, portId: String, label: String) {

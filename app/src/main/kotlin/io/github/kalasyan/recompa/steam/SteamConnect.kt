@@ -24,7 +24,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.CompletableFuture
 
 /**
- * Signing in to Steam from Recompa: by QR (scanned with the Steam app on the phone; the main way)
+ * Signing in to Steam from PortKraken: by QR (scanned with the Steam app on the phone; the main way)
  * or with name and password and Steam Guard (a code from the app or the email, or approving in the
  * app). Then the account's games are looked up. The password is never kept.
  */

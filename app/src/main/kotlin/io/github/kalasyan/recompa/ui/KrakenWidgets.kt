@@ -1,5 +1,13 @@
 package io.github.kalasyan.recompa.ui
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.runtime.DisposableEffect
+import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
@@ -158,6 +166,24 @@ internal fun Key(
             )
         }
     }
+}
+
+/** The picture of a key, for a line that is pressed as a whole. */
+@Composable
+internal fun KeyFace(label: String, pressed: Boolean, main: Boolean, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    val sink by animateDpAsState(if (pressed) KeyEdge - 1.dp else 0.dp, tween(100), label = "key")
+    Text(
+        label, maxLines = 1, color = if (main) p.onAccent else p.text,
+        style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
+        modifier = modifier.drawBehind {
+            val radius = CornerRadius(12.dp.toPx())
+            val lip = KeyEdge.toPx()
+            val down = sink.toPx()
+            drawRoundRect(if (main) p.accentEdge else p.raisedEdge, Offset(0f, down), Size(size.width, size.height - down), radius)
+            drawRoundRect(if (main) p.accent else p.raised, Offset(0f, down), Size(size.width, size.height - lip), radius)
+        }.padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 12.dp + KeyEdge).offset(y = sink),
+    )
 }
 
 @Composable
@@ -327,8 +353,8 @@ internal fun Modifier.riseIn(index: Int, enabled: Boolean = true): Modifier {
     }
 }
 
-/** Whether the kraken rides the progress bars here: on a download with room for it. */
-internal val LocalRider = staticCompositionLocalOf { false }
+/** Whether the kraken rides the progress bars here: not in lists of downloads, which have no room. */
+internal val LocalRider = staticCompositionLocalOf { true }
 
 /** A bar with a known end. */
 @Composable
@@ -344,7 +370,7 @@ internal fun LinearProgressIndicator(progress: () -> Float, modifier: Modifier =
         val rider = 52.dp
         val full = maxWidth
         Column {
-            if (rides) {
+            if (rides && progress() < 1f) {
                 val clock = rememberClock()
                 Box(Modifier.offset { IntOffset((full * shown - rider / 2).coerceIn(0.dp, (full - rider).coerceAtLeast(0.dp)).roundToPx(), 0) }) {
                     // Its arms hang over the bar.
@@ -372,7 +398,7 @@ internal fun LinearProgressIndicator(modifier: Modifier = Modifier) {
     val ease = remember { CubicBezierEasing(0.5f, 0f, 0.3f, 1f) }
     Canvas(modifier.semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate }.height(10.dp).clip(RoundedCornerShape(50))) {
         drawRect(p.raised)
-        val at = if (clock.value == 0f) 0.32f else -0.35f + 1.35f * ease.transform(clock.value % 1.6f / 1.6f)
+        val at = -0.35f + 1.35f * ease.transform(clock.value % 1.6f / 1.6f)
         drawRoundRect(p.accent, Offset(size.width * at, 0f), Size(size.width * 0.35f, size.height), CornerRadius(size.height / 2))
     }
 }
@@ -522,16 +548,81 @@ internal fun KrakenSwitch(checked: Boolean) {
     }
 }
 
-/** A ring just outside the focused element, which lands on it with a small bounce. */
+/** Where the ring was last and when, so it slides from there to the next element. */
+private object RingTrail {
+    var from: Rect? = null
+    var leftAt = 0L
+}
+
+/** A ring just outside the focused element. It slides there from the one that had it before. */
 @Composable
 internal fun Modifier.consoleRing(focused: Boolean, radius: Dp = 12.dp): Modifier {
     if (!focused) return this
     val ink = LocalPalette.current.ink
-    val grow = remember { Animatable(1f) }
-    LaunchedEffect(Unit) { grow.animateTo(0f, tween(160, easing = Springy)) }
-    return drawBehind {
-        val out = 5.dp.toPx() + grow.value * 5.dp.toPx()
-        drawRoundRect(ink, Offset(-out, -out), Size(size.width + 2 * out, size.height + 2 * out), CornerRadius(radius.toPx() + out),
-            alpha = 1f - grow.value.coerceIn(0f, 1f) * 0.6f, style = Stroke(3.5.dp.toPx()))
+    val near = with(LocalDensity.current) { 420.dp.toPx() }
+    val start = remember { RingTrail.from.takeIf { SystemClock.uptimeMillis() - RingTrail.leftAt < 400 } }
+    val away = remember { Animatable(1f) }
+    val here = remember { arrayOf(Rect.Zero) }
+    LaunchedEffect(Unit) { away.animateTo(0f, tween(160, easing = CubicBezierEasing(0.2f, 0.9f, 0.3f, 1f))) }
+    DisposableEffect(Unit) {
+        onDispose {
+            RingTrail.from = here[0]
+            RingTrail.leftAt = SystemClock.uptimeMillis()
+        }
+    }
+    return zIndex(1f).onGloballyPositioned { here[0] = Rect(it.positionInWindow(), it.size.toSize()) }.drawBehind {
+        val own = here[0]
+        // From a neighbour it slides; from far away, or another window, it closes in on its place.
+        val old = start?.takeIf { own != Rect.Zero && (it.center - own.center).getDistance() < near }
+        val t = away.value
+        val out = 5.dp.toPx() + if (old == null) t * 5.dp.toPx() else 0f
+        val x = if (old == null) 0f else (old.left - own.left) * t
+        val y = if (old == null) 0f else (old.top - own.top) * t
+        val w = size.width + if (old == null) 0f else (old.width - own.width) * t
+        val h = size.height + if (old == null) 0f else (old.height - own.height) * t
+        drawRoundRect(ink, Offset(x - out, y - out), Size(w + 2 * out, h + 2 * out), CornerRadius(radius.toPx() + out),
+            alpha = if (old == null) 1f - t * 0.6f else 1f, style = Stroke(3.5.dp.toPx()))
+    }
+}
+
+/** A short wait with nothing to measure: a curled arm turning beside [text]. */
+@Composable
+internal fun ShortWait(text: String, modifier: Modifier = Modifier) {
+    if (isConsole) Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        CircularProgressIndicator(Modifier.size(28.dp))
+        Text(text, style = MaterialTheme.typography.bodyLarge)
+    } else Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(text, style = MaterialTheme.typography.bodySmall)
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+    }
+}
+
+/** Signing in or reading files: the kraken itself, swimming or running its eyes over them, beside [text]. */
+@Composable
+internal fun KrakenBusy(text: String, pose: (Float) -> KrakenPose = ::swimming) {
+    if (!isConsole) return ShortWait(text)
+    val p = LocalPalette.current
+    val clock = rememberClock()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Kraken(84.dp, p.accent, p.surface, scan = p.alert) { pose(clock.value) }
+        Text(text, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+/** Brings a screen in when [screen] changes: it rises a little while it appears. */
+@Composable
+internal fun Modifier.screenIn(screen: Any?): Modifier {
+    if (!isConsole) return this
+    val shown = remember { Animatable(1f) }
+    var last by remember { mutableStateOf(screen) }
+    LaunchedEffect(screen) {
+        if (last == screen) return@LaunchedEffect
+        last = screen
+        shown.snapTo(0f)
+        shown.animateTo(1f, tween(240, easing = CubicBezierEasing(0.2f, 0.9f, 0.3f, 1f)))
+    }
+    return graphicsLayer {
+        alpha = shown.value
+        translationY = (1 - shown.value) * 24.dp.toPx()
     }
 }

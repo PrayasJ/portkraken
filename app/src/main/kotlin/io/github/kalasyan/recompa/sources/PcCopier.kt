@@ -28,7 +28,7 @@ import kotlin.coroutines.coroutineContext
 
 /**
  * Copies a PC game's files (from GameNative's folder) to where a port wants them: a folder the
- * player chose, or one .zip in Recompa's storage. It runs in Recompa's own scope, kept alive by
+ * player chose, or one .zip in PortKraken's storage. It runs in PortKraken's own scope, kept alive by
  * [PcCopyService], so leaving the screen doesn't stop it.
  *
  * Nothing goes half-written: files land in a `.recompa-tmp` folder (or a `.part` file) that is moved
@@ -212,7 +212,7 @@ class PcCopier(private val context: Context) {
     private fun childOf(tree: Uri, parentId: String, name: String) =
         children(tree, parentId).firstOrNull { it.first.equals(name, ignoreCase = true) }
 
-    /** Free bytes where [target] writes, or null when Recompa can't tell. */
+    /** Free bytes where [target] writes, or null when PortKraken can't tell. */
     private fun freeBytes(target: Target): Long? = runCatching {
         when (target) {
             is Target.Zip -> {

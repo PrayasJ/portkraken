@@ -1,5 +1,10 @@
 package io.github.kalasyan.recompa.ui
 
+import io.github.kalasyan.recompa.RecompaApplication
+import io.github.kalasyan.recompa.sources.StorePlans
+import io.github.kalasyan.recompa.core.sources.PcSourceRules
+import io.github.kalasyan.recompa.core.sources.FileSource
+import androidx.compose.runtime.LaunchedEffect
 import io.github.kalasyan.recompa.ui.theme.Ink
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kalasyan.recompa.R
+import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.device.AbiChoice
 import io.github.kalasyan.recompa.data.AndroidDevice
 import io.github.kalasyan.recompa.ui.theme.LocalPalette
@@ -31,7 +37,7 @@ import io.github.kalasyan.recompa.ui.theme.LocalPalette
 internal class PortTab(val title: String, val group: PortGroup = PortGroup.OVERVIEW, val content: @Composable () -> Unit)
 
 /** The tabs of the Console page, which gather those sections. */
-internal enum class PortGroup { OVERVIEW, FILES, SAVES, VERSIONS, REPORTS, IMAGES }
+internal enum class PortGroup { OVERVIEW, FILES, MODS, SAVES, CONTROLS, VERSIONS, REPORTS, IMAGES }
 
 /** The architectures of this device, to pick the APK of a release that publishes one per ABI. */
 @Composable
@@ -58,6 +64,11 @@ internal fun portTabs(item: PortItem, galleryHeight: Dp): List<PortTab> {
         val assets = port.assetsFor(fork)
         if (assets.isNotEmpty()) add(PortTab(stringResource(R.string.section_files), PortGroup.FILES) { AssetWizard(port, assets) })
         if (installed && !port.isEmulator) add(PortTab(stringResource(R.string.section_saves), PortGroup.SAVES) { SavesSection(port) })
+        val game = !port.isEmulator && !port.isUtility && !port.isCollection
+        val hasMods by (LocalContext.current.applicationContext as io.github.kalasyan.recompa.RecompaApplication).mods.mods.collectAsStateWithLifecycle()
+        // Mods outlive the port: they stay in reach to take their files out.
+        if (game && (installed || !hasMods[port.id].isNullOrEmpty())) add(PortTab(stringResource(R.string.section_mods), PortGroup.MODS) { ModsSection(port) })
+        if (game) add(PortTab(stringResource(R.string.section_controls), PortGroup.CONTROLS) { ControlsSection(port) })
         add(
             PortTab(stringResource(R.string.section_requirements)) {
                 // With one APK per ABI, the requirements name them all, not only the port's own.
@@ -119,9 +130,39 @@ internal fun portStats(item: PortItem): List<PortStat> {
         val tag = (if (status.installed) installedTag else null) ?: release?.tag
         tag?.let { add(PortStat(it.removePrefix("v").take(16), stringResource(R.string.stat_version))) }
         release?.let { AbiChoice.assetFor(it, deviceAbis()).size }
-            ?.let { add(PortStat(sizeText(it), stringResource(R.string.stat_size))) }
+            ?.let { add(PortStat(sizeText(it), stringResource(R.string.stat_port_size))) }
         port.downloads?.takeIf { it > 0 }?.let { add(PortStat(countText(it), stringResource(R.string.stat_downloads))) }
     }
+}
+
+/**
+ * How big the game's own files are, by the source that has them: the store's plan, or the file in the
+ * player's RomM. [bytes] is null while the store is asked.
+ */
+internal class GameSize(val bytes: Long?, val source: FileSource)
+
+/** The game's own size, or null when no connected source knows it. Asks the store once per game. */
+@Composable
+internal fun gameSize(port: Port): GameSize? {
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as RecompaApplication }
+    val fork = pickedFork(port)
+    val assets = remember(port, fork) { if (port.isCollection) emptyList() else port.assetsFor(fork).filterNot { it.optional } }
+    val sources = sourcesWith(port) intersect connectedSources()
+    val store = listOf(FileSource.STEAM, FileSource.GOG, FileSource.EPIC).firstOrNull { it in sources }
+    val taken = assets.filter { PcSourceRules.canTakeFromInstall(port, it) }
+    val plans by app.storePlans.states.collectAsStateWithLifecycle()
+    LaunchedEffect(store, port.id, taken.map { it.id }) { if (store != null) taken.forEach { app.storePlans.request(store, port, it) } }
+    if (store != null && taken.isNotEmpty()) {
+        val states = taken.map { plans[app.storePlans.key(store, port, it)] }
+        if (states.any { it is StorePlans.State.Error }) return null
+        if (states.any { it !is StorePlans.State.Ready }) return GameSize(null, store)
+        // Several entries of a port can be the same install: the biggest is the game.
+        return states.maxOf { (it as StorePlans.State.Ready).planned.plan.totalBytes ?: 0 }.takeIf { it > 0 }?.let { GameSize(it, store) }
+    }
+    val choices by app.rommChoices.choices.collectAsStateWithLifecycle()
+    val romm = assets.mapNotNull { choices["${port.id}/${it.id}"] }.sumOf { it.sizeBytes }
+    return if (romm > 0) GameSize(romm, FileSource.ROMM) else null
 }
 
 /** [portStats] as a row of small boxes. */
@@ -145,9 +186,10 @@ internal fun PortStats(
     }
 }
 
-/** [bytes] as MB, or KB when small; GB from 10 GB on. */
+/** [bytes] as MB, or KB when small; GB from 1 GB on. */
 internal fun sizeText(bytes: Long): String = when {
     bytes >= 10L * 1_073_741_824 -> "${(bytes + 536_870_912) / 1_073_741_824} GB"
+    bytes >= 1_073_741_824 -> String.format(java.util.Locale.US, "%.1f GB", bytes / 1_073_741_824.0)
     bytes >= 1_048_576 -> "${(bytes + 524_288) / 1_048_576} MB"
     else -> "${((bytes + 512) / 1024).coerceAtLeast(1)} KB"
 }

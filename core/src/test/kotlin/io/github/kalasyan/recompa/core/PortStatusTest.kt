@@ -73,7 +73,7 @@ class PortStatusTest {
         assertEquals(PortStatus.UpToDate, PortStatusResolver.resolve(withCode, listOf(withCode), build("0.3.55", 42), "v0.3.50"))
         assertEquals(PortStatus.UpdateAvailable("v0.3.54"),
             PortStatusResolver.resolve(withCode, listOf(withCode), build("0.3.53-preview", 40), null))
-        // Without the catalog's versionCode, the version names decide, for a build Recompa did not install.
+        // Without the catalog's versionCode, the version names decide, for a build PortKraken did not install.
         val noCode = withCode.copy(release = release("v0.3.54"))
         assertEquals(PortStatus.UpToDate, PortStatusResolver.resolve(noCode, listOf(noCode), build("0.3.55-preview", 42), null))
         assertEquals(PortStatus.UpdateAvailable("v0.3.54"),

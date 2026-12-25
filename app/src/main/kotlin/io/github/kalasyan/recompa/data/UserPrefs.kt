@@ -27,7 +27,7 @@ class UserPrefs(private val context: Context) {
     private val _secondScreen = MutableStateFlow(prefs.getBoolean(SECOND_SCREEN, true))
     val secondScreen: StateFlow<Boolean> = _secondScreen.asStateFlow()
 
-    private val _style = MutableStateFlow(AppStyle.fromId(prefs.getString(STYLE, null)))
+    private val _style = MutableStateFlow(AppStyle.CONSOLE)
     val style: StateFlow<AppStyle> = _style.asStateFlow()
 
     private val _theme = MutableStateFlow(ThemeChoice.fromId(prefs.getString(THEME, null)))
@@ -59,7 +59,7 @@ class UserPrefs(private val context: Context) {
     val newPortsNotifications: StateFlow<Boolean> = _newPortsNotifications.asStateFlow()
 
     private val _versionStats = MutableStateFlow(prefs.getBoolean(VERSION_STATS, false))
-    /** Whether the anonymous version ping (and the version on update downloads) is sent. Never here: that count is Recompa's own. */
+    /** Whether the anonymous version ping (and the version on update downloads) is sent. Never here: that count is PortKraken's own. */
     val versionStats: StateFlow<Boolean> = _versionStats.asStateFlow()
 
     private val _downloadStorage = MutableStateFlow(StorageChoice.fromId(prefs.getString(STORAGE, null)) ?: StorageChoice.INTERNAL)
@@ -78,6 +78,21 @@ class UserPrefs(private val context: Context) {
         _favorites.value = updated
     }
 
+    private val _accountsInvite = MutableStateFlow(prefs.getBoolean("accounts_invite", true))
+    /** Whether the library offers to connect a store. */
+    val accountsInvite: StateFlow<Boolean> = _accountsInvite.asStateFlow()
+
+    fun hideAccountsInvite() {
+        prefs.edit().putBoolean("accounts_invite", false).apply()
+        _accountsInvite.value = false
+    }
+
+    fun addFavorites(ids: Set<String>) {
+        val updated = _favorites.value + ids
+        prefs.edit().putStringSet(FAVORITES, updated).apply()
+        _favorites.value = updated
+    }
+
     /** Keeps the favorites of ports merged into another one ([aliases] -> id) as favorites of that one. */
     fun followMerges(aliases: Map<String, String>) {
         val current = _favorites.value
@@ -88,7 +103,7 @@ class UserPrefs(private val context: Context) {
     }
 
     /**
-     * Frontend mode runs Recompa full screen and lets Android offer it as the home app,
+     * Frontend mode runs PortKraken full screen and lets Android offer it as the home app,
      * through an activity alias that stays disabled otherwise.
      */
     fun setFrontendMode(enabled: Boolean) {
@@ -244,7 +259,7 @@ class UserPrefs(private val context: Context) {
         _gamesFolder.value = uri
     }
 
-    /** Whether Recompa already asked for the notification permission, so it asks only once. */
+    /** Whether PortKraken already asked for the notification permission, so it asks only once. */
     var askedNotificationPermission: Boolean
         get() = prefs.getBoolean(ASKED_NOTIFY, false)
         set(value) = prefs.edit().putBoolean(ASKED_NOTIFY, value).apply()

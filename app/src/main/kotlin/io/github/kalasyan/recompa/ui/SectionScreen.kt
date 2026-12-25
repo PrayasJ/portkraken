@@ -457,7 +457,7 @@ private fun EntryCard(
             }
             when {
                 entry.state is EntryState.Working ->
-                    LinearProgressIndicator(progress = { (entry.state as EntryState.Working).progress }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                    ListBar(progress = { (entry.state as EntryState.Working).progress }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
                 entry.fit == DriverFit.NO -> Text(
                     stringResource(if (drivers) R.string.driver_not_for_gpu else R.string.not_compatible),
                     style = MaterialTheme.typography.labelSmall, color = Color(0xFFFFB27D), modifier = Modifier.padding(top = 4.dp),
@@ -696,7 +696,7 @@ private fun DriverVersions(
                 if (error != null) {
                     Text(stringResource(driverErrorText(error)), style = MaterialTheme.typography.labelSmall, color = Color(0xFFFF8A80))
                 }
-                if (working != null) LinearProgressIndicator(progress = { working }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                if (working != null) ListBar(progress = { working }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
             }
             Spacer(Modifier.width(10.dp))
             val shape = if (LocalPalette.current.corner == 0.dp) RectangleShape else RoundedCornerShape(50)
@@ -750,3 +750,8 @@ private suspend fun focusWhenReady(requester: FocusRequester) {
         if (runCatching { requester.requestFocus() }.isSuccess) return
     }
 }
+
+/** A download's bar in a list: thin, without the kraken on it. */
+@Composable
+internal fun ListBar(progress: () -> Float, modifier: Modifier) =
+    androidx.compose.runtime.CompositionLocalProvider(LocalRider provides false) { LinearProgressIndicator(progress, modifier) }

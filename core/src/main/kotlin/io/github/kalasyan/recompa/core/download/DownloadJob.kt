@@ -5,7 +5,7 @@ import java.security.MessageDigest
 /**
  * Runs one [DownloadPlan]: each file into `<path>.part` (carrying on from the bytes it has), checked
  * against its SHA-1 when given, then renamed to its real name. [save] is called with the state
- * often enough to resume after Recompa closes; [shouldStop] is asked between blocks.
+ * often enough to resume after PortKraken closes; [shouldStop] is asked between blocks.
  */
 class DownloadJob(
     private val plan: DownloadPlan,

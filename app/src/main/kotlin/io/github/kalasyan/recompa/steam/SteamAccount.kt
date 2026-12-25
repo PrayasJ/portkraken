@@ -19,14 +19,14 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** The Steam account Recompa signed in to: its name, and whether Steam still takes its token. */
+/** The Steam account PortKraken signed in to: its name, and whether Steam still takes its token. */
 data class SteamLogin(val accountName: String, val expired: Boolean = false)
 
 /**
- * The player's Steam account in Recompa: its refresh token (in [SecureStore] "steam", with the
+ * The player's Steam account in PortKraken: its refresh token (in [SecureStore] "steam", with the
  * account name, the steamid and Steam Guard's data; never the password), the games it owns (kept
  * on the device), and one [SteamSession] opened when needed and closed after a minute idle.
- * Nothing here is logged or sent to Recompa's servers.
+ * Nothing here is logged or sent to PortKraken's servers.
  */
 class SteamAccount(val context: Context) {
     private val store = SecureStore.file(context, SOURCE)

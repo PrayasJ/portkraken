@@ -7,7 +7,7 @@ import kotlinx.serialization.json.Json
 
 /**
  * An app already on the device that the player added to the library, for those who use
- * Recompa as their games frontend (a game from the Play Store, an emulator, a PC launcher...).
+ * PortKraken as their games frontend (a game from the Play Store, an emulator, a PC launcher...).
  * It shows among the ports as a [Port] of type [Port.EXTERNAL_APP] (see [toPort]), so every
  * style, the search, the favourites and the filters work with it as they are.
  */

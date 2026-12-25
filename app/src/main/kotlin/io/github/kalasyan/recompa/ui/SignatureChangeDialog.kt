@@ -304,8 +304,7 @@ internal fun SignatureChangeDialog(
                             phase.progress?.let { LinearProgressIndicator({ it }, Modifier.fillMaxWidth()) }
                                 ?: LinearProgressIndicator(Modifier.fillMaxWidth())
                         } else if (phase is InstallPhase.Verifying) {
-                            Text(stringResource(R.string.phase_verifying))
-                            LinearProgressIndicator(Modifier.fillMaxWidth())
+                            ShortWait(stringResource(R.string.phase_verifying))
                         } else if (phase is InstallPhase.Failed) {
                             Text(errorText(phase.error), color = MaterialTheme.colorScheme.error)
                             if (!packageChanged) Text(stringResource(R.string.sig_nothing_removed))
@@ -329,8 +328,7 @@ internal fun SignatureChangeDialog(
                     5 -> {
                         Text(stringResource(R.string.sig_step1_title), style = MaterialTheme.typography.headlineSmall)
                         if (phase is InstallPhase.Installing) {
-                            Text(stringResource(R.string.phase_installing))
-                            LinearProgressIndicator(Modifier.fillMaxWidth())
+                            ShortWait(stringResource(R.string.phase_installing))
                         } else if (phase is InstallPhase.Failed) {
                             Text(errorText(phase.error), color = MaterialTheme.colorScheme.error)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

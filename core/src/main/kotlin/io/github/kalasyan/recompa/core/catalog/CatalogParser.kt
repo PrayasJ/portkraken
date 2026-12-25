@@ -8,7 +8,7 @@ object CatalogParser {
     const val SUPPORTED_SCHEMA_VERSION = 1
 
     /**
-     * Ids of catalog entries this build never shows. `recompa-app` is Recompa itself, listed
+     * Ids of catalog entries this build never shows. `recompa-app` is PortKraken itself, listed
      * only so that apps up to 0.4.2 (which find updates on GitHub alone) see it as an installed
      * port with an update; newer builds update themselves from recompa.app's version.json.
      */
@@ -21,7 +21,7 @@ object CatalogParser {
 
     /**
      * Parses `index.json`. Throws [UnsupportedCatalogException] when the catalog was
-     * written for a newer app, so the UI can ask the user to update Recompa.
+     * written for a newer app, so the UI can ask the user to update PortKraken.
      */
     fun parse(text: String): CatalogIndex {
         val index = try {

@@ -29,9 +29,23 @@ class OneTapSetup(private val app: RecompaApplication) {
     private val _steps = MutableStateFlow<Map<String, Step>>(emptyMap())
     val steps: StateFlow<Map<String, Step>> = _steps.asStateFlow()
 
+    /** A port to install; [source] and [asset] are null when only the app itself can be. */
+    class Wanted(val port: Port, val fork: Fork, val source: FileSource?, val asset: Asset?)
+
     fun start(port: Port, fork: Fork, source: FileSource, asset: Asset) {
         if (_steps.value[port.id] == Step.Planning) return
         app.installManager.install(port, fork)
+        files(port, source, asset)
+    }
+
+    /** Several at once: the files share the download queue, the apps go one after the other, since Android asks about each. */
+    fun startAll(all: List<Wanted>) {
+        all.forEach { if (it.source != null && it.asset != null) files(it.port, it.source, it.asset) }
+        scope.launch { all.forEach { app.installManager.installAndWait(it.port, it.fork) } }
+    }
+
+    private fun files(port: Port, source: FileSource, asset: Asset) {
+        if (_steps.value[port.id] == Step.Planning) return
         _steps.update { it + (port.id to Step.Planning) }
         app.storePlans.request(source, port, asset)
         scope.launch {

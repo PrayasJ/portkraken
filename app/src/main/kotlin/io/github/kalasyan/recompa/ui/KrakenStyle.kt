@@ -57,6 +57,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -127,7 +128,7 @@ import io.github.kalasyan.recompa.ui.theme.LocalPalette
  */
 
 /** Icons drawn with one thick line, like the marks printed on a console. */
-private fun lineIcon(name: String, vararg paths: String): ImageVector =
+internal fun lineIcon(name: String, vararg paths: String): ImageVector =
     ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
         paths.forEach {
             addPath(addPathNodes(it), stroke = SolidColor(Color.Black), strokeLineWidth = 2.4f)
@@ -138,6 +139,7 @@ internal val DownloadIcon by lazy { lineIcon("Download", "M12 4V14.5M7 10l5 5 5-
 internal val ToolsIcon by lazy { lineIcon("Tools", "M4 8H20V19H4zM9 8V5h6v3M4 13H20") }
 internal val GridIcon by lazy { lineIcon("Grid", "M4 4H10V10H4zM14 4H20V10H14zM4 14H10V20H4zM14 14H20V20H14z") }
 internal val TuneIcon by lazy { lineIcon("Tune", "M4 7H13M18.4 7A2.7 2.7 0 1 1 13 7 2.7 2.7 0 0 1 18.4 7M20 17H11M11 17A2.7 2.7 0 1 1 5.6 17 2.7 2.7 0 0 1 11 17") }
+internal val PcIcon by lazy { lineIcon("Pc", "M3.500 5H20.500V16H3.500ZM9 20H15M12 16V20") }
 internal val ChipIcon by lazy { lineIcon("Chip", "M6.5 6.5H17.500V17.500H6.5zM9.5 6.5V3M14.500 6.5V3M9.5 21V17.500M14.500 21V17.500M3 9.5H6.5M3 14.500H6.5M17.500 9.5H21M17.500 14.500H21") }
 
 /** The kraken beside the name. */
@@ -201,15 +203,26 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                     }
                 }
                 ui.searchBar(Modifier.padding(horizontal = side).padding(bottom = 10.dp).fillMaxWidth(if (portrait) 1f else 0.7f))
+                // What narrows the list goes under the search; a genre left on stays in sight.
+                if (ui.searching || ui.genre != null) Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = side).padding(bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (ui.genres.isNotEmpty() || ui.genre != null) GenreButton(ui, p.text)
+                    SortButton(ui.sort, ui.onSort, p.text)
+                    OutlinedButton(onClick = ui.onSuggest, modifier = Modifier.focusRing()) { Text(stringResource(R.string.suggest_title)) }
+                }
                 if (ui.items.isEmpty()) {
                     ui.emptyState(Modifier.weight(1f).fillMaxWidth())
                 } else {
                     val state = rememberLazyGridState()
                     val featured = !ui.searching && !short && !ui.secondShowing
-                    val shelves = listOf(R.string.shelf_continue to ui.recent, R.string.shelf_owned to ui.owned).filter { it.second.isNotEmpty() }
-                    val over = (if (featured) 1 else 0) + shelves.size
+                    val shelves = (listOf(CONTINUE to ui.recent, OWNED to ui.owned) + ui.collections.map { it.first.id to it.second }).filter { it.second.isNotEmpty() }
+                    // Until a store is connected, a line in the place of "Games you own" says what that gives.
+                    val invite = ui.inviteAccounts && connectedSources().isEmpty() && !accountExpired()
+                    val over = (if (featured) 1 else 0) + shelves.size + if (invite) 1 else 0
                     // The gamepad comes back to the row it left: a shelf, or the grid under them.
-                    var onShelf by rememberSaveable { mutableStateOf<Int?>(R.string.shelf_continue) }
+                    var onShelf by rememberSaveable { mutableStateOf<String?>(CONTINUE) }
                     val shelf = shelves.firstOrNull { it.first == onShelf } ?: shelves.firstOrNull().takeIf { onShelf != null }
                     val columns = ((width - side * 2) / if (portrait) 170.dp else if (short) 130.dp else 200.dp).toInt().coerceIn(2, 8)
                     // On the first row the featured game stays in sight over it.
@@ -229,11 +242,12 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                                 ui.selected?.let { FeaturedGame(ui, it, portrait) }
                             }
                         }
-                        shelves.forEach { (title, ports) ->
-                            item(key = title, span = { GridItemSpan(maxLineSpan) }) {
-                                Shelf(ui, title, ports, focused = shelf?.first == title) { onShelf = title }
+                        shelves.forEach { (id, ports) ->
+                            item(key = "shelf-$id", span = { GridItemSpan(maxLineSpan) }) {
+                                Shelf(ui, id, ports, focused = shelf?.first == id) { onShelf = id }
                             }
                         }
+                        if (invite) item(key = "accounts", span = { GridItemSpan(maxLineSpan) }) { AccountsInvite(ui.onHideAccounts) }
                         itemsIndexed(ui.items, key = { _, it -> it.port.id }) { index, item ->
                             KrakenCover(latest, item, coverMark(ui, item), ui.isFavorite(item), shelf == null && item == ui.selected, Modifier.onFocusChanged { if (it.hasFocus) onShelf = null }.riseIn(index, entering && index < 16))
                         }
@@ -244,26 +258,20 @@ internal fun KrakenLibrary(ui: LibraryUi) {
     }
 }
 
-/** Search, order, genre and the rest, as square keys. */
+/** Search and settings, as square keys. */
 @Composable
 private fun LibraryKeys(ui: LibraryUi) {
     val p = LocalPalette.current
     val portrait = isPortrait()
     val context = LocalContext.current
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (ui.offline) Tag(stringResource(R.string.offline_badge), Modifier.focusRing().clickable { context.openStatus() }, p.alert, p.onAlert)
-        SortButton(ui.sort, ui.onSort, p.text, iconOnly = true)
-        if (ui.genres.isNotEmpty() || ui.genre != null) GenreButton(ui, p.text, iconOnly = true)
-        if (!portrait) IconButton(onClick = ui.onSuggest, modifier = Modifier.focusRing()) {
-            Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.suggest_title))
-        }
+        if (ui.offline) Tag(stringResource(R.string.offline_badge), color = p.alert, textColor = p.onAlert)
         IconButton(onClick = ui.onSearch, modifier = Modifier.focusRing()) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search)) }
+        if (portrait) IconButton(onClick = LocalOpenAccounts.current, modifier = Modifier.focusRing()) {
+            Icon(Icons.Filled.AccountCircle, contentDescription = stringResource(R.string.accounts_title), tint = if (accountExpired()) p.alert else p.text)
+        }
         if (!portrait) IconButton(onClick = ui.onSettings, modifier = Modifier.focusRing()) {
             Icon(TuneIcon, contentDescription = stringResource(R.string.settings_title))
-        }
-        // Diagnostics (hashes and signers of installed apps) only in nightlies, not in releases.
-        if (BuildConfig.DEBUG && !portrait) IconButton(onClick = ui.onDiagnostics, modifier = Modifier.focusRing()) {
-            Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.diagnostics_title))
         }
     }
 }
@@ -297,8 +305,10 @@ private fun PlatformRail(platforms: List<Pair<String, Int>>, platform: String?, 
             platforms.forEach { (code, count) -> RailKey(platformName(code), count, platform == code) { latest.value.onPlatform(code) } }
         }
         Column(Modifier.padding(vertical = 8.dp)) {
+            RailLink(Icons.Filled.AccountCircle, stringResource(R.string.accounts_title), Modifier, if (accountExpired()) 1 else 0, LocalOpenAccounts.current)
+            RailLink(PcIcon, stringResource(R.string.pc_title), Modifier, 0, LocalOpenPc.current)
             RailLink(DownloadIcon, stringResource(R.string.downloads_title), Modifier, news, openDownloads)
-            RailLink(GridIcon, stringResource(R.string.hub_title), Modifier.hubTourTarget(), 0) { latest.value.onHub() }
+            RailLink(GridIcon, stringResource(R.string.hub_title), Modifier, 0) { latest.value.onHub() }
         }
     }
 }
@@ -398,16 +408,23 @@ private fun owned(item: PortItem): List<String> = listOfNotNull(
 
 /** A row of covers over the grid: what was played last (a press goes on with it), or the games the player owns. */
 @Composable
-private fun Shelf(ui: LibraryUi, title: Int, ports: List<PortItem>, focused: Boolean, onFocused: () -> Unit) {
+private fun Shelf(ui: LibraryUi, id: String, ports: List<PortItem>, focused: Boolean, onFocused: () -> Unit) {
     val p = LocalPalette.current
     val manager = rememberInstallManager()
-    val playing = title == R.string.shelf_continue
+    val playing = id == CONTINUE
+    val collection = ui.collections.firstOrNull { it.first.id == id }?.first
+    var editing by remember { mutableStateOf(false) }
+    val openBatch = LocalOpenBatch.current
+    if (editing && collection != null) EditCollectionDialog(collection) { editing = false }
     val target = ports.firstOrNull { it == ui.selected } ?: ports.first()
     val latest = rememberUpdatedState(ui)
     Column(Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) onFocused() }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = p.text)
-            if (!playing) TextButton(onClick = { ui.onFilter(Filter.HAVE) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.shelf_all)) }
+            Text(collection?.name ?: stringResource(if (playing) R.string.shelf_continue else R.string.shelf_owned), Modifier.weight(1f),
+                style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (collection != null) TextButton(onClick = { editing = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.shelf_edit)) }
+            if (id == OWNED) TextButton(onClick = { openBatch(null) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.shelf_batch)) }
+            if (id == OWNED) TextButton(onClick = { ui.onFilter(Filter.HAVE) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.shelf_all)) }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             ports.forEach { item ->
@@ -423,6 +440,30 @@ private fun Shelf(ui: LibraryUi, title: Int, ports: List<PortItem>, focused: Boo
         }
     }
 }
+
+/** "Which of these do you own?": the way to the accounts, until one is connected or it is put away. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AccountsInvite(onHide: () -> Unit) {
+    val p = LocalPalette.current
+    val open = LocalOpenAccounts.current
+    KrakenPanel(Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy((-14).dp)) { listOf(SourcePane.STEAM, SourcePane.GOG, SourcePane.EPIC).forEach { SourceMark(it, 44.dp) } }
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.accounts_invite), style = MaterialTheme.typography.titleLarge, color = p.text)
+                Text(stringResource(R.string.accounts_invite_text), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = open, modifier = Modifier.focusRing()) { Text(stringResource(R.string.accounts_connect)) }
+            TextButton(onClick = onHide, modifier = Modifier.focusRing()) { Text(stringResource(R.string.accounts_not_now)) }
+        }
+    }
+}
+
+private const val CONTINUE = "#continue"
+private const val OWNED = "#owned"
 
 private enum class CoverMark { SIGNATURE, UPDATE, INSTALLED, NEW }
 
@@ -524,7 +565,7 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
     val sections = portTabs(item, galleryHeight = if (portrait) 150.dp else 220.dp)
     val groups = buildList {
         add(PortGroup.OVERVIEW)
-        listOf(PortGroup.FILES, PortGroup.SAVES, PortGroup.VERSIONS, PortGroup.REPORTS, PortGroup.IMAGES).forEach { g -> if (sections.any { it.group == g }) add(g) }
+        listOf(PortGroup.FILES, PortGroup.MODS, PortGroup.SAVES, PortGroup.CONTROLS, PortGroup.VERSIONS, PortGroup.REPORTS, PortGroup.IMAGES).forEach { g -> if (sections.any { it.group == g }) add(g) }
     }
     var picked by rememberSaveable(port.id) { mutableStateOf(PortGroup.OVERVIEW) }
     val group = picked.takeIf { it in groups } ?: PortGroup.OVERVIEW
@@ -581,6 +622,9 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
                 ) {
                     IconButton(onClick = onBack, modifier = Modifier.focusRing().size(46.dp)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
                     Spacer(Modifier.weight(1f))
+                    var choosing by rememberSaveable { mutableStateOf(false) }
+                    TextButton(onClick = { choosing = true }, modifier = Modifier.focusRing().height(46.dp)) { Text(stringResource(R.string.action_collections)) }
+                    if (choosing) CollectionsDialog(port.id) { choosing = false }
                     IconButton(onClick = onFavorite, modifier = Modifier.focusRing().size(46.dp)) { Heart(favorite) }
                     IconButton(onClick = onShare, modifier = Modifier.focusRing().size(46.dp)) { Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.share_port)) }
                 }
@@ -638,6 +682,8 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
                         PortGroup.OVERVIEW -> R.string.section_overview
                         PortGroup.FILES -> R.string.section_files
                         PortGroup.SAVES -> R.string.section_saves
+                        PortGroup.MODS -> R.string.section_mods
+                        PortGroup.CONTROLS -> R.string.section_controls
                         PortGroup.VERSIONS -> R.string.section_versions
                         PortGroup.REPORTS -> R.string.section_reports
                         PortGroup.IMAGES -> R.string.section_gallery
@@ -653,6 +699,14 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
                             val stats = portStats(item)
                             if (stats.isNotEmpty()) KrakenPanel(Modifier.fillMaxWidth()) {
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(44.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                    // The game's own files, beside the port's size.
+                                    gameSize(port)?.let { size ->
+                                        Column {
+                                            if (size.bytes == null) Box(Modifier.padding(vertical = 5.dp).width(92.dp).height(26.dp).shimmer())
+                                            else Text(sizeText(size.bytes), style = MaterialTheme.typography.headlineMedium, color = p.text, maxLines = 1)
+                                            Text(stringResource(R.string.stat_game_size, storeName(size.source)), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                                        }
+                                    }
                                     stats.forEach { stat ->
                                         Column {
                                             Text(stat.value, style = MaterialTheme.typography.headlineMedium, color = p.text, maxLines = 1)
@@ -814,6 +868,7 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
                     val (bytes, total) = when (status) {
                         is GameDownloads.Status.Running -> status.bytes to status.total
                         is GameDownloads.Status.Paused -> status.bytes to status.total
+                        is GameDownloads.Status.Waiting -> status.bytes to status.total
                         is GameDownloads.Status.Zipping -> status.bytes to status.total
                         is GameDownloads.Status.Checking -> status.bytes to status.total
                         else -> 0L to null
@@ -821,6 +876,7 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
                     val sizes = if (total != null && total > 0) Formatter.formatShortFileSize(context, bytes) + " / " + Formatter.formatShortFileSize(context, total) else ""
                     val text = listOf(when (status) {
                         is GameDownloads.Status.Paused -> stringResource(R.string.phase_paused)
+                        is GameDownloads.Status.Waiting -> waitText(status.reason)
                         is GameDownloads.Status.Zipping -> stringResource(R.string.store_zipping)
                         is GameDownloads.Status.Checking -> stringResource(R.string.files_checking)
                         is GameDownloads.Status.Failed, is GameDownloads.Status.NoSpace -> stringResource(R.string.error_download)
@@ -831,6 +887,8 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
                         when (status) {
                             is GameDownloads.Status.Paused, is GameDownloads.Status.Failed, is GameDownloads.Status.NoSpace ->
                                 Button(onClick = { app.gameDownloads.resume(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_resume)) }
+                            is GameDownloads.Status.Waiting ->
+                                OutlinedButton(onClick = { app.gameDownloads.resume(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.wait_now)) }
                             is GameDownloads.Status.Running, is GameDownloads.Status.Checking ->
                                 OutlinedButton(onClick = { app.gameDownloads.pause(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_pause)) }
                             else -> Unit
@@ -878,7 +936,7 @@ private fun DownloadLine(item: PortItem?, name: String, text: String, bar: Boole
                 Text(item?.port?.name ?: name, style = MaterialTheme.typography.titleMedium, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (text.isNotEmpty()) Text(text, style = MaterialTheme.typography.bodyMedium, color = p.muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 if (bar) {
-                    if (progress != null) LinearProgressIndicator({ progress }, Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (progress != null) ListBar({ progress }, Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
             }
         }
@@ -886,7 +944,7 @@ private fun DownloadLine(item: PortItem?, name: String, text: String, bar: Boole
     }
 }
 
-internal enum class PhoneTab { GAMES, DOWNLOADS, TOOLS, SETTINGS }
+internal enum class PhoneTab { GAMES, PC, DOWNLOADS, TOOLS, SETTINGS }
 
 /** The bar at the bottom of a phone. */
 @Composable
@@ -897,6 +955,7 @@ internal fun PhoneBar(current: PhoneTab, badge: Int, onPick: (PhoneTab) -> Unit)
             val picked = tab == current
             val (icon, label) = when (tab) {
                 PhoneTab.GAMES -> GridIcon to R.string.hub_ports
+                PhoneTab.PC -> PcIcon to R.string.pc_tab
                 PhoneTab.DOWNLOADS -> DownloadIcon to R.string.downloads_tab
                 PhoneTab.TOOLS -> ToolsIcon to R.string.hub_emulators
                 PhoneTab.SETTINGS -> TuneIcon to R.string.settings_title

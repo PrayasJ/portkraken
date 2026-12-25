@@ -19,7 +19,7 @@ import java.io.IOException
 
 /**
  * The apps already on the device that the player added to the Apps section, to open them from
- * Recompa when it is their games frontend. Kept in `files/apps/apps.json` with their icons and
+ * PortKraken when it is their games frontend. Kept in `files/apps/apps.json` with their icons and
  * the covers and backgrounds the player picked; nothing leaves the device.
  */
 class ExternalApps(private val context: Context) {

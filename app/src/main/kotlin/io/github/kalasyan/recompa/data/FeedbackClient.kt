@@ -58,7 +58,7 @@ data class BugReport(
 
 /**
  * Sends compatibility reports and port suggestions to the catalog's feedback endpoint
- * (`feedback_url` in `index.json`), which keeps them in Recompa's own database, and reads
+ * (`feedback_url` in `index.json`), which keeps them in PortKraken's own database, and reads
  * the reports as they stand now. The endpoints in [baseUrls] are tried in order when one
  * does not answer or fails on its side; a 4xx answer (say the send limit) is final.
  */

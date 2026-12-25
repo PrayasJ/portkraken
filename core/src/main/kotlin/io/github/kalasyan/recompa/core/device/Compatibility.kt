@@ -3,7 +3,7 @@ package io.github.kalasyan.recompa.core.device
 import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.catalog.Requirements
 
-/** What Recompa knows about the device it runs on. */
+/** What PortKraken knows about the device it runs on. */
 data class DeviceProfile(
     val supportedAbis: List<String>,
     val sdkInt: Int,

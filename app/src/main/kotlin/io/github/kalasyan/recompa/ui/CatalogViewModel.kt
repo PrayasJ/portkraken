@@ -12,6 +12,7 @@ import io.github.kalasyan.recompa.core.catalog.Gpu
 import io.github.kalasyan.recompa.core.catalog.Fork
 import io.github.kalasyan.recompa.core.catalog.LiveReports
 import io.github.kalasyan.recompa.core.catalog.Port
+import io.github.kalasyan.recompa.core.catalog.inEnglish
 import io.github.kalasyan.recompa.core.catalog.UnsupportedCatalogException
 import io.github.kalasyan.recompa.core.device.Compatibility
 import io.github.kalasyan.recompa.core.device.CompatibilityIssue
@@ -93,7 +94,6 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
 
     private var loaded: LoadedCatalog? = null
     private var loadJob: Job? = null
-    @Volatile private var language = AppLanguage.current(application)
 
     /** Reports from the feedback endpoint, newer than the catalog's; null until they arrive. */
     @Volatile private var live: LiveReports? = null
@@ -235,13 +235,6 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
                 it is InstallPhase.AwaitingUser
         }
 
-    /** Shows the catalog's texts in [language] (the activity's), without downloading it again. */
-    fun setLanguage(language: String) {
-        if (language == this.language) return
-        this.language = language
-        publish()
-    }
-
     /**
      * The reports newer than the catalog's: the copy kept on the phone at once, and a fresh one
      * at most every [REPORTS_EVERY] ms (from the file hosts, see [ReportsStore]). The answer
@@ -376,7 +369,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
         val forkReports = live?.forks
         val liveRatings = live?.ratings
         val items = loaded.index.ports
-            .map { it.localized(language) }
+            .map { it.inEnglish() }
             .map { port ->
                 val rows = reports?.get(port.id) ?: if (liveComplete) emptyList() else port.reports
                 // An endpoint from before versions had their own reports answers without them.
@@ -416,7 +409,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
             feedbackUrls = feedbackUrls(),
             platformNames = loaded.index.platforms.associate { it.id to it.name },
             platformRomm = loaded.index.platforms.filter { it.romm.isNotEmpty() }.associate { it.id to it.romm },
-            emulators = (sections.emulators?.emulators ?: loaded.index.emulators).map { it.localized(language) }
+            emulators = (sections.emulators?.emulators ?: loaded.index.emulators).map { it.inEnglish() }
                 .map { PortItem(it, Compatibility.check(it, device)) }
                 .sortedWith(compareBy({ !it.compatible }, { it.port.name.lowercase() })),
             drivers = (sections.drivers?.drivers ?: loaded.index.drivers).sortedBy { (it.sortName ?: it.name).lowercase() },

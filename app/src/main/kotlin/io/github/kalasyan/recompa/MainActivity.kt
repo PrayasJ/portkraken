@@ -91,7 +91,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // singleTask: a link opened while Recompa runs arrives here.
+    // singleTask: a link opened while PortKraken runs arrives here.
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -112,7 +112,7 @@ class MainActivity : ComponentActivity() {
         secondScreen.detach(this)
     }
 
-    /** Recompa was moved to the other screen: the second screen swaps places. */
+    /** PortKraken was moved to the other screen: the second screen swaps places. */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         secondScreen.update()

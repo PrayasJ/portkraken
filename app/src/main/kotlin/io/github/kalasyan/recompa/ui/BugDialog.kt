@@ -134,7 +134,7 @@ fun BugDialog(
     fun send() {
         val picked = categories.firstOrNull { it.first.key == category }?.first ?: return
         if (description.trim().length < MIN_DESCRIPTION) return
-        // A fault of this app is not Recompa's: its own repository, with the text ready to send.
+        // A fault of this app is not PortKraken's: its own repository, with the text ready to send.
         if (picked == BugCategory.INSTALL || picked == BugCategory.RECOMPA) {
             val body = listOfNotNull(description.trim(), titleName, deviceLine.takeIf { includeDevice }).joinToString("\n\n")
             val url = Uri.parse("https://github.com/PrayasJ/portkraken/issues/new").buildUpon()

@@ -4,8 +4,8 @@ import io.github.kalasyan.recompa.core.catalog.Fork
 import io.github.kalasyan.recompa.core.catalog.Release
 
 /**
- * Works out which catalog release an installed port is, when Recompa has no record of
- * installing it: for example after Recompa was uninstalled to switch between stable and
+ * Works out which catalog release an installed port is, when PortKraken has no record of
+ * installing it: for example after PortKraken was uninstalled to switch between stable and
  * nightly builds, which wipes its data but leaves the ports installed.
  */
 object InstalledRelease {

@@ -12,7 +12,7 @@ import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.sdk.SdkRules
 import java.security.MessageDigest
 
-/** What Recompa reads from installed ports that use recompa-sdk, and what it sends them. */
+/** What PortKraken reads from installed ports that use recompa-sdk, and what it sends them. */
 object SdkApps {
     /** The protocol version [packageName] declares in its manifest, or null when it doesn't use the library. */
     fun declaredVersion(context: Context, packageName: String): Int? = runCatching {

@@ -105,7 +105,7 @@ internal fun rememberExternalApps(): ExternalApps {
 
 /**
  * The Apps section of the main menu: apps already on the device (Play Store games, emulators,
- * other launchers...) that the player added, to open them from Recompa when it is their
+ * other launchers...) that the player added, to open them from PortKraken when it is their
  * frontend. A grid of covers: the app's icon until the player picks an image. A opens the app,
  * X (or a long press) shows its options, Y adds more apps and START goes back to the menu.
  */
@@ -426,7 +426,7 @@ private fun AppIcon(packageName: String, size: Int) {
     }
 }
 
-/** Open, rename, pick a cover or a background, the system's app info, or take it out of Recompa. */
+/** Open, rename, pick a cover or a background, the system's app info, or take it out of PortKraken. */
 @Composable
 private fun AppOptionsDialog(app: ExternalApp, installed: Boolean, store: ExternalApps, onDismiss: () -> Unit) {
     val context = LocalContext.current

@@ -48,11 +48,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-private val ReadyGreen = Color(0xFF2E7D32)
+internal val ReadyGreen = Color(0xFF2E7D32)
 
 internal fun storeName(source: FileSource) = when (source) {
     FileSource.STEAM -> "Steam"
     FileSource.EPIC -> "Epic Games"
+    FileSource.ROMM -> "RomM"
     else -> "GOG"
 }
 
@@ -213,8 +214,7 @@ fun StoreTake(source: FileSource, port: Port, asset: Asset, onZipReady: (File, S
         }
         when (val s = state) {
             StorePlans.State.Planning -> {
-                Text(stringResource(R.string.store_planning, storeName(source)), style = MaterialTheme.typography.bodySmall)
-                LinearProgressIndicator(Modifier.fillMaxWidth())
+                SearchWait(stringResource(R.string.store_planning, storeName(source)))
             }
             is StorePlans.State.Error -> {
                 Text(stringResource(s.message), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -237,6 +237,14 @@ fun StoreTake(source: FileSource, port: Port, asset: Asset, onZipReady: (File, S
     }
     if (showingSettings) GameSourcesDialog(onDismiss = { showingSettings = false })
 }
+
+/** What a download waits for, by the player's own rules. */
+@Composable
+internal fun waitText(reason: io.github.kalasyan.recompa.core.library.DownloadRules.Wait): String = stringResource(when (reason) {
+    io.github.kalasyan.recompa.core.library.DownloadRules.Wait.WIFI -> R.string.wait_wifi
+    io.github.kalasyan.recompa.core.library.DownloadRules.Wait.CHARGER -> R.string.wait_charger
+    io.github.kalasyan.recompa.core.library.DownloadRules.Wait.NIGHT -> R.string.wait_night
+})
 
 /** A download under way, paused or stopped: its progress, Pause / Resume and Cancel. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -262,12 +270,8 @@ private fun DownloadProgress(context: Context, item: GameDownloads.Item, running
             }
         }
         is GameDownloads.Status.Checking -> {
-            if (isConsole) {
-                val clock = rememberClock()
-                val p = io.github.kalasyan.recompa.ui.theme.LocalPalette.current
-                Kraken(84.dp, p.accent, p.surface, scan = p.alert) { reading(clock.value) }
-            }
-            Text(stringResource(R.string.files_checking), style = MaterialTheme.typography.bodySmall)
+            if (isConsole) KrakenBusy(stringResource(R.string.files_checking), ::reading)
+            else Text(stringResource(R.string.files_checking), style = MaterialTheme.typography.bodySmall)
             val fraction = st.total?.takeIf { it > 0 }?.let { st.bytes.toFloat() / it }
             if (fraction != null) LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
             else LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -279,7 +283,14 @@ private fun DownloadProgress(context: Context, item: GameDownloads.Item, running
             if (fraction != null) LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
             else LinearProgressIndicator(Modifier.fillMaxWidth())
         }
-        GameDownloads.Status.Queued -> LinearProgressIndicator(Modifier.fillMaxWidth())
+        GameDownloads.Status.Queued -> ShortWait(stringResource(R.string.romm_dl_queued))
+        is GameDownloads.Status.Waiting -> {
+            Text(waitText(st.reason), style = MaterialTheme.typography.bodySmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = { downloads.resume(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.wait_now)) }
+                if (!repairing) TextButton(onClick = { downloads.cancel(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
+            }
+        }
         is GameDownloads.Status.Paused -> {
             Text(paused, style = MaterialTheme.typography.bodySmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -379,8 +390,7 @@ fun DeleteFilesButton(delete: () -> Long) {
     var freed by remember { mutableStateOf<Long?>(null) }
     var deleting by remember { mutableStateOf(false) }
     if (deleting) {
-        Text(stringResource(R.string.files_deleting), style = MaterialTheme.typography.bodySmall)
-        LinearProgressIndicator(Modifier.fillMaxWidth())
+        ShortWait(stringResource(R.string.files_deleting))
         return
     }
     freed?.let { Text(stringResource(R.string.files_freed, Formatter.formatShortFileSize(context, it)), style = MaterialTheme.typography.bodySmall) }
@@ -421,7 +431,7 @@ fun UpdateNotice(port: Port, asset: Asset) {
         Text(stringResource(R.string.game_update_available, storeName(source)), color = AccentText)
         if (failed) Text(stringResource(R.string.update_failed, storeName(source)), color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodySmall)
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (busy) ShortWait(stringResource(R.string.one_moment))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(enabled = !busy, onClick = {
                 busy = true

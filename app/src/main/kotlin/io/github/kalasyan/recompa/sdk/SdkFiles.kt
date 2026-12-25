@@ -16,12 +16,12 @@ import java.io.File
 import java.io.IOException
 
 /**
- * The checked files Recompa keeps for ports that use recompa-sdk, so it can hand them over
+ * The checked files PortKraken keeps for ports that use recompa-sdk, so it can hand them over
  * every time it opens the port, or when the port asks (see [PickAssetActivity]).
  *
  * They live in `filesDir/sdk/<port>/<asset>/`, which the system never clears (the share
  * intent's copy is in the cache). A large file that needed no change (no unzip, no
- * conversion) is not copied: Recompa keeps a persistable permission to the player's own
+ * conversion) is not copied: PortKraken keeps a persistable permission to the player's own
  * file and hands that over instead. Each folder has `meta.json` with what was kept.
  */
 class SdkFiles(private val context: Context) {
@@ -52,8 +52,8 @@ class SdkFiles(private val context: Context) {
     }
 
     /**
-     * Keeps the file the player picked for an asset, once Recompa checked it ([match]).
-     * [source] is the file the player picked: for a large file used as it is, Recompa keeps
+     * Keeps the file the player picked for an asset, once PortKraken checked it ([match]).
+     * [source] is the file the player picked: for a large file used as it is, PortKraken keeps
      * a permission to it instead of a copy. Throws [NoSpaceException] when a copy does not fit.
      */
     suspend fun keep(portId: String, assetId: String, match: RomMatch.Accepted, source: Uri?): Kept =

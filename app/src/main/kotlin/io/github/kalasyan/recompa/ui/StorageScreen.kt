@@ -1,5 +1,12 @@
 package io.github.kalasyan.recompa.ui
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import io.github.kalasyan.recompa.sources.GameMover
 import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -73,7 +80,7 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
     }
     val rows by produceState<List<Taken>?>(null, items, revision, done.map { it.key }) {
         value = withContext(Dispatchers.IO) {
-            val files = done.groupBy { it.key.substringBefore('/') }
+            val files = done.filter { !it.key.startsWith(io.github.kalasyan.recompa.mods.SteamWorkshop.PREFIX) }.groupBy { it.key.substringBefore('/') }
             val known = items.map { it.port.id }.toSet()
             val installed = items.mapNotNull { item ->
                 val size = manager.installedFork(item.port)?.let { manager.installedSize(item.port, it) } ?: 0
@@ -85,6 +92,35 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
         }
     }
     val free = remember(rows) { app.storage.freeInternalBytes() }
+    val moves by app.gameMover.states.collectAsStateWithLifecycle()
+    var moving by rememberSaveable { mutableStateOf<String?>(null) }
+    val pickPlace = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val key = moving
+        moving = null
+        val tree = result.data?.data
+        if (key != null && tree != null && runCatching {
+            context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        }.isSuccess) app.gameMover.move(key, tree)
+    }
+    var asking by remember { mutableStateOf<GameDownloads.Item?>(null) }
+    asking?.let { item ->
+        AlertDialog(
+            onDismissRequest = { asking = null },
+            title = { Text(stringResource(R.string.storage_move_title, item.label)) },
+            text = { Text(stringResource(R.string.storage_move_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    moving = item.key
+                    asking = null
+                    runCatching {
+                        pickPlace.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION))
+                    }
+                }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.games_folder_pick)) }
+            },
+            dismissButton = { TextButton(onClick = { asking = null }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
     val portrait = isPortrait()
     val side = if (portrait) 16.dp else 36.dp
     val first = remember { FocusRequester() }
@@ -126,6 +162,21 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
                         }
                         Text(Formatter.formatShortFileSize(context, row.total), style = MaterialTheme.typography.titleLarge, color = p.text)
                     }
+                    row.files.forEach { file ->
+                        val move = moves[file.key] ?: return@forEach
+                        val text = when (move) {
+                            is GameMover.State.Moving -> stringResource(R.string.storage_moving, Formatter.formatShortFileSize(context, move.bytes), Formatter.formatShortFileSize(context, move.total))
+                            GameMover.State.Done -> stringResource(R.string.storage_moved)
+                            GameMover.State.Taken -> stringResource(R.string.storage_move_taken)
+                            is GameMover.State.NoSpace -> stringResource(R.string.storage_move_space, Formatter.formatShortFileSize(context, move.missing))
+                            GameMover.State.Failed -> stringResource(R.string.storage_move_failed)
+                        }
+                        val fine = move is GameMover.State.Moving || move == GameMover.State.Done
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (fine) p.text else p.alert)
+                            if (move is GameMover.State.Moving) TextButton(onClick = { app.gameMover.cancel(file.key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
+                        }
+                    }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         row.item?.let { item ->
                             OutlinedButton(onClick = { onOpen(item) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_details)) }
@@ -133,7 +184,10 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
                                 manager.installedFork(item.port)?.let { manager.uninstallIntent(item.port, it) }?.let(context::startSafely)
                             }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_uninstall)) }
                         }
-                        if (row.files.isNotEmpty()) DeleteFilesButton {
+                        row.files.filter { app.gameMover.canMove(it) && moves[it.key] !is GameMover.State.Moving }.forEach { file ->
+                            OutlinedButton(onClick = { asking = file }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.storage_move)) }
+                        }
+                        if (row.files.isNotEmpty() && row.files.none { moves[it.key] is GameMover.State.Moving }) DeleteFilesButton {
                             row.files.sumOf { file ->
                                 // The port's own folder stays: it may hold its settings and saves.
                                 val assets = row.item?.port?.let { port -> port.assets + port.forks.flatMap { it.assets } }.orEmpty()

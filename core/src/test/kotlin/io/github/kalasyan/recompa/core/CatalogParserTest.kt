@@ -94,7 +94,7 @@ class CatalogParserTest {
     fun hidesRecompaItself() {
         val withSelf = sample.replace(
             "\"ports\": [{",
-            "\"ports\": [{\"id\": \"recompa-app\", \"name\": \"Recompa\", \"game\": \"Recompa\", " +
+            "\"ports\": [{\"id\": \"recompa-app\", \"name\": \"PortKraken\", \"game\": \"PortKraken\", " +
                 "\"original_platform\": \"other\", \"type\": \"source-port\", \"forks\": [], " +
                 "\"requirements\": {\"abi\": [], \"min_sdk\": 26}}, {",
         )

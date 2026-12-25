@@ -9,7 +9,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        // Its own id, so it installs beside Recompa. The code keeps Recompa's packages, and with them
+        // Its own id, so it installs beside PortKraken. The code keeps PortKraken's packages, and with them
         // the names ports use to ask for files (recompa-sdk).
         applicationId = "io.github.prayasj.portkraken"
         minSdk = 26

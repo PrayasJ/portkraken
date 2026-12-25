@@ -45,9 +45,9 @@ class EpicException(val reason: Reason) : Exception(reason.name) {
 data class EpicLogin(val name: String, val expired: Boolean = false)
 
 /**
- * The player's Epic Games account in Recompa: signed in with Epic's own web login (OAuth), its
+ * The player's Epic Games account in PortKraken: signed in with Epic's own web login (OAuth), its
  * refresh token in [SecureStore] "epic" with the account's name (never the password), the games it
- * owns kept on the device. Access tokens live in memory. Nothing is logged or sent to Recompa.
+ * owns kept on the device. Access tokens live in memory. Nothing is logged or sent to PortKraken.
  */
 class EpicAccount(val context: Context) {
     private val store = SecureStore.file(context, EpicContent.SOURCE)
@@ -73,7 +73,7 @@ class EpicAccount(val context: Context) {
     /** The game the player chose for a port, by [EpicIds.key]: its app name, or "" for none of them. */
     val choices: StateFlow<Map<String, String>> = _choices.asStateFlow()
 
-    /** Remembers the player's game for a port; null goes back to what Recompa finds. */
+    /** Remembers the player's game for a port; null goes back to what PortKraken finds. */
     fun choose(key: String, appName: String?) = synchronized(_choices) {
         prefs.edit { if (appName == null) remove(CHOICE + key) else putString(CHOICE + key, appName) }
         _choices.value = if (appName == null) _choices.value - key else _choices.value + (key to appName)

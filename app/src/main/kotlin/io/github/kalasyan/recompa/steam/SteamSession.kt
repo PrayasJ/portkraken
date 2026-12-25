@@ -1,5 +1,6 @@
 package io.github.kalasyan.recompa.steam
 
+import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesPublishedfileSteamclient as Published
 import `in`.dragonbra.javasteam.enums.EResult
 import `in`.dragonbra.javasteam.steam.authentication.AuthSessionDetails
 import `in`.dragonbra.javasteam.steam.authentication.IAuthenticator
@@ -38,6 +39,7 @@ import kotlinx.coroutines.future.await
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.Closeable
 import java.util.concurrent.ConcurrentHashMap
 
@@ -49,16 +51,21 @@ class SteamException(val reason: Reason, message: String? = null) : Exception(me
     enum class Reason { UNREACHABLE, SIGNED_OUT, NOT_OWNED, PASSWORD_BRANCH, NO_DEPOTS, MISSING_DLC, RATE_LIMITED, FAILED }
 }
 
+/** An item of a game's Steam Workshop. [manifest] is 0 for the oldest kind, which Steam keeps apart. */
+data class WorkshopItem(val id: Long, val title: String, val appId: Int, val size: Long, val manifest: Long)
+
+private const val WORKSHOP_PAGES = 10
+
 /**
  * One connection to Steam with JavaSteam: connect, sign in (with the saved refresh token, or by
- * QR or name and password during pairing), and the calls Recompa needs: licenses, app and package
+ * QR or name and password during pairing), and the calls PortKraken needs: licenses, app and package
  * info (PICS), depot keys, manifests and chunks from Steam's CDN. Opened when needed and closed by
  * its owner when idle. Nothing here logs tokens, the account, the steamid or paths.
  */
 class SteamSession : Closeable {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     // TCP to Steam's servers (port 27017, Steam's own encryption) and, where that port is blocked,
-    // WebSockets over port 443 with OkHttp (see [SteamConnections]). Recompa asks Steam's
+    // WebSockets over port 443 with OkHttp (see [SteamConnections]). PortKraken asks Steam's
     // directory for both lists itself and alternates them, so a blocked port costs one attempt.
     /** What happened while connecting (kinds of failure only: no addresses, tokens or account). */
     val trail = SteamTrail()
@@ -73,6 +80,8 @@ class SteamSession : Closeable {
     private val apps = requireNotNull(client.getHandler<SteamApps>())
     private val content = requireNotNull(client.getHandler<SteamContent>())
     @Volatile private var connected = CompletableDeferred<Boolean>()
+    /** The connection PortKraken closed between two attempts is gone. */
+    @Volatile private var gone = CompletableDeferred<Unit>()
     private var loggedOn = CompletableDeferred<LoggedOnCallback>()
     private var licenses = CompletableDeferred<List<License>>()
     @Volatile private var running = true
@@ -88,7 +97,8 @@ class SteamSession : Closeable {
     init {
         manager.subscribe(ConnectedCallback::class.java) { connected.complete(true) }
         manager.subscribe(DisconnectedCallback::class.java) {
-            // Recompa's own disconnect between attempts must not fail the next attempt.
+            gone.complete(Unit)
+            // PortKraken's own disconnect between attempts must not fail the next attempt.
             if (!it.isUserInitiated && !connected.isCompleted) connected.complete(false)
             if (!loggedOn.isCompleted) loggedOn.completeExceptionally(SteamException(SteamException.Reason.UNREACHABLE, trail.note("logon: disconnected")))
         }
@@ -106,10 +116,17 @@ class SteamSession : Closeable {
         repeat(CONNECT_TRIES) {
             connected = CompletableDeferred()
             // Off the main thread: the server list is fetched over the network here.
-            kotlinx.coroutines.withContext(Dispatchers.IO) { SteamTrail.current = trail; client.connect() }
-            val ok = runCatching { withTimeout(TRY_MS) { connected.await() } }.getOrElse { trail.add("timeout"); false }
+            // JavaSteam asserts there is no earlier connection: one that is slow to close costs an attempt, not the app.
+            val started = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                SteamTrail.current = trail
+                try { client.connect(); true } catch (e: AssertionError) { trail.add("still closing"); false }
+            }
+            val ok = started && (withTimeoutOrNull(TRY_MS) { connected.await() } ?: run { trail.add("timeout"); false })
             if (ok) return
+            gone = CompletableDeferred()
             kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { client.disconnect() } }
+            // It closes on its own thread: the next attempt starts once it has.
+            withTimeoutOrNull(CLOSE_MS) { gone.await() }
         }
         throw SteamException(SteamException.Reason.UNREACHABLE, trail.note("connect"))
     }
@@ -183,6 +200,28 @@ class SteamSession : Closeable {
         return parseAppInfo(kv)
     }
 
+    /**
+     * The names and covers of [appIds]: with no name for what isn't a game (a DLC, a tool, a demo), or
+     * that Steam says nothing about.
+     */
+    suspend fun gameNames(appIds: List<Int>): List<io.github.kalasyan.recompa.sources.PcGame> {
+        val (tokens, _) = accessTokens(appIds, emptyList())
+        val result = apps.picsGetProductInfo(appIds.map { PICSRequest(it, tokens[it] ?: 0L) }, emptyList()).await()
+        val found = HashMap<Int, KeyValue>()
+        for (answer in result.results) for ((id, info) in answer.apps) found[id] = info.keyValues["common"]
+        return appIds.map { id ->
+            val common = found[id]
+            val name = common?.get("name")?.value?.takeIf { common["type"].value.equals("game", ignoreCase = true) }.orEmpty()
+            // Newer games keep their cover under a folder with a changing name.
+            val cover = common?.get("library_assets_full")?.get("library_capsule")?.get("image")?.get("english")?.value
+            io.github.kalasyan.recompa.sources.PcGame(
+                io.github.kalasyan.recompa.core.sources.FileSource.STEAM, "$id", name,
+                if (name.isEmpty()) emptyList() else listOf(cover, "library_600x900.jpg", "header.jpg").filterNotNull().distinct()
+                    .map { "https://shared.steamstatic.com/store_item_assets/steam/apps/$id/$it" },
+            )
+        }
+    }
+
     data class AppInfo(val depots: List<SteamDepot>, val branches: List<SteamBranch>, val installdir: String?, val buildId: Long?)
 
     private fun parseAppInfo(kv: KeyValue): AppInfo {
@@ -204,6 +243,44 @@ class SteamSession : Closeable {
         val installdir = kv["config"]["installdir"].value
         val buildId = depotsKv["branches"]["public"]["buildid"].value?.toLongOrNull()
         return AppInfo(depots, branches, installdir, buildId)
+    }
+
+    private val workshop by lazy {
+        requireNotNull(client.getHandler<`in`.dragonbra.javasteam.steam.handlers.steamunifiedmessages.SteamUnifiedMessages>())
+            .createService(`in`.dragonbra.javasteam.rpc.service.PublishedFile::class.java)
+    }
+
+    /** The Workshop items of [appId] the account is subscribed to. */
+    suspend fun workshopSubscriptions(appId: Int): List<WorkshopItem> {
+        val found = mutableListOf<WorkshopItem>()
+        for (page in 1..WORKSHOP_PAGES) {
+            val request = Published.CPublishedFile_GetUserFiles_Request.newBuilder()
+                .setSteamid(client.steamID!!.convertToUInt64()).setAppid(appId).setPage(page).setNumperpage(100).setType("mysubscriptions").build()
+            val answer = workshop.getUserFiles(request).await()
+            if (answer.result != EResult.OK) throw SteamException(SteamException.Reason.FAILED, "workshop ${answer.result}")
+            val items = answer.body.publishedfiledetailsList
+            found += items.map(::workshopItem)
+            if (items.isEmpty() || found.size >= answer.body.total) break
+        }
+        return found.filter { it.title.isNotEmpty() }
+    }
+
+    /** One Workshop item, or null when it doesn't exist or isn't the player's to see. */
+    suspend fun workshopItem(id: Long): WorkshopItem? {
+        val answer = workshop.getDetails(Published.CPublishedFile_GetDetails_Request.newBuilder().addPublishedfileids(id).build()).await()
+        if (answer.result != EResult.OK) throw SteamException(SteamException.Reason.FAILED, "workshop ${answer.result}")
+        return answer.body.publishedfiledetailsList.firstOrNull()?.takeIf { it.result == EResult.OK.code() }?.let(::workshopItem)
+    }
+
+    private fun workshopItem(d: Published.PublishedFileDetails) =
+        WorkshopItem(d.publishedfileid, d.title.ifEmpty { "${d.publishedfileid}" }, d.consumerAppid, d.fileSize, d.hcontentFile)
+
+    /** The depot a game's Workshop files are in: its own, unless its info names another. */
+    suspend fun workshopDepot(appId: Int): Int {
+        val (tokens, _) = accessTokens(listOf(appId), emptyList())
+        val result = apps.picsGetProductInfo(listOf(PICSRequest(appId, tokens[appId] ?: 0L)), emptyList()).await()
+        val kv = result.results.firstNotNullOfOrNull { it.apps[appId] }?.keyValues ?: throw SteamException(SteamException.Reason.NOT_OWNED)
+        return kv["depots"]["workshopdepot"].value?.toIntOrNull()?.takeIf { it > 0 } ?: appId
     }
 
     suspend fun depotKey(appId: Int, depotId: Int): ByteArray = depotKeys[depotId] ?: run {
@@ -274,6 +351,7 @@ class SteamSession : Closeable {
     private companion object {
         const val CONNECT_MS = 30_000L
         const val TRY_MS = 15_000L
+        const val CLOSE_MS = 3_000L
         const val CONNECT_TRIES = 4
     }
 }

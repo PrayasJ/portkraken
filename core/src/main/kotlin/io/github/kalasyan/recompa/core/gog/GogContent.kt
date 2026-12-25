@@ -41,13 +41,13 @@ data class GogEndpoint(val urlFormat: String, val parameters: Map<String, String
 
 sealed interface GogBuildChoice {
     data class Ok(val build: GogBuild) : GogBuildChoice
-    /** Only pre-Galaxy (generation 1) builds: not downloadable from Recompa yet. */
+    /** Only pre-Galaxy (generation 1) builds: not downloadable from PortKraken yet. */
     data object OnlyOld : GogBuildChoice
     data object None : GogBuildChoice
 }
 
 /**
- * GOG's content system (v2, "Galaxy" builds), as far as Recompa uses it: the games of the account,
+ * GOG's content system (v2, "Galaxy" builds), as far as PortKraken uses it: the games of the account,
  * a game's builds and depots, their files and chunks. No code of GOG Galaxy's or of other clients
  * is used; the JSON comes from content-system.gog.com and cdn.gog.com.
  */

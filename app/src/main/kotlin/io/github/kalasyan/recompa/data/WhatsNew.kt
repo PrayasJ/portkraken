@@ -8,7 +8,7 @@ import io.github.kalasyan.recompa.install.packageInfoOrNull
 
 /**
  * The release notes bundled in the APK (from `docs/release-notes`), and whether they still have
- * to be shown: once, the first time Recompa opens after an update, never after a new install.
+ * to be shown: once, the first time PortKraken opens after an update, never after a new install.
  */
 class WhatsNew(private val context: Context) {
     private val prefs = context.getSharedPreferences("whats_new", Context.MODE_PRIVATE)
@@ -17,10 +17,10 @@ class WhatsNew(private val context: Context) {
     /** The version whose notes this build shows, or null when it has none. */
     val version: String? = ReleaseNotes.versionFor(files, BuildConfig.VERSION_NAME, nightly = BuildConfig.DEBUG)
 
-    /** [version]'s notes in [language], falling back to English. */
-    fun notes(language: String): List<NotesBlock> {
+    /** [version]'s notes. */
+    fun notes(): List<NotesBlock> {
         val version = version ?: return emptyList()
-        val file = ReleaseNotes.fileFor(files, version, language) ?: return emptyList()
+        val file = ReleaseNotes.fileFor(files, version, AppLanguage.CODE) ?: return emptyList()
         return runCatching { context.assets.open("$DIR/$file").bufferedReader().use { it.readText() } }
             .map(ReleaseNotes::parse)
             .getOrDefault(emptyList())

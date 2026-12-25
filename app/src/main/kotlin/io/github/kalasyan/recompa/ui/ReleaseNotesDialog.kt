@@ -114,7 +114,6 @@ fun PortReleaseNotesDialog(
         subtitle = subtitle,
         hints = hints,
         onDismiss = onDismiss,
-        kofi = false,
         opaque = true,
         scrollKey = index,
         onKey = { key ->

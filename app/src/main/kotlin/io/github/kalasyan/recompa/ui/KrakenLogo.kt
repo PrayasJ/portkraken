@@ -141,10 +141,14 @@ private val Rest = KrakenPose()
 /** Whether things may move: Android's "remove animations" turns everything into still pictures. */
 internal fun animationsOn(): Boolean = ValueAnimator.areAnimatorsEnabled()
 
-/** Seconds since this appeared, on every frame; stays at 0 when the device has animations off. */
+/**
+ * Seconds since this appeared, on every frame. A picture that only decorates stays at 0 when the
+ * device has animations off (battery saver turns them off too); a loader ([waiting]) always
+ * moves, or it would look as if the app had hung.
+ */
 @Composable
-internal fun rememberClock(running: Boolean = true): State<Float> {
-    val moving = remember { animationsOn() }
+internal fun rememberClock(running: Boolean = true, waiting: Boolean = true): State<Float> {
+    val moving = remember { waiting || animationsOn() }
     val clock = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(running, moving) {
         if (!running || !moving) return@LaunchedEffect

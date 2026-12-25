@@ -52,7 +52,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.roundToInt
 
 /**
- * The one-time guide to the main menu: since 0.6.0 Recompa opens on Ports, and the menu with
+ * The one-time guide to the main menu: since 0.6.0 PortKraken opens on Ports, and the menu with
  * Tools and Drivers is behind a small button whose place changes with the style. The guide dims
  * the screen around that button and explains it, once; Settings can show it again.
  */

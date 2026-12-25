@@ -46,7 +46,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
 
 /**
- * Twice a day, notifies when Recompa itself has a new version and downloads the catalog
+ * Twice a day, notifies when PortKraken itself has a new version and downloads the catalog
  * to notify when installed ports have updates (and, through [NewPortsNotifier], when it gained ports). It only tells; installing still happens in
  * the app, with the update banner and "update all".
  */
@@ -185,7 +185,7 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
         prefs.recordVersionPing(today, sent)
     }
 
-    /** Tells once about each new version of Recompa; the banner in the app installs it. */
+    /** Tells once about each new version of PortKraken; the banner in the app installs it. */
     @SuppressLint("MissingPermission") // canNotify() checks it.
     private suspend fun notifyAppUpdate(context: Context) {
         val release = AppUpdater().check() ?: return

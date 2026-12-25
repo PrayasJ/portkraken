@@ -8,7 +8,7 @@ import androidx.compose.ui.focus.onFocusChanged
 
 /**
  * For text fields: while one has focus, the second screen steps aside. On the AYN Thor the
- * keyboard can be pinned to the lower screen, and with Recompa's second screen there it never
+ * keyboard can be pinned to the lower screen, and with PortKraken's second screen there it never
  * showed, so the player couldn't type a search, a report or a suggestion.
  */
 @Composable

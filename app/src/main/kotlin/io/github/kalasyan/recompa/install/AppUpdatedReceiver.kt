@@ -19,7 +19,7 @@ import io.github.kalasyan.recompa.R
 import io.github.kalasyan.recompa.data.AppLanguage
 
 /**
- * Android closes Recompa when it installs a new version of it and does not open it again, so on
+ * Android closes PortKraken when it installs a new version of it and does not open it again, so on
  * some phones (Samsung's) tapping "Update" looks like nothing happened. Once the new version is
  * in place this tells the user so, with a tap to open it.
  */

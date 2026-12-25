@@ -12,7 +12,7 @@ import org.json.JSONObject
 import java.io.File
 import java.util.UUID
 
-/** Recompa's connection to the player's RomM server (one server). */
+/** PortKraken's connection to the player's RomM server (one server). */
 data class RommConnection(
     val url: String,
     val token: String,
@@ -26,7 +26,7 @@ data class RommConnection(
 /**
  * Keeps the RomM connection in [SecureStore] (source "romm"): address, token and the rest, sealed
  * together in the app's no-backup folder. When it can't be opened (the key is gone after a
- * restore, say), the connection is dropped. Recompa never keeps the RomM password. Nothing here is
+ * restore, say), the connection is dropped. PortKraken never keeps the RomM password. Nothing here is
  * logged.
  */
 class RommAccount(private val context: Context) {
@@ -35,12 +35,12 @@ class RommAccount(private val context: Context) {
     private val idFile get() = File(context.applicationContext.noBackupFilesDir, "romm_device_id")
     private val _connection = MutableStateFlow(load())
 
-    /** The connection, or null when Recompa isn't connected to a RomM server. */
+    /** The connection, or null when PortKraken isn't connected to a RomM server. */
     val connection: StateFlow<RommConnection?> = _connection.asStateFlow()
 
     /**
      * A random id for this install, the same for every pairing (not ANDROID_ID), so RomM shows one
-     * device for Recompa.
+     * device for PortKraken.
      */
     fun clientDeviceIdentifier(): String = synchronized(this) {
         idFile.takeIf { it.exists() }?.readText()?.trim()?.takeIf { it.isNotEmpty() }
@@ -58,7 +58,7 @@ class RommAccount(private val context: Context) {
      */
     suspend fun disconnect(): Boolean = withContext(Dispatchers.IO) {
         val current = _connection.value
-        // A pasted token has no id Recompa knows: the player revokes it in RomM.
+        // A pasted token has no id PortKraken knows: the player revokes it in RomM.
         val revoked = if (current == null) true else current.tokenId?.let { id ->
             RommHttp.api.revoke(current.url, current.token, id) is RommResult.Ok
         } ?: false
@@ -83,7 +83,7 @@ class RommAccount(private val context: Context) {
         return migrateLegacy()
     }
 
-    /** Recompa before the common secret store kept RomM in romm_account.json, its token sealed alone. */
+    /** PortKraken before the common secret store kept RomM in romm_account.json, its token sealed alone. */
     private fun migrateLegacy(): RommConnection? {
         if (!legacyFile.exists()) return null
         val connection = runCatching {

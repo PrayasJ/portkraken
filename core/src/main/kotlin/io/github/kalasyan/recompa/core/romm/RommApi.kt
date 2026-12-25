@@ -27,7 +27,7 @@ sealed interface RommResult<out T> {
     /** Something answered, but it isn't RomM. */
     data object NotRomm : RommResult<Nothing>
 
-    /** RomM older than Recompa needs. */
+    /** RomM older than PortKraken needs. */
     data class TooOld(val version: RommVersion) : RommResult<Nothing>
 
     data object Unauthorized : RommResult<Nothing>
@@ -46,7 +46,7 @@ sealed interface RommResult<out T> {
     data class ServerError(val code: Int) : RommResult<Nothing>
 }
 
-/** RomM's API, the parts Recompa uses. Blocking: call it off the main thread. */
+/** RomM's API, the parts PortKraken uses. Blocking: call it off the main thread. */
 interface RommApi {
     /** No login needed: tells whether it is RomM and its version. */
     fun heartbeat(baseUrl: String): RommResult<RommVersion>
@@ -68,8 +68,8 @@ interface RommApi {
 }
 
 /**
- * [RommApi] over OkHttp. The client must be Recompa's RomM client (see RommHttp in the app), never
- * the one for Recompa's own servers. Nothing here logs the token, the headers or the server's URL.
+ * [RommApi] over OkHttp. The client must be PortKraken's RomM client (see RommHttp in the app), never
+ * the one for PortKraken's own servers. Nothing here logs the token, the headers or the server's URL.
  */
 class OkHttpRommApi(private val client: OkHttpClient) : RommApi {
     override fun heartbeat(baseUrl: String): RommResult<RommVersion> =

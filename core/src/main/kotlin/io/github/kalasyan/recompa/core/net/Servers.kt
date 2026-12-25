@@ -1,7 +1,7 @@
 package io.github.kalasyan.recompa.core.net
 
 /**
- * The hosts Recompa asks for its own files, as fallbacks in order. The catalog
+ * The hosts PortKraken asks for its own files, as fallbacks in order. The catalog
  * publishes the same lists in `index.json`; the app keeps the last good copy and
  * puts it before these, so a dead host can be dropped without a new version.
  */

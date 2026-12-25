@@ -84,7 +84,7 @@ class RommTest {
     fun deviceFlowInitAndPollUntilApproved() {
         server.enqueue(json(201, """{"device_code": "dc", "user_code": "ABCD-1234", "verification_path": "/device",
             "verification_path_complete": "/device?code=ABCD-1234", "expires_in": 600, "interval": 5}"""))
-        val init = api.deviceInit(base, DeviceInitRequest(clientDeviceIdentifier = "uuid", name = "Recompa (Thor)", clientVersion = "0.7"))
+        val init = api.deviceInit(base, DeviceInitRequest(clientDeviceIdentifier = "uuid", name = "PortKraken (Thor)", clientVersion = "0.7"))
         assertIs<RommResult.Ok<*>>(init)
         val request = server.takeRequest()
         assertEquals("/api/auth/device/init", request.path)

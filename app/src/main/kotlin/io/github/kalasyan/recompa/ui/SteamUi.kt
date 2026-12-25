@@ -1,9 +1,7 @@
 package io.github.kalasyan.recompa.ui
 
-import android.graphics.Bitmap
 import android.text.format.DateUtils
 import android.text.format.Formatter
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,8 +23,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -44,7 +40,6 @@ import io.github.kalasyan.recompa.steam.SteamConnect
 import io.github.kalasyan.recompa.steam.SteamDownloads
 import io.github.kalasyan.recompa.steam.SteamException
 import io.github.kalasyan.recompa.steam.SteamTrail
-import io.nayuki.qrcodegen.QrCode
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -55,7 +50,6 @@ fun SteamSection() {
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as RecompaApplication }
     val login by app.steam.login.collectAsStateWithLifecycle()
-    val games by app.steam.library.collectAsStateWithLifecycle()
     val connect = app.steamConnect
     val step by connect.step.collectAsStateWithLifecycle()
     val problem by connect.problem.collectAsStateWithLifecycle()
@@ -66,7 +60,6 @@ fun SteamSection() {
     var password by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
 
-    Text("Steam", style = MaterialTheme.typography.titleMedium)
     problem?.let { Text(steamProblem(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     // What exactly failed, small, so a screenshot of a report says why.
     if (problem != null) detail?.let {
@@ -79,7 +72,6 @@ fun SteamSection() {
     val current = login
     if (current != null && step !is SteamConnect.Step.Qr && step !is SteamConnect.Step.Credentials && step !is SteamConnect.Step.Code) {
         if (current.expired) Text(stringResource(R.string.steam_expired), color = MaterialTheme.colorScheme.error)
-        Text(stringResource(R.string.steam_connected, current.accountName, games.size))
         val refreshed = stringResource(R.string.steam_library_updated)
         val failed = stringResource(R.string.steam_err_unreachable)
         val expired = stringResource(R.string.steam_expired)
@@ -89,9 +81,9 @@ fun SteamSection() {
         val signedOut = stringResource(R.string.steam_signed_out)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (current.expired) {
-                TextButton(onClick = { note = null; connect.startQr() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_reconnect)) }
+                Button(onClick = { note = null; connect.startQr() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_reconnect)) }
             } else {
-                TextButton(onClick = {
+                OutlinedButton(onClick = {
                     scope.launch {
                         note = runCatching { app.steam.refreshLibrary() }.fold({ refreshed }, {
                             val reason = (it as? SteamException)?.reason
@@ -119,18 +111,22 @@ fun SteamSection() {
 
     when (val s = step) {
         SteamConnect.Step.Idle, is SteamConnect.Step.Done -> {
-            Text(stringResource(R.string.steam_help), style = MaterialTheme.typography.bodySmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedButton(onClick = { note = null; connect.startQr() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_qr)) }
-                TextButton(onClick = { connect.showCredentials() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_password)) }
+            Text(stringResource(R.string.steam_help), style = MaterialTheme.typography.bodyLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { note = null; connect.startQr() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_qr)) }
+                OutlinedButton(onClick = { connect.showCredentials() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_password)) }
             }
         }
-        SteamConnect.Step.Starting, SteamConnect.Step.Finishing -> LinearProgressIndicator(Modifier.fillMaxWidth())
+        SteamConnect.Step.Starting -> KrakenBusy(stringResource(R.string.steam_starting))
+        SteamConnect.Step.Finishing -> KrakenBusy(stringResource(R.string.steam_finishing))
         is SteamConnect.Step.Qr -> {
-            val bitmap = remember(s.url) { qrImage(s.url) }
-            Image(bitmap.asImageBitmap(), contentDescription = null, filterQuality = FilterQuality.None,
-                modifier = Modifier.size(220.dp).background(Color.White).padding(8.dp))
-            Text(stringResource(R.string.steam_qr_help), style = MaterialTheme.typography.bodySmall)
+            QrPanel(
+                s.url, stringResource(R.string.steam_qr_description),
+                listOf(stringResource(R.string.steam_qr_step1), stringResource(R.string.steam_qr_step2), stringResource(R.string.steam_qr_step3)),
+            ) {
+                SearchWait(stringResource(R.string.steam_qr_waiting))
+                Text(stringResource(R.string.steam_qr_same_device), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = { connect.showCredentials() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_password)) }
                 TextButton(onClick = { connect.cancel() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
@@ -161,8 +157,7 @@ fun SteamSection() {
             }
         }
         is SteamConnect.Step.ApproveInApp -> {
-            Text(stringResource(R.string.steam_approve), style = MaterialTheme.typography.bodySmall)
-            LinearProgressIndicator(Modifier.fillMaxWidth())
+            KrakenBusy(stringResource(R.string.steam_approve))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (s.codeAllowed) {
                     TextButton(onClick = { connect.useCodeInstead() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_use_code)) }
@@ -184,18 +179,6 @@ private fun steamProblem(p: SteamConnect.Problem): String = stringResource(
         SteamConnect.Problem.FAILED -> R.string.steam_err_failed
     },
 )
-
-private fun qrImage(text: String): Bitmap {
-    val qr = QrCode.encodeText(text, QrCode.Ecc.MEDIUM)
-    val border = 2
-    val size = qr.size + border * 2
-    val pixels = IntArray(size * size) { i ->
-        val x = i % size - border
-        val y = i / size - border
-        if (x in 0 until qr.size && y in 0 until qr.size && qr.getModule(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE
-    }
-    return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
-}
 
 /** Whether [port]'s game is in the player's Steam library. */
 @Composable

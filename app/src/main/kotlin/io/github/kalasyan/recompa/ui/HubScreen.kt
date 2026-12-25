@@ -211,9 +211,6 @@ internal fun HubScreen(
             ) {
                 HubBrand()
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = { context.openKofi() }, modifier = Modifier.focusRing(CircleShape)) {
-                    Icon(KofiCup, contentDescription = stringResource(R.string.settings_kofi), tint = Ink)
-                }
                 if (isConsole) Spacer(Modifier.width(10.dp))
                 IconButton(onClick = onSettings, modifier = Modifier.focusRing(CircleShape)) {
                     Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title), tint = Ink)

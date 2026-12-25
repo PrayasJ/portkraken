@@ -15,7 +15,7 @@ enum class PcStore(val label: String) {
 }
 
 /**
- * A PC game installed by GameNative, as Recompa sees it: the folder it is in ([folderName], from a
+ * A PC game installed by GameNative, as PortKraken sees it: the folder it is in ([folderName], from a
  * scan of the store folders) and/or what its frontend sync file says ([title], [appId]).
  */
 data class InstalledPcGame(

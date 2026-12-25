@@ -9,7 +9,7 @@ data class RommVersion(val major: Int, val minor: Int, val patch: Int, val devel
 
     override fun toString(): String = if (development) "development" else "$major.$minor.$patch"
 
-    /** RomM supports Recompa at all (client tokens and pairing codes). */
+    /** RomM supports PortKraken at all (client tokens and pairing codes). */
     val supported: Boolean get() = this >= MIN
 
     /** RomM can pair by QR (the device flow). */

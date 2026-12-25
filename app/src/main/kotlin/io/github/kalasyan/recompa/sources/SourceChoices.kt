@@ -11,7 +11,7 @@ import io.github.kalasyan.recompa.core.sources.PcStore
 class SourceChoices(context: Context) {
     private val prefs = context.getSharedPreferences("source_choices", Context.MODE_PRIVATE)
 
-    /** A game folder: [docId] in the folder tree [tree] Recompa has permission for. */
+    /** A game folder: [docId] in the folder tree [tree] PortKraken has permission for. */
     data class Choice(val tree: String, val docId: String, val title: String, val store: PcStore)
 
     fun get(portId: String, assetId: String): Choice? {

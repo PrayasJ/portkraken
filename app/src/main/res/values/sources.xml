@@ -45,7 +45,7 @@
     <string name="local_title">Local folder</string>
     <string name="games_folder_title">Games folder</string>
     <string name="games_folder_help">Where PortKraken puts the game files it brings from Steam, GOG, Epic Games or RomM: one folder per game. Internal storage or an SD card.</string>
-    <string name="games_folder_none">Not chosen yet. A Juegos folder in internal storage works well.</string>
+    <string name="games_folder_none">Not chosen yet. A Games folder in internal storage works well.</string>
     <string name="games_folder_free">%1$s · %2$s free</string>
     <string name="games_folder_pick">Choose folder</string>
     <string name="games_folder_change">Change</string>

@@ -32,7 +32,6 @@ fun GogSection() {
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as RecompaApplication }
     val login by app.gog.login.collectAsStateWithLifecycle()
-    val games by app.gog.library.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var showingLogin by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -42,18 +41,16 @@ fun GogSection() {
     val refreshed = stringResource(R.string.steam_library_updated)
     val signedOut = stringResource(R.string.gog_signed_out)
 
-    Text("GOG", style = MaterialTheme.typography.titleMedium)
     note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+    if (busy) KrakenBusy(stringResource(R.string.steam_finishing))
     val current = login
     if (current == null || current.expired) {
         if (current?.expired == true) Text(stringResource(R.string.gog_expired), color = MaterialTheme.colorScheme.error)
-        Text(stringResource(R.string.gog_help), style = MaterialTheme.typography.bodySmall)
-        OutlinedButton(onClick = { note = null; showingLogin = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.gog_sign_in)) }
+        Text(stringResource(R.string.gog_help), style = MaterialTheme.typography.bodyLarge)
+        Button(onClick = { note = null; showingLogin = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.gog_sign_in)) }
     } else {
-        Text(stringResource(R.string.gog_connected, current.name, games.size))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = {
+            OutlinedButton(onClick = {
                 scope.launch { note = runCatching { app.gog.refreshLibrary() }.fold({ refreshed }, { if (it is GogException && it.reason == GogException.Reason.UNREACHABLE) unreachable else failed }) }
             }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_refresh)) }
             TextButton(onClick = {

@@ -112,7 +112,7 @@ fun Modifier.keepInView(picked: Boolean): Modifier = composed {
 /**
  * The first of [urls] that loads: when one fails (a CDN down, a deleted image), the next is
  * tried. Hosts that can't be reached right now go last (see [ArtHosts]). Nothing is drawn while
- * none has loaded.
+ * none has loaded, or, with [waiting], a light that runs over its place in that shape.
  */
 @Composable
 fun FallbackImage(
@@ -121,12 +121,21 @@ fun FallbackImage(
     contentDescription: String? = null,
     contentScale: ContentScale = ContentScale.Crop,
     alignment: Alignment = Alignment.Center,
+    waiting: Shape? = null,
     onLoaded: (Boolean) -> Unit = {},
 ) {
     val loader = SingletonImageLoader.get(LocalPlatformContext.current)
     val ordered = ArtHosts.order(urls, loader)
     var index by remember(ordered) { mutableStateOf(0) }
     val url = ordered.getOrNull(index) ?: return
+    if (waiting != null) {
+        var here by remember(urls) { mutableStateOf(false) }
+        Box(modifier) {
+            if (!here) Box(Modifier.matchParentSize().shimmer(waiting))
+            FallbackImage(urls, Modifier.matchParentSize(), contentDescription, contentScale, alignment) { here = it; onLoaded(it) }
+        }
+        return
+    }
     AsyncImage(
         model = url,
         contentDescription = contentDescription,
@@ -151,12 +160,17 @@ fun PortCover(port: Port, modifier: Modifier = Modifier) {
     }
     val covers = port.art?.covers.orEmpty()
     var loaded by remember(covers) { mutableStateOf(false) }
+    // How many of the addresses failed: while one is left, the picture is still on its way.
+    var failed by remember(covers) { mutableStateOf(0) }
     Box(modifier.aspectRatio(2f / 3f).clip(CoverShape).background(platformBrush(port.originalPlatform))) {
-        if (!loaded) GeneratedCover(port)
+        if (!loaded) {
+            if (isConsole && failed < covers.size) Box(Modifier.matchParentSize().shimmer(CoverShape))
+            else GeneratedCover(port)
+        }
         FallbackImage(
             covers,
             contentDescription = port.game,
-            onLoaded = { loaded = it },
+            onLoaded = { loaded = it; if (!it) failed++ },
             modifier = Modifier.matchParentSize(),
         )
     }

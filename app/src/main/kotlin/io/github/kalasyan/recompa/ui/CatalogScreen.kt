@@ -173,13 +173,6 @@ private fun CatalogWait(state: CatalogState, onRetry: () -> Unit, onDiagnostics:
                     Text(stringResource(message), textAlign = TextAlign.Center)
                     Spacer(Modifier.height(16.dp))
                     Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
-                    if (state.reason == CatalogState.Reason.NETWORK) {
-                        val context = LocalContext.current
-                        Spacer(Modifier.height(8.dp))
-                        TextButton(onClick = { context.openStatus() }, modifier = Modifier.focusRing()) {
-                            Text(stringResource(R.string.service_status_link))
-                        }
-                    }
                 } else {
                     CircularProgressIndicator()
                     Spacer(Modifier.height(12.dp))
@@ -351,6 +344,10 @@ private fun Library(
         Shelves.owned(sorted.filter { it.compatible && it.port.recommendedFork != null }.map { it.port.id }, { LibraryFilters.have(it, bySource) }, installedIds).mapNotNull(byPort::get)
     }
 
+    val collections by app.collections.all.collectAsStateWithLifecycle()
+    val inviteAccounts by prefs.accountsInvite.collectAsStateWithLifecycle()
+    val collected = remember(byPort, collections) { collections.map { c -> c to c.ports.mapNotNull(byPort::get) } }
+
     val ui = LibraryUi(
         items = visible,
         listCount = inList.size,
@@ -403,6 +400,9 @@ private fun Library(
         onHub = onHub,
         recent = if (plain) recent else emptyList(),
         owned = if (plain) ownedGames else emptyList(),
+        collections = if (plain) collected else emptyList(),
+        inviteAccounts = plain && inviteAccounts,
+        onHideAccounts = prefs::hideAccountsInvite,
         searchBar = { modifier ->
             if (searching) {
                 SearchField(
@@ -647,7 +647,6 @@ private fun TopBar(
         val context = LocalContext.current
         if (offline) Pill(
             stringResource(R.string.offline_badge),
-            modifier = Modifier.clip(RoundedCornerShape(50)).clickable { context.openStatus() }.focusRing(),
         )
         if (updates > 0 || updatingAll) {
             Button(
@@ -666,9 +665,6 @@ private fun TopBar(
             }
         }
         if (signatureBreaks > 0) SignatureBreaksButton(signatureBreaks) { onFilter(Filter.INSTALLED) }
-        IconButton(onClick = { context.openKofi() }, modifier = Modifier.focusRing(CircleShape)) {
-            Icon(KofiCup, contentDescription = stringResource(R.string.settings_kofi))
-        }
         if (onSearch != null) {
             IconButton(onClick = onSearch, modifier = Modifier.focusRing(CircleShape)) {
                 Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search))
@@ -730,7 +726,7 @@ private fun TopBar(
 
 /** Search by name or game; opens with the keyboard focused, closes with Back or the X. */
 @Composable
-private fun SearchField(query: String, onQuery: (String) -> Unit, onClose: () -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SearchField(query: String, onQuery: (String) -> Unit, onClose: () -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) {

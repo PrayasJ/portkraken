@@ -31,7 +31,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
- * Keeps Recompa running while it brings game files from the player's sources: copies from
+ * Keeps PortKraken running while it brings game files from the player's sources: copies from
  * a local folder ([PcCopier]) and downloads from RomM, Steam and GOG ([GameDownloads]), with the progress in a
  * notification of its own (channel "copies", apart from the APK downloads') and a button to
  * cancel a copy or pause a download. It stops when none is running.
@@ -166,7 +166,7 @@ class PcCopyService : Service() {
         private const val ACTION_PAUSE = "io.github.kalasyan.recompa.ROMM_PAUSE"
         private const val EXTRA_KEY = "key"
 
-        /** When a copy starts. If Android refuses (Recompa in the background), it still runs while the app lives. */
+        /** When a copy starts. If Android refuses (PortKraken in the background), it still runs while the app lives. */
         fun start(context: Context) {
             try {
                 ContextCompat.startForegroundService(context, Intent(context, PcCopyService::class.java))

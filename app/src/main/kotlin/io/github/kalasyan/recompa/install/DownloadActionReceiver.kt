@@ -16,7 +16,7 @@ class DownloadActionReceiver : BroadcastReceiver() {
             ACTION_RESUME -> manager.resume(portId)
             ACTION_CANCEL -> manager.cancelDownload(portId)
         }
-        // Recompa restarted since the pause: there is nothing left to resume from here.
+        // PortKraken restarted since the pause: there is nothing left to resume from here.
         if (intent.action != ACTION_PAUSE && manager.phases.value[portId] !is InstallPhase.Downloading) {
             DownloadService.cancelPaused(context, portId)
         }

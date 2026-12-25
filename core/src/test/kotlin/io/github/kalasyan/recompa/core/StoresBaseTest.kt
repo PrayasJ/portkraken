@@ -117,7 +117,7 @@ class StoresBaseTest {
         val first = DownloadJob(plan, writer, source, saved, { saved = it }, {}, { false }).run()
         assertEquals(DownloadJob.Outcome.Failed(SourceException.Reason.UNREACHABLE), first)
         assertEquals(120_000L, saved.partial["Hollow Knight/a.bin"])
-        // Recompa restarts: the job carries on from the saved bytes.
+        // PortKraken restarts: the job carries on from the saved bytes.
         source.failAfter = null
         val again = DownloadJob(plan, writer, source, Json.decodeFromString(DownloadState.serializer(),
             Json.encodeToString(DownloadState.serializer(), saved)), { saved = it }, {}, { false })

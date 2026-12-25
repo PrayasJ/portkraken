@@ -38,7 +38,7 @@ import kotlinx.coroutines.delay
 import java.util.concurrent.TimeUnit
 
 /**
- * Offers a newer version of Recompa and installs it in place. It checks whenever the app
+ * Offers a newer version of PortKraken and installs it in place. It checks whenever the app
  * comes to the foreground, and again every few hours while it stays open (frontend mode).
  */
 @Composable

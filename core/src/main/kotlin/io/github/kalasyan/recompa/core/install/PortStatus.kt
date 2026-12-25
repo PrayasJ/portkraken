@@ -59,8 +59,8 @@ object PortStatusResolver {
      *
      * @param forks every version of the port, to recognise a build of another one in the same package.
      * @param installed the package [fork] installs as, found on the device, or null.
-     * @param installedTag the release tag Recompa recorded when it installed [fork] there, or null.
-     * @param claimedBy another version Recompa recorded installing in that same package, if any.
+     * @param installedTag the release tag PortKraken recorded when it installed [fork] there, or null.
+     * @param claimedBy another version PortKraken recorded installing in that same package, if any.
      */
     fun resolve(
         fork: Fork,
@@ -87,7 +87,7 @@ object PortStatusResolver {
                 }
             }
         }
-        // A certificate the catalog doesn't know, unless Recompa installed this build itself.
+        // A certificate the catalog doesn't know, unless PortKraken installed this build itself.
         if (owner == null && (fork.signerSha256 != null || installedTag == null && forks.any { it.signerSha256 != null })) {
             return PortStatus.UnknownSigner
         }
@@ -99,7 +99,7 @@ object PortStatusResolver {
 
     /**
      * Whether [installed] is a later build than [release]: by versionCode when the catalog has
-     * it, else, only for a build Recompa did not install, when both versions read as numbers
+     * it, else, only for a build PortKraken did not install, when both versions read as numbers
      * with the same number of parts (`0.3.55-preview` after `v0.3.54`).
      */
     internal fun isNewer(installed: InstalledPackage, release: Release, installedTag: String?): Boolean {

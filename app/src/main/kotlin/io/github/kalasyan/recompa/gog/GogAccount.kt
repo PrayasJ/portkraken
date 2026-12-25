@@ -28,9 +28,9 @@ class GogException(val reason: Reason) : Exception(reason.name) {
 data class GogLogin(val name: String, val expired: Boolean = false)
 
 /**
- * The player's GOG account in Recompa: signed in with GOG Galaxy's own web login (OAuth), its
+ * The player's GOG account in PortKraken: signed in with GOG Galaxy's own web login (OAuth), its
  * refresh token in [SecureStore] "gog" with the user id and name (never the password), the games
- * it owns kept on the device. Access tokens live in memory. Nothing is logged or sent to Recompa.
+ * it owns kept on the device. Access tokens live in memory. Nothing is logged or sent to PortKraken.
  */
 class GogAccount(val context: Context) {
     private val store = SecureStore.file(context, SOURCE)

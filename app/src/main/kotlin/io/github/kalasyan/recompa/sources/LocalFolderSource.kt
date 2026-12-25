@@ -29,7 +29,7 @@ import kotlinx.coroutines.withContext
  * A folder of the player's own PC games on the device ("Local folder"), as a source of files for
  * PC ports: one folder per game, or a store layout like GameNative's on a microSD card
  * (`Steam/steamapps/common/<installdir>`..., see [GameNativeLayout]). The player picks it once with
- * the system's folder picker. Recompa only reads it, and only the first levels: the games' own
+ * the system's folder picker. PortKraken only reads it, and only the first levels: the games' own
  * folders are opened when a port needs their files.
  *
  * Nothing found here (folder names, the player's games) is logged or sent anywhere.
@@ -42,10 +42,10 @@ class LocalFolderSource(
     override val id: String = ID
 
     sealed interface State {
-        /** Installed, but Recompa has no folder of its yet. */
+        /** Installed, but PortKraken has no folder of its yet. */
         data object NoFolder : State
 
-        /** The folder Recompa had can't be read any more (moved, removed, permission gone). */
+        /** The folder PortKraken had can't be read any more (moved, removed, permission gone). */
         data object FolderLost : State
 
         data object Scanning : State
@@ -70,7 +70,7 @@ class LocalFolderSource(
 
     /**
      * Keeps the folder the player picked when it is GameNative's (or a store folder inside it) and
-     * scans it. False when it is not: then Recompa lets go of it.
+     * scans it. False when it is not: then PortKraken lets go of it.
      */
     suspend fun usePickedFolder(tree: Uri): Boolean = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
@@ -175,12 +175,12 @@ class LocalFolderSource(
         }
     }
 
-    /** The folder Recompa has of GameNative's, or null. */
+    /** The folder PortKraken has of GameNative's, or null. */
     fun treeUri(): Uri? = prefs.gameNativeTree.value?.toUri()
 
     /**
      * The folder picker for choosing a game's folder by hand, opened inside GameNative's folder when
-     * Recompa has it.
+     * PortKraken has it.
      */
     fun pickGameFolderIntent(): Intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
         val start = treeUri()?.let { DocumentsContract.buildDocumentUriUsingTree(it, DocumentsContract.getTreeDocumentId(it)) }

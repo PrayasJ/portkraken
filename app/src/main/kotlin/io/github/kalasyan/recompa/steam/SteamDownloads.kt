@@ -56,6 +56,21 @@ class SteamDownloads(private val account: SteamAccount) {
         Planned(plan, installdir, info.buildId, chosen.associate { it.first.id to it.second })
     }
 
+    /** The files of a Workshop item, all of them. */
+    suspend fun planWorkshop(key: String, item: WorkshopItem): DownloadPlan = account.withSession { s ->
+        if (item.manifest == 0L) throw SteamException(SteamException.Reason.NO_DEPOTS)
+        val depot = s.workshopDepot(item.appId)
+        val m = s.manifest(item.appId, depot, item.manifest, "public")
+        manifests[key(depot, item.manifest)] = m
+        val files = m.files.filter { EDepotFileFlag.Directory !in it.flags }
+            .map { f -> f to f.fileName.replace('\\', '/') }
+        // The item's author chose these names.
+        if (files.isEmpty() || files.any { io.github.kalasyan.recompa.core.library.SaveBackupRules.safePath(it.second) == null }) throw SteamException(SteamException.Reason.NO_DEPOTS)
+        DownloadPlan(key, SteamPlanner.SOURCE, item.title, files.map { (f, path) ->
+            PlannedFile(path, f.totalSize, hex(f.fileHash).takeIf { h -> h.length == 40 && h.any { c -> c != '0' } }, SteamPlanner.ref(item.appId, depot, item.manifest, f.fileName))
+        })
+    }
+
     /** Steam's files chunk by chunk, fetched several at a time ([ParallelChunkSource]). */
     private val chunked = object : ChunkedFiles {
         private val chunksOf = ConcurrentHashMap<String, List<`in`.dragonbra.javasteam.types.ChunkData>>()

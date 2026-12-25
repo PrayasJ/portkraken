@@ -44,7 +44,7 @@ enum class DriverError { NETWORK, HASH, STORAGE, PERMISSION }
 
 /**
  * Downloads GPU drivers to the public Download/PortKraken/drivers/<driver id>/ folder, where any
- * emulator's file picker finds them. Recompa never installs them. Every version is kept until
+ * emulator's file picker finds them. PortKraken never installs them. Every version is kept until
  * the player deletes it: an older driver sometimes runs a given game better. The SHA-256 the
  * catalog publishes is checked before the file is saved.
  */

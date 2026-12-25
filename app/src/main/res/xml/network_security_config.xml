@@ -2,7 +2,7 @@
 <!--
   The player's own RomM server is often on the home network or Tailscale, over plain http or
   with a certificate they installed themselves: those are allowed for any other host.
-  Recompa's own servers, GitHub, GitLab, Codeberg and Cloudflare stay https-only, trusting only the system's CAs.
+  PortKraken's own servers, GitHub, GitLab, Codeberg and Cloudflare stay https-only, trusting only the system's CAs.
 -->
 <network-security-config xmlns:tools="http://schemas.android.com/tools">
     <!-- On purpose: the player's own server, chosen by them (see the comment above). -->

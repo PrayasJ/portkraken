@@ -85,7 +85,7 @@ fun PortDetailScreen(item: PortItem, onBack: () -> Unit) {
     val favorite = port.id in favorites
     if (LocalAppStyle.current == AppStyle.CONSOLE) {
         val context = LocalContext.current
-        val text = stringResource(R.string.share_port_text, port.name, sharePortUrl(port.id))
+        val text = stringResource(R.string.share_port_text, port.name, sharePortUrl(port))
         val title = stringResource(R.string.share_port)
         KrakenPortPage(item, favorite, onBack, onFavorite = { prefs.toggleFavorite(port.id) }) {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, port.name).putExtra(Intent.EXTRA_TEXT, text)
@@ -114,7 +114,7 @@ fun PortDetailScreen(item: PortItem, onBack: () -> Unit) {
                 )
             }
             val context = LocalContext.current
-            val shareText = stringResource(R.string.share_port_text, port.name, sharePortUrl(port.id))
+            val shareText = stringResource(R.string.share_port_text, port.name, sharePortUrl(port))
             val shareTitle = stringResource(R.string.share_port)
             IconButton(
                 onClick = {
@@ -144,8 +144,8 @@ fun PortDetailScreen(item: PortItem, onBack: () -> Unit) {
     }
 }
 
-/** The port's page on the website, which shows its cover in link previews and works without the app. */
-internal fun sharePortUrl(id: String): String = "https://recompa.app/port/${Uri.encode(id)}/"
+/** Where others can see the port: its author's page, or this app's website for one without any. */
+internal fun sharePortUrl(port: Port): String = port.recommendedFork?.webUrl ?: "https://prayasj.github.io/portkraken/"
 
 /** The original page: art on top, cover and details side by side, then the sections. */
 @OptIn(ExperimentalLayoutApi::class)

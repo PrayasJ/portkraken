@@ -26,7 +26,7 @@ import io.github.kalasyan.recompa.install.LinkCandidate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Lets the user pick the installed app that is this port, when Recompa did not install it. */
+/** Lets the user pick the installed app that is this port, when PortKraken did not install it. */
 @Composable
 fun LinkPickerDialog(manager: InstallManager, onPick: (LinkCandidate) -> Unit, onDismiss: () -> Unit) {
     var apps by remember { mutableStateOf<List<LinkCandidate>?>(null) }
@@ -73,7 +73,7 @@ fun LinkPickerDialog(manager: InstallManager, onPick: (LinkCandidate) -> Unit, o
 
 /**
  * Warns that the picked app does not look like the one in the port's repository, so the user
- * does not uninstall it believing Recompa will put the same app back.
+ * does not uninstall it believing PortKraken will put the same app back.
  */
 @Composable
 fun LinkMismatchDialog(app: LinkCandidate, portName: String, onLinkAnyway: () -> Unit, onDismiss: () -> Unit) {

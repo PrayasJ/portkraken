@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** What RomM's API answers, as far as Recompa reads it (RomM 5.x; unknown keys are ignored). */
+/** What RomM's API answers, as far as PortKraken reads it (RomM 5.x; unknown keys are ignored). */
 internal val RommJson = Json { ignoreUnknownKeys = true; coerceInputValues = true; explicitNulls = false; encodeDefaults = true }
 
 @Serializable
@@ -25,7 +25,7 @@ data class DeviceInitRequest(
     @SerialName("requested_scopes") val requestedScopes: List<String> = SCOPES,
 ) {
     companion object {
-        /** Read only: Recompa looks at platforms and ROMs, and at who it is connected as. */
+        /** Read only: PortKraken looks at platforms and ROMs, and at who it is connected as. */
         val SCOPES = listOf("roms.read", "platforms.read", "me.read")
     }
 }
@@ -40,7 +40,7 @@ data class DeviceInit(
     val interval: Int = 5,
 )
 
-/** A token RomM gave Recompa: by the device flow ([accessToken]) or for a pairing code ([rawToken]). */
+/** A token RomM gave PortKraken: by the device flow ([accessToken]) or for a pairing code ([rawToken]). */
 @Serializable
 data class RommToken(
     val id: Long? = null,

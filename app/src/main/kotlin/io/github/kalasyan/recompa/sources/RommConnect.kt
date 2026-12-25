@@ -24,8 +24,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Connecting Recompa to the player's RomM server, step by step: check the address, then pair by QR
- * (RomM 5.4+), with a pairing code, or with a pasted token. Recompa never asks for the password.
+ * Connecting PortKraken to the player's RomM server, step by step: check the address, then pair by QR
+ * (RomM 5.4+), with a pairing code, or with a pasted token. PortKraken never asks for the password.
  */
 class RommConnect(private val account: RommAccount, private val api: RommApi, private val scope: CoroutineScope) {
     sealed interface Step {

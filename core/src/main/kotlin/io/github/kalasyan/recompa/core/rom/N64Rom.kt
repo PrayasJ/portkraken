@@ -5,7 +5,7 @@ import java.io.OutputStream
 
 /**
  * N64 ROMs circulate in three byte orders. Ports expect big-endian `.z64`,
- * so Recompa normalizes `.v64` (byte-swapped) and `.n64` (little-endian) files.
+ * so PortKraken normalizes `.v64` (byte-swapped) and `.n64` (little-endian) files.
  */
 enum class N64ByteOrder(val extension: String) {
     BIG_ENDIAN("z64"),

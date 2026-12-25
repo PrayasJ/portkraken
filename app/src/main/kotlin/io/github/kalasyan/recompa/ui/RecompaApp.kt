@@ -35,6 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 private const val DIAGNOSTICS = "#diagnostics"
 private const val DOWNLOADS = "#downloads"
 private const val STORAGE = "#storage"
+private const val BATCH = "#batch"
 
 /** Three screens for now: the catalog, a port's detail page and diagnostics, plus the settings dialog. */
 @Composable
@@ -56,7 +57,7 @@ fun RecompaApp(
     val prefs = rememberUserPrefs()
     val frontendMode by prefs.frontendMode.collectAsStateWithLifecycle()
     // Ports by default; the settings can make the app open on the main menu.
-    var section by rememberSaveable { mutableStateOf(if (prefs.startScreen.value == "hub") AppSection.HUB else AppSection.PORTS) }
+    var section by rememberSaveable { mutableStateOf(AppSection.PORTS) }
     var lastSection by rememberSaveable { mutableStateOf(AppSection.PORTS) }
     var sectionDetail by rememberSaveable { mutableStateOf<String?>(null) }
     val goHub: () -> Unit = {
@@ -75,9 +76,6 @@ fun RecompaApp(
     }
     // Keeps the catalog's list, selection and scroll while another screen is open.
     val screens = rememberSaveableStateHolder()
-    // The catalog outlives the activity, which is recreated when the language changes.
-    val language = LocalConfiguration.current.locales[0].language
-    LaunchedEffect(language) { viewModel.setLanguage(language) }
 
     val ready = state as? CatalogState.Ready
     // A port asked for by a link opens once the catalog is there (by its id or an old id).
@@ -102,28 +100,21 @@ fun RecompaApp(
     var showWelcome by rememberSaveable { mutableStateOf(welcomeDue) }
     val whatsNewDue = rememberWhatsNewDue()
     var showWhatsNew by rememberSaveable { mutableStateOf(whatsNewDue) }
-    // The guide to the main menu, once: after the welcome or the release notes, on Ports.
-    val appContext = androidx.compose.ui.platform.LocalContext.current
-    var tourDue by rememberSaveable { mutableStateOf(!HubTour.seen(appContext)) }
-    val tourReplays by HubTour.replays.collectAsStateWithLifecycle()
-    val tourTarget = HubTour.target()
-    val tourVisible = tourDue && route == null && section == AppSection.PORTS && ready != null && !settings &&
-        !showWelcome && !showWhatsNew && !covered && tourTarget != null
-    val tourClose: () -> Unit = {
-        HubTour.markSeen(appContext)
-        tourDue = false
-    }
-    val tourOpen: () -> Unit = {
-        tourClose()
-        goHub()
-    }
-    LaunchedEffect(tourReplays) {
-        if (tourReplays == 0) return@LaunchedEffect
-        route = null
-        section = AppSection.PORTS
-        tourDue = true
-    }
+    var accounts by rememberSaveable { mutableStateOf(false) }
+    if (accounts) GameSourcesDialog(onDismiss = { accounts = false })
+    var toRestore by remember { mutableStateOf<List<io.github.kalasyan.recompa.core.library.InstalledPort>?>(null) }
     CompositionLocalProvider(
+        LocalOpenAccounts provides { accounts = true },
+        LocalOpenPc provides {
+            route = null
+            section = AppSection.PC
+        },
+        LocalOpenBatch provides {
+            settings = false
+            back = null
+            toRestore = it
+            route = BATCH
+        },
         LocalFeedbackUrls provides ready?.feedbackUrls.orEmpty(),
         LocalPlatformNames provides ready?.platformNames.orEmpty(),
         LocalPlatformRomm provides ready?.platformRomm.orEmpty(),
@@ -136,22 +127,7 @@ fun RecompaApp(
     ) {
         // Surface sets the default text colour; without it, text outside a Scaffold is black.
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            // While the guide is up, the gamepad answers it and nothing behind it: A opens the
-            // menu, B closes the guide. Caught here, above the library, which keeps the focus.
-            Box(
-                Modifier.fillMaxSize().onPreviewKeyEvent { event ->
-                    if (!tourVisible) return@onPreviewKeyEvent false
-                    if (event.type == KeyEventType.KeyUp) {
-                        when (event.key.nativeKeyCode) {
-                            android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_ENTER,
-                            android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_BUTTON_START -> tourOpen()
-                            android.view.KeyEvent.KEYCODE_BUTTON_B, android.view.KeyEvent.KEYCODE_ESCAPE -> tourClose()
-                        }
-                    }
-                    // Back is left to the BackHandler, which closes the guide.
-                    event.key.nativeKeyCode != android.view.KeyEvent.KEYCODE_BACK
-                },
-            ) {
+            Box(Modifier.fillMaxSize()) {
                 if (route == DIAGNOSTICS) {
                     BackHandler { route = null }
                     DiagnosticsScreen(onBack = { route = null })
@@ -172,6 +148,7 @@ fun RecompaApp(
                     current = when {
                         route == DOWNLOADS || route == STORAGE -> PhoneTab.DOWNLOADS
                         section == AppSection.PORTS -> PhoneTab.GAMES
+                        section == AppSection.PC -> PhoneTab.PC
                         else -> PhoneTab.TOOLS
                     },
                     items = ready?.items.orEmpty(),
@@ -182,11 +159,21 @@ fun RecompaApp(
                             else -> {
                                 route = null
                                 sectionDetail = null
-                                section = if (tab == PhoneTab.GAMES) AppSection.PORTS else AppSection.EMULATORS
+                                section = when (tab) {
+                                    PhoneTab.GAMES -> AppSection.PORTS
+                                    PhoneTab.PC -> AppSection.PC
+                                    else -> AppSection.EMULATORS
+                                }
                             }
                         }
                     },
+                    screen = route ?: section,
                 ) {
+                    if (route == BATCH) {
+                        BackHandler { leave() }
+                        BatchScreen(state, toRestore, onBack = leave)
+                        return@PhoneFrame
+                    }
                     if (route == STORAGE) {
                         BackHandler { leave() }
                         StorageScreen(state, onBack = leave) {
@@ -233,6 +220,12 @@ fun RecompaApp(
                                 )
                             }
                         }
+                        AppSection.PC -> {
+                            BackHandler { section = AppSection.PORTS }
+                            screens.SaveableStateProvider(section.name) {
+                                PcGamesScreen(state, onBack = { section = AppSection.PORTS }, onOpenTool = { route = it.port.id })
+                            }
+                        }
                         AppSection.APPS -> {
                             BackHandler { goHub() }
                             screens.SaveableStateProvider(section.name) {
@@ -255,12 +248,11 @@ fun RecompaApp(
                         }
                     }
                     UpdateBanner(Modifier.align(Alignment.BottomCenter))
-                    if (tourVisible) tourTarget?.let { HubTourOverlay(it, onOpen = tourOpen, onDismiss = tourClose) }
                     WelcomeDialog(showWelcome && !covered) { showWelcome = false }
                     WhatsNewOnUpdate(showWhatsNew && !covered) { showWhatsNew = false }
                     if (!covered) NotificationPermissionRequest()
                 }
-                if (settings) SettingsDialog(onDismiss = { settings = false })
+                if (settings) SettingsDialog(remember(ready) { ready?.let { r -> (r.items + r.emulators).map { it.port } }.orEmpty() }, onDismiss = { settings = false })
                 NoticeOnOpen(notices, enabled = !showWhatsNew && !showWelcome && !covered)
                 CriticalNoticeBanner(notices, Modifier.align(Alignment.TopCenter))
             }
@@ -270,10 +262,10 @@ fun RecompaApp(
 
 /** [content] with the phone's bar under it, when it is [shown]. */
 @Composable
-private fun PhoneFrame(shown: Boolean, current: PhoneTab, items: List<PortItem>, onPick: (PhoneTab) -> Unit, content: @Composable BoxScope.() -> Unit) {
+private fun PhoneFrame(shown: Boolean, current: PhoneTab, items: List<PortItem>, onPick: (PhoneTab) -> Unit, screen: Any?, content: @Composable BoxScope.() -> Unit) {
     Column(Modifier.fillMaxSize()) {
         // The bar already keeps clear of the system's: the screen over it must not do it again.
-        Box(Modifier.weight(1f).fillMaxWidth().then(if (shown) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier), content = content)
+        Box(Modifier.weight(1f).fillMaxWidth().then(if (shown) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier).screenIn(screen), content = content)
         if (shown) {
             val installs = rememberInstallManager()
             val revision by installs.revision.collectAsStateWithLifecycle()

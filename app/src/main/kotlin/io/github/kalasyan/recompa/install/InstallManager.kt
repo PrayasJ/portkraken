@@ -191,7 +191,7 @@ class InstallManager(
         Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
 
     /**
-     * What Recompa recorded installing as [fork] of [port], under the port's id or one it had
+     * What PortKraken recorded installing as [fork] of [port], under the port's id or one it had
      * before a merge. A link made before players could pick a version names no fork: it is
      * the one the app recommended then, the catalog's first with a release.
      */
@@ -207,7 +207,7 @@ class InstallManager(
 
     /**
      * Rebuilds the install records that are missing for versions already on the device, for
-     * example after Recompa was uninstalled to switch between stable and nightly builds.
+     * example after PortKraken was uninstalled to switch between stable and nightly builds.
      * Without a record every such port looks out of date. The release is found by the hash of
      * the installed APK, or by its version name. Each package is only looked at once per
      * version, so a port that matches no release is not hashed again on every launch.
@@ -253,7 +253,7 @@ class InstallManager(
         if (recovered) refresh()
     }
 
-    /** The package [fork] is installed as, from what Recompa installed or from the catalog. */
+    /** The package [fork] is installed as, from what PortKraken installed or from the catalog. */
     fun packageName(port: Port, fork: Fork): String? {
         val record = record(port, fork)?.packageName
         val candidates = listOfNotNull(record, fork.packageName) + fork.formerLines.mapNotNull { it.packageName }
@@ -296,7 +296,7 @@ class InstallManager(
     /** The version of [port] on the device (the first one, if several are). */
     fun installedFork(port: Port): Fork? = port.forks.firstOrNull { status(port, it).installed }
 
-    /** The release tag Recompa installed as [fork], or null when it did not install it. */
+    /** The release tag PortKraken installed as [fork], or null when it did not install it. */
     fun installedTag(port: Port, fork: Fork): String? = record(port, fork)?.tag?.takeIf { it.isNotEmpty() }
 
     /** True when the user chose to stay on an earlier release of [fork]. */
@@ -337,6 +337,14 @@ class InstallManager(
     private val _updatingAll = MutableStateFlow(false)
     val updatingAll: StateFlow<Boolean> = _updatingAll.asStateFlow()
 
+    /** Installs and comes back when that ended, or stopped to wait for the user: the next one can go on. */
+    suspend fun installAndWait(port: Port, fork: Fork) {
+        install(port, fork)
+        phases.first { phase ->
+            phase[port.id].let { it == null || it in IDLE_PHASES || it is InstallPhase.Failed || it is InstallPhase.Paused }
+        }
+    }
+
     /**
      * Updates the installed versions of [ports] one after another, so at most one confirmation
      * shows at a time. A port that fails is skipped; its error stays on its page.
@@ -353,11 +361,7 @@ class InstallManager(
         scope.launch {
             try {
                 for ((port, fork) in queue) {
-                    install(port, fork)
-                    // A paused port waits for the user; the others go on.
-                    phases.first { phase ->
-                        phase[port.id].let { it == null || it in IDLE_PHASES || it is InstallPhase.Failed || it is InstallPhase.Paused }
-                    }
+                    installAndWait(port, fork)
                 }
             } finally {
                 _updatingAll.value = false
@@ -367,7 +371,7 @@ class InstallManager(
 
     /**
      * Apps the user can link to a port by hand: those with a launcher icon, which are the ones
-     * Recompa can see, without system apps or Recompa itself.
+     * PortKraken can see, without system apps or PortKraken itself.
      */
     fun linkCandidates(): List<LinkCandidate> {
         val pm = context.packageManager
@@ -382,7 +386,7 @@ class InstallManager(
 
     /**
      * The version of [port] that [packageName] looks like a build of: same package (when the
-     * catalog knows it) and signed with the same certificate. Only then can Recompa update it
+     * catalog knows it) and signed with the same certificate. Only then can PortKraken update it
      * in place. Null when it matches none.
      */
     fun matchingFork(port: Port, packageName: String): Fork? {
@@ -394,7 +398,7 @@ class InstallManager(
         }
     }
 
-    /** Treats [packageName], installed outside Recompa, as version [fork] of this port from now on. */
+    /** Treats [packageName], installed outside PortKraken, as version [fork] of this port from now on. */
     fun link(port: Port, fork: Fork, packageName: String) {
         records.put(port.id, InstallRecord(packageName, tag = "", repo = fork.repo, linked = true))
         refresh()
@@ -405,7 +409,7 @@ class InstallManager(
         refresh()
     }
 
-    /** True when the user picked the installed app by hand, rather than Recompa installing it. */
+    /** True when the user picked the installed app by hand, rather than PortKraken installing it. */
     fun isLinked(port: Port, fork: Fork): Boolean {
         val record = record(port, fork) ?: return false
         return record.linked && isInstalled(record.packageName)
@@ -413,7 +417,7 @@ class InstallManager(
 
     /**
      * Opens the installed version. A port that uses recompa-sdk (and is signed with the key the
-     * catalog pinned) also gets the files Recompa kept for it (see SdkApps.decorate).
+     * catalog pinned) also gets the files PortKraken kept for it (see SdkApps.decorate).
      */
     fun launchIntent(port: Port, fork: Fork): Intent? {
         val pkg = packageName(port, fork) ?: return null
@@ -436,7 +440,7 @@ class InstallManager(
 
     /**
      * Bytes of the installed app's APK files. Its data and cache are left out: Android only
-     * shows them to apps with usage access, which Recompa does not ask for (see [appInfoIntent]).
+     * shows them to apps with usage access, which PortKraken does not ask for (see [appInfoIntent]).
      */
     fun installedSize(port: Port, fork: Fork): Long? {
         val pkg = packageName(port, fork) ?: return null
@@ -699,7 +703,7 @@ class InstallManager(
 
     /**
      * The catalog's emulators by id: once one is installed, its verified APK is also kept in
-     * Download/Recompa/emuladores/<id>/, to reinstall it offline or copy it to another device.
+     * Download/PortKraken/emuladores/<id>/, to reinstall it offline or copy it to another device.
      */
     @Volatile var emulatorIds: Set<String> = emptySet()
 
@@ -752,7 +756,7 @@ class InstallManager(
             PackageInstaller.STATUS_FAILURE_STORAGE -> InstallError.Storage
             else -> InstallError.Other(message)
         }
-        // A port the user cancelled just goes back to idle. Recompa's own update says so instead,
+        // A port the user cancelled just goes back to idle. PortKraken's own update says so instead,
         // since some phones report an update the user accepted as cancelled, and the banner then
         // offers the website download.
         val idle = error is InstallError.Aborted && portId != SELF_ID
@@ -810,7 +814,7 @@ class InstallManager(
 
     /**
      * Downloads [asset], from its own URL first and then from its [ReleaseAsset.mirrors]
-     * (the app update names the same file on Recompa's other servers).
+     * (the app update names the same file on PortKraken's other servers).
      */
     private suspend fun download(portId: String, asset: ReleaseAsset, target: File): File = withContext(Dispatchers.IO) {
         try {
@@ -927,7 +931,7 @@ class InstallManager(
         return true
     }
 
-    /** A nightly's APK comes from Recompa's private nightly server, with the user's token. */
+    /** A nightly's APK comes from PortKraken's private nightly server, with the user's token. */
     private fun Request.Builder.nightlyAuth(url: String) {
         if (Servers.factory(Servers.FEEDBACK).none { url.startsWith("$it/nightly/") }) return
         val token = NightlyToken.get(context) ?: return
@@ -963,7 +967,7 @@ class InstallManager(
             setAppPackageName(packageName)
             setSize(apk.length())
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                // Lets updates of ports Recompa installed skip the confirmation when the system allows it.
+                // Lets updates of ports PortKraken installed skip the confirmation when the system allows it.
                 setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
             }
         }
@@ -1057,9 +1061,9 @@ class InstallManager(
         const val DAY_MS = 24 * 60 * 60 * 1000L
         const val HOUR_MS = 60 * 60 * 1000L
 
-        /** Recompa's own update goes through this manager too (see AppUpdater.UPDATE_ID). */
+        /** PortKraken's own update goes through this manager too (see AppUpdater.UPDATE_ID). */
         const val SELF_ID = "recompa"
         private const val RECOVERY_PREFS = "record_recovery"
-        const val TAG = "Recompa"
+        const val TAG = "PortKraken"
     }
 }

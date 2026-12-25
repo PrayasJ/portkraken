@@ -45,7 +45,6 @@ fun EpicSection() {
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as RecompaApplication }
     val login by app.epic.login.collectAsStateWithLifecycle()
-    val games by app.epic.library.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var showingLogin by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -59,20 +58,18 @@ fun EpicSection() {
     val accepted = remember { mutableSetOf<String>() }
     fun message(e: Throwable) = if (e is EpicException && e.reason == EpicException.Reason.UNREACHABLE) unreachable else failed
 
-    Text("Epic Games", style = MaterialTheme.typography.titleMedium)
     note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+    if (busy) KrakenBusy(stringResource(R.string.steam_finishing))
     val current = login
     if (current == null || current.expired) {
         if (current?.expired == true) Text(stringResource(R.string.epic_expired), color = MaterialTheme.colorScheme.error)
-        Text(stringResource(R.string.epic_help), style = MaterialTheme.typography.bodySmall)
-        OutlinedButton(enabled = !busy, onClick = { note = null; showingLogin = true }, modifier = Modifier.focusRing()) {
+        Text(stringResource(R.string.epic_help), style = MaterialTheme.typography.bodyLarge)
+        Button(enabled = !busy, onClick = { note = null; showingLogin = true }, modifier = Modifier.focusRing()) {
             Text(stringResource(R.string.epic_sign_in))
         }
     } else {
-        Text(stringResource(R.string.epic_connected, current.name, games.count { !it.dlc }))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(enabled = !busy, onClick = {
+            OutlinedButton(enabled = !busy, onClick = {
                 busy = true
                 scope.launch {
                     note = runCatching { app.epic.refreshLibrary() }.fold({ refreshed }, ::message)
@@ -150,7 +147,7 @@ private fun EpicTermsDialog(asked: EpicSignIn.ActionNeeded, onAccept: () -> Unit
                 TextButton(onClick = {
                     context.startSafely(Intent(Intent.ACTION_VIEW, (if (privacy) EpicAccount.PRIVACY_URL else EpicAccount.EULA_URL).toUri()))
                 }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.epic_terms_read)) }
-                if (sending) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (sending) ShortWait(stringResource(R.string.one_moment))
             }
         },
         confirmButton = {
@@ -166,7 +163,7 @@ private fun EpicTermsDialog(asked: EpicSignIn.ActionNeeded, onAccept: () -> Unit
 
 /**
  * Which of the player's Epic games [port] takes: all of them, the likeliest first, with a search;
- * "None of these" when Recompa found one that isn't it. Remembered for the port.
+ * "None of these" when PortKraken found one that isn't it. Remembered for the port.
  */
 @Composable
 fun EpicChooser(port: Port, asset: Asset, onChosen: () -> Unit, onDismiss: () -> Unit) {

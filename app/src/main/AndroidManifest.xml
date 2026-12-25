@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Only Android 8 and 9 need it to save drivers in Download/Recompa; later versions use MediaStore. -->
+    <!-- Only Android 8 and 9 need it to save drivers in Download/PortKraken; later versions use MediaStore. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
@@ -12,9 +12,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
-    <!-- Ports installed outside Recompa are found through their launcher icon, so Recompa does not
+    <!-- Ports installed outside PortKraken are found through their launcher icon, so PortKraken does not
          need QUERY_ALL_PACKAGES, which makes Play Protect flag it as harmful. Android also lets
-         Recompa see every app it installed itself. -->
+         PortKraken see every app it installed itself. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -22,7 +22,7 @@
         </intent>
     </queries>
 
-    <!-- Recompa works with touch or a gamepad; neither is required. -->
+    <!-- PortKraken works with touch or a gamepad; neither is required. -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
 
@@ -31,7 +31,6 @@
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:localeConfig="@xml/locales_config"
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.Recompa">
@@ -44,7 +43,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- portkraken://port/<id> opens that port's page (Recompa keeps recompa://, so both can be installed). -->
+            <!-- portkraken://port/<id> opens that port's page (PortKraken keeps recompa://, so both can be installed). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -73,7 +72,7 @@
             android:taskAffinity="${applicationId}.second"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation" />
 
-        <!-- Frontend mode enables this alias so Android can offer Recompa as the home app. -->
+        <!-- Frontend mode enables this alias so Android can offer PortKraken as the home app. -->
         <activity-alias
             android:name=".HomeActivity"
             android:enabled="false"
@@ -107,13 +106,26 @@
             android:name=".install.DownloadActionReceiver"
             android:exported="false" />
 
-        <!-- Tells the user that Recompa was updated, since Android closes it to do so. -->
+        <!-- Tells the user that PortKraken was updated, since Android closes it to do so. -->
         <receiver
             android:name=".install.AppUpdatedReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
+        </receiver>
+
+        <!-- The last games played, on the home screen. -->
+        <receiver
+            android:name=".widget.RecentGamesWidget"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_recent" />
         </receiver>
 
         <service

@@ -8,7 +8,7 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Which game of the player's RomM each port's file comes from: what they chose, or what Recompa
+ * Which game of the player's RomM each port's file comes from: what they chose, or what PortKraken
  * found by hash after installing the port ([Choice.suggested]). Kept in the no-backup folder, never
  * sent anywhere. Also remembers the ports whose suggestion the player put off ("Not now").
  */

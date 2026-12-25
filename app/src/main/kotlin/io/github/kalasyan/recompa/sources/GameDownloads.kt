@@ -1,5 +1,6 @@
 package io.github.kalasyan.recompa.sources
 
+import io.github.kalasyan.recompa.core.library.DownloadRules
 import android.content.Context
 import androidx.core.net.toUri
 import io.github.kalasyan.recompa.core.download.ByteSource
@@ -30,13 +31,14 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Recompa's queue for game files from the player's sources (RomM now; Steam and GOG next): each
+ * PortKraken's queue for game files from the player's sources (RomM now; Steam and GOG next): each
  * job is a [DownloadPlan] written by a [GameFileWriter] (app storage or a folder the player chose),
- * two at a time, resumable, checked by hash, kept on disk so after Recompa closes it shows paused
+ * two at a time, resumable, checked by hash, kept on disk so after PortKraken closes it shows paused
  * with Resume. Progress shows in the "copies" notification (PcCopyService). Nothing is logged.
  */
 class GameDownloads(
     private val context: Context,
+    private val gate: DownloadGate,
     /** Gives the bytes of each source ("romm", "steam"...), or null when it isn't connected. */
     private val sources: (String) -> ByteSource?,
 ) {
@@ -50,6 +52,8 @@ class GameDownloads(
         data object Queued : Status
         data class Running(val bytes: Long, val total: Long?, val bytesPerSecond: Long) : Status
         data class Paused(val bytes: Long, val total: Long?) : Status
+        /** Stopped by the player's own rules (Wi-Fi only...): it goes on by itself. */
+        data class Waiting(val reason: DownloadRules.Wait, val bytes: Long, val total: Long?) : Status
         /** The files are downloaded and being packed into the port's .zip. */
         data class Zipping(val bytes: Long, val total: Long?) : Status
         /** A finished download's files, being looked at again ([repair]). */
@@ -75,13 +79,15 @@ class GameDownloads(
     private val slots = Semaphore(MAX_PARALLEL)
     private val jobs = HashMap<String, Job>()
     private val stopping = HashSet<String>()
+    /** Jobs the player said to download now, whatever the rules. */
+    private val hurried = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val root = File(context.applicationContext.noBackupFilesDir, "downloads")
     private val _items = MutableStateFlow(restore())
 
     val items: StateFlow<Map<String, Item>> = _items.asStateFlow()
 
     private val _repairs = MutableStateFlow<Map<String, Repair>>(emptyMap())
-    /** How the last [repair] of each job went, since Recompa was opened. */
+    /** How the last [repair] of each job went, since PortKraken was opened. */
     val repairs: StateFlow<Map<String, Repair>> = _repairs.asStateFlow()
 
     /** [Found.files] had to be fetched again: 0 when all were whole. */
@@ -119,12 +125,14 @@ class GameDownloads(
 
     fun resume(key: String) {
         val item = _items.value[key] ?: return
+        // Asked for while it waits: the player knows better than the rules.
+        if (item.status is Status.Waiting) hurried += key
         start(item.plan, item.target, item.spaceFactor, item.zipFile)
     }
 
     /**
      * Looks at every file of a finished download and fetches again those missing or damaged. While
-     * it looks, the job is still finished on disk: stopping it, or closing Recompa, changes nothing.
+     * it looks, the job is still finished on disk: stopping it, or closing PortKraken, changes nothing.
      */
     fun repair(key: String) {
         synchronized(jobs) {
@@ -139,7 +147,7 @@ class GameDownloads(
         PcCopyService.start(context)
     }
 
-    /** Kept on disk while a repair fetches files, also if Recompa closes: the rest of the game is whole, so it's never deleted. */
+    /** Kept on disk while a repair fetches files, also if PortKraken closes: the rest of the game is whole, so it's never deleted. */
     private fun repairMark(key: String) = File(dir(key), "repair")
 
     /** Whether [key]'s download is of the files a [repair] found missing or damaged. */
@@ -249,6 +257,8 @@ class GameDownloads(
         val source = sources(item.plan.source) ?: return set(key, Status.Failed(SourceException.Reason.UNAUTHORIZED))
         val writer = runCatching { writer(item.target) }.getOrNull() ?: return set(key, Status.Failed(SourceException.Reason.SERVER))
         var state = readState(key)
+        val has = item.plan.files.filter { it.path in state.done }.sumOf { it.size ?: 0 } + state.partial.values.sum()
+        rule(key)?.let { return waitFor(key, it, has, item.plan.totalBytes) }
         val missing = DownloadSpace.missing(item.plan, state, writer.freeBytes(), item.spaceFactor)
         if (missing > 0) return set(key, Status.NoSpace(missing + (writer.freeBytes() ?: 0) - DownloadSpace.MARGIN))
         val started = System.currentTimeMillis()
@@ -263,18 +273,50 @@ class GameDownloads(
                 val speed = (bytes - startBytes) * 1000 / (now - started).coerceAtLeast(1)
                 set(key, Status.Running(bytes, item.plan.totalBytes, speed), save = false)
             }
-        }, { synchronized(jobs) { key in stopping } }, parallelFiles = parallel)
+        }, { synchronized(jobs) { key in stopping } || rule(key) != null }, parallelFiles = parallel)
         val outcome = runCatching { job.run() }.getOrElse { DownloadJob.Outcome.Failed(SourceException.Reason.SERVER) }
-        if (outcome == DownloadJob.Outcome.Done) repairMark(key).delete()
+        if (outcome == DownloadJob.Outcome.Done) {
+            repairMark(key).delete()
+            hurried -= key
+        }
         when (outcome) {
             DownloadJob.Outcome.Done -> if (item.zip != null) pack(key, item) else set(key, Status.Done)
-            DownloadJob.Outcome.Stopped -> if (_items.value.containsKey(key)) set(key, Status.Paused(job.doneBytes(), item.plan.totalBytes))
+            DownloadJob.Outcome.Stopped -> if (_items.value.containsKey(key)) {
+                val rule = if (synchronized(jobs) { key in stopping }) null else rule(key)
+                if (rule != null) waitFor(key, rule, job.doneBytes(), item.plan.totalBytes) else set(key, Status.Paused(job.doneBytes(), item.plan.totalBytes))
+            }
             // A dropped network keeps what it got, to resume.
             is DownloadJob.Outcome.Failed -> set(key,
                 if (outcome.reason == SourceException.Reason.UNREACHABLE) Status.Paused(job.doneBytes(), item.plan.totalBytes)
                 else Status.Failed(outcome.reason))
             is DownloadJob.Outcome.BadHash -> set(key, Status.Failed(null, badHash = true))
         }
+    }
+
+    private fun rule(key: String): DownloadRules.Wait? = if (key in hurried) null else gate.waitsFor()
+
+    private fun waitFor(key: String, rule: DownloadRules.Wait, bytes: Long, total: Long?) {
+        set(key, Status.Waiting(rule, bytes, total))
+        WaitingDownloadsWorker.schedule(context, gate.rules.value)
+    }
+
+    /** Tries the waiting downloads again (the rules changed, or may be met now); whether there were any. */
+    fun resumeWaiting(): Boolean {
+        val waiting = _items.value.values.filter { it.status is Status.Waiting }
+        waiting.forEach { start(it.plan, it.target, it.spaceFactor, it.zipFile) }
+        return waiting.isNotEmpty()
+    }
+
+    /** The time Android gave ran out: what still runs waits for the next turn. */
+    fun backToWaiting() {
+        if (_items.value.values.any { it.status is Status.Running || it.status is Status.Waiting }) WaitingDownloadsWorker.schedule(context, gate.rules.value)
+    }
+
+    /** The files of a finished job are somewhere else now (see [GameMover]). */
+    fun retarget(key: String, target: Target) {
+        val item = _items.value[key]?.copy(target = target) ?: return
+        _items.update { it + (key to item) }
+        persist(item)
     }
 
     /** Packs a finished job's files into its .zip, then deletes them. */
@@ -326,7 +368,7 @@ class GameDownloads(
             is Target.Tree -> JSONObject().put("tree", t.uri).put("base", t.base)
         }
         if (item.zip != null) target.put("zip", item.zip)
-        File(d, "job.json").writeText(target.put("factor", item.spaceFactor).put("done", item.status == Status.Done).toString())
+        File(d, "job.json").writeText(target.put("factor", item.spaceFactor).put("done", item.status == Status.Done).put("waits", (item.status as? Status.Waiting)?.reason?.name).toString())
     }
 
     private fun readState(key: String): DownloadState =
@@ -336,7 +378,7 @@ class GameDownloads(
         File(dir(key).apply { mkdirs() }, "state.json").writeText(DownloadCodec.encodeState(state))
     }
 
-    /** After Recompa restarts: finished jobs stay done, the rest come back paused. */
+    /** After PortKraken restarts: finished jobs stay done, the rest come back paused. */
     private fun restore(): Map<String, Item> = root.listFiles().orEmpty().mapNotNull { d ->
         runCatching {
             val plan = DownloadCodec.decodePlan(File(d, "plan.json").readText())
@@ -344,7 +386,8 @@ class GameDownloads(
             val target = if (job.has("tree")) Target.Tree(job.getString("tree"), job.optString("base")) else Target.Dir(job.getString("dir"))
             val state = runCatching { DownloadCodec.decodeState(File(d, "state.json").readText()) }.getOrDefault(DownloadState())
             val bytes = plan.files.filter { it.path in state.done }.sumOf { it.size ?: 0 } + state.partial.values.sum()
-            val status = if (job.optBoolean("done")) Status.Done else Status.Paused(bytes, plan.totalBytes)
+            val waits = DownloadRules.Wait.entries.firstOrNull { it.name == job.optString("waits") }
+            val status = if (job.optBoolean("done")) Status.Done else if (waits != null) Status.Waiting(waits, bytes, plan.totalBytes) else Status.Paused(bytes, plan.totalBytes)
             Item(plan, target, status, job.optInt("factor", 1), job.optString("zip").ifEmpty { null })
         }.getOrNull()
     }.associateBy { it.key }

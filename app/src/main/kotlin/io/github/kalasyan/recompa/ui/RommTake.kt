@@ -154,8 +154,7 @@ fun RommTake(port: Port, asset: Asset, workDir: File, onFile: (File, String) -> 
                 return@Column
             }
             RommDownloads.Status.Queued -> {
-                Text(stringResource(R.string.romm_dl_queued), style = MaterialTheme.typography.bodySmall)
-                LinearProgressIndicator(Modifier.fillMaxWidth())
+                ShortWait(stringResource(R.string.romm_dl_queued))
                 return@Column
             }
             is RommDownloads.Status.Paused -> {
@@ -246,14 +245,17 @@ private fun Candidate(pick: RommPick, onPick: () -> Unit) {
         val cover = pick.rom.pathCoverSmall
         val c = connection
         if (cover != null && c != null) {
+            var here by remember(cover) { mutableStateOf(false) }
             AsyncImage(
+                onSuccess = { here = true },
+                onError = { here = true },
                 model = ImageRequest.Builder(context)
                     .data(if (cover.startsWith("http")) cover else c.url + "/" + cover.trimStart('/'))
                     .httpHeaders(NetworkHeaders.Builder().set("Authorization", "Bearer ${c.token}").build())
                     .build(),
                 imageLoader = loader,
                 contentDescription = null,
-                modifier = Modifier.size(48.dp),
+                modifier = if (here) Modifier.size(48.dp) else Modifier.size(48.dp).shimmer(),
             )
         }
         Column(Modifier.weight(1f)) {
@@ -273,7 +275,7 @@ private fun sizeText(context: android.content.Context, bytes: Long) = Formatter.
 private val OkGreenRomm = androidx.compose.ui.graphics.Color(0xFF2E7D32)
 
 /**
- * "Your RomM has the ROM": what Recompa found by hash after the port was installed, with Bring it
+ * "Your RomM has the ROM": what PortKraken found by hash after the port was installed, with Bring it
  * (the same download as Bring from RomM, in this card) and Not now (not shown again for this port).
  */
 @Composable

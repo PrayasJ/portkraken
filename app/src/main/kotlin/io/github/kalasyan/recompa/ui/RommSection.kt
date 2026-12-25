@@ -1,7 +1,5 @@
 package io.github.kalasyan.recompa.ui
 
-import android.graphics.Bitmap
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,8 +21,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -38,7 +34,6 @@ import io.github.kalasyan.recompa.R
 import io.github.kalasyan.recompa.RecompaApplication
 import io.github.kalasyan.recompa.core.romm.RommUrl
 import io.github.kalasyan.recompa.sources.RommConnect
-import io.nayuki.qrcodegen.QrCode
 import kotlinx.coroutines.launch
 
 /**
@@ -60,7 +55,6 @@ fun RommSection() {
     var token by remember { mutableStateOf("") }
     var note by remember { mutableStateOf<String?>(null) }
 
-    Text(stringResource(R.string.sources_romm), style = MaterialTheme.typography.titleMedium)
     problem?.let { Text(problemText(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 
@@ -80,7 +74,7 @@ fun RommSection() {
             val bad = stringResource(R.string.romm_test_fail)
             val revokeToo = stringResource(R.string.romm_revoke_too)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = { scope.launch { note = if (connect.test()) ok else bad } }, modifier = Modifier.focusRing()) {
+                OutlinedButton(onClick = { scope.launch { note = if (connect.test()) ok else bad } }, modifier = Modifier.focusRing()) {
                     Text(stringResource(R.string.romm_test))
                 }
                 TextButton(
@@ -127,19 +121,15 @@ fun RommSection() {
                 RommConnect.PairMode.QR -> {
                     val qr = s.qr
                     if (qr == null) {
-                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                        ShortWait(stringResource(R.string.one_moment))
                     } else {
-                        val bitmap = remember(qr.link) { qrBitmap(qr.link) }
-                        Image(
-                            bitmap.asImageBitmap(),
-                            contentDescription = null,
-                            filterQuality = FilterQuality.None,
-                            modifier = Modifier.size(220.dp).background(Color.White).padding(8.dp),
-                        )
-                        Text(stringResource(R.string.romm_qr_help, qr.link, qr.userCode), style = MaterialTheme.typography.bodySmall)
-                        Text(qr.userCode, style = MaterialTheme.typography.headlineSmall, fontFamily = FontFamily.Monospace)
-                        Text(stringResource(R.string.romm_qr_left, DateUtils.formatElapsedTime(qr.secondsLeft.toLong())),
-                            style = MaterialTheme.typography.bodySmall)
+                        QrPanel(
+                            qr.link, stringResource(R.string.romm_qr_description),
+                            listOf(stringResource(R.string.romm_qr_step1), stringResource(R.string.romm_qr_step2, qr.userCode), stringResource(R.string.romm_qr_step3)),
+                        ) {
+                            Text(qr.userCode, style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Monospace)
+                            SearchWait(stringResource(R.string.romm_qr_left, DateUtils.formatElapsedTime(qr.secondsLeft.toLong())))
+                        }
                     }
                 }
                 RommConnect.PairMode.CODE -> {
@@ -188,7 +178,7 @@ fun RommSection() {
                 TextButton(onClick = { connect.back() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_back)) }
             }
         }
-        RommConnect.Step.Finishing -> LinearProgressIndicator(Modifier.fillMaxWidth())
+        RommConnect.Step.Finishing -> KrakenBusy(stringResource(R.string.steam_finishing))
     }
 }
 
@@ -204,17 +194,4 @@ private fun problemText(problem: RommConnect.Problem): String = when (problem) {
     RommConnect.Problem.TooManyTries -> stringResource(R.string.romm_err_too_many)
     RommConnect.Problem.BadToken -> stringResource(R.string.romm_err_bad_token)
     RommConnect.Problem.Failed -> stringResource(R.string.romm_err_failed)
-}
-
-/** A QR code of [text], one pixel per module (scaled up without smoothing when drawn). */
-private fun qrBitmap(text: String): Bitmap {
-    val qr = QrCode.encodeText(text, QrCode.Ecc.MEDIUM)
-    val border = 2
-    val size = qr.size + border * 2
-    val pixels = IntArray(size * size) { i ->
-        val x = i % size - border
-        val y = i / size - border
-        if (x in 0 until qr.size && y in 0 until qr.size && qr.getModule(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE
-    }
-    return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
 }

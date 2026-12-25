@@ -6,7 +6,7 @@ import java.io.InputStream
 /**
  * What to download for a port's file, from one source: the files (path, size, expected hash) and,
  * for each, an opaque [PlannedFile.ref] its source turns into bytes (a RomM URL, a Steam chunk
- * list, a GOG link). The same plan is kept on disk to carry on after Recompa closes.
+ * list, a GOG link). The same plan is kept on disk to carry on after PortKraken closes.
  */
 @Serializable
 data class DownloadPlan(

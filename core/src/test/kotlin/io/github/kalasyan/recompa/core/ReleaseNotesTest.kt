@@ -43,8 +43,8 @@ class ReleaseNotesTest {
     @Test
     fun `markdown becomes headings, paragraphs and bullets, without the install section`() {
         val notes = """
-            # Recompa 0.4.0
-            Recompa 0.4.0 adds styles
+            # PortKraken 0.4.0
+            PortKraken 0.4.0 adds styles
             and a second screen.
 
             ## What's new
@@ -61,7 +61,7 @@ class ReleaseNotesTest {
 
         assertEquals(
             listOf(
-                NotesBlock.Paragraph(listOf(Inline("Recompa 0.4.0 adds styles and a second screen."))),
+                NotesBlock.Paragraph(listOf(Inline("PortKraken 0.4.0 adds styles and a second screen."))),
                 NotesBlock.Heading(listOf(Inline("What's new"))),
                 NotesBlock.Bullet(listOf(Inline("Styles.", bold = true), Inline(" Pick one in Settings."))),
                 NotesBlock.Bullet(

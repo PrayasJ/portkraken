@@ -62,7 +62,7 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
     val epic: EpicAccount by lazy { EpicAccount(this) }
     val epicDownloads: EpicDownloads by lazy { EpicDownloads(epic) }
     val gameDownloads: GameDownloads by lazy {
-        GameDownloads(this) { source ->
+        GameDownloads(this, downloadGate) { source ->
             when (source) {
                 io.github.kalasyan.recompa.core.gog.GogContent.SOURCE ->
                     gog.login.value?.takeIf { !it.expired }?.let { gogDownloads.byteSource }
@@ -86,7 +86,15 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
     /** What "Continue playing" remembers. */
     val playLog by lazy { io.github.kalasyan.recompa.data.PlayLog(this) }
     val saveBackups by lazy { io.github.kalasyan.recompa.data.SaveBackups(this) { gameDownloads.items.value.values } }
+    val collections by lazy { io.github.kalasyan.recompa.data.CollectionStore(this) }
+    val controls by lazy { io.github.kalasyan.recompa.data.ControlStore(this) }
+    val appBackups by lazy { io.github.kalasyan.recompa.data.AppBackups(this) }
+    val downloadGate by lazy { io.github.kalasyan.recompa.sources.DownloadGate(this) }
+    val gameMover by lazy { io.github.kalasyan.recompa.sources.GameMover(this, gameDownloads) }
+    val mods by lazy { io.github.kalasyan.recompa.mods.ModManager(this) }
+    val workshop by lazy { io.github.kalasyan.recompa.mods.SteamWorkshop(this) }
     val oneTapSetup by lazy { io.github.kalasyan.recompa.sources.OneTapSetup(this) }
+    val pcLibrary by lazy { io.github.kalasyan.recompa.sources.PcLibrary(this) }
     val storePlans by lazy { io.github.kalasyan.recompa.sources.StorePlans(this) }
     val updateChecker by lazy { io.github.kalasyan.recompa.sources.GameUpdateChecker(this) }
     val rommConnect: RommConnect by lazy { RommConnect(romm, RommHttp.api, CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
@@ -94,6 +102,7 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         UpdateCheckWorker.schedule(this)
+        io.github.kalasyan.recompa.data.AppLanguage.forgetChoice(this)
         // A port installed for the first time: is its ROM on the player's RomM?
         installManager.onFirstInstall = { portId ->
             if (romm.connection.value != null) rommSuggester.onFirstInstall(portId)
@@ -101,6 +110,8 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
             storeOffers.offer(portId)
         }
         installManager.onUpdate = saveBackups::beforeUpdate
+        // Workshop items that finished downloading while the app was closed become mods.
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { workshop }
         // The daily RomM sweep by hash runs only while connected.
         CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
             romm.connection.collect { c ->

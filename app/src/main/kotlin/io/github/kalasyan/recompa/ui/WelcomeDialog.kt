@@ -17,14 +17,14 @@ private const val SEEN = "seen"
 fun welcomeSeen(context: Context): Boolean =
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(SEEN, false)
 
-/** Whether the welcome dialog is due: the first launch after installing Recompa. */
+/** Whether the welcome dialog is due: the first launch after installing PortKraken. */
 @Composable
 fun rememberWelcomeDue(): Boolean {
     val context = LocalContext.current
     return remember(context) { !welcomeSeen(context) }
 }
 
-/** Explains what Recompa does and the one permission it needs, on first launch only. */
+/** Explains what PortKraken does and the one permission it needs, on first launch only. */
 @Composable
 fun WelcomeDialog(show: Boolean, onDismiss: () -> Unit) {
     val context = LocalContext.current

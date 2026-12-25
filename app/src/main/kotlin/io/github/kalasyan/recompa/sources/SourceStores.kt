@@ -15,7 +15,7 @@ fun cachedCatalog(context: Context): CatalogIndex? =
 
 /**
  * The folders of ports that read their game from a shared folder (`delivery: shared_folder`): the
- * player grants each once, and Recompa downloads straight into it. By port id.
+ * player grants each once, and PortKraken downloads straight into it. By port id.
  */
 class PortFolders(context: Context) {
     private val prefs = context.getSharedPreferences("port_folders", Context.MODE_PRIVATE)

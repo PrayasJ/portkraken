@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 import io.github.kalasyan.recompa.R
 import kotlinx.coroutines.launch
 
@@ -69,8 +70,9 @@ fun ScreenshotRow(urls: List<String>, game: String, height: Dp) {
         contentPadding = PaddingValues(vertical = 4.dp),
     ) {
         itemsIndexed(urls) { index, url ->
-            AsyncImage(
-                model = url,
+            FallbackImage(
+                remember(url) { listOf(url) },
+                waiting = ShotShape,
                 contentDescription = stringResource(R.string.gallery_image, game, index + 1, urls.size),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
@@ -115,8 +117,11 @@ private fun GalleryViewer(urls: List<String>, game: String, start: Int, onDismis
                 .focusable(),
         ) {
             HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+                var shown by remember { mutableStateOf(false) }
+                if (!shown) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { KrakenBusy(stringResource(R.string.one_moment)) }
                 AsyncImage(
                     model = urls[page],
+                    onState = { shown = it is AsyncImagePainter.State.Success || it is AsyncImagePainter.State.Error },
                     contentDescription = stringResource(R.string.gallery_image, game, page + 1, urls.size),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize(),

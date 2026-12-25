@@ -1,5 +1,15 @@
 package io.github.kalasyan.recompa.ui
 
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.Icons
@@ -111,7 +121,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import io.github.kalasyan.recompa.R
 import io.github.kalasyan.recompa.RecompaApplication
-import io.github.kalasyan.recompa.data.AppLanguage
 import io.github.kalasyan.recompa.data.AppStyle
 import io.github.kalasyan.recompa.core.catalog.PortSort
 import io.github.kalasyan.recompa.data.StorageChoice
@@ -123,48 +132,6 @@ import io.github.kalasyan.recompa.ui.theme.Playfair
 import io.github.kalasyan.recompa.ui.theme.PressStart
 import io.github.kalasyan.recompa.ui.theme.Rajdhani
 import io.github.kalasyan.recompa.ui.theme.SpaceGrotesk
-
-/** This app's code, and the project it is made from. */
-private const val SOURCE_URL = "https://github.com/PrayasJ/portkraken"
-private const val ORIGINAL_URL = "https://github.com/kalasyan/recompa"
-
-/** One line of the settings: a choice among options, an on/off switch or a button. */
-private sealed interface SettingItem {
-    val id: String
-    val title: String
-    val help: String?
-
-    class Choice(
-        override val id: String,
-        override val title: String,
-        override val help: String?,
-        val options: List<String>,
-        val selected: Int,
-        /** Picking applies at once, unless this is set: then moving through options waits for A. */
-        val confirm: Boolean = false,
-        val onPick: (Int) -> Unit,
-    ) : SettingItem
-
-    /** A heading over a group of lines; it doesn't take focus. */
-    class Section(override val id: String, override val title: String) : SettingItem {
-        override val help: String? get() = null
-    }
-
-    class Toggle(
-        override val id: String,
-        override val title: String,
-        override val help: String?,
-        val checked: Boolean,
-        val onChange: (Boolean) -> Unit,
-    ) : SettingItem
-
-    class Action(
-        override val id: String,
-        override val title: String,
-        override val help: String?,
-        val onClick: () -> Unit,
-    ) : SettingItem
-}
 
 /**
  * How the settings look in one style. Rows and options take focus themselves and draw their
@@ -191,431 +158,6 @@ internal class SettingsSkin(
     val divider: Color? = null,
     val switch: @Composable (Boolean) -> Unit,
 )
-
-/**
- * The settings screen: a Ko-fi link, language, style, frontend mode, the second screen, update
- * notifications and this version's release notes, drawn in the current style's own way.
- */
-@Composable
-fun SettingsDialog(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val activity = remember(context) { context.findActivity() }
-    val prefs = rememberUserPrefs()
-    val frontend by prefs.frontendMode.collectAsStateWithLifecycle()
-    val notify by prefs.updateNotifications.collectAsStateWithLifecycle()
-    val notifyNew by prefs.newPortsNotifications.collectAsStateWithLifecycle()
-    val secondScreen by prefs.secondScreen.collectAsStateWithLifecycle()
-    val style by prefs.style.collectAsStateWithLifecycle()
-    val sort by prefs.sort.collectAsStateWithLifecycle()
-    val downloadStorage by prefs.downloadStorage.collectAsStateWithLifecycle()
-    val storage = rememberDownloadStorage()
-    val sdLabel = remember { storage.sdLabel() }
-    val hasSd = remember { storage.hasSdCard() }
-    var forgettingVotes by remember { mutableStateOf(false) }
-    var showingSources by remember { mutableStateOf(false) }
-    val sourcesHelp = gameSourcesSummary()
-    val votes = remember(context) { (context.applicationContext as RecompaApplication).votes }
-    val whatsNew = remember(context) { WhatsNew(context) }
-    var showingNotes by remember { mutableStateOf(false) }
-    val language = remember { AppLanguage.current(activity) }
-    val languages = AppLanguage.supported.entries.toList()
-    val styles = AppStyle.entries
-    val openStorage = LocalOpenStorage.current
-    val sorts = PortSort.entries
-
-    val items = buildList {
-        add(SettingItem.Section("sec_games", stringResource(R.string.settings_section_games)))
-        add(SettingItem.Action("sources", stringResource(R.string.sources_title), sourcesHelp) { showingSources = true })
-        add(SettingItem.Action("room", stringResource(R.string.storage_title), stringResource(R.string.storage_help), openStorage))
-        val storages = StorageChoice.entries
-        add(
-            SettingItem.Choice(
-                "storage", stringResource(R.string.settings_storage),
-                stringResource(R.string.settings_storage_help) +
-                    if (hasSd) "" else " " + stringResource(R.string.settings_storage_no_sd),
-                options = storages.map { storageLabel(it, sdLabel) },
-                selected = storages.indexOf(downloadStorage),
-                onPick = { prefs.setDownloadStorage(storages[it]) },
-            ),
-        )
-        add(SettingItem.Section("sec_look", stringResource(R.string.settings_section_look)))
-        add(
-            SettingItem.Choice(
-                "language", stringResource(R.string.settings_language), null,
-                options = languages.map { it.value },
-                selected = languages.indexOfFirst { it.key == language }.coerceAtLeast(0),
-                // Changing the language restarts the screen, so it waits for a confirmation.
-                confirm = true,
-                onPick = { index -> languages[index].key.takeIf { it != language }?.let { AppLanguage.set(activity, it) } },
-            ),
-        )
-        add(
-            SettingItem.Choice(
-                "style", stringResource(R.string.settings_style), stringResource(style.help),
-                options = styles.map { stringResource(it.label) },
-                selected = styles.indexOf(style),
-                onPick = { prefs.setStyle(styles[it]) },
-            ),
-        )
-        // Only the Console look comes in light too.
-        if (style == AppStyle.CONSOLE) {
-            val theme by prefs.theme.collectAsStateWithLifecycle()
-            val themes = ThemeChoice.entries
-            add(
-                SettingItem.Choice(
-                    "theme", stringResource(R.string.settings_theme), null,
-                    options = listOf(R.string.theme_dark, R.string.theme_light, R.string.theme_system).map { stringResource(it) },
-                    selected = themes.indexOf(theme),
-                    onPick = { prefs.setTheme(themes[it]) },
-                ),
-            )
-        }
-        val startScreen by prefs.startScreen.collectAsStateWithLifecycle()
-        add(
-            SettingItem.Choice(
-                "start", stringResource(R.string.settings_start), stringResource(R.string.settings_start_help),
-                options = listOf(stringResource(R.string.settings_start_ports), stringResource(R.string.settings_start_hub)),
-                selected = if (startScreen == "hub") 1 else 0,
-                onPick = { prefs.setStartScreen(if (it == 1) "hub" else "ports") },
-            ),
-        )
-        add(
-            SettingItem.Choice(
-                "sort", stringResource(R.string.sort_title), stringResource(R.string.settings_sort_help),
-                options = sorts.map { stringResource(it.label) },
-                selected = sorts.indexOf(sort),
-                onPick = { prefs.setSort(sorts[it]) },
-            ),
-        )
-        add(SettingItem.Section("sec_device", stringResource(R.string.settings_section_device)))
-        add(SettingItem.Toggle("frontend", stringResource(R.string.settings_frontend), stringResource(R.string.settings_frontend_help), frontend, prefs::setFrontendMode))
-        if (frontend) {
-            add(SettingItem.Action("home", stringResource(R.string.settings_choose_home), null) { context.startSafely(Intent(Settings.ACTION_HOME_SETTINGS)) })
-        }
-        add(SettingItem.Toggle("second", stringResource(R.string.settings_second_screen), stringResource(R.string.settings_second_screen_help), secondScreen, prefs::setSecondScreen))
-        add(SettingItem.Action("android", stringResource(R.string.settings_android), null) { context.startSafely(Intent(Settings.ACTION_SETTINGS)) })
-        add(SettingItem.Section("sec_privacy", stringResource(R.string.settings_section_privacy)))
-        add(SettingItem.Toggle("notify", stringResource(R.string.settings_notify), stringResource(R.string.settings_notify_help), notify, prefs::setUpdateNotifications))
-        add(SettingItem.Toggle("notify_new", stringResource(R.string.settings_notify_new), stringResource(R.string.settings_notify_new_help), notifyNew, prefs::setNewPortsNotifications))
-        add(
-            SettingItem.Action(
-                "forget_votes",
-                stringResource(R.string.settings_forget_ratings),
-                stringResource(R.string.settings_privacy_ratings),
-            ) { forgettingVotes = true },
-        )
-        add(SettingItem.Section("sec_about", stringResource(R.string.settings_section_about)))
-        if (style == AppStyle.CONSOLE) add(SettingItem.Action("kofi", stringResource(R.string.settings_kofi), stringResource(R.string.settings_kofi_help)) { context.openKofi() })
-        add(SettingItem.Action("source", stringResource(R.string.settings_source), stringResource(R.string.settings_source_help)) { context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(SOURCE_URL))) })
-        add(SettingItem.Action("based_on", stringResource(R.string.settings_based_on), stringResource(R.string.settings_based_on_help)) { context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(ORIGINAL_URL))) })
-        whatsNew.version?.let { version ->
-            add(
-                SettingItem.Action("whats_new", stringResource(R.string.settings_whats_new), stringResource(R.string.settings_whats_new_help, version)) {
-                    showingNotes = true
-                },
-            )
-        }
-        add(
-            SettingItem.Action("hub_tour", stringResource(R.string.settings_hub_tour), stringResource(R.string.settings_hub_tour_help)) {
-                onDismiss()
-                HubTour.replay()
-            },
-        )
-    }
-
-    // Focus stays on the same line when the style (and so the whole screen) changes.
-    val requesters = remember { mutableMapOf<String, FocusRequester>() }
-    var focusedId by remember { mutableStateOf("sources") }
-    val sectionState = rememberSaveable { mutableStateOf(0) }
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-    ) {
-        val currentStyle = LocalAppStyle.current
-        val skin = skinFor(currentStyle)
-        LaunchedEffect(currentStyle) {
-            // Wait for the rows to be laid out, then focus the line that was focused before.
-            // The dialog's window takes a moment to get focus after it opens.
-            withFrameNanos { }
-            delay(250)
-            runCatching { requesters[focusedId]?.requestFocus() }
-        }
-        val rows: @Composable ColumnScope.() -> Unit = {
-            items.forEach { item ->
-                SettingRow(
-                    item,
-                    skin,
-                    requesters.getOrPut(item.id) { FocusRequester() },
-                    onFocused = { focusedId = item.id },
-                )
-                if (item !is SettingItem.Section) skin.divider?.let { HorizontalDivider(color = it) }
-            }
-        }
-        val focusedHelp = items.firstOrNull { it.id == focusedId }?.help
-        // Classic, Simple, Shelves and Panorama: the whole screen, the sections on a rail and the chosen one's lines beside it.
-        val sections = remember(items) {
-            val out = mutableListOf<Pair<SettingItem.Section, MutableList<SettingItem>>>()
-            items.forEach { item ->
-                if (item is SettingItem.Section) out += item to mutableListOf() else out.lastOrNull()?.second?.add(item)
-            }
-            out
-        }
-        val sectionRows: @Composable ColumnScope.(List<SettingItem>) -> Unit = { lines ->
-            lines.forEach { item ->
-                SettingRow(item, skin, requesters.getOrPut(item.id) { FocusRequester() }, onFocused = { focusedId = item.id })
-            }
-        }
-        CompositionLocalProvider(LocalKofiBanner provides true, LocalSettingsSection provides sectionState) { when (currentStyle) {
-            AppStyle.CONSOLE -> KrakenSettings(skin, onDismiss, sections, sectionRows)
-            AppStyle.CLASSIC -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows)
-            AppStyle.SHELVES -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows)
-            AppStyle.LIST -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows, focusedHelp)
-            AppStyle.ARCADE -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows, focusedHelp)
-            AppStyle.MOSAIC -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows, focusedHelp)
-            AppStyle.SHOWCASE -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows, focusedHelp)
-            AppStyle.PANORAMA -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows)
-            AppStyle.GALLERY -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows, focusedHelp)
-            AppStyle.SIMPLE -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows)
-        } }
-        if (showingNotes) WhatsNewDialog(whatsNew, onDismiss = { showingNotes = false })
-        if (showingSources) GameSourcesDialog(onDismiss = { showingSources = false })
-        if (forgettingVotes) {
-            AlertDialog(
-                onDismissRequest = { forgettingVotes = false },
-                title = { Text(stringResource(R.string.settings_forget_ratings)) },
-                text = { Text(stringResource(R.string.settings_forget_ratings_confirm)) },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            votes.forgetAll()
-                            forgettingVotes = false
-                            Toast.makeText(context, R.string.settings_forget_ratings_done, Toast.LENGTH_LONG).show()
-                        },
-                        modifier = Modifier.focusRing(),
-                    ) { Text(stringResource(R.string.settings_forget_ratings)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { forgettingVotes = false }, modifier = Modifier.focusRing()) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                },
-            )
-        }
-    }
-}
-
-/**
- * Settings on a whole screen: on a wide one, the sections on a rail at the left (moving the focus
- * over one shows it) and that section's lines at the right; on a narrow one, all of them in one
- * column under their headings.
- */
-@Composable
-private fun SectionedSettings(
-    skin: SettingsSkin,
-    onDismiss: () -> Unit,
-    sections: List<Pair<SettingItem.Section, List<SettingItem>>>,
-    sectionRows: @Composable ColumnScope.(List<SettingItem>) -> Unit,
-    allRows: @Composable ColumnScope.() -> Unit,
-    /** The focused line's help, for styles whose lines are one line each (List, Arcade). */
-    focusedHelp: String? = null,
-) {
-    var current by LocalSettingsSection.current
-    Box(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).systemBarsPadding()
-            .padding(horizontal = 28.dp, vertical = 16.dp),
-    ) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val wide = maxWidth >= 700.dp
-            Column(Modifier.fillMaxSize()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(skin.text(stringResource(R.string.settings_title)), style = skin.title, modifier = Modifier.weight(1f))
-                    CloseButton(skin, onDismiss)
-                }
-                Spacer(Modifier.height(16.dp))
-                if (!wide) {
-                    KofiBanner(skin)
-                    Spacer(Modifier.height(12.dp))
-                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp), content = allRows)
-                    return@Column
-                }
-                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                    Column(Modifier.width(260.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        sections.forEachIndexed { index, (section, _) ->
-                            val interaction = remember { MutableInteractionSource() }
-                            val focused by interaction.collectIsFocusedAsState()
-                            val selected = index == current
-                            Text(
-                                skin.text(section.title),
-                                style = skin.label.copy(
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    // Dark on the accent, whatever the style's own option colours.
-                                    color = if (selected) Night else Ink.copy(alpha = 0.85f),
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(if (selected) skin.accent else if (focused) Ink.copy(alpha = 0.1f) else Color.Transparent)
-                                    .border(if (focused) 2.dp else 0.dp, if (focused) skin.focusBorder else Color.Transparent, RoundedCornerShape(12.dp))
-                                    .onFocusChanged { if (it.isFocused) current = index }
-                                    .clickable(interactionSource = interaction, indication = null) { current = index }
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                            )
-                        }
-                    }
-                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        // Ko-fi stays in sight over every section.
-                        KofiBanner(skin)
-                        sections.getOrNull(current)?.let { (section, lines) ->
-                            // The section's title stays put under the banner; only its options scroll.
-                            Text(skin.text(section.title), style = skin.title.copy(fontSize = 22.sp, color = Ink))
-                            Column(
-                                Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) { sectionRows(lines) }
-                        }
-                        if (skin.inline) {
-                            Text(focusedHelp ?: " ", style = skin.help, maxLines = 3, minLines = 2)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Console's settings: a key per section on a rail, that section's lines beside it; on a phone, one under the other. */
-@Composable
-private fun KrakenSettings(
-    skin: SettingsSkin,
-    onDismiss: () -> Unit,
-    sections: List<Pair<SettingItem.Section, List<SettingItem>>>,
-    sectionRows: @Composable ColumnScope.(List<SettingItem>) -> Unit,
-) {
-    var current by LocalSettingsSection.current
-    val p = LocalPalette.current
-    // The dialog has its own window, so its own clock and battery colour.
-    val view = androidx.compose.ui.platform.LocalView.current
-    androidx.compose.runtime.LaunchedEffect(p.light) {
-        val window = (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window ?: return@LaunchedEffect
-        androidx.core.view.WindowCompat.getInsetsController(window, view).run {
-            isAppearanceLightStatusBars = p.light
-            isAppearanceLightNavigationBars = p.light
-        }
-    }
-    val title: @Composable (Modifier) -> Unit = { modifier ->
-        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onDismiss, modifier = Modifier.focusRing()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
-            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall, color = p.text, modifier = Modifier.padding(start = 12.dp))
-        }
-    }
-    BoxWithConstraints(Modifier.fillMaxSize().background(p.night)) {
-        val railWidth = if (maxWidth < 1000.dp) 240.dp else 310.dp
-        if (maxWidth < 700.dp) {
-            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                title(Modifier)
-                sections.forEach { (section, lines) ->
-                    Text(section.title, style = MaterialTheme.typography.titleLarge, color = p.text, modifier = Modifier.padding(top = 14.dp))
-                    sectionRows(lines)
-                }
-            }
-            return@BoxWithConstraints
-        }
-        Row(Modifier.fillMaxSize()) {
-            Column(
-                Modifier.width(railWidth).fillMaxHeight().background(p.rail).windowInsetsPadding(WindowInsets.safeDrawing)
-                    .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                title(Modifier.padding(bottom = 10.dp))
-                sections.forEachIndexed { index, (section, _) ->
-                    RailKey(section.title, null, index == current, Modifier.onFocusChanged { if (it.hasFocus) current = index }) { current = index }
-                }
-            }
-            Column(
-                Modifier.weight(1f).fillMaxHeight().windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 32.dp, end = 32.dp, top = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                sections.getOrNull(current)?.let { (section, lines) ->
-                    Text(section.title, style = skin.title, modifier = Modifier.padding(start = 8.dp))
-                    androidx.compose.runtime.key(current) {
-                        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 8.dp).padding(top = 8.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            sectionRows(lines)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** A small picture of the app in one theme: dark, light, or both cut across for the device's own. */
-@Composable
-private fun ThemeTile(label: String, index: Int, selected: Boolean, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
-    val p = LocalPalette.current
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val dark = paletteOf(AppStyle.CONSOLE)
-    val light = paletteOf(AppStyle.CONSOLE, light = true)
-    Column(
-        modifier.width(210.dp)
-            .onFocusChanged { if (it.isFocused) onFocused() }
-            .consoleRing(focused, 14.dp)
-            .background(if (selected) p.accent else p.raised, RoundedCornerShape(14.dp))
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(100.dp).clip(ChipShape)) {
-            fun paint(c: StylePalette) {
-                val r = CornerRadius(5.dp.toPx())
-                fun box(color: Color, x: Float, y: Float, w: Float, h: Float) = drawRoundRect(color, Offset(size.width * x, size.height * y), Size(size.width * w, size.height * h), r)
-                drawRect(c.night)
-                box(c.rail, 0.04f, 0.08f, 0.18f, 0.84f)
-                box(c.surface, 0.27f, 0.08f, 0.69f, 0.52f)
-                box(c.accent, 0.31f, 0.18f, 0.24f, 0.13f)
-                box(c.raised, 0.27f, 0.68f, 0.69f, 0.24f)
-            }
-            paint(if (index == 1) light else dark)
-            if (index == 2) {
-                val half = Path().apply { moveTo(size.width * 0.62f, 0f); lineTo(size.width, 0f); lineTo(size.width, size.height); lineTo(size.width * 0.42f, size.height); close() }
-                clipPath(half) { paint(light) }
-            }
-        }
-        Text(label, style = MaterialTheme.typography.titleSmall, color = if (selected) p.onAccent else p.text, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
-    }
-}
-
-/** The section shown, kept by the settings screen so changing the style stays on it. */
-private val LocalSettingsSection = staticCompositionLocalOf<MutableState<Int>> { mutableStateOf(0) }
-
-/** Whether the screen in these frames is the settings (What's new and the notices use them too). */
-private val LocalKofiBanner = staticCompositionLocalOf { false }
-
-/** "Support Recompa on Ko-fi", as a banner over the settings of each section; only in the settings. */
-@Composable
-private fun KofiBanner(skin: SettingsSkin) {
-    if (!LocalKofiBanner.current) return
-    // Console says it once, in About.
-    if (isConsole) return
-    val context = LocalContext.current
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    Row(
-        Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(Brush.horizontalGradient(listOf(skin.accent.copy(alpha = 0.95f), skin.accent.copy(alpha = 0.55f))))
-            .border(if (focused) 2.dp else 0.dp, if (focused) Ink else Color.Transparent, RoundedCornerShape(16.dp))
-            .clickable(interactionSource = interaction, indication = null) { context.openKofi() }
-            .padding(horizontal = 20.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("☕", fontSize = 28.sp, modifier = Modifier.padding(end = 16.dp))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.settings_kofi), style = skin.label.copy(color = Night, fontWeight = FontWeight.Bold, fontSize = 17.sp))
-            Text(stringResource(R.string.settings_kofi_help), style = skin.help.copy(color = Night.copy(alpha = 0.8f)), maxLines = 2)
-        }
-        Text("↗", style = skin.label.copy(color = Night, fontSize = 20.sp), modifier = Modifier.padding(start = 12.dp))
-    }
-}
 
 @Composable
 internal fun skinFor(style: AppStyle): SettingsSkin {
@@ -752,197 +294,7 @@ internal fun skinFor(style: AppStyle): SettingsSkin {
     }
 }
 
-@Composable
-private fun SettingRow(item: SettingItem, skin: SettingsSkin, requester: FocusRequester, onFocused: () -> Unit) {
-    if (item is SettingItem.Section) {
-        Text(
-            skin.text(item.title),
-            style = skin.help.copy(color = skin.accent, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
-            modifier = Modifier.padding(top = 18.dp, bottom = 2.dp, start = 4.dp),
-        )
-        return
-    }
-    if (skin.inline) InlineRow(item, skin, requester, onFocused) else LaidOutRow(item, skin, requester, onFocused)
-}
-
 internal fun SettingsSkin.text(s: String) = if (uppercase) s.uppercase() else s
-
-/**
- * A row with its value on the right, as in a game's options menu: Left/Right change a choice,
- * A switches a toggle or runs an action.
- */
-@Composable
-private fun InlineRow(item: SettingItem, skin: SettingsSkin, requester: FocusRequester, onFocused: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    var pending by remember(item.id, (item as? SettingItem.Choice)?.selected) { mutableStateOf((item as? SettingItem.Choice)?.selected ?: 0) }
-    val step: (Int) -> Unit = { delta ->
-        if (item is SettingItem.Choice) {
-            pending = (pending + delta).mod(item.options.size)
-            if (!item.confirm) item.onPick(pending)
-        }
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .focusRequester(requester)
-            .onFocusChanged { if (it.isFocused) onFocused() }
-            .onPreviewKeyEvent { event ->
-                if (item !is SettingItem.Choice || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                when (event.key) {
-                    Key.DirectionLeft -> step(-1)
-                    Key.DirectionRight -> step(1)
-                    else -> return@onPreviewKeyEvent false
-                }
-                true
-            }
-            .background(if (focused) skin.rowFocused else skin.row)
-            .clickable(interactionSource = interaction, indication = null) {
-                when (item) {
-                    is SettingItem.Choice -> if (item.confirm && pending != item.selected) item.onPick(pending) else step(1)
-                    is SettingItem.Toggle -> item.onChange(!item.checked)
-                    is SettingItem.Action -> item.onClick()
-                    is SettingItem.Section -> Unit
-                }
-            }
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.width(3.dp).height(26.dp).background(if (focused) skin.accent else Color.Transparent))
-        skin.marker?.let { marker ->
-            Text(if (focused && marker.isNotEmpty()) "$marker " else "  ", style = skin.label.copy(color = skin.accent), modifier = Modifier.padding(start = 10.dp))
-        }
-        Text(
-            skin.text(item.title),
-            style = skin.label.copy(color = if (focused) Ink else skin.label.color.copy(alpha = 0.75f)),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(start = 10.dp),
-        )
-        when (item) {
-            is SettingItem.Choice -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 16.dp)) {
-                Text("◀", style = skin.label.copy(color = if (focused) skin.accent else Color.Transparent, fontSize = 11.sp))
-                Text(
-                    skin.text(item.options[pending]),
-                    style = skin.label.copy(color = skin.optionSelectedText),
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                )
-                Text("▶", style = skin.label.copy(color = if (focused) skin.accent else Color.Transparent, fontSize = 11.sp))
-            }
-            is SettingItem.Toggle -> Box(Modifier.padding(end = 16.dp)) { skin.switch(item.checked) }
-            is SettingItem.Action -> Text("↗", style = skin.label.copy(color = skin.accent), modifier = Modifier.padding(end = 20.dp))
-            is SettingItem.Section -> Unit
-        }
-    }
-    if (item is SettingItem.Choice && item.confirm && pending != item.selected) {
-        Text(
-            skin.text(stringResource(R.string.settings_press_a)),
-            style = skin.help.copy(color = skin.accent),
-            modifier = Modifier.padding(start = 26.dp, bottom = 4.dp),
-        )
-    }
-}
-
-/** A row that shows its options laid out: chips for choices, a switch for toggles. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun LaidOutRow(item: SettingItem, skin: SettingsSkin, requester: FocusRequester, onFocused: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    // Choices focus their options; toggles and actions are one focusable row.
-    val wholeRow = item !is SettingItem.Choice
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .then(if (isConsole) Modifier.consoleRing(focused, 10.dp) else Modifier)
-            .clip(skin.shape.takeIf { skin.row != Color.Transparent } ?: RectangleShape)
-            .background(if (focused) skin.rowFocused else skin.row)
-            .then(
-                if (wholeRow) {
-                    Modifier
-                        .focusRequester(requester)
-                        .onFocusChanged { if (it.isFocused) onFocused() }
-                        .border(if (focused && !isConsole) 2.dp else 0.dp, if (focused && !isConsole) skin.focusBorder else Color.Transparent, skin.shape.takeIf { skin.row != Color.Transparent } ?: RectangleShape)
-                        .clickable(interactionSource = interaction, indication = null) {
-                            when (item) {
-                                is SettingItem.Toggle -> item.onChange(!item.checked)
-                                is SettingItem.Action -> item.onClick()
-                                is SettingItem.Choice, is SettingItem.Section -> Unit
-                            }
-                        }
-                } else {
-                    Modifier
-                },
-            )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(item.title, style = skin.label)
-                item.help?.let { Text(it, style = skin.help) }
-            }
-            when (item) {
-                is SettingItem.Toggle -> Box(Modifier.padding(start = 16.dp)) { skin.switch(item.checked) }
-                is SettingItem.Action -> Text("↗", style = skin.label.copy(color = if (isConsole) LocalPalette.current.muted else skin.accent, fontSize = if (isConsole) 22.sp else skin.label.fontSize), modifier = Modifier.padding(start = 16.dp))
-                is SettingItem.Choice, is SettingItem.Section -> Unit
-            }
-        }
-        if (item is SettingItem.Choice) {
-            @Suppress("DEPRECATION")
-            FlowRow(
-                // Moving into the options lands on the chosen one, not the nearest.
-                Modifier.focusProperties { enter = { requester } }.focusGroup(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                item.options.forEachIndexed { index, label ->
-                    if (item.id == "theme") {
-                        ThemeTile(
-                            label, index, selected = index == item.selected,
-                            modifier = if (index == item.selected) Modifier.focusRequester(requester) else Modifier,
-                            onFocused = onFocused, onClick = { if (index != item.selected) item.onPick(index) },
-                        )
-                    } else OptionChip(
-                        label,
-                        selected = index == item.selected,
-                        skin = skin,
-                        modifier = if (index == item.selected) Modifier.focusRequester(requester) else Modifier,
-                        onFocused = onFocused,
-                        onClick = { if (index != item.selected) item.onPick(index) },
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** One option of a choice. Its focus border follows its own shape. */
-@Composable
-private fun OptionChip(label: String, selected: Boolean, skin: SettingsSkin, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val underline = skin.option == Color.Transparent && skin.optionSelected != Color.Transparent && skin.shape == RoundedCornerShape(50)
-    Text(
-        label,
-        style = skin.label.copy(
-            fontSize = skin.help.fontSize * 1.15f,
-            color = if (selected) skin.optionSelectedText else skin.optionText,
-            fontWeight = if (selected) FontWeight.Bold else skin.label.fontWeight,
-        ),
-        maxLines = 1,
-        modifier = modifier
-            .onFocusChanged { if (it.isFocused) onFocused() }
-            .then(if (isConsole) Modifier.consoleRing(focused, 10.dp) else Modifier)
-            .clip(skin.shape)
-            .background(if (selected) skin.optionSelected else if (focused && underline) Ink.copy(alpha = 0.1f) else skin.option)
-            .border(
-                width = if (isConsole) 0.dp else if (focused) 2.dp else if (underline && !selected) 1.dp else 0.dp,
-                color = if (isConsole) Color.Transparent else if (focused) skin.focusBorder else if (underline) Ink.copy(alpha = 0.25f) else Color.Transparent,
-                shape = skin.shape,
-            )
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = if (isConsole) 18.dp else 14.dp, vertical = if (isConsole) 12.dp else 7.dp),
-    )
-}
 
 @Composable
 private fun PillSwitch(checked: Boolean, on: Color, knobOn: Color, outline: Color? = null) {
@@ -1018,7 +370,6 @@ internal fun ClassicSettings(
     title: String = stringResource(R.string.settings_title),
     scroll: ScrollState = rememberScrollState(),
     /** False for the release notes windows, which borrow these frames. */
-    kofi: Boolean = true,
     rows: @Composable ColumnScope.() -> Unit,
 ) {
     Scrim {
@@ -1037,7 +388,6 @@ internal fun ClassicSettings(
                 CloseButton(skin, onDismiss)
             }
             Spacer(Modifier.height(12.dp))
-            if (kofi) KofiBanner(skin)
             Spacer(Modifier.height(12.dp))
             Column(Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(8.dp), content = rows)
         }
@@ -1052,7 +402,6 @@ internal fun ShelvesSettings(
     title: String = stringResource(R.string.settings_title),
     scroll: ScrollState = rememberScrollState(),
     /** False for the release notes windows, which borrow these frames. */
-    kofi: Boolean = true,
     rows: @Composable ColumnScope.() -> Unit,
 ) {
     Box(
@@ -1075,7 +424,6 @@ internal fun ShelvesSettings(
                 CloseButton(skin, onDismiss)
             }
             Spacer(Modifier.height(12.dp))
-            if (kofi) KofiBanner(skin)
             Spacer(Modifier.height(12.dp))
             Column(Modifier.verticalScroll(scroll), content = rows)
         }
@@ -1094,7 +442,6 @@ internal fun ListSettings(
     ),
     scroll: ScrollState = rememberScrollState(),
     /** False for the release notes windows, which borrow these frames. */
-    kofi: Boolean = true,
     rows: @Composable ColumnScope.() -> Unit,
 ) {
     val night = Night
@@ -1104,7 +451,6 @@ internal fun ListSettings(
             style = skin.title,
             modifier = Modifier.padding(start = 24.dp, top = 18.dp, bottom = 10.dp),
         )
-        if (kofi) Box(Modifier.widthIn(max = 760.dp).padding(start = 24.dp, end = 24.dp, bottom = 10.dp)) { KofiBanner(skin) }
         Column(Modifier.weight(1f).widthIn(max = 760.dp).verticalScroll(scroll), content = rows)
         Column(
             Modifier
@@ -1134,7 +480,6 @@ internal fun ArcadeSettings(
     ),
     scroll: ScrollState = rememberScrollState(),
     /** False for the release notes windows, which borrow these frames. */
-    kofi: Boolean = true,
     rows: @Composable ColumnScope.() -> Unit,
 ) {
     Box(Modifier.fillMaxSize().background(Color(0xFF07010F))) {
@@ -1157,7 +502,6 @@ internal fun ArcadeSettings(
                 style = skin.title,
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 14.dp),
             )
-            if (kofi) KofiBanner(skin)
             Spacer(Modifier.height(10.dp))
             Column(Modifier.weight(1f).verticalScroll(scroll), content = rows)
             Text(help ?: " ", style = skin.help, maxLines = 3, minLines = 2, modifier = Modifier.padding(top = 8.dp))
@@ -1180,7 +524,6 @@ internal fun MosaicSettings(
     title: String = stringResource(R.string.settings_title),
     scroll: ScrollState = rememberScrollState(),
     /** False for the release notes windows, which borrow these frames. */
-    kofi: Boolean = true,
     rows: @Composable ColumnScope.() -> Unit,
 ) {
     if (isPortrait()) {
@@ -1195,7 +538,6 @@ internal fun MosaicSettings(
                 Text(title, style = skin.title, modifier = Modifier.weight(1f))
                 CloseButton(skin, onDismiss)
             }
-            if (kofi) KofiBanner(skin)
             Spacer(Modifier.height(10.dp))
             Column(
                 Modifier.weight(1f).verticalScroll(scroll).padding(bottom = 18.dp),
@@ -1217,7 +559,6 @@ internal fun MosaicSettings(
             Box(Modifier.padding(bottom = 18.dp)) { CloseButton(skin, onDismiss) }
         }
         Column(Modifier.weight(1f).fillMaxHeight().padding(top = 18.dp, end = 20.dp, bottom = 18.dp)) {
-            if (kofi) KofiBanner(skin)
             Spacer(Modifier.height(10.dp))
             Column(Modifier.weight(1f).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(8.dp), content = rows)
         }
@@ -1232,7 +573,6 @@ internal fun ShowcaseSettings(
     title: String = stringResource(R.string.settings_title),
     scroll: ScrollState = rememberScrollState(),
     /** False for the release notes windows, which borrow these frames. */
-    kofi: Boolean = true,
     rows: @Composable ColumnScope.() -> Unit,
 ) {
     Box(
@@ -1248,46 +588,12 @@ internal fun ShowcaseSettings(
             }
             HorizontalDivider(Modifier.padding(top = 10.dp), color = skin.accent.copy(alpha = 0.5f))
             Spacer(Modifier.height(12.dp))
-            if (kofi) KofiBanner(skin)
             Spacer(Modifier.height(8.dp))
             Column(Modifier.verticalScroll(scroll), content = rows)
         }
     }
 }
 
-private val AppStyle.label: Int
-    get() = when (this) {
-        AppStyle.CONSOLE -> R.string.style_console
-        AppStyle.CLASSIC -> R.string.style_classic
-        AppStyle.SHELVES -> R.string.style_shelves
-        AppStyle.LIST -> R.string.style_list
-        AppStyle.ARCADE -> R.string.style_arcade
-        AppStyle.MOSAIC -> R.string.style_mosaic
-        AppStyle.SHOWCASE -> R.string.style_showcase
-        AppStyle.PANORAMA -> R.string.style_panorama
-        AppStyle.GALLERY -> R.string.style_gallery
-        AppStyle.SIMPLE -> R.string.style_simple
-    }
-
-private val AppStyle.help: Int
-    get() = when (this) {
-        AppStyle.CONSOLE -> R.string.style_console_help
-        AppStyle.CLASSIC -> R.string.style_classic_help
-        AppStyle.SHELVES -> R.string.style_shelves_help
-        AppStyle.LIST -> R.string.style_list_help
-        AppStyle.ARCADE -> R.string.style_arcade_help
-        AppStyle.MOSAIC -> R.string.style_mosaic_help
-        AppStyle.SHOWCASE -> R.string.style_showcase_help
-        AppStyle.PANORAMA -> R.string.style_panorama_help
-        AppStyle.GALLERY -> R.string.style_gallery_help
-        AppStyle.SIMPLE -> R.string.style_simple_help
-    }
-
-private tailrec fun Context.findActivity(): Activity = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> error("No activity")
-}
 
 /**
  * Asks once for the permission to show notifications (Android 13+), so the background check

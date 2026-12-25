@@ -51,12 +51,12 @@ import java.io.File
 
 /**
  * Answers `io.github.kalasyan.recompa.sdk.action.PICK_ASSET` (case B of the protocol): a
- * port asks Recompa for one of its files.
+ * port asks PortKraken for one of its files.
  *
  * The caller is the package Android says started this activity for a result; it must be a
- * port of the catalog (the last one Recompa downloaded) whose installed signing certificate
+ * port of the catalog (the last one PortKraken downloaded) whose installed signing certificate
  * is the one the catalog pinned. Then the file already kept for it is returned at once, or
- * the player picks their copy here and Recompa checks it like in the port's page.
+ * the player picks their copy here and PortKraken checks it like in the port's page.
  */
 class PickAssetActivity : ComponentActivity() {
     private sealed interface Step {

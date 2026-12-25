@@ -22,7 +22,7 @@ import io.github.kalasyan.recompa.data.AndroidDevice
 import io.github.kalasyan.recompa.data.AppLanguage
 
 /**
- * Tells that the catalog gained ports ("5 new games in Recompa"), grouped and at most once a day,
+ * Tells that the catalog gained ports ("5 new games in PortKraken"), grouped and at most once a day,
  * only about ports that run on this device. Off with Settings > "Notify about new games", or by
  * silencing its own notification channel.
  */
@@ -60,7 +60,7 @@ object NewPortsNotifier {
         }
 
         val texts = AppLanguage.wrap(app)
-        val language = AppLanguage.current(app)
+        val language = AppLanguage.CODE
         createChannel(texts)
         val names = runnable.map { it.localized(language).name }.distinct()
         val first = names.take(MAX_NAMES).joinToString(", ")

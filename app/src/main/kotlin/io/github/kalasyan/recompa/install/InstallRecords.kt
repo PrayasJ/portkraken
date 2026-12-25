@@ -3,10 +3,10 @@ package io.github.kalasyan.recompa.install
 import android.content.Context
 
 /**
- * What Recompa installed for each version (fork) of a port: the package it turned out to be,
+ * What PortKraken installed for each version (fork) of a port: the package it turned out to be,
  * the release tag and the fork's repository.
  * [held] is set when the user picked an earlier release, so "update all" leaves it alone.
- * [linked] is set when the user picked an app installed outside Recompa as this version; its tag is empty.
+ * [linked] is set when the user picked an app installed outside PortKraken as this version; its tag is empty.
  */
 data class InstallRecord(
     val packageName: String,
@@ -27,7 +27,7 @@ class InstallRecords(context: Context) {
     fun get(portId: String, repo: String): InstallRecord? =
         read(key(portId, repo)) ?: legacy(portId)?.takeIf { it.repo == repo }
 
-    /** The record of a version of Recompa that kept one per port, if there is one. */
+    /** The record of a version of PortKraken that kept one per port, if there is one. */
     fun legacy(portId: String): InstallRecord? = read(portId)
 
     /** Records [record] for its fork; other forks of the port recorded in the same package lost it. */

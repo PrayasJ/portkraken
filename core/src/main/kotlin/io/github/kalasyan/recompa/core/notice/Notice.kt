@@ -6,7 +6,7 @@ import kotlinx.serialization.json.Json
 import java.time.Instant
 import java.time.OffsetDateTime
 
-/** A message from Recompa's team, read from notice.json on Recompa's own servers. */
+/** A message from PortKraken's team, read from notice.json on PortKraken's own servers. */
 @Serializable
 data class Notice(
     val id: String,

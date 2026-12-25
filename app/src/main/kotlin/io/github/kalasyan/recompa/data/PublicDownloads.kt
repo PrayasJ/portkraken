@@ -11,13 +11,13 @@ import java.io.File
 import java.io.IOException
 
 /**
- * Files Recompa leaves in the public Download/Recompa/<folder>/ through MediaStore (Android 10
+ * Files PortKraken leaves in the public Download/PortKraken/<folder>/ through MediaStore (Android 10
  * and later), so other apps' file pickers and the player's file manager see them.
  */
 object PublicDownloads {
     /**
-     * Copies [source] to Download/Recompa/[folder]/[name] and returns its content:// address. A
-     * file of the same name is replaced; with [onlyThis], every other file Recompa saved in the
+     * Copies [source] to Download/PortKraken/[folder]/[name] and returns its content:// address. A
+     * file of the same name is replaced; with [onlyThis], every other file PortKraken saved in the
      * folder is removed too (an emulator keeps only the APK of its installed version).
      */
     @RequiresApi(Build.VERSION_CODES.Q)

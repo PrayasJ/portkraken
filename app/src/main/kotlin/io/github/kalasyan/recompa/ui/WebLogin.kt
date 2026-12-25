@@ -38,8 +38,8 @@ import io.github.kalasyan.recompa.R
 import org.json.JSONTokener
 
 /**
- * A store's own login page (GOG, Epic) at [url], in a web view inside Recompa: no JavaScript bridge
- * to the app, and its cookies and storage are wiped once it closes (Recompa only keeps the store's
+ * A store's own login page (GOG, Epic) at [url], in a web view inside PortKraken: no JavaScript bridge
+ * to the app, and its cookies and storage are wiped once it closes (PortKraken only keeps the store's
  * token). It ends at the page [isEnd] knows: [onEnd] gets its address, or, when the store writes its
  * answer in the page itself, [onEndPage] gets the text of the page.
  *

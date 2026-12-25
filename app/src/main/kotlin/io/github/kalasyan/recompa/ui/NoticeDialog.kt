@@ -89,7 +89,7 @@ fun CriticalNoticeBanner(center: NoticeCenter, modifier: Modifier = Modifier) {
     Card(modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(critical.title ?: stringResource(R.string.notice_critical), style = MaterialTheme.typography.titleSmall)
-            Text(critical.message(AppLanguage.current(context)))
+            Text(critical.message(AppLanguage.CODE))
             critical.url?.let { url ->
                 TextButton(onClick = {
                     context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -108,7 +108,7 @@ fun CriticalNoticeBanner(center: NoticeCenter, modifier: Modifier = Modifier) {
 @Composable
 fun NoticeDialog(notice: Notice, onClose: () -> Unit, onOpenLink: () -> Unit) {
     val context = LocalContext.current
-    val language = AppLanguage.current(context)
+    val language = AppLanguage.CODE
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),

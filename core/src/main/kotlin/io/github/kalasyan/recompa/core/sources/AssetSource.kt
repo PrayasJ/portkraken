@@ -5,7 +5,7 @@ import io.github.kalasyan.recompa.core.catalog.Port
 
 /**
  * Somewhere the player already keeps their own game files (a GameNative store download, a RomM
- * server...), where Recompa can look for the files a port asks for.
+ * server...), where PortKraken can look for the files a port asks for.
  *
  * What a source finds (paths, the names of the player's games) stays on the device: it never goes
  * into reports, suggestions, diagnostics or the version ping.

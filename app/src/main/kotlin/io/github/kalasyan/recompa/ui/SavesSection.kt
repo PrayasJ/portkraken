@@ -103,7 +103,7 @@ internal fun SavesSection(port: Port) {
 private fun whenText(copy: SaveCopy): String = copy.at.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT))
 
 @Composable
-private fun FolderRow(label: String, tree: Uri?, enabled: Boolean, onPick: () -> Unit) {
+internal fun FolderRow(label: String, tree: Uri?, enabled: Boolean, onPick: () -> Unit) {
     val context = LocalContext.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {

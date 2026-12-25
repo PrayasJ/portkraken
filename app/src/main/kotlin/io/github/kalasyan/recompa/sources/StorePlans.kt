@@ -149,7 +149,7 @@ class StorePlans(private val app: RecompaApplication) {
         return true
     }
 
-    private fun steamMessage(r: SteamException.Reason): Int = when (r) {
+    fun steamMessage(r: SteamException.Reason): Int = when (r) {
         SteamException.Reason.UNREACHABLE -> R.string.steam_err_unreachable
         SteamException.Reason.SIGNED_OUT -> R.string.steam_expired
         SteamException.Reason.NOT_OWNED -> R.string.steam_err_not_owned

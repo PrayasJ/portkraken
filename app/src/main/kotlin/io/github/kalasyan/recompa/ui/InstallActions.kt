@@ -404,46 +404,22 @@ internal fun ConfirmDialog(title: String, text: String, confirm: String, onConfi
     )
 }
 
-/** The one file a port needs, and the store the player can get it from. */
-private class SetupSource(val asset: io.github.kalasyan.recompa.core.catalog.Asset, val source: FileSource)
-
-/** Where [port]'s files can come from without asking anything more; null when it takes more than one step. */
+/** Runs what it is given once there is a games folder, asking for it first. */
 @Composable
-private fun setupFrom(port: Port, fork: Fork): SetupSource? {
+internal fun rememberGamesFolderAsk(): (() -> Unit) -> Unit {
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as RecompaApplication }
-    val have = sourcesWith(port)
-    val connected = connectedSources()
-    val downloads by app.gameDownloads.items.collectAsStateWithLifecycle()
-    val asset = port.assetsFor(fork).singleOrNull() ?: return null
-    if (port.isCollection || "${port.id}/${asset.id}" in downloads || !PcSourceRules.canTakeFromInstall(port, asset)) return null
-    // The port's own folder is only there once the port has run.
-    if (app.storePlans.where(port, asset, "") == StorePlans.Where.NeedPortFolder) return null
-    return listOf(FileSource.STEAM, FileSource.GOG, FileSource.EPIC).firstOrNull { it in have && it in connected }?.let { SetupSource(asset, it) }
-}
-
-/** "Install with your Epic Games files": the port and its files in one go, after choosing the games folder once. */
-@Composable
-private fun SetupButton(port: Port, fork: Fork, from: SetupSource) {
-    val context = LocalContext.current
-    val app = remember(context) { context.applicationContext as RecompaApplication }
+    var then by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var asking by remember { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val tree = result.data?.data ?: return@rememberLauncherForActivityResult
         runCatching {
             context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         }.onSuccess {
             app.prefs.setGamesFolder(tree.toString())
-            app.oneTapSetup.start(port, fork, from.source, from.asset)
+            then?.invoke()
         }
     }
-    var asking by remember { mutableStateOf(false) }
-    Button(
-        onClick = {
-            if (app.storePlans.where(port, from.asset, "") == StorePlans.Where.NeedGamesFolder) asking = true
-            else app.oneTapSetup.start(port, fork, from.source, from.asset)
-        },
-        modifier = Modifier.fillMaxWidth().focusRing(),
-    ) { Text(stringResource(R.string.setup_all, storeName(from.source))) }
     if (asking) AlertDialog(
         onDismissRequest = { asking = false },
         title = { Text(stringResource(R.string.games_folder_title)) },
@@ -456,6 +432,43 @@ private fun SetupButton(port: Port, fork: Fork, from: SetupSource) {
         },
         dismissButton = { TextButton(onClick = { asking = false }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) } },
     )
+    return { next ->
+        then = next
+        asking = true
+    }
+}
+
+/** The one file a port needs, and the store the player can get it from. */
+internal class SetupSource(val asset: io.github.kalasyan.recompa.core.catalog.Asset, val source: FileSource)
+
+/** Where [port]'s files can come from without asking anything more; null when it takes more than one step. */
+@Composable
+private fun setupFrom(port: Port, fork: Fork): SetupSource? {
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as RecompaApplication }
+    val downloads by app.gameDownloads.items.collectAsStateWithLifecycle()
+    return setupFrom(app, port, fork, sourcesWith(port), connectedSources(), downloads.keys)
+}
+
+internal fun setupFrom(app: RecompaApplication, port: Port, fork: Fork, have: Set<FileSource>, connected: Set<FileSource>, downloads: Set<String>): SetupSource? {
+    val asset = port.assetsFor(fork).singleOrNull() ?: return null
+    if (port.isCollection || "${port.id}/${asset.id}" in downloads || !PcSourceRules.canTakeFromInstall(port, asset)) return null
+    // The port's own folder is only there once the port has run.
+    if (app.storePlans.where(port, asset, "") == StorePlans.Where.NeedPortFolder) return null
+    return listOf(FileSource.STEAM, FileSource.GOG, FileSource.EPIC).firstOrNull { it in have && it in connected }?.let { SetupSource(asset, it) }
+}
+
+/** "Install with your Epic Games files": the port and its files in one go, after choosing the games folder once. */
+@Composable
+private fun SetupButton(port: Port, fork: Fork, from: SetupSource) {
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as RecompaApplication }
+    val ask = rememberGamesFolderAsk()
+    fun go() = app.oneTapSetup.start(port, fork, from.source, from.asset)
+    Button(
+        onClick = { if (app.storePlans.where(port, from.asset, "") == StorePlans.Where.NeedGamesFolder) ask { go() } else go() },
+        modifier = Modifier.fillMaxWidth().focusRing(),
+    ) { Text(stringResource(R.string.setup_all, storeName(from.source))) }
 }
 
 /** The files' side of the one-tap setup: the port's own progress shows by itself. */
@@ -495,8 +508,8 @@ private fun OpenButton(manager: InstallManager, item: PortItem, fork: Fork, modi
 
 @Composable
 private fun Busy(label: String) {
-    Text(label)
-    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+    ShortWait(label)
+    if (isConsole) LinearProgressIndicator({ 1f }, Modifier.fillMaxWidth())
 }
 
 @Composable
@@ -509,7 +522,7 @@ private fun Note(text: String) {
     )
 }
 
-/** Android's own words on why it refused, which help when Recompa's guess is not the cause. */
+/** Android's own words on why it refused, which help when PortKraken's guess is not the cause. */
 private fun String.withSystemMessage(message: String?): String =
     if (message.isNullOrBlank()) this else "$this\n($message)"
 

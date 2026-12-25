@@ -78,13 +78,13 @@ fun gameSourcesSummary(): String {
 }
 
 /**
- * Settings > Accounts and sources: where Recompa gets the player's own copies of games. Steam,
+ * Settings > Accounts and sources: where PortKraken gets the player's own copies of games. Steam,
  * GOG, Epic Games, the player's RomM server, a local folder of PC games, and the games folder where
- * what Recompa brings is written. Every control is a button, so a gamepad reaches all.
+ * what PortKraken brings is written. Every control is a button, so a gamepad reaches all.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun GameSourcesDialog(onDismiss: () -> Unit) {
+internal fun GameSourcesDialog(start: SourcePane? = null, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as RecompaApplication }
     val source = app.localFolder
@@ -107,23 +107,27 @@ fun GameSourcesDialog(onDismiss: () -> Unit) {
         uri?.let { scope.launch { source.useSyncFolder(it) } }
     }
 
-    var pane by remember { mutableStateOf(SourcePane.STEAM) }
-    var showingDetail by remember { mutableStateOf(false) }
+    // An account that needs signing in again comes first.
+    var pane by remember {
+        mutableStateOf(start ?: when {
+            app.gog.login.value?.expired == true -> SourcePane.GOG
+            app.epic.login.value?.expired == true -> SourcePane.EPIC
+            else -> SourcePane.STEAM
+        })
+    }
+    val rows = sourceRows()
+    var showingDetail by remember { mutableStateOf(start != null) }
     // One source's controls: the same ones as before, now on their own page.
     val detail: @Composable () -> Unit = {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            // How the sign-in works, where the player signs in.
-            if (pane == SourcePane.STEAM || pane == SourcePane.GOG || pane == SourcePane.EPIC) {
-                Text(stringResource(R.string.sources_privacy), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            val row = rows.first { it.pane == pane }
+            SourceHeader(pane, row.title, row.status, row.on, row.stats)
             when (pane) {
                 SourcePane.STEAM -> SteamSection()
                 SourcePane.GOG -> GogSection()
                 SourcePane.EPIC -> EpicSection()
                 SourcePane.ROMM -> RommSection()
                 SourcePane.LOCAL -> {
-                    Text(stringResource(R.string.local_title), style = MaterialTheme.typography.titleMedium)
                     val connected = state as? LocalFolderSource.State.Connected
                     val message = when {
                         connected != null ->
@@ -158,6 +162,11 @@ fun GameSourcesDialog(onDismiss: () -> Unit) {
                 }
                 SourcePane.GAMES -> GamesFolderSection()
             }
+            // How the sign-in works, where the player signs in.
+            if (!row.on && (pane == SourcePane.STEAM || pane == SourcePane.GOG || pane == SourcePane.EPIC)) {
+                Text(stringResource(R.string.sources_privacy), style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 
@@ -176,17 +185,15 @@ fun GameSourcesDialog(onDismiss: () -> Unit) {
                         Text(stringResource(R.string.sources_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
                         TextButton(onClick = onDismiss, modifier = Modifier.focusRing()) { Text(stringResource(R.string.gallery_close)) }
                     }
-                    Text(stringResource(R.string.sources_accounts_notice), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                     val list: @Composable (Modifier) -> Unit = { mod ->
-                        SourceList(pane, wide, first, mod) { picked ->
+                        SourceList(rows, pane, wide, first, mod) { picked ->
                             pane = picked
                             if (!wide) showingDetail = true
                         }
                     }
                     when {
-                        wide -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                            list(Modifier.width(300.dp).fillMaxHeight())
+                        wide -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(36.dp)) {
+                            list(Modifier.width(320.dp).fillMaxHeight())
                             Box(Modifier.weight(1f).fillMaxHeight()) { detail() }
                         }
                         showingDetail -> detail()
@@ -198,69 +205,110 @@ fun GameSourcesDialog(onDismiss: () -> Unit) {
     }
 }
 
-private enum class SourcePane { STEAM, GOG, EPIC, ROMM, LOCAL, GAMES }
+internal enum class SourcePane { STEAM, GOG, EPIC, ROMM, LOCAL, GAMES }
 
-/**
- * The sources, one per line with how each stands ("Connected as …", "Not connected"): choosing one
- * shows its page. Moving the focus over them with a gamepad shows each page at once on a wide screen.
- */
+/** A source as the list and its page show it. */
+internal class SourceRow(val pane: SourcePane, val title: String, val status: String, val on: Boolean, val stats: List<Pair<String, String>> = emptyList(), val expired: Boolean = false) {
+    /** What the key on its settings line says. */
+    val key: Int
+        get() = when {
+            pane == SourcePane.LOCAL && !on || pane == SourcePane.GAMES && !on -> R.string.sources_gn_pick
+            pane == SourcePane.GAMES -> R.string.games_folder_change
+            on -> R.string.key_manage
+            else -> R.string.key_connect
+        }
+}
+
 @Composable
-private fun SourceList(selected: SourcePane, wide: Boolean, first: FocusRequester, modifier: Modifier, onPick: (SourcePane) -> Unit) {
+internal fun sourceRows(): List<SourceRow> {
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as RecompaApplication }
     val steam by app.steam.login.collectAsStateWithLifecycle()
     val gog by app.gog.login.collectAsStateWithLifecycle()
     val epic by app.epic.login.collectAsStateWithLifecycle()
+    val steamGames by app.steam.library.collectAsStateWithLifecycle()
+    val gogGames by app.gog.library.collectAsStateWithLifecycle()
+    val epicGames by app.epic.library.collectAsStateWithLifecycle()
     val romm by app.romm.connection.collectAsStateWithLifecycle()
     val local by app.localFolder.state.collectAsStateWithLifecycle()
     val games by app.prefs.gamesFolder.collectAsStateWithLifecycle()
+    val matches by app.sourceMatches.sources.collectAsStateWithLifecycle()
     val off = stringResource(R.string.sources_not_connected)
-    val expired = stringResource(R.string.sources_expired)
-    val rows = listOf(
-        Triple(SourcePane.STEAM, "Steam", steam?.let { if (it.expired) expired else stringResource(R.string.sources_connected_as, it.accountName) } ?: off),
-        Triple(SourcePane.GOG, "GOG", gog?.let { if (it.expired) expired else stringResource(R.string.sources_connected_as, it.name) } ?: off),
-        Triple(SourcePane.EPIC, "Epic Games", epic?.let { if (it.expired) expired else stringResource(R.string.sources_connected_as, it.name) } ?: off),
-        Triple(SourcePane.ROMM, stringResource(R.string.sources_romm), romm?.let { it.url.substringAfter("://").substringBefore('/') } ?: off),
-        Triple(SourcePane.LOCAL, stringResource(R.string.local_title), (local as? LocalFolderSource.State.Connected)?.let {
-            pluralStringResource(R.plurals.sources_gn_found, it.games.size, it.games.size)
-        } ?: off),
-        Triple(SourcePane.GAMES, stringResource(R.string.games_folder_title), games?.let { gamesFolderLabel(context, it.toUri()) }
-            ?: stringResource(R.string.games_folder_none)),
+    val inAccount = stringResource(R.string.accounts_games)
+    val withPort = stringResource(R.string.accounts_with_port)
+
+    @Composable fun account(pane: SourcePane, title: String, source: FileSource, name: String?, expired: Boolean, owned: Int): SourceRow {
+        val on = name != null && !expired
+        return SourceRow(
+            pane, title, if (name == null) off else if (expired) stringResource(R.string.sources_expired) else stringResource(R.string.sources_connected_as, name), on,
+            if (on) listOf("$owned" to inAccount, "${matches[source.id].orEmpty().size}" to withPort) else emptyList(), expired,
+        )
+    }
+    val found = (local as? LocalFolderSource.State.Connected)?.games?.size
+    return listOf(
+        account(SourcePane.STEAM, "Steam", FileSource.STEAM, steam?.accountName, steam?.expired == true, steamGames.size),
+        account(SourcePane.GOG, "GOG", FileSource.GOG, gog?.name, gog?.expired == true, gogGames.size),
+        account(SourcePane.EPIC, "Epic Games", FileSource.EPIC, epic?.name, epic?.expired == true, epicGames.count { !it.dlc }),
+        SourceRow(SourcePane.ROMM, stringResource(R.string.sources_romm), romm?.let { it.url.substringAfter("://").substringBefore('/') } ?: off, romm != null),
+        SourceRow(SourcePane.LOCAL, stringResource(R.string.local_title), found?.let { pluralStringResource(R.plurals.sources_gn_found, it, it) } ?: off, found != null),
+        SourceRow(SourcePane.GAMES, stringResource(R.string.games_folder_title), games?.let { gamesFolderLabel(context, it.toUri()) } ?: stringResource(R.string.accounts_not_chosen), games != null),
     )
-    val on = mapOf(
-        SourcePane.STEAM to (steam?.expired == false), SourcePane.GOG to (gog?.expired == false), SourcePane.EPIC to (epic?.expired == false), SourcePane.ROMM to (romm != null),
-        SourcePane.LOCAL to (local is LocalFolderSource.State.Connected), SourcePane.GAMES to (games != null),
-    )
-    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        rows.forEachIndexed { i, (pane, title, status) ->
-            val isSelected = wide && pane == selected
+}
+
+/**
+ * The sources in three groups, each with how it stands: choosing one shows its page. Moving the
+ * focus over them with a gamepad shows each page at once on a wide screen.
+ */
+@Composable
+private fun SourceList(rows: List<SourceRow>, selected: SourcePane, wide: Boolean, first: FocusRequester, modifier: Modifier, onPick: (SourcePane) -> Unit) {
+    val groups = mapOf(SourcePane.STEAM to R.string.accounts_stores, SourcePane.ROMM to R.string.accounts_own, SourcePane.GAMES to R.string.accounts_files)
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        rows.forEach { row ->
+            groups[row.pane]?.let {
+                Text(stringResource(it), Modifier.padding(start = 4.dp, top = if (row.pane == SourcePane.STEAM) 0.dp else 12.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            val isSelected = wide && row.pane == selected
             Surface(
-                onClick = { onPick(pane) },
+                onClick = { onPick(row.pane) },
                 shape = RoundedCornerShape(14.dp),
                 color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.fillMaxWidth()
-                    .then(if (i == 0) Modifier.focusRequester(first) else Modifier)
-                    .onFocusChanged { if (it.isFocused && wide) onPick(pane) }
+                    .then(if (row.pane == selected) Modifier.focusRequester(first) else Modifier)
+                    .onFocusChanged { if (it.isFocused && wide) onPick(row.pane) }
                     .focusRing(RoundedCornerShape(14.dp)),
             ) {
-                Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    // Green: connected or chosen; grey: not yet.
-                    Box(Modifier.size(10.dp).background(if (on[pane] == true) Color(0xFF43A047) else MaterialTheme.colorScheme.outline, CircleShape))
-                    Column(Modifier.padding(start = 12.dp)) {
-                        Text(title, style = MaterialTheme.typography.titleSmall)
-                        Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    SourceMark(row.pane, 44.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text(row.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(row.status, style = MaterialTheme.typography.bodyMedium, color = if (row.expired) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
+                    if (row.on) Box(Modifier.size(9.dp).background(ReadyGreen, CircleShape))
                 }
             }
         }
     }
 }
 
+/** Whether some account has to be signed in to again. */
+@Composable
+internal fun accountExpired(): Boolean {
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as RecompaApplication }
+    val steam by app.steam.login.collectAsStateWithLifecycle()
+    val gog by app.gog.login.collectAsStateWithLifecycle()
+    val epic by app.epic.login.collectAsStateWithLifecycle()
+    return steam?.expired == true || gog?.expired == true || epic?.expired == true
+}
+
+/** Opens the accounts from anywhere in the library. */
+internal val LocalOpenAccounts = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
+
 /**
  * The games folder: where game files brought from Steam, GOG, Epic or RomM are written, one subfolder per
  * game, in internal storage or on an SD card. Chosen with the system's folder picker (it opens at
- * `Juegos`); its free space is shown.
+ * `Games`); its free space is shown.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -282,8 +330,7 @@ private fun GamesFolderSection() {
         }
         app.prefs.setGamesFolder(uri.toString())
     }
-    Text(stringResource(R.string.games_folder_title), style = MaterialTheme.typography.titleMedium)
-    Text(stringResource(R.string.games_folder_help), style = MaterialTheme.typography.bodySmall)
+    Text(stringResource(R.string.games_folder_help), style = MaterialTheme.typography.bodyLarge)
     val current = folder?.toUri()
     if (current == null) {
         Text(stringResource(R.string.games_folder_none), style = MaterialTheme.typography.bodySmall)
@@ -300,17 +347,17 @@ private fun GamesFolderSection() {
     }
 }
 
-/** The folder picker for the games folder, opened at `Juegos` in internal storage. */
+/** The folder picker for the games folder, opened at `Games` in internal storage. */
 fun gamesFolderPicker(): android.content.Intent = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
     putExtra(
         android.provider.DocumentsContract.EXTRA_INITIAL_URI,
-        android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Juegos"),
+        android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Games"),
     )
     addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
         android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
 }
 
-/** "Internal storage > Juegos" (or the SD card's name) for a picked folder. */
+/** "Internal storage > Games" (or the SD card's name) for a picked folder. */
 fun gamesFolderLabel(context: android.content.Context, tree: android.net.Uri): String {
     val id = android.provider.DocumentsContract.getTreeDocumentId(tree)
     val volume = id.substringBefore(':')

@@ -48,7 +48,7 @@ class SourceMatchStore(context: Context) {
     /** Ports of [ports] whose Steam game (the port's or a version's) is among [owned]. */
     fun updateSteam(ports: List<Port>, owned: Set<Int>) {
         val ids = if (owned.isEmpty()) emptySet() else ports.filter { port ->
-            listOfNotNull(port.steam) .plus(port.forks.mapNotNull { it.steam }).any { it.appid.toInt() in owned }
+            listOfNotNull(port.steamFor()).plus(port.forks.mapNotNull { it.steam }).any { it.appid.toInt() in owned }
         }.mapTo(LinkedHashSet()) { it.id }
         set(STEAM, ids)
     }

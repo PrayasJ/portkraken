@@ -6,7 +6,7 @@ import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
 /**
- * The HTTP client for the player's RomM server, apart from [Http] (Recompa's own servers): its own
+ * The HTTP client for the player's RomM server, apart from [Http] (PortKraken's own servers): its own
  * timeouts, and nothing of it is logged. OkHttp drops the Authorization header when a redirect
  * goes to another host, so the token only ever reaches the server it was given for.
  */

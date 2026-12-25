@@ -32,7 +32,7 @@ import io.github.kalasyan.recompa.data.FeedbackResult
 import kotlinx.coroutines.launch
 
 /**
- * Lets players suggest a port for the catalog: they paste its repository (GitHub, GitLab, Codeberg...) and Recompa
+ * Lets players suggest a port for the catalog: they paste its repository (GitHub, GitLab, Codeberg...) and PortKraken
  * sends it through the catalog's feedback endpoint, no GitHub account needed. If no endpoint
  * answers, it opens the suggestion form on the website instead. Either
  * way the catalog maintainer approves it from the private admin panel.
@@ -62,7 +62,8 @@ fun SuggestPortDialog(ports: List<Port>, initialGame: String, onDismiss: () -> U
     fun send() {
         if (repo == null || existing != null) return
         if (feedbackUrls.isEmpty()) {
-            context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse("https://recompa.app/sugerir/")))
+            context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/PrayasJ/portkraken/issues/new").buildUpon()
+                .appendQueryParameter("title", "Add a port: $repo").appendQueryParameter("body", listOf(game.trim(), notes.trim()).filter { it.isNotEmpty() }.joinToString("\n\n")).build()))
             onDismiss()
             return
         }

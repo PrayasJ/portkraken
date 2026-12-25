@@ -4,7 +4,7 @@ import io.github.kalasyan.recompa.core.catalog.Asset
 import io.github.kalasyan.recompa.core.catalog.Port
 
 /**
- * What Recompa knows of Epic's games for ports whose catalog entry doesn't say (`epic`, which always
+ * What PortKraken knows of Epic's games for ports whose catalog entry doesn't say (`epic`, which always
  * wins). By port id or, for a game of a collection, "<port id>/<asset id>" ([key]).
  */
 object EpicIds {

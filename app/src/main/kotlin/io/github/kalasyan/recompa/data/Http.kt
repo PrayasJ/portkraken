@@ -6,8 +6,8 @@ import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
 /**
- * The one HTTP client for Recompa's own servers. Every request carries
- * `Recompa/<version> (Android <api>)`, which the feedback Worker asks for on writes
+ * The one HTTP client for PortKraken's own servers. Every request carries
+ * `PortKraken/<version> (Android <api>)`, which the feedback Worker asks for on writes
  * (a fork can copy it: it keeps honest mistakes out, not abuse).
  */
 object Http {

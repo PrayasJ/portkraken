@@ -19,7 +19,7 @@ enum class StorageChoice(val id: String) {
 }
 
 /**
- * Finds the SD card and hands out the folders downloads use on each storage. Recompa only uses
+ * Finds the SD card and hands out the folders downloads use on each storage. PortKraken only uses
  * its own folder on the card (Android/data/<package>/cache), which needs no storage permission.
  *
  * Android always installs the app itself in internal memory (unless the card was formatted as
@@ -28,7 +28,7 @@ enum class StorageChoice(val id: String) {
  */
 class DownloadStorage(private val context: Context) {
 
-    /** Recompa's cache folder on a mounted removable card, or null when there is none. */
+    /** PortKraken's cache folder on a mounted removable card, or null when there is none. */
     fun sdCacheDir(): File? = runCatching {
         ContextCompat.getExternalCacheDirs(context).filterNotNull().firstOrNull { dir ->
             Environment.isExternalStorageRemovable(dir) &&

@@ -55,7 +55,7 @@ private sealed interface AssetStep {
     data object Working : AssetStep
     data class Ready(
         val file: File, val fileName: String, val verified: Boolean, val sha1: String?,
-        /** Kept for recompa-sdk: Recompa hands it to the port when it opens it ([SdkFiles]). */
+        /** Kept for recompa-sdk: PortKraken hands it to the port when it opens it ([SdkFiles]). */
         val keptForSdk: Boolean = false,
         /** The copy for recompa-sdk did not fit: how much it needed. */
         val sdkNoSpace: Long? = null,
@@ -127,7 +127,7 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) launchStep {
             val match = files.prepare(port, asset, uri)
-            // A port that uses recompa-sdk gets the file when Recompa opens it: keep it for that.
+            // A port that uses recompa-sdk gets the file when PortKraken opens it: keep it for that.
             if (match is RomMatch.Accepted && SdkApps.usesSdk(context, port, manager.packageName(port))) {
                 try {
                     SdkFiles(context).keep(port.id, asset.id, match, uri)
@@ -189,8 +189,7 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
             if (!asset.manual) when (val current = step) {
                 AssetStep.Idle -> Unit
                 AssetStep.Working -> {
-                    Text(stringResource(R.string.asset_working))
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    KrakenBusy(stringResource(R.string.asset_working), ::reading)
                 }
                 is AssetStep.Ready -> ReadyBox {
                     if (current.verified) {
@@ -325,7 +324,7 @@ internal fun ReadyBox(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
-/** The port's steps for the file, and Recompa's own note on picking it. */
+/** The port's steps for the file, and PortKraken's own note on picking it. */
 @Composable
 private fun instructionsText(asset: Asset): String = listOfNotNull(
     if (!asset.manual) stringResource(R.string.asset_pick_help) else null,

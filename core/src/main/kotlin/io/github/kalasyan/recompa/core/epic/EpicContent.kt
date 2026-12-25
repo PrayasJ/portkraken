@@ -71,7 +71,7 @@ sealed interface EpicSignIn {
 }
 
 /**
- * The Epic Games Store, as far as Recompa uses it: the account's games, which one a port takes, and
+ * The Epic Games Store, as far as PortKraken uses it: the account's games, which one a port takes, and
  * a build's files. How the services answer was learned from Legendary and GameNative (both GPL-3.0).
  */
 object EpicContent {

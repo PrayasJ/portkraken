@@ -21,7 +21,7 @@ sealed interface ApkCheckResult {
     data class ConflictsWithInstalled(val installedSigners: List<String>) : ApkCheckResult
 }
 
-/** Everything a downloaded APK must pass before Recompa hands it to the system installer. */
+/** Everything a downloaded APK must pass before PortKraken hands it to the system installer. */
 object ApkCheck {
     /**
      * With [trusted], the user chose to install the download even though it does not match

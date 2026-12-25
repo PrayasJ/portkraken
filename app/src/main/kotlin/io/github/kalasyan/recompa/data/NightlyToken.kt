@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
 
 /**
- * The token a nightly build uses to read Recompa's nightly server, pasted by the user in
+ * The token a nightly build uses to read PortKraken's nightly server, pasted by the user in
  * the settings. It is kept in the app's no-backup folder, so it never leaves the device in
  * a backup. Stable builds never use it.
  */

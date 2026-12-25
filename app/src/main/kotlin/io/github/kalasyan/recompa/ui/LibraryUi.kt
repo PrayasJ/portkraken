@@ -36,6 +36,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
@@ -121,6 +122,11 @@ internal class LibraryUi(
     val recent: List<PortItem> = emptyList(),
     /** Games the player owns in some store and has not installed; empty while the list is filtered. */
     val owned: List<PortItem> = emptyList(),
+    /** Whether to offer connecting a store, and putting that offer away. */
+    val inviteAccounts: Boolean = false,
+    val onHideAccounts: () -> Unit = {},
+    /** The player's own collections and their games; empty while the list is filtered. */
+    val collections: List<Pair<io.github.kalasyan.recompa.core.library.PlayerCollection, List<PortItem>>> = emptyList(),
 ) {
     val selectedIndex: Int get() = items.indexOfFirst { it.port.id == selected?.port?.id }
 
@@ -178,7 +184,7 @@ internal fun Port.reportSummary() = ReportSummary(
 @Composable
 internal fun PortHero(port: Port, modifier: Modifier = Modifier, alignment: Alignment = Alignment.TopCenter) {
     Box(modifier.background(platformBrush(port.originalPlatform))) {
-        FallbackImage(port.art?.backdrops.orEmpty(), alignment = alignment, modifier = Modifier.matchParentSize())
+        FallbackImage(port.art?.backdrops.orEmpty(), alignment = alignment, modifier = Modifier.matchParentSize(), waiting = RectangleShape)
     }
 }
 
@@ -214,7 +220,6 @@ internal fun LibraryActions(
         val context = LocalContext.current
         if (ui.offline) Pill(
             stringResource(R.string.offline_badge),
-            modifier = Modifier.clip(RoundedCornerShape(50)).clickable { context.openStatus() }.focusRing(),
         )
         if (compact && (ui.updates > 0 || ui.updatingAll)) {
             IconButton(onClick = ui.onUpdateAll, enabled = !ui.updatingAll, modifier = Modifier.focusRing(CircleShape)) {
@@ -257,9 +262,6 @@ internal fun LibraryActions(
             SortButton(ui.sort, ui.onSort, tint)
         }
         if (ui.genres.isNotEmpty() || ui.genre != null) GenreButton(ui, tint, iconOnly = compact)
-        IconButton(onClick = { context.openKofi() }, colors = colors, modifier = Modifier.focusRing(CircleShape)) {
-            Icon(KofiCup, contentDescription = stringResource(R.string.settings_kofi))
-        }
         IconButton(onClick = ui.onSearch, colors = colors, modifier = Modifier.focusRing(CircleShape)) {
             Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search))
         }
@@ -359,7 +361,7 @@ internal fun SortButton(sort: PortSort, onPick: (PortSort) -> Unit, tint: Color 
                 Icon(SortIcon, contentDescription = description, tint = tint)
             }
         } else {
-            TextButton(onClick = { open = true }, modifier = Modifier.focusRing()) {
+            ListKey({ open = true }) {
                 Icon(SortIcon, contentDescription = stringResource(R.string.sort_title), tint = tint)
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(sort.label), color = tint, maxLines = 1, style = MaterialTheme.typography.labelLarge)
@@ -408,7 +410,7 @@ internal fun GenreButton(ui: LibraryUi, tint: Color = Ink, iconOnly: Boolean = f
                 Icon(GenreIcon, contentDescription = stringResource(R.string.genre_title) + ": " + label, tint = if (picked != null) Accent else tint)
             }
         } else {
-            TextButton(onClick = { open = true }, modifier = Modifier.focusRing()) {
+            ListKey({ open = true }) {
                 Icon(GenreIcon, contentDescription = null, tint = if (picked != null) Accent else tint)
                 Spacer(Modifier.width(6.dp))
                 Text(label, color = if (picked != null) Accent else tint, maxLines = 1, style = MaterialTheme.typography.labelLarge)
@@ -469,3 +471,8 @@ internal fun ButtonHint(button: String, label: String, color: Color = Ink) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = color.copy(alpha = 0.85f))
     }
 }
+
+/** The key that opens the order or the genres: a solid one in the Console look, only text in the others. */
+@Composable
+private fun ListKey(onClick: () -> Unit, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) =
+    if (isConsole) OutlinedButton(onClick, Modifier.focusRing(), content = content) else TextButton(onClick, Modifier.focusRing(), content = content)

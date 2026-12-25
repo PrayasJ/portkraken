@@ -231,8 +231,7 @@ private fun Chosen(
     Text(stringResource(R.string.gn_found, choice.title, choice.store.label), color = OkGreen)
     val plan = chosen.plan
     if (plan == null) {
-        Text(stringResource(R.string.gn_reading), style = MaterialTheme.typography.bodySmall)
-        LinearProgressIndicator(Modifier.fillMaxWidth())
+        KrakenBusy(stringResource(R.string.gn_reading), ::reading)
         return
     }
     if (plan.missingRequired.isNotEmpty()) {

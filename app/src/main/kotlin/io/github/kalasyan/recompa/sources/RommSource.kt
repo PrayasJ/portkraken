@@ -25,7 +25,7 @@ class RommSource(private val account: RommAccount, private val api: RommApi) : A
 
     private var platformsCache: Pair<Long, List<RommPlatform>>? = null
 
-    /** A lookup on the current connection, or null when Recompa isn't connected. */
+    /** A lookup on the current connection, or null when PortKraken isn't connected. */
     fun lookup(): RommLookup? {
         val c = account.connection.value ?: return null
         return Lookup(c)

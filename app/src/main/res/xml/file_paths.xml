@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <!-- Prepared game files that Recompa hands to a port with a share intent. -->
+    <!-- Prepared game files that PortKraken hands to a port with a share intent. -->
     <cache-path name="assets" path="assets/" />
     <!-- Checked files kept for ports that use recompa-sdk (sdk/SdkFiles.kt): handed over when they open. -->
     <files-path name="sdk" path="sdk/" />

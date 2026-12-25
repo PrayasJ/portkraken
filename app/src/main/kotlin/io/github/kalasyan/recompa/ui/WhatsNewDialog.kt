@@ -54,7 +54,6 @@ import androidx.compose.ui.window.DialogProperties
 import io.github.kalasyan.recompa.R
 import io.github.kalasyan.recompa.core.update.Inline
 import io.github.kalasyan.recompa.core.update.NotesBlock
-import io.github.kalasyan.recompa.data.AppLanguage
 import io.github.kalasyan.recompa.data.AppStyle
 import io.github.kalasyan.recompa.data.WhatsNew
 import io.github.kalasyan.recompa.ui.theme.LocalAppStyle
@@ -69,7 +68,7 @@ fun rememberWhatsNewDue(): Boolean {
     return remember(context) { WhatsNew(context).due() && welcomeSeen(context) }
 }
 
-/** Shows this version's release notes the first time Recompa opens after an update. */
+/** Shows this version's release notes the first time PortKraken opens after an update. */
 @Composable
 fun WhatsNewOnUpdate(show: Boolean, onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -89,7 +88,7 @@ fun WhatsNewOnUpdate(show: Boolean, onDismiss: () -> Unit) {
 fun WhatsNewDialog(whatsNew: WhatsNew, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val version = whatsNew.version
-    val blocks = remember(whatsNew) { whatsNew.notes(AppLanguage.current(context)) }
+    val blocks = remember(whatsNew) { whatsNew.notes() }
     if (version == null || blocks.isEmpty()) {
         LaunchedEffect(Unit) { onDismiss() }
         return
@@ -113,7 +112,6 @@ internal fun NotesWindow(
     subtitle: String,
     hints: List<Pair<String, String>>,
     onDismiss: () -> Unit,
-    kofi: Boolean = true,
     /** Paints the whole screen first, so the page behind never shows through a style's frame. */
     opaque: Boolean = false,
     scrollKey: Any? = null,
@@ -163,15 +161,15 @@ internal fun NotesWindow(
                 },
         ) {
             when (style) {
-                AppStyle.CONSOLE, AppStyle.CLASSIC -> ClassicSettings(skin, onDismiss, title, scroll, kofi, body)
-                AppStyle.SHELVES -> ShelvesSettings(skin, onDismiss, title, scroll, kofi, body)
-                AppStyle.LIST -> ListSettings(skin, subtitle, title, hints, scroll, kofi, body)
-                AppStyle.ARCADE -> ArcadeSettings(skin, subtitle, title, hints, scroll, kofi, body)
-                AppStyle.MOSAIC -> MosaicSettings(skin, onDismiss, title, scroll, kofi, body)
-                AppStyle.SHOWCASE -> ShowcaseSettings(skin, onDismiss, title, scroll, kofi, body)
-                AppStyle.PANORAMA -> ShelvesSettings(skin, onDismiss, title, scroll, kofi, body)
-                AppStyle.GALLERY -> MosaicSettings(skin, onDismiss, title, scroll, kofi, body)
-                AppStyle.SIMPLE -> ClassicSettings(skin, onDismiss, title, scroll, kofi, body)
+                AppStyle.CONSOLE, AppStyle.CLASSIC -> ClassicSettings(skin, onDismiss, title, scroll, body)
+                AppStyle.SHELVES -> ShelvesSettings(skin, onDismiss, title, scroll, body)
+                AppStyle.LIST -> ListSettings(skin, subtitle, title, hints, scroll, body)
+                AppStyle.ARCADE -> ArcadeSettings(skin, subtitle, title, hints, scroll, body)
+                AppStyle.MOSAIC -> MosaicSettings(skin, onDismiss, title, scroll, body)
+                AppStyle.SHOWCASE -> ShowcaseSettings(skin, onDismiss, title, scroll, body)
+                AppStyle.PANORAMA -> ShelvesSettings(skin, onDismiss, title, scroll, body)
+                AppStyle.GALLERY -> MosaicSettings(skin, onDismiss, title, scroll, body)
+                AppStyle.SIMPLE -> ClassicSettings(skin, onDismiss, title, scroll, body)
             }
         }
     }

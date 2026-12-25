@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * A GPU driver package (a ZIP for AdrenoTools-style importers) as `index.json` publishes it.
- * Recompa only downloads it; the player imports it from their emulator. Every published
+ * PortKraken only downloads it; the player imports it from their emulator. Every published
  * version can be downloaded, since an older one sometimes runs a game better.
  */
 @Serializable

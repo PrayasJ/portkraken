@@ -6,8 +6,8 @@ import io.github.kalasyan.recompa.core.catalog.Fork
 import io.github.kalasyan.recompa.core.catalog.Port
 
 /**
- * What Recompa decides when it talks to a port through recompa-sdk (the library's
- * RecompaProtocol has the names). Recompa only ever sends files to a package of the
+ * What PortKraken decides when it talks to a port through recompa-sdk (the library's
+ * RecompaProtocol has the names). PortKraken only ever sends files to a package of the
  * catalog whose installed signing certificate is the one the catalog pinned, and only
  * files that passed the hash check.
  */
@@ -58,7 +58,7 @@ object SdkRules {
 
     /**
      * Whether the installed app's certificates ([installed], SHA-256 hex) include the one the
-     * catalog pinned for [fork]. A fork without a pinned signer never matches: Recompa cannot
+     * catalog pinned for [fork]. A fork without a pinned signer never matches: PortKraken cannot
      * tell who signed it.
      */
     fun signerMatches(fork: Fork, installed: List<String>): Boolean {
@@ -88,7 +88,7 @@ object SdkRules {
         asset.accepted.any { it.sha1.equals(sha1, ignoreCase = true) }
 
     /**
-     * The files to hand over when Recompa opens the port: each asset of the version with a
+     * The files to hand over when PortKraken opens the port: each asset of the version with a
      * prepared file that is still accepted. [prepared] maps asset id -> SHA-1 of its file.
      */
     fun launchAssets(port: Port, fork: Fork, prepared: Map<String, String>): List<Asset> =

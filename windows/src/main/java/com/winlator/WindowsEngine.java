@@ -1,0 +1,65 @@
+package com.winlator;
+
+import android.content.Context;
+import android.content.Intent;
+
+import androidx.preference.PreferenceManager;
+
+import com.winlator.container.Container;
+import com.winlator.container.ContainerManager;
+import com.winlator.core.TarCompressorUtils;
+import com.winlator.xenvironment.RootFS;
+import com.winlator.xenvironment.RootFSInstaller;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.File;
+
+/** What PortKraken's screens use of the engine. Call from a background thread. */
+public abstract class WindowsEngine {
+    public static boolean isInstalled(Context context) {
+        RootFS rootFS = RootFS.find(context);
+        return rootFS.isValid() && rootFS.getVersion() >= RootFSInstaller.LATEST_VERSION;
+    }
+
+    /** Unpacks Wine's system from the pack; PortKraken has already checked the pack and put it in place. */
+    public static boolean install(Context context) {
+        RootFS rootFS = RootFS.find(context);
+        File rootDir = rootFS.getRootDir();
+        RootFSInstaller.clearRootDir(rootDir);
+        // Parts the engine unpacks on its own once: a fresh system needs them again.
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+            .remove("current_box64_version").remove("current_graphics_driver").remove("inputcontrols_app_version").commit();
+        if (!TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context, RootFSInstaller.FILENAME, rootDir)) return false;
+        rootFS.createRFSVersionFile(RootFSInstaller.LATEST_VERSION);
+        RootFSInstaller.resetContainerRFSVersions(context);
+        return true;
+    }
+
+    /** The one Windows setup all games share, with the game's folder as drive D. */
+    private static Container container(Context context, File gameDir) throws JSONException {
+        ContainerManager manager = new ContainerManager(context);
+        Container container;
+        if (manager.getContainers().isEmpty()) {
+            JSONObject data = new JSONObject();
+            data.put("name", "PortKraken");
+            container = manager.createContainer(data);
+            if (container == null) return null;
+        }
+        else container = manager.getContainers().get(0);
+        container.setDrives("D:"+gameDir.getPath());
+        container.saveData();
+        return container;
+    }
+
+    /** What starts the game, or null when the setup could not be made. */
+    public static Intent launchIntent(Context context, File gameDir, File exe) throws JSONException {
+        Container container = container(context, gameDir);
+        if (container == null) return null;
+        return new Intent(context, XServerDisplayActivity.class)
+            .putExtra("container_id", container.id)
+            .putExtra("exec_path", exe.getPath())
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+}

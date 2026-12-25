@@ -99,8 +99,14 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
     val updateChecker by lazy { io.github.kalasyan.recompa.sources.GameUpdateChecker(this) }
     val rommConnect: RommConnect by lazy { RommConnect(romm, RommHttp.api, CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
 
+    private fun processName(): String =
+        if (android.os.Build.VERSION.SDK_INT >= 28) getProcessName()
+        else runCatching { java.io.File("/proc/self/cmdline").readText().substringBefore('\u0000') }.getOrDefault("")
+
     override fun onCreate() {
         super.onCreate()
+        // A Windows game runs in a process of its own, which needs nothing of the library.
+        if (processName().endsWith(":windows")) return
         UpdateCheckWorker.schedule(this)
         io.github.kalasyan.recompa.data.AppLanguage.forgetChoice(this)
         // A port installed for the first time: is its ROM on the player's RomM?

@@ -24,3 +24,4 @@ rootProject.name = "recompa"
 
 include(":core")
 include(":app")
+include(":windows")

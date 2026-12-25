@@ -73,6 +73,8 @@ android {
     }
 
     packaging {
+        // proot starts the Windows engine's programs, so it has to be a real file on the device.
+        jniLibs.useLegacyPackaging = true
         resources {
             // JavaSteam's libraries (OkHttp 5, Ktor, protobuf) bring duplicate JVM-only metadata.
             excludes += listOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/INDEX.LIST", "META-INF/DEPENDENCIES",
@@ -118,6 +120,7 @@ kotlin {
 
 dependencies {
     implementation(project(":core"))
+    implementation(project(":windows"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

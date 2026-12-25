@@ -1,0 +1,49 @@
+package io.github.kalasyan.recompa.core.library
+
+/** Which of a Windows game's programs starts it. */
+object WindowsPrograms {
+    /** Installers, crash reporters and the like: never the game. */
+    private val NOT_GAME = Regex(
+        "unins|setup|install|redist|vcredist|vc_redist|dxsetup|dxwebsetup|dotnet|crash|report|helper|updater?\\b|cefprocess|subprocess|easyanticheat|battleye|beservice|activation|touchup|cleanup|config|settings|editor|server|benchmark",
+        RegexOption.IGNORE_CASE,
+    )
+    private val SIDE_FOLDER = Regex("(^|/)(_?commonredist|redist|redistributables?|support|tools?|directx|dotnet|_installer|engine/extras)/", RegexOption.IGNORE_CASE)
+
+    /** The .exe files of [files] (path to size) that may start [title], the likeliest first; [told] is the one the store names. */
+    fun candidates(files: Map<String, Long>, title: String, told: String = ""): List<String> {
+        val exes = files.filterKeys { it.endsWith(".exe", ignoreCase = true) }
+        val named = exes.keys.firstOrNull { it.equals(told, ignoreCase = true) }
+        val name = plain(title)
+        val likely = exes.filterKeys { !NOT_GAME.containsMatchIn(it.substringAfterLast('/')) && !SIDE_FOLDER.containsMatchIn(it) }
+        val sorted = likely.entries.sortedWith(
+            compareByDescending<Map.Entry<String, Long>> { score(it.key, name) }.thenByDescending { it.value },
+        ).map { it.key }
+        return (listOfNotNull(named) + sorted).distinct()
+    }
+
+    private fun score(path: String, title: String): Int {
+        val exe = plain(path.substringAfterLast('/').dropLast(4))
+        var score = -2 * path.count { it == '/' }
+        if (exe.isNotEmpty() && (exe in title || title in exe)) score += 6
+        // Unreal's real program: the one at the top only starts it.
+        if (exe.endsWith("shipping")) score += 1
+        if ("launcher" in exe) score -= 4
+        return score
+    }
+
+    private fun plain(text: String) = text.lowercase().filter { it.isLetterOrDigit() }
+
+    /** What a GOG game's goggame-*.info says starts it, or "". */
+    fun fromGogInfo(text: String): String = runCatching {
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; isLenient = true }
+        val info = json.decodeFromString(GogInfo.serializer(), text.removePrefix("\uFEFF"))
+        val games = info.playTasks.filter { it.path.endsWith(".exe", ignoreCase = true) }
+        (games.firstOrNull { it.isPrimary } ?: games.firstOrNull())?.path.orEmpty().replace('\\', '/')
+    }.getOrDefault("")
+
+    @kotlinx.serialization.Serializable
+    private data class GogInfo(val playTasks: List<Task> = emptyList())
+
+    @kotlinx.serialization.Serializable
+    private data class Task(val path: String = "", val isPrimary: Boolean = false)
+}

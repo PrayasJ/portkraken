@@ -29,16 +29,26 @@ class SteamDownloads(private val account: SteamAccount) {
     private val manifests = ConcurrentHashMap<String, DepotManifest>()
 
     /** What [plan] found: the plan, and where it goes (Steam's own folder name). */
-    data class Planned(val plan: DownloadPlan, val installdir: String, val buildId: Long?, val manifests: Map<Int, Long>)
+    data class Planned(val plan: DownloadPlan, val installdir: String, val buildId: Long?, val manifests: Map<Int, Long>, val launchExe: String = "")
 
-    suspend fun plan(port: Port, fork: Fork?, asset: Asset, language: String): Planned = account.withSession { s ->
+    suspend fun plan(port: Port, fork: Fork?, asset: Asset, language: String): Planned {
         val steam = port.steamFor(fork) ?: throw SteamException(SteamException.Reason.NOT_OWNED)
-        val appId = steam.appid.toInt()
+        return plan("${port.id}/${asset.id}", port.name, steam.installdir, port.game, steam.appid.toInt(), steam.branch ?: "public",
+            steam.depots?.map { it.toInt() }, asset.pcFiles, language)
+    }
+
+    /** All of a game, to run it as the Windows game it is. */
+    suspend fun planGame(key: String, title: String, appId: Int, language: String): Planned =
+        plan(key, title, null, title, appId, "public", null, null, language)
+
+    private suspend fun plan(
+        key: String, label: String, dir: String?, folder: String, appId: Int, branch: String, depots: List<Int>?,
+        pcFiles: io.github.kalasyan.recompa.core.catalog.PcFiles?, language: String,
+    ): Planned = account.withSession { s ->
         if (appId !in account.library.value) throw SteamException(SteamException.Reason.NOT_OWNED)
         val info = s.appInfo(appId)
-        val branch = steam.branch ?: "public"
-        val chosen = when (val c = SteamDepots.choose(info.depots, info.branches, asset.pcFiles?.build,
-            SteamDepots.steamLanguage(language), branch, steam.depots?.map { it.toInt() }, account.library.value)) {
+        val chosen = when (val c = SteamDepots.choose(info.depots, info.branches, pcFiles?.build,
+            SteamDepots.steamLanguage(language), branch, depots, account.library.value)) {
             is DepotChoice.Ok -> c.depots
             is DepotChoice.PasswordBranch -> throw SteamException(SteamException.Reason.PASSWORD_BRANCH)
             is DepotChoice.NoBranch, is DepotChoice.NoDepots -> throw SteamException(SteamException.Reason.NO_DEPOTS)
@@ -51,9 +61,9 @@ class SteamDownloads(private val account: SteamAccount) {
                 SteamManifestFile(depot.id, manifestId, it.fileName.replace('\\', '/'), it.totalSize, hex(it.fileHash).takeIf { h -> h.length == 40 && h.any { c -> c != '0' } })
             }
         }
-        val installdir = steam.installdir ?: info.installdir ?: port.game
-        val plan = SteamPlanner.plan("${port.id}/${asset.id}", port.name, appId, files, asset.pcFiles)
-        Planned(plan, installdir, info.buildId, chosen.associate { it.first.id to it.second })
+        val installdir = dir ?: info.installdir ?: folder
+        val plan = SteamPlanner.plan(key, label, appId, files, pcFiles)
+        Planned(plan, installdir, info.buildId, chosen.associate { it.first.id to it.second }, info.launchExe)
     }
 
     /** The files of a Workshop item, all of them. */

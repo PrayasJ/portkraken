@@ -73,6 +73,8 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
                 RommSource.ID -> romm.connection.value?.let { c ->
                     io.github.kalasyan.recompa.core.download.HttpByteSource(RommHttp.downloadClient, mapOf("Authorization" to "Bearer ${c.token}"))
                 }
+                io.github.kalasyan.recompa.sources.WindowsGames.ENGINE_SOURCE ->
+                    io.github.kalasyan.recompa.core.download.HttpByteSource(RommHttp.downloadClient, emptyMap())
                 else -> null
             }
         }
@@ -95,6 +97,7 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
     val workshop by lazy { io.github.kalasyan.recompa.mods.SteamWorkshop(this) }
     val oneTapSetup by lazy { io.github.kalasyan.recompa.sources.OneTapSetup(this) }
     val pcLibrary by lazy { io.github.kalasyan.recompa.sources.PcLibrary(this) }
+    val windowsGames by lazy { io.github.kalasyan.recompa.sources.WindowsGames(this) }
     val storePlans by lazy { io.github.kalasyan.recompa.sources.StorePlans(this) }
     val updateChecker by lazy { io.github.kalasyan.recompa.sources.GameUpdateChecker(this) }
     val rommConnect: RommConnect by lazy { RommConnect(romm, RommHttp.api, CoroutineScope(SupervisorJob() + Dispatchers.Main)) }

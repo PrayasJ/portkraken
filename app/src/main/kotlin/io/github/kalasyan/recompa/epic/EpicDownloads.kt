@@ -43,15 +43,26 @@ class EpicDownloads(private val account: EpicAccount) {
     }
 
     /** A build in a plan, with its manifest as downloaded. */
-    class Build(val appName: String, val version: String, val hash: String, val manifest: ByteArray)
+    class Build(val appName: String, val version: String, val hash: String, val manifest: ByteArray, val launchExe: String = "")
 
-    class Planned(val plan: DownloadPlan, val folderName: String, val builds: List<Build>)
+    class Planned(val plan: DownloadPlan, val folderName: String, val builds: List<Build>, val launchExe: String = "")
 
     suspend fun plan(port: Port, asset: Asset, language: String): Planned {
         account.completeDlc()
         val game = account.match(port, asset)?.game ?: throw EpicException(EpicException.Reason.NOT_OWNED)
         // Epic has no Linux builds.
         if (asset.pcFiles?.build == "linux") throw EpicException(EpicException.Reason.NO_BUILD)
+        return plan("${port.id}/${asset.id}", port.name, game, asset.pcFiles, language)
+    }
+
+    /** All of [game] and its DLC, to run it as the Windows game it is. */
+    suspend fun planGame(key: String, appName: String, language: String): Planned {
+        account.completeDlc()
+        val game = account.library.value.firstOrNull { it.appName == appName } ?: throw EpicException(EpicException.Reason.NOT_OWNED)
+        return plan(key, game.title, game, null, language)
+    }
+
+    private suspend fun plan(key: String, label: String, game: EpicGame, pcFiles: io.github.kalasyan.recompa.core.catalog.PcFiles?, language: String): Planned {
         val read = mutableListOf(read(game, language))
         for (dlc in EpicContent.dlcOf(game, account.library.value)) {
             try {
@@ -61,19 +72,20 @@ class EpicDownloads(private val account: EpicAccount) {
                 if (e.reason != EpicException.Reason.NO_BUILD && e.reason != EpicException.Reason.NOT_OWNED) throw e
             }
         }
-        val plan = when (val p = EpicContent.plan("${port.id}/${asset.id}", port.name, read.map { it.first }, asset.pcFiles)) {
+        val plan = when (val p = EpicContent.plan(key, label, read.map { it.first }, pcFiles)) {
             is EpicContent.Planned.Ok -> p.plan
             is EpicContent.Planned.WrongGame -> throw EpicException(EpicException.Reason.WRONG_GAME)
         }
-        return Planned(plan, EpicContent.folderName(game.title).ifEmpty { game.appName }, read.map { it.second })
+        return Planned(plan, EpicContent.folderName(game.title).ifEmpty { game.appName }, read.map { it.second }, read.first().second.launchExe)
     }
 
     /** The files of [game]'s current build in [language]. */
     private suspend fun read(game: EpicGame, language: String): Pair<EpicContent.Part, Build> {
         val build = build(game.namespace, game.itemId, game.appName, fresh = true)
         val bytes = download(build)
-        val files = EpicContent.chooseFiles(EpicManifest.parse(bytes, build.secrets).files, language)
-        return EpicContent.Part(game, build.hash, files) to Build(game.appName, build.version, build.hash, bytes)
+        val manifest = EpicManifest.parse(bytes, build.secrets)
+        val files = EpicContent.chooseFiles(manifest.files, language)
+        return EpicContent.Part(game, build.hash, files) to Build(game.appName, build.version, build.hash, bytes, manifest.launchExe)
     }
 
     /** Keeps the manifests of a download about to start, and lets go of those no job in [plans] uses. */

@@ -47,7 +47,14 @@ class EpicFormatException(message: String) : Exception(message)
  * binary one and an older JSON one. The format was learned from Legendary (GPL-3.0,
  * github.com/legendary-gl/legendary); no code of Epic's is used.
  */
-class EpicManifest(val version: Int, val buildVersion: String, val files: List<EpicFile>, chunks: List<EpicChunk>) {
+class EpicManifest(
+    val version: Int,
+    val buildVersion: String,
+    val files: List<EpicFile>,
+    chunks: List<EpicChunk>,
+    /** The program that starts the game, from its folder; "" when the manifest hides or lacks it. */
+    val launchExe: String = "",
+) {
     val chunks: Map<String, EpicChunk> = chunks.associateBy { it.guid }
 
     /** Where [chunk] is, from the build's base URL. */
@@ -109,6 +116,7 @@ class EpicManifest(val version: Int, val buildVersion: String, val files: List<E
             r.int()
             r.string() // app name
             val buildVersion = r.string()
+            val launchExe = r.string()
             r.position = end
 
             // The chunks, a column at a time.
@@ -154,7 +162,7 @@ class EpicManifest(val version: Int, val buildVersion: String, val files: List<E
                 names = both.map { it.first }
                 links = both.map { it.second }
             }
-            return EpicManifest(version, buildVersion, List(count) { EpicFile(clean(names[it]), known(fileShas[it]), parts[it], tags[it], links[it]) }, chunks)
+            return EpicManifest(version, buildVersion, List(count) { EpicFile(clean(names[it]), known(fileShas[it]), parts[it], tags[it], links[it]) }, chunks, clean(launchExe))
         }
 
         /** Newer builds can hide the files' names: the block with them, opened. */
@@ -192,7 +200,7 @@ class EpicManifest(val version: Int, val buildVersion: String, val files: List<E
                     tags = f["InstallTags"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty(),
                 )
             }
-            return EpicManifest(version, o.text("BuildVersionString").orEmpty(), files, chunks)
+            return EpicManifest(version, o.text("BuildVersionString").orEmpty(), files, chunks, clean(o.text("LaunchExeString").orEmpty()))
         }
 
         /** The JSON form's numbers: each byte as three decimal digits, the lowest first. */

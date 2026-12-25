@@ -222,7 +222,7 @@ class SteamSession : Closeable {
         }
     }
 
-    data class AppInfo(val depots: List<SteamDepot>, val branches: List<SteamBranch>, val installdir: String?, val buildId: Long?)
+    data class AppInfo(val depots: List<SteamDepot>, val branches: List<SteamBranch>, val installdir: String?, val buildId: Long?, val launchExe: String)
 
     private fun parseAppInfo(kv: KeyValue): AppInfo {
         val depotsKv = kv["depots"]
@@ -242,7 +242,12 @@ class SteamSession : Closeable {
         }
         val installdir = kv["config"]["installdir"].value
         val buildId = depotsKv["branches"]["public"]["buildid"].value?.toLongOrNull()
-        return AppInfo(depots, branches, installdir, buildId)
+        // The first way to start it on Windows: Steam lists them in order.
+        val launch = kv["config"]["launch"].children.firstOrNull { l ->
+            val os = l["config"]["oslist"].value.orEmpty()
+            (os.isEmpty() || "windows" in os) && l["config"]["betakey"].value.isNullOrEmpty() && l["executable"].value.orEmpty().endsWith(".exe", ignoreCase = true)
+        }?.get("executable")?.value.orEmpty().replace('\\', '/').removePrefix("./")
+        return AppInfo(depots, branches, installdir, buildId, launch)
     }
 
     private val workshop by lazy {

@@ -7,6 +7,7 @@ import androidx.preference.PreferenceManager;
 
 import com.winlator.container.Container;
 import com.winlator.container.ContainerManager;
+import com.winlator.core.FileUtils;
 import com.winlator.core.TarCompressorUtils;
 import com.winlator.xenvironment.RootFS;
 import com.winlator.xenvironment.RootFSInstaller;
@@ -14,13 +15,48 @@ import com.winlator.xenvironment.RootFSInstaller;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
+
+import java.io.BufferedInputStream;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
 
 /** What PortKraken's screens use of the engine. Call from a background thread. */
 public abstract class WindowsEngine {
     public static boolean isInstalled(Context context) {
         RootFS rootFS = RootFS.find(context);
         return rootFS.isValid() && rootFS.getVersion() >= RootFSInstaller.LATEST_VERSION;
+    }
+
+    /** Puts the downloaded pack's files ("pack/lib", "pack/assets") in place of the ones before. */
+    public static boolean unpack(Context context, File tar) throws IOException {
+        Engine.init(context);
+        File dir = Engine.getDir(), next = new File(dir, "next");
+        FileUtils.delete(next);
+        String root = next.getCanonicalPath()+"/";
+        try (TarArchiveInputStream in = new TarArchiveInputStream(new BufferedInputStream(new FileInputStream(tar)))) {
+            TarArchiveEntry entry;
+            while ((entry = in.getNextEntry()) != null) {
+                File file = new File(next, entry.getName());
+                if (entry.isDirectory()) continue;
+                if (!entry.isFile() || !file.getCanonicalPath().startsWith(root)) return false;
+                file.getParentFile().mkdirs();
+                try (FileOutputStream out = new FileOutputStream(file)) {
+                    byte[] buffer = new byte[1 << 16];
+                    for (int n; (n = in.read(buffer)) != -1; ) out.write(buffer, 0, n);
+                }
+                // Code that is loaded must not be writable.
+                if (entry.getName().endsWith(".so")) file.setReadOnly();
+            }
+        }
+        File pack = new File(dir, "pack");
+        FileUtils.delete(pack);
+        boolean moved = new File(next, "pack").renameTo(pack);
+        FileUtils.delete(next);
+        return moved;
     }
 
     /** Unpacks Wine's system from the pack; PortKraken has already checked the pack and put it in place. */

@@ -1,0 +1,176 @@
+package io.github.kalasyan.recompa.sources
+
+import android.content.Context
+import android.content.Intent
+import com.winlator.WindowsEngine
+import io.github.kalasyan.recompa.BuildConfig
+import io.github.kalasyan.recompa.RecompaApplication
+import io.github.kalasyan.recompa.core.download.DownloadPlan
+import io.github.kalasyan.recompa.core.download.PlannedFile
+import io.github.kalasyan.recompa.core.library.WindowsPrograms
+import io.github.kalasyan.recompa.core.sources.FileSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
+
+/**
+ * The player's Windows games, installed whole from their Steam, GOG or Epic account and run by the
+ * engine inside PortKraken ([WindowsEngine]). The games go through [GameDownloads] like any other
+ * file, and so does the engine's pack, which is fetched with the first game.
+ */
+class WindowsGames(private val app: RecompaApplication) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val prefs = app.getSharedPreferences("windows_games", Context.MODE_PRIVATE)
+
+    /** An installed (or downloading) game: its folder and the program the player chose or the store named. */
+    data class Installed(val dir: File, val told: String, val chosen: String?)
+
+    private val _games = MutableStateFlow(prefs.all.mapNotNull { (key, v) -> read(v as? String)?.let { key to it } }.toMap())
+    val games: StateFlow<Map<String, Installed>> = _games.asStateFlow()
+
+    sealed interface Plan {
+        data object Asking : Plan
+        data class Ready(val bytes: Long, internal val plan: DownloadPlan, internal val dir: File, internal val told: String, internal val record: () -> Unit) : Plan
+        data class Error(val message: Int) : Plan
+    }
+
+    private val _plans = MutableStateFlow<Map<String, Plan>>(emptyMap())
+    /** What the store said about a game's files, by [PcGame.key]. */
+    val plans: StateFlow<Map<String, Plan>> = _plans.asStateFlow()
+
+    enum class Engine { MISSING, UNPACKING, READY, FAILED }
+
+    private val _engine = MutableStateFlow(if (WindowsEngine.isInstalled(app)) Engine.READY else Engine.MISSING)
+    val engine: StateFlow<Engine> = _engine.asStateFlow()
+
+    init {
+        // The pack arrived, now or while PortKraken was closed.
+        scope.launch {
+            app.gameDownloads.items.collect { items ->
+                if (items[ENGINE_KEY]?.status == GameDownloads.Status.Done && _engine.value != Engine.UNPACKING) unpack()
+            }
+        }
+    }
+
+    fun jobKey(game: PcGame) = "$PREFIX${game.key}"
+
+    /** Asks the store for a game's files, to show its size before installing it. */
+    fun ask(game: PcGame) {
+        val now = _plans.value[game.key]
+        if (now is Plan.Asking || now is Plan.Ready) return
+        _plans.update { it + (game.key to Plan.Asking) }
+        scope.launch {
+            val answer = runCatching { plan(game) }.getOrElse { Plan.Error(app.storePlans.message(it)) }
+            _plans.update { it + (game.key to answer) }
+        }
+    }
+
+    private suspend fun plan(game: PcGame): Plan.Ready {
+        val key = jobKey(game)
+        return when (game.source) {
+            FileSource.STEAM -> app.steamDownloads.planGame(key, game.title, game.id.toInt(), "en")
+                .let { ready(it.plan, it.installdir, it.launchExe) }
+            FileSource.GOG -> app.gogDownloads.planGame(key, game.title, game.id, "en")
+                .let { ready(it.plan, it.installDirectory, "") }
+            else -> app.epicDownloads.planGame(key, game.id, "en").let { p ->
+                ready(p.plan, p.folderName, p.launchExe) { app.epicDownloads.keep(p, app.gameDownloads.items.value.values.map { it.plan }) }
+            }
+        }
+    }
+
+    private fun ready(plan: DownloadPlan, folder: String, told: String, record: () -> Unit = {}): Plan.Ready {
+        // The store chose the folder's name: one plain name, whatever it says. The id keeps two games apart.
+        val name = io.github.kalasyan.recompa.core.epic.EpicContent.folderName(folder.replace("..", " ")).ifEmpty { "game" }.take(60)
+        val dir = File(root(), "$name (${plan.key.substringAfterLast(':').filter { it.isLetterOrDigit() }.take(12)})")
+        return Plan.Ready(plan.totalBytes ?: 0, plan, dir, told, record)
+    }
+
+    /** On the shared storage, where there is most room and file names ignore case as Windows does. */
+    private fun root() = File(app.getExternalFilesDir(null) ?: app.filesDir, "windows")
+
+    /** Installs a game [ask]ed for, and the engine when it isn't here yet. */
+    fun install(game: PcGame) {
+        val ready = _plans.value[game.key] as? Plan.Ready ?: return
+        save(game.key, Installed(ready.dir, ready.told, null))
+        ready.record()
+        app.gameDownloads.start(ready.plan, GameDownloads.Target.Dir(ready.dir.path))
+        getEngine()
+    }
+
+    fun delete(game: PcGame) {
+        val dir = _games.value[game.key]?.dir
+        app.gameDownloads.cancel(jobKey(game))
+        _games.update { it - game.key }
+        prefs.edit().remove(game.key).apply()
+        if (dir != null && dir.parentFile == root()) scope.launch { dir.deleteRecursively() }
+    }
+
+    val canGetEngine: Boolean get() = BuildConfig.WINDOWS_PACK_URL.isNotEmpty()
+
+    fun getEngine() {
+        if (_engine.value == Engine.READY || _engine.value == Engine.UNPACKING || !canGetEngine) return
+        val status = app.gameDownloads.items.value[ENGINE_KEY]?.status
+        if (status is GameDownloads.Status.Running || status == GameDownloads.Status.Queued) return
+        _engine.value = Engine.MISSING
+        val file = PlannedFile(PACK, BuildConfig.WINDOWS_PACK_BYTES, BuildConfig.WINDOWS_PACK_SHA1, BuildConfig.WINDOWS_PACK_URL)
+        val plan = DownloadPlan(ENGINE_KEY, ENGINE_SOURCE, app.getString(io.github.kalasyan.recompa.R.string.pc_engine), listOf(file))
+        // Room for the pack, its files and the Windows system made from them.
+        app.gameDownloads.start(plan, GameDownloads.Target.Dir(app.cacheDir.path), spaceFactor = 5)
+    }
+
+    private fun unpack() {
+        _engine.value = Engine.UNPACKING
+        val pack = File(app.cacheDir, PACK)
+        val ok = runCatching { WindowsEngine.unpack(app, pack) && WindowsEngine.install(app) }.getOrDefault(false)
+        pack.delete()
+        app.gameDownloads.clear(ENGINE_KEY)
+        _engine.value = if (ok) Engine.READY else Engine.FAILED
+    }
+
+    /** The programs that may start an installed game, the likeliest first. */
+    suspend fun programs(game: PcGame): List<String> = withContext(Dispatchers.IO) {
+        val here = _games.value[game.key] ?: return@withContext emptyList()
+        val files = here.dir.walkTopDown().maxDepth(8).filter { it.isFile && it.name.endsWith(".exe", ignoreCase = true) }
+            .associate { it.relativeTo(here.dir).path to it.length() }
+        val info = here.dir.listFiles { f -> f.name.startsWith("goggame-") && f.name.endsWith(".info") }.orEmpty().firstOrNull()
+        val told = here.told.ifEmpty { info?.let { WindowsPrograms.fromGogInfo(it.readText()) }.orEmpty() }
+        val found = WindowsPrograms.candidates(files, game.title, told)
+        listOfNotNull(here.chosen?.takeIf { it in files }).plus(found).distinct()
+    }
+
+    fun choose(game: PcGame, program: String) {
+        _games.value[game.key]?.let { save(game.key, it.copy(chosen = program)) }
+    }
+
+    /** Opens the game; false when it couldn't be prepared. */
+    suspend fun play(context: Context, game: PcGame, program: String): Boolean = withContext(Dispatchers.IO) {
+        val dir = _games.value[game.key]?.dir ?: return@withContext false
+        val intent: Intent = runCatching { WindowsEngine.launchIntent(app, dir, File(dir, program)) }.getOrNull() ?: return@withContext false
+        withContext(Dispatchers.Main) { runCatching { context.startActivity(intent) }.isSuccess }
+    }
+
+    private fun save(key: String, game: Installed) {
+        _games.update { it + (key to game) }
+        prefs.edit().putString(key, JSONObject().put("dir", game.dir.path).put("told", game.told).put("chosen", game.chosen).toString()).apply()
+    }
+
+    private fun read(text: String?): Installed? = runCatching {
+        val o = JSONObject(text!!)
+        Installed(File(o.getString("dir")), o.optString("told"), o.optString("chosen").ifEmpty { null })
+    }.getOrNull()
+
+    companion object {
+        private const val PREFIX = "windows/"
+        private const val PACK = "windows-engine.tar"
+        const val ENGINE_KEY = "windows-engine/pack"
+        const val ENGINE_SOURCE = "engine"
+    }
+}

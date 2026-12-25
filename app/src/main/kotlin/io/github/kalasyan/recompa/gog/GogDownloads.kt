@@ -31,10 +31,21 @@ class GogDownloads(private val account: GogAccount) {
 
     suspend fun plan(port: Port, fork: Fork?, asset: Asset, language: String): Planned {
         val productId = port.gogIdFor(fork) ?: throw GogException(GogException.Reason.NOT_OWNED)
+        return plan("${port.id}/${asset.id}", port.name, port.game, productId, port.gogBuildFor(fork), asset.pcFiles, language)
+    }
+
+    /** All of a game, to run it as the Windows game it is. */
+    suspend fun planGame(key: String, title: String, productId: String, language: String): Planned =
+        plan(key, title, title, productId, null, null, language)
+
+    private suspend fun plan(
+        key: String, label: String, folder: String, productId: String, fixedBuild: String?,
+        pcFiles: io.github.kalasyan.recompa.core.catalog.PcFiles?, language: String,
+    ): Planned {
         if (productId !in account.library.value) throw GogException(GogException.Reason.NOT_OWNED)
-        val os = if (asset.pcFiles?.build == "linux") "linux" else "windows"
+        val os = if (pcFiles?.build == "linux") "linux" else "windows"
         val buildsBody = account.get("$CONTENT/products/$productId/os/$os/builds?generation=2")
-        val build = when (val c = GogContent.chooseBuild(buildsBody, port.gogBuildFor(fork))) {
+        val build = when (val c = GogContent.chooseBuild(buildsBody, fixedBuild)) {
             is GogBuildChoice.Ok -> c.build
             GogBuildChoice.OnlyOld -> throw GogException(GogException.Reason.OLD_BUILD)
             GogBuildChoice.None -> throw GogException(GogException.Reason.NO_BUILD)
@@ -42,8 +53,8 @@ class GogDownloads(private val account: GogAccount) {
         val manifest = GogContent.parseBuildManifest(GogContent.manifestText(account.getBytes(build.link, auth = false)))
         val depots = GogContent.chooseDepots(manifest, GogContent.gogLanguage(language), account.library.value)
         val files = depots.associate { d -> d.manifest to depotFilesOf(d.manifest) }
-        val plan = GogContent.plan("${port.id}/${asset.id}", port.name, productId, files, asset.pcFiles)
-        return Planned(plan, manifest.installDirectory.ifEmpty { port.game }, build.id)
+        val plan = GogContent.plan(key, label, productId, files, pcFiles)
+        return Planned(plan, manifest.installDirectory.ifEmpty { folder }, build.id)
     }
 
     /** GOG's newest public build of [productId] for [os], or null when it has none (to tell an update). */

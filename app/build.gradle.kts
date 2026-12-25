@@ -61,7 +61,9 @@ android {
             }
         }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
         }
     }
@@ -82,7 +84,7 @@ android {
         resources {
             // JavaSteam's libraries (OkHttp 5, Ktor, protobuf) bring duplicate JVM-only metadata.
             excludes += listOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/INDEX.LIST", "META-INF/DEPENDENCIES",
-                "META-INF/io.netty.versions.properties", "META-INF/*.kotlin_module.bak")
+                "META-INF/io.netty.versions.properties", "org/bouncycastle/pqc/**", "META-INF/*.kotlin_module.bak")
         }
     }
 }

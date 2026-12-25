@@ -27,13 +27,13 @@
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
 
     <application
-        android:name=".RecompaApplication"
+        android:name=".PortKrakenApplication"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Recompa">
+        android:theme="@style/Theme.PortKraken">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -43,7 +43,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- portkraken://port/<id> opens that port's page (PortKraken keeps recompa://, so both can be installed). -->
+            <!-- portkraken://port/<id> opens that port's page. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -91,7 +91,7 @@
             android:name=".sdk.PickAssetActivity"
             android:exported="true"
             android:excludeFromRecents="true"
-            android:theme="@style/Theme.Recompa">
+            android:theme="@style/Theme.PortKraken">
             <intent-filter>
                 <action android:name="io.github.kalasyan.recompa.sdk.action.PICK_ASSET" />
                 <category android:name="android.intent.category.DEFAULT" />

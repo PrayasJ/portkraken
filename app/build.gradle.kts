@@ -5,12 +5,10 @@ plugins {
 }
 
 android {
-    namespace = "io.github.kalasyan.recompa"
+    namespace = "io.github.prayasj.portkraken"
     compileSdk = 35
 
     defaultConfig {
-        // Its own id, so it installs beside PortKraken. The code keeps PortKraken's packages, and with them
-        // the names ports use to ask for files (recompa-sdk).
         applicationId = "io.github.prayasj.portkraken"
         minSdk = 26
         targetSdk = 35
@@ -30,7 +28,7 @@ android {
         buildConfigField(
             "String",
             "CATALOG_URL",
-            "\"${providers.gradleProperty("recompa.catalogUrl").getOrElse("https://recompa.app/index.json")}\"",
+            "\"${providers.gradleProperty("portkraken.catalogUrl").getOrElse("https://recompa.app/index.json")}\"",
         )
     }
 
@@ -57,7 +55,7 @@ android {
     buildTypes {
         debug {
             // A preview build that installs beside the real app instead of over it.
-            providers.gradleProperty("recompa.preview").orNull?.let {
+            providers.gradleProperty("portkraken.preview").orNull?.let {
                 applicationIdSuffix = ".$it"
                 versionNameSuffix = "-$it"
             }

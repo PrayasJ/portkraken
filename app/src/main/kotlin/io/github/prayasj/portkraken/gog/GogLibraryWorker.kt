@@ -1,0 +1,40 @@
+package io.github.prayasj.portkraken.gog
+
+import android.content.Context
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import io.github.prayasj.portkraken.PortKrakenApplication
+import java.util.concurrent.TimeUnit
+
+/** Once a day, with a network: the games of the player's GOG account, looked up again. */
+class GogLibraryWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val account = (applicationContext as PortKrakenApplication).gog
+        if (account.login.value == null || account.login.value?.expired == true) return Result.success()
+        return runCatching {
+            account.refreshLibrary()
+            (applicationContext as PortKrakenApplication).updateChecker.checkGog()
+        }.fold({ Result.success() }, { e ->
+            if (e is GogException && e.reason == GogException.Reason.UNREACHABLE) Result.retry() else Result.success()
+        })
+    }
+
+    companion object {
+        private const val NAME = "gog-library"
+
+        fun schedule(context: Context) {
+            val request = PeriodicWorkRequestBuilder<GogLibraryWorker>(1, TimeUnit.DAYS)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
+            // UPDATE keeps the timing and replaces the stored class name, which changed after 1.0.0.
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
+        }
+
+        fun cancel(context: Context) = WorkManager.getInstance(context).cancelUniqueWork(NAME)
+    }
+}

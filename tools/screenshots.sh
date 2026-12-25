@@ -64,7 +64,7 @@ marked() {
   python3 tools/ui.py highlight "$OUT/$name.png" $box
 }
 
-adb shell am start -W -n "$PKG/io.github.kalasyan.recompa.MainActivity"
+adb shell am start -W -n "$PKG/io.github.prayasj.portkraken.MainActivity"
 # Let the catalog and its cover art load.
 sleep 30
 key KEYCODE_DPAD_RIGHT

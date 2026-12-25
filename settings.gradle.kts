@@ -20,7 +20,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "recompa"
+rootProject.name = "portkraken"
 
 include(":core")
 include(":app")

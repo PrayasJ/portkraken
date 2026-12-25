@@ -4,7 +4,6 @@
     <string name="gog_help">Sign in with GOG\'s own page to download the files of the games you own on GOG.</string>
     <string name="gog_sign_in">Sign in to GOG</string>
     <string name="gog_typing_hint">To type, use the touch screen or a keyboard.</string>
-    <string name="gog_connected">Connected as %1$s · Games: %2$d</string>
     <string name="gog_signed_out">Signed out of GOG on this device.</string>
     <string name="gog_expired">GOG no longer accepts this sign-in. Sign in to GOG again.</string>
     <string name="gog_err_unreachable">Can\'t reach GOG right now. Check your connection and try again.</string>

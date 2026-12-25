@@ -3,7 +3,6 @@
 <resources>
     <string name="epic_help">Sign in with Epic\'s own page to download the files of the games you own on Epic Games.</string>
     <string name="epic_sign_in">Sign in to Epic Games</string>
-    <string name="epic_connected">Connected as %1$s · Games: %2$d</string>
     <string name="epic_signed_out">Signed out of Epic Games on this device.</string>
     <string name="epic_expired">Epic no longer accepts this sign-in. Sign in to Epic Games again.</string>
     <string name="epic_err_unreachable">Can\'t reach Epic Games right now. Check your connection and try again.</string>

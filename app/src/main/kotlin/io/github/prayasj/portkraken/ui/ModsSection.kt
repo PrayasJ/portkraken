@@ -1,0 +1,204 @@
+package io.github.prayasj.portkraken.ui
+
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.prayasj.portkraken.R
+import io.github.prayasj.portkraken.PortKrakenApplication
+import android.text.format.Formatter
+import io.github.prayasj.portkraken.core.catalog.Port
+import io.github.prayasj.portkraken.core.library.Mod
+import io.github.prayasj.portkraken.core.library.ModRules
+import io.github.prayasj.portkraken.mods.ModManager
+import io.github.prayasj.portkraken.mods.SteamWorkshop
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** The mods of a port: where they go, each with its switch, and how to add more. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ModsSection(port: Port) {
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as PortKrakenApplication }
+    val mods = app.mods
+    val folders by mods.folders.collectAsStateWithLifecycle()
+    val all by mods.mods.collectAsStateWithLifecycle()
+    val states by mods.states.collectAsStateWithLifecycle()
+    val portFolders by app.portFolders.folders.collectAsStateWithLifecycle()
+    val login by app.steam.login.collectAsStateWithLifecycle()
+    val folder = folders[port.id]
+    val own = all[port.id].orEmpty()
+    val state = states[port.id]
+    val busy = state == ModManager.State.Busy
+    var placing by remember(port.id) { mutableStateOf<Mod?>(null) }
+    var deleting by remember(port.id) { mutableStateOf<Mod?>(null) }
+    var workshop by rememberSaveable(port.id) { mutableStateOf(false) }
+    val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val tree = result.data?.data ?: return@rememberLauncherForActivityResult
+        if (runCatching { context.contentResolver.takePersistableUriPermission(tree, flags) }.isSuccess) mods.setFolder(port.id, tree)
+    }
+    val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> if (uris.isNotEmpty()) mods.add(port.id, uris) }
+    val appId = port.steamFor(null)?.appid?.toInt()
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.mods_help), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FolderRow(stringResource(R.string.mods_folder), folder?.let(Uri::parse), !busy && mods.canChangeFolder(port.id)) {
+            runCatching { pickFolder.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(flags or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)) }
+        }
+        // The port's own folder, when the app already has it.
+        if (folder == null) portFolders[port.id]?.let { known ->
+            OutlinedButton(onClick = { mods.setFolder(port.id, Uri.parse(known)) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.mods_use_port_folder)) }
+        }
+        if (busy) SearchWait(stringResource(R.string.mods_working))
+        (state as? ModManager.State.Failed)?.let { failed ->
+            Text(when (failed.problem) {
+                ModManager.Problem.NOT_ZIP -> stringResource(R.string.mods_err_zip)
+                ModManager.Problem.UNSAFE -> stringResource(R.string.mods_err_unsafe)
+                ModManager.Problem.FOLDER -> stringResource(R.string.mods_err_folder)
+                ModManager.Problem.SPACE -> stringResource(R.string.mods_err_space)
+                ModManager.Problem.CLASH -> stringResource(R.string.mods_err_clash, failed.detail)
+            }, color = MaterialTheme.colorScheme.error)
+        }
+        own.forEach { mod ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(mod.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        if (mod.on) pluralStringResource(R.plurals.mods_on, mod.files.size, mod.files.size) else stringResource(if (mod.files.isEmpty()) R.string.mods_off else R.string.mods_half),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (mod.on || mod.files.isNotEmpty()) OutlinedButton(onClick = { mods.turnOff(port.id, mod.id) }, enabled = !busy, modifier = Modifier.focusRing()) { Text(stringResource(R.string.mods_turn_off)) }
+                else Button(onClick = { placing = mod }, enabled = !busy && folder != null, modifier = Modifier.focusRing()) { Text(stringResource(R.string.mods_turn_on)) }
+                TextButton(onClick = { deleting = mod }, enabled = !busy, modifier = Modifier.focusRing()) { Text(stringResource(R.string.mods_delete)) }
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { runCatching { pickFiles.launch(arrayOf("*/*")) } }, enabled = !busy, modifier = Modifier.focusRing()) { Text(stringResource(R.string.mods_add)) }
+            if (appId != null && login?.expired == false) OutlinedButton(onClick = { workshop = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.mods_workshop)) }
+        }
+    }
+    placing?.let { mod -> PlaceDialog(port, mod, mods) { placing = null } }
+    deleting?.let { mod ->
+        ConfirmDialog(
+            stringResource(R.string.mods_delete_title, mod.name), stringResource(R.string.mods_delete_text), stringResource(R.string.mods_delete),
+            onConfirm = {
+                mods.delete(port.id, mod.id)
+                deleting = null
+            },
+            onDismiss = { deleting = null },
+        )
+    }
+    if (workshop && appId != null) WorkshopDialog(port, appId, app.workshop) { workshop = false }
+}
+
+/** Where a mod goes inside the port's folder, and what it would put there. */
+@Composable
+private fun PlaceDialog(port: Port, mod: Mod, mods: ModManager, onDismiss: () -> Unit) {
+    var folder by rememberSaveable(mod.id) { mutableStateOf(mod.folder) }
+    val files by produceState(emptyList<String>(), mod.id) { value = withContext(Dispatchers.IO) { mods.files(port.id, mod.id) } }
+    val prefix = folder.trim().trim('/').let { if (it.isEmpty()) "" else "$it/" }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(mod.name) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.mods_place_help))
+                OutlinedTextField(folder, { folder = it.take(200) }, singleLine = true, label = { Text(stringResource(R.string.mods_place)) }, placeholder = { Text("mods") })
+                Text((files.take(SHOWN).map { prefix + it } + if (files.size > SHOWN) listOf("+${files.size - SHOWN}") else emptyList()).joinToString("\n"), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                mods.turnOn(port.id, mod.id, folder)
+                onDismiss()
+            }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.mods_turn_on)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+private const val SHOWN = 8
+
+/** The items of a game's Workshop the player is subscribed to, or one by its link. */
+@Composable
+private fun WorkshopDialog(port: Port, appId: Int, workshop: SteamWorkshop, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as PortKrakenApplication }
+    val lists by workshop.lists.collectAsStateWithLifecycle()
+    val problems by workshop.problems.collectAsStateWithLifecycle()
+    val asked by workshop.asked.collectAsStateWithLifecycle()
+    val downloads by app.gameDownloads.items.collectAsStateWithLifecycle()
+    val mods by app.mods.mods.collectAsStateWithLifecycle()
+    var link by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(appId) { workshop.list(appId) }
+
+    @Composable fun Get(id: Long) {
+        when {
+            mods[port.id].orEmpty().any { it.workshop == id } -> Text(stringResource(R.string.mods_added))
+            id in asked || SteamWorkshop.PREFIX + id in downloads -> Text(stringResource(R.string.phase_downloading))
+            else -> TextButton(onClick = { workshop.bring(port.id, appId, id) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.mods_get)) }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.mods_workshop)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.mods_workshop_help), style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(link, { link = it.take(300) }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.mods_link)) })
+                ModRules.workshopId(link)?.let { id ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("$id", Modifier.weight(1f))
+                        Get(id)
+                    }
+                    problems[id]?.let { Text(stringResource(app.storePlans.steamMessage(it)), color = MaterialTheme.colorScheme.error) }
+                }
+                when (val list = lists[appId]) {
+                    null, SteamWorkshop.Listing.Loading -> SearchWait(stringResource(R.string.mods_working))
+                    is SteamWorkshop.Listing.Failed -> {
+                        Text(stringResource(app.storePlans.steamMessage(list.reason)), color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = { workshop.list(appId, again = true) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.store_retry)) }
+                    }
+                    is SteamWorkshop.Listing.Ready -> if (list.items.isEmpty()) Text(stringResource(R.string.mods_workshop_none)) else list.items.forEach { item ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(item.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(problems[item.id]?.let { stringResource(app.storePlans.steamMessage(it)) } ?: Formatter.formatShortFileSize(context, item.size), style = MaterialTheme.typography.bodySmall)
+                            }
+                            Get(item.id)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_close)) } },
+    )
+}

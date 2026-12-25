@@ -21,7 +21,6 @@
     <string name="sources_connect_hint">Connect Steam, GOG, Epic Games or RomM in Accounts and sources to get the files from there.</string>
     <string name="romm_take_size">Bring from RomM · %s</string>
     <string name="filter_have">You have it</string>
-    <string name="sources_accounts_notice">PortKraken only uses your account to see and download the games you already own. Steam, GOG and Epic Games aren\'t affiliated with PortKraken.</string>
     <string name="files_pick_file">In the port, choose this file: %s</string>
     <string name="port_folder_title">The port\'s folder</string>
     <string name="port_folder_help">The port looks for its files in the folder %1$s of the internal storage. In the next screen, open that folder (if it isn\'t there, create it with New folder) and tap Use this folder.</string>
@@ -31,8 +30,6 @@
     <string name="settings_section_games">Your games</string>
     <string name="settings_section_look">Look</string>
     <string name="settings_section_device">Device</string>
-    <string name="settings_section_privacy">Notifications and privacy</string>
-    <string name="settings_section_about">About PortKraken</string>
     <string name="sources_not_connected">Not connected</string>
     <string name="sources_expired">Sign in again</string>
     <string name="sources_connected_as">Connected as %s</string>

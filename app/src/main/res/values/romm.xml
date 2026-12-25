@@ -17,7 +17,6 @@
     <string name="romm_err_failed">Something went wrong. Try again.</string>
     <string name="romm_cleartext_warning">%s is on the internet and uses http://, so the token would travel unencrypted. Use its https:// address if it has one.</string>
     <string name="romm_continue_anyway">Continue anyway</string>
-    <string name="romm_qr_help">Scan the code with a device signed in to RomM, or open %1$s and type the code %2$s.</string>
     <string name="romm_qr_left">Time left: %s</string>
     <string name="romm_use_code">Use a pairing code</string>
     <string name="romm_paste_token">Paste a token</string>

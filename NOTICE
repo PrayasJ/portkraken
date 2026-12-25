@@ -1,0 +1,15 @@
+PortKraken
+Licensed under the GNU General Public License, version 3 (see LICENSE).
+
+PortKraken is a modified version of Recompa (https://github.com/kalasyan/recompa),
+copyright kalasyan and its contributors, GPL-3.0. It has been changed since version
+0.6.4, from December 2026 on; every change is in this repository's commit history.
+The catalog of ports comes from the same project.
+
+The Windows engine
+------------------
+wine/     Modified from Amphora (https://github.com/amphora-dev/amphora),
+          Apache License 2.0 (wine/LICENSE). See wine/NOTICE.md.
+windows/  Modified from Winlator, GNU LGPL 2.1 (windows/LICENSE). See windows/NOTICE.md.
+
+Licences of the other parts are in licenses/.

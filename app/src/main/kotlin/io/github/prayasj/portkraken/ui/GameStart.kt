@@ -4,6 +4,7 @@ import android.app.Activity
 import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,11 +20,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.amphora.ui.theme.EngineLook
 import com.winlator.StartScreen
 import io.github.prayasj.portkraken.R
 import io.github.prayasj.portkraken.ui.theme.LocalPalette
@@ -34,6 +37,16 @@ import kotlinx.coroutines.delay
 internal object GameStart : StartScreen {
     override fun create(activity: Activity, name: String, onCancel: Runnable): View = ComposeView(activity).apply {
         setContent { PortKrakenTheme { Starting(name, onCancel::run) } }
+    }
+}
+
+/** The logo, name and letters for the screens around a game that runs on Wine for Android. */
+internal fun lookOfSessions(name: String) {
+    EngineLook.name = name
+    EngineLook.font = io.github.prayasj.portkraken.ui.theme.Rubik
+    EngineLook.mark = { modifier ->
+        val clock = rememberClock()
+        BoxWithConstraints(modifier) { Kraken(maxWidth, Color(0xFF7A55E6), Color.Black) { swimming(clock.value) } }
     }
 }
 

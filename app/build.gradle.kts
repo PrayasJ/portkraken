@@ -125,6 +125,7 @@ kotlin {
 dependencies {
     implementation(project(":core"))
     implementation(project(":windows"))
+    implementation(project(":wine"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

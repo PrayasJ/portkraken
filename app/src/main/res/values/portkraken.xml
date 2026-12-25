@@ -264,6 +264,9 @@
         <item quantity="other">%1$d games \u2022 %2$s</item>
     </plurals>
     <string name="pcf_reading">Reading about your games\u2026 %1$d of %2$d</string>
+    <string name="pc_get_engine">Get the Windows engine (%1$s)</string>
+    <string name="pc_starting">Starting…</string>
+    <string name="pc_other_engine">Try the other engine</string>
     <string name="pcs_windows">Waking up Windows…</string>
     <string name="pcs_game">Opening the game…</string>
     <string name="pcs_almost">Almost there. The first start takes the longest.</string>

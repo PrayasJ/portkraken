@@ -222,6 +222,7 @@ private fun Actions(game: PcGame) {
     val p = LocalPalette.current
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as PortKrakenApplication }
+    val host = androidx.activity.compose.LocalActivity.current
     val windows = app.windowsGames
     val installed by windows.games.collectAsStateWithLifecycle()
     val plans by windows.plans.collectAsStateWithLifecycle()
@@ -235,22 +236,35 @@ private fun Actions(game: PcGame) {
     var programs by remember(game.key) { mutableStateOf<List<String>?>(null) }
     LaunchedEffect(here) { if (here) programs = windows.programs(game) }
     var picking by remember { mutableStateOf(false) }
+    var starting by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     Column(Modifier.widthIn(max = 620.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when {
             here -> {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(
+                    if (engine != WindowsGames.Engine.READY && engine != WindowsGames.Engine.GETTING && engine != WindowsGames.Engine.UNPACKING && windows.canGetEngine) {
+                        Button(onClick = { windows.getEngine() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_get_engine, sizeText(windows.engineBytes))) }
+                    } else Button(
                         onClick = {
                             val program = programs?.firstOrNull() ?: return@Button
-                            scope.launch { if (!windows.play(context, game, program)) Toast.makeText(context, R.string.pc_cant_start, Toast.LENGTH_LONG).show() }
+                            val activity = host ?: return@Button
+                            scope.launch {
+                                starting = true
+                                val started = try { windows.play(activity, game, program) } finally { starting = false }
+                                if (!started) Toast.makeText(context, R.string.pc_cant_start, Toast.LENGTH_LONG).show()
+                            }
                         },
-                        enabled = !programs.isNullOrEmpty() && engine == WindowsGames.Engine.READY, modifier = Modifier.focusRing(),
+                        enabled = !starting && !programs.isNullOrEmpty() && engine == WindowsGames.Engine.READY, modifier = Modifier.focusRing(),
                     ) { Text(stringResource(R.string.pc_play)) }
+                    if (windows.hasOther && engine == WindowsGames.Engine.READY && !programs.isNullOrEmpty()) OutlinedButton(onClick = {
+                        val activity = host ?: return@OutlinedButton
+                        scope.launch { if (!windows.play(activity, game, programs!!.first(), other = true)) Toast.makeText(context, R.string.pc_cant_start, Toast.LENGTH_LONG).show() }
+                    }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_other_engine)) }
                     if (programs.orEmpty().size > 1) OutlinedButton(onClick = { picking = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_other_program)) }
                     OutlinedButton(onClick = { deleting = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_delete)) }
                 }
+                if (starting) ShortWait(stringResource(R.string.pc_starting))
                 val list = programs
                 if (list != null) Text(if (list.isEmpty()) stringResource(R.string.pc_no_program) else stringResource(R.string.pc_starts_with, list.first().substringAfterLast('/')),
                     style = MaterialTheme.typography.bodyMedium, color = p.muted)
@@ -262,7 +276,7 @@ private fun Actions(game: PcGame) {
                 Button(onClick = { windows.install(game) }, enabled = engine == WindowsGames.Engine.READY || windows.canGetEngine, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_install)) }
                 Text(stringResource(R.string.pc_size, sizeText(plan.bytes), storeName(game.source)), style = MaterialTheme.typography.bodyMedium, color = p.text)
                 if (engine != WindowsGames.Engine.READY) Text(
-                    if (windows.canGetEngine) stringResource(R.string.pc_engine_with, sizeText(BuildConfig.WINDOWS_PACK_BYTES)) else stringResource(R.string.pc_engine_none),
+                    if (windows.canGetEngine) stringResource(R.string.pc_engine_with, sizeText(windows.engineBytes)) else stringResource(R.string.pc_engine_none),
                     style = MaterialTheme.typography.bodyMedium, color = p.muted,
                 )
             }

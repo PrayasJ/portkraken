@@ -206,10 +206,15 @@ internal fun EngineCard() {
     val engine by app.windowsGames.engine.collectAsStateWithLifecycle()
     val downloads by app.gameDownloads.items.collectAsStateWithLifecycle()
     val job = downloads[WindowsGames.ENGINE_KEY]
+    val part by app.windowsGames.enginePart.collectAsStateWithLifecycle()
     if (engine == WindowsGames.Engine.READY || (engine == WindowsGames.Engine.MISSING && job == null)) return
     Column(Modifier.fillMaxWidth().background(p.surface, CardShape).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.pc_engine), style = MaterialTheme.typography.titleMedium, color = p.text)
         when {
+            engine == WindowsGames.Engine.GETTING -> {
+                Text(stringResource(R.string.pc_engine_getting), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                LinearProgressIndicator({ part }, Modifier.fillMaxWidth())
+            }
             engine == WindowsGames.Engine.UNPACKING -> ShortWait(stringResource(R.string.pc_engine_unpacking))
             engine == WindowsGames.Engine.FAILED -> {
                 Text(stringResource(R.string.pc_engine_failed), style = MaterialTheme.typography.bodyMedium, color = p.muted)

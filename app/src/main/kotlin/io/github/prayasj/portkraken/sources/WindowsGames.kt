@@ -16,6 +16,8 @@ import app.amphora.sdk.settings.SettingsCatalog
 import io.github.prayasj.portkraken.PortKrakenApplication
 import io.github.prayasj.portkraken.core.library.PcResolution
 import io.github.prayasj.portkraken.core.download.DownloadPlan
+import io.github.prayasj.portkraken.core.library.PcSetting
+import io.github.prayasj.portkraken.core.library.WindowsFolder
 import io.github.prayasj.portkraken.core.library.PcSettings
 import io.github.prayasj.portkraken.core.library.WindowsPrograms
 import io.github.prayasj.portkraken.core.sources.FileSource
@@ -212,7 +214,8 @@ class WindowsGames(private val app: PortKrakenApplication) {
         val info = here.dir.listFiles { f -> f.name.startsWith("goggame-") && f.name.endsWith(".info") }.orEmpty().firstOrNull()
         val told = here.told.ifEmpty { info?.let { WindowsPrograms.fromGogInfo(it.readText()) }.orEmpty() }
         val found = WindowsPrograms.candidates(files, game.title, told)
-        listOfNotNull(here.chosen?.takeIf { it in files }).plus(found).distinct()
+        val better = found.firstOrNull()?.let { needs(game)?.instead(it, files.keys) }
+        listOfNotNull(here.chosen?.takeIf { it in files }, better).plus(found).distinct()
     }
 
     fun choose(game: PcGame, program: String) {
@@ -220,7 +223,15 @@ class WindowsGames(private val app: PortKrakenApplication) {
     }
 
     private val known: PcSettings by lazy {
-        runCatching { app.assets.open("pc-settings.json").bufferedReader().use { PcSettings.parse(it.readText()) } }.getOrDefault(PcSettings())
+        listOf("pc-settings.json", "pc-settings-gamenative.json").map { name ->
+            runCatching { app.assets.open(name).bufferedReader().use { PcSettings.parse(it.readText()) } }.getOrDefault(PcSettings())
+        }.reduce(PcSettings::plus)
+    }
+
+    /** What [game] is known to need: by its number in its own store, else by the one it has on Steam. */
+    private fun needs(game: PcGame): PcSetting? {
+        val steam = app.gameInfos.infos.value[game.key]?.steam ?: 0
+        return known.of(listOfNotNull(game.key, if (steam != 0) "steam:$steam" else null))
     }
 
     /** Has the engine do ahead what a game's start would wait for, while its page is open. */
@@ -239,9 +250,16 @@ class WindowsGames(private val app: PortKrakenApplication) {
             is AddResult.AlreadyAdded -> added.game
             else -> return false
         }
-        val steam = if (game.source == FileSource.STEAM) game.id.toIntOrNull() ?: 0 else app.gameInfos.infos.value[game.key]?.steam ?: 0
-        val needs = known.of(steam)
-        sdk.settings.setGame(entry, SettingsCatalog.ENV, needs?.envLines?.ifEmpty { null })
+        val needs = needs(game)
+        if (needs != null && needs.writes) withContext(Dispatchers.IO) {
+            try {
+                sdk.sessions.windowsFolder(entry)?.let { WindowsFolder(it, dir).apply(needs) }
+            } catch (_: IOException) {
+                // The game may still run without.
+            }
+        }
+        sdk.settings.setGame(entry, "wine.sync", needs?.sync?.ifEmpty { null })
+        sdk.settings.setGame(entry, SettingsCatalog.ENV, needs?.envLines(Runtime.getRuntime().availableProcessors())?.ifEmpty { null })
         sdk.settings.setGame(entry, SettingsCatalog.DLL_OVERRIDES, needs?.dllLine?.ifEmpty { null })
         val told = app.getSharedPreferences("pc-size", Context.MODE_PRIVATE)
         val size = withContext(Dispatchers.IO) { sizeFor(entry.id, sizes(activity), told) }

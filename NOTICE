@@ -14,5 +14,10 @@ wine/     Modified from Amphora (https://github.com/amphora-dev/amphora),
 app/src/main/assets/pc-settings.json is taken from umu-protonfixes
 (https://github.com/Open-Wine-Components/umu-protonfixes), BSD 2-Clause
 (licenses/umu-protonfixes/LICENSE).
+Its game numbers for GOG and Epic are from umu-database
+(https://github.com/Open-Wine-Components/umu-database), GPL-3.0.
+
+app/src/main/assets/pc-settings-gamenative.json is taken from GameNative
+(https://github.com/utkarshdalal/GameNative), GPL-3.0.
 
 Licences of the other parts are in licenses/.

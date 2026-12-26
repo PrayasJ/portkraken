@@ -1,0 +1,32 @@
+{
+  "from": "GameNative bc02ebd (https://github.com/utkarshdalal/GameNative, GPL-3.0)",
+  "games": [
+    {"ids": ["steam:22300", "steam:22370", "epic:b1b4e0b67a044575820cb5e63028dcae", "gog:1454315831"], "game": "Fallout 3", "registry": {"HKLM\\Software\\Wow6432Node\\Bethesda Softworks\\Fallout3": {"Installed Path": "${install}"}}},
+    {"ids": ["steam:22380", "steam:22490", "epic:dabb52e328834da7bbe99691e374cb84", "gog:1454587428"], "game": "Fallout: New Vegas", "registry": {"HKLM\\Software\\Wow6432Node\\Bethesda Softworks\\FalloutNV": {"Installed Path": "${install}"}}},
+    {"ids": ["steam:22330", "epic:59a0c86d02da42e8ba6444cb171e61bf", "gog:1458058109"], "game": "The Elder Scrolls IV: Oblivion", "registry": {"HKLM\\Software\\Wow6432Node\\Bethesda Softworks\\Oblivion": {"Installed Path": "${install}"}}},
+    {"ids": ["gog:1141086411"], "game": "Silent Hill 4: The Room", "registry": {"HKLM\\Software\\Wow6432Node\\KONAMI\\SILENT HILL 4\\1.00.000": {"Install Language": "English", "Install Path": "${install}", "Movie Install": "${install}", "Uninstall Path": "${install}"}}},
+    {"ids": ["steam:1637320", "gog:1635627436"], "game": "Dome Keeper", "args": "--rendering-driver vulkan"},
+    {"ids": ["steam:220"], "game": "Half-Life 2", "args": "-game hl2_complete"},
+    {"ids": ["steam:400"], "game": "Portal", "args": "-game portal"},
+    {"ids": ["steam:3373660"], "game": "Look Outside", "args": "--no-sandbox"},
+    {"ids": ["steam:2868840"], "game": "Slay the Spire 2", "args": "--rendering-driver vulkan", "env": {"DOTNET_EnableWriteXorExecute": "0", "DOTNET_GCHeapHardLimit": "0x400000000"}},
+    {"ids": ["steam:413420"], "game": "Danganronpa 2: Goodbye Despair", "dlls": {"d3dx9_43": "n,b", "d3dcompiler_43": "n,b"}},
+    {"ids": ["steam:312520"], "game": "Rain World", "dlls": {"winhttp": "n,b"}},
+    {"ids": ["epic:e345fdb9186645a48d30c3f85a8951dc"], "game": "Kingdom Hearts III", "dlls": {"mf": "n", "mfmediaengine": "n"}},
+    {"ids": ["gog:1129934535"], "game": "Mars: War Logs", "args": "-lang=eng"},
+    {"ids": ["gog:1177610018"], "game": "Of Orcs and Men", "args": "-lang=eng"},
+    {"ids": ["gog:1787707874"], "game": "Bound by Flame", "args": "-lang=eng"},
+    {"ids": ["steam:990080", "epic:864c7bc2c2394f7dbd1b534aa068ff56"], "game": "Hogwarts Legacy", "delete": ["ProgramData/Hogwarts Legacy"]},
+    {"ids": ["steam:752580"], "game": "", "ini": [{"path": "${install}/Settings.ini", "values": {"Music": "0", "SoundFX": "1", "Speech": "1"}}]},
+    {"ids": ["steam:2694490"], "game": "Path of Exile 2", "ini": [{"path": "${user}/Documents/My Games/Path of Exile 2/poe2_production_Config.ini", "section": "DISPLAY", "values": {"renderer_type": "DirectX12"}, "create": true}]},
+    {"ids": ["steam:1962700"], "game": "Subnautica 2", "files": {"${user}/AppData/Local/Subnautica2/Saved/Config/Windows/Engine.ini": "[SectionsToSave]\nbCanSaveAllSections=true\n+Section=CurrentIniVersion\n\n[/Script/Engine.RendererSettings]\nr.Nanite=0\nr.DynamicGlobalIlluminationMethod=0\nr.ReflectionMethod=0\nr.ShadowQuality=0\nr.Shadow.CSM.MaxCascades=1\nr.Shadow.Virtual.Enable=0\nr.VolumetricFog=0\nr.GPUCrashDebugging=0\nr.BufferPool.FreeUnusedVariables=1\nr.D3D12.ZeroBufferAllocations=1\n\n[/Script/WindowsTargetPlatform.WindowsTargetSettings]\nr.D3D12.GlobalViewHeapSize=500000\nr.D3D12.LocalViewHeapSize=16384\nr.D3D12.MaxGraphicsResourceViewHeapSize=500000\nd3d12.MaxDescriptorHeaps=4096\n"}},
+    {"ids": ["gog:1207661743"], "game": "Heroes Chronicles", "program": {"Warlords.exe": "Warlords_og.exe"}},
+    {"ids": ["gog:1207661753"], "game": "Heroes Chronicles", "program": {"Underworld.exe": "Underworld_og.exe"}},
+    {"ids": ["gog:1207661763"], "game": "Heroes Chronicles", "program": {"Elements.exe": "Elements_og.exe"}},
+    {"ids": ["gog:1207661773"], "game": "Heroes Chronicles", "program": {"Dragons.exe": "Dragons_og.exe"}},
+    {"ids": ["gog:1207661783"], "game": "Heroes Chronicles", "program": {"WorldTree.exe": "WorldTree_og.exe"}},
+    {"ids": ["gog:1207661793"], "game": "Heroes Chronicles", "program": {"FieryMoon.exe": "FieryMoon_og.exe"}},
+    {"ids": ["gog:1207661803"], "game": "Heroes Chronicles", "program": {"Beastmaster.exe": "Beastmaster_og.exe"}},
+    {"ids": ["gog:1207661813"], "game": "Heroes Chronicles", "program": {"Sword.exe": "Sword_og.exe"}}
+  ]
+}

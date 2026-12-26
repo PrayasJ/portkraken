@@ -222,6 +222,13 @@ public class SessionController internal constructor(
         }
     }
 
+    /** The Windows folder of [game], made if it isn't there yet; null while something runs or without an engine. */
+    public suspend fun windowsFolder(game: Game): File? {
+        val installed = runtime.current ?: return null
+        if (isBusy()) return null
+        return prefixes.prepare(id = game.prefixId, runtime = installed)
+    }
+
     public fun standDown() {
         if (launching.value == null) context?.let(SessionWarmup::unbind)
     }

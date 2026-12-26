@@ -3,25 +3,83 @@ package io.github.prayasj.portkraken.core.library
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** What one PC game is known to need to start: arguments, variables, and which of its libraries to use. */
+/** What one PC game is known to need to run. */
 @Serializable
 data class PcSetting(
-    val steam: Int,
+    /** The game in the stores: "steam:220", "gog:1207658883", "epic:Catnip". */
+    val ids: List<String> = emptyList(),
     val game: String = "",
     val args: String = "",
     val env: Map<String, String> = emptyMap(),
     /** Library to order, as Wine takes it: "n,b" the game's own first, "b" Wine's, "" none. */
     val dlls: Map<String, String> = emptyMap(),
+    /** A program that doesn't work here to the one to start in its place, seen from its folder. */
+    val program: Map<String, String> = emptyMap(),
+    /** The engine's way to wait for threads, where the usual one is too new for the game. */
+    val sync: String = "",
+    /** The most processor cores the game can deal with; 0 for any number. */
+    val cores: Int = 0,
+    /** Key to its values, set where missing; "dword:" starts a number. */
+    val registry: Map<String, Map<String, String>> = emptyMap(),
+    val ini: List<PcIni> = emptyList(),
+    /** Path to the text of a file the game should find at its first start. */
+    val files: Map<String, String> = emptyMap(),
+    /** Folders on Windows' drive C to empty before each start. */
+    val delete: List<String> = emptyList(),
 ) {
-    val envLines: String get() = env.entries.joinToString("\n") { "${it.key}=${it.value}" }
+    /** The variables, one per line. Wine wants a number of cores together with which ones; the last are the fastest. */
+    fun envLines(coresHere: Int): String {
+        val limit = if (cores in 1 until coresHere) mapOf("WINE_CPU_TOPOLOGY" to "$cores:" + (coresHere - cores until coresHere).joinToString(",")) else emptyMap()
+        return (env + limit).entries.joinToString("\n") { "${it.key}=${it.value}" }
+    }
+
     val dllLine: String get() = dlls.entries.joinToString(";") { "${it.key}=${it.value}" }
+
+    /** Whether something has to be written before the game starts. */
+    val writes: Boolean get() = registry.isNotEmpty() || ini.isNotEmpty() || files.isNotEmpty() || delete.isNotEmpty()
+
+    operator fun plus(o: PcSetting) = PcSetting(
+        ids, game.ifEmpty { o.game }, listOf(args, o.args).filter { it.isNotEmpty() }.distinct().joinToString(" "), env + o.env, dlls + o.dlls, program + o.program,
+        o.sync.ifEmpty { sync }, if (o.cores > 0) o.cores else cores, registry + o.registry, ini + o.ini, files + o.files, delete + o.delete,
+    )
+
+    /** The program to start in place of [chosen], if that is one that doesn't work and the other is among [all]. */
+    fun instead(chosen: String, all: Collection<String>): String? {
+        val path = chosen.replace('\\', '/')
+        for ((from, to) in program) {
+            val start = path.length - from.length
+            if (start < 0 || !path.endsWith(from, ignoreCase = true) || start > 0 && path[start - 1] != '/') continue
+            val parts = ArrayList<String>()
+            for (part in (path.take(start) + to).split('/')) when (part) {
+                "", "." -> Unit
+                ".." -> parts.removeLastOrNull() ?: return null
+                else -> parts += part
+            }
+            val target = parts.joinToString("/")
+            return all.firstOrNull { it.replace('\\', '/').equals(target, ignoreCase = true) }
+        }
+        return null
+    }
 }
 
-/** The list that comes with the app (`pc-settings.json`), by the game's Steam number. */
+/** Values to set in a settings file of the game; [create] also where there is no file yet. */
+@Serializable
+data class PcIni(val path: String, val section: String = "", val values: Map<String, String>, val create: Boolean = false)
+
+/** The lists that come with the app (`pc-settings*.json`). */
 @Serializable
 class PcSettings(private val from: String = "", private val games: List<PcSetting> = emptyList()) {
-    fun of(steam: Int): PcSetting? = if (steam == 0) null else games.firstOrNull { it.steam == steam }
-    val size: Int get() = games.size
+    private val byId: Map<String, PcSetting> by lazy {
+        val all = HashMap<String, PcSetting>()
+        for (g in games) for (id in g.ids) all[id] = all[id]?.plus(g) ?: g
+        all
+    }
+
+    /** What is known for the game under the first of [ids] that is listed. */
+    fun of(ids: List<String>): PcSetting? = ids.firstNotNullOfOrNull { byId[it] }
+    val size: Int get() = byId.size
+
+    operator fun plus(other: PcSettings) = PcSettings(from, games + other.games)
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true }

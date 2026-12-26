@@ -39,6 +39,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -83,6 +84,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -182,6 +184,11 @@ internal interface OverlayActions {
     fun setTouchMode(mode: TouchMode)
 
     fun setVirtualGamepad(enabled: Boolean)
+
+    fun setPadTheme(theme: app.amphora.sdk.pad.PadTheme)
+
+    /** Closes the menu and lets the on-screen buttons be moved around. */
+    fun editPad()
 
     fun setGamepadScale(scale: GamepadScale)
 
@@ -1527,6 +1534,26 @@ private fun QuickTab(ui: SessionUi, actions: OverlayActions) {
                         label = { it.label },
                     )
                 }
+                app.amphora.sdk.pad.PadTheme.entries.chunked(3).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { theme ->
+                            val picked = theme == ui.padTheme
+                            Column(
+                                Modifier.weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (picked) colors.accentSoft else colors.surfaceRaised)
+                                    .border(1.dp, if (picked) colors.accent else colors.hairline, RoundedCornerShape(12.dp))
+                                    .selectable(picked, role = Role.RadioButton) { actions.setPadTheme(theme) }
+                                    .padding(8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                app.amphora.sdk.pad.PadThemePicture(theme, Modifier.fillMaxWidth().height(48.dp))
+                                Text(stringResource(theme.label), style = MaterialTheme.typography.bodySmall, color = colors.text)
+                            }
+                        }
+                    }
+                }
+                AmphoraButton(stringResource(R.string.amphora_pad_edit), onClick = actions::editPad, modifier = Modifier.fillMaxWidth())
             }
         }
     }

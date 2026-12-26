@@ -29,6 +29,7 @@
     <string name="files_deleting">Deleting the files…</string>
     <string name="settings_section_games">Your games</string>
     <string name="settings_section_look">Look</string>
+    <string name="settings_pad_look">On-screen controller for PC games</string>
     <string name="settings_section_device">Device</string>
     <string name="sources_not_connected">Not connected</string>
     <string name="sources_expired">Sign in again</string>

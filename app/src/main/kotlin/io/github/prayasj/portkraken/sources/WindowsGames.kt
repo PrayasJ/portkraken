@@ -1,5 +1,7 @@
 package io.github.prayasj.portkraken.sources
 
+import java.io.IOException
+import android.content.SharedPreferences
 import android.content.Context
 import android.os.Build
 import android.app.Activity
@@ -12,6 +14,7 @@ import app.amphora.sdk.session.LaunchResult
 import app.amphora.sdk.session.LaunchTarget
 import app.amphora.sdk.settings.SettingsCatalog
 import io.github.prayasj.portkraken.PortKrakenApplication
+import io.github.prayasj.portkraken.core.library.PcResolution
 import io.github.prayasj.portkraken.core.download.DownloadPlan
 import io.github.prayasj.portkraken.core.library.PcSettings
 import io.github.prayasj.portkraken.core.library.WindowsPrograms
@@ -238,13 +241,43 @@ class WindowsGames(private val app: PortKrakenApplication) {
         }
         val steam = if (game.source == FileSource.STEAM) game.id.toIntOrNull() ?: 0 else app.gameInfos.infos.value[game.key]?.steam ?: 0
         val needs = known.of(steam)
-        sdk.settings.setGame(entry, SettingsCatalog.ARGS, needs?.args?.ifEmpty { null })
         sdk.settings.setGame(entry, SettingsCatalog.ENV, needs?.envLines?.ifEmpty { null })
         sdk.settings.setGame(entry, SettingsCatalog.DLL_OVERRIDES, needs?.dllLine?.ifEmpty { null })
+        val told = app.getSharedPreferences("pc-size", Context.MODE_PRIVATE)
+        val size = withContext(Dispatchers.IO) { sizeFor(entry.id, sizes(activity), told) }
+        sdk.settings.setGame(entry, SettingsCatalog.RESOLUTION, "custom")
+        sdk.settings.setGame(entry, SettingsCatalog.RESOLUTION_CUSTOM, size.toString())
+        // Unity remembers the size of its first start. It is told a new one once, so that one picked in the game stays.
+        val unity = withContext(Dispatchers.IO) { File(exe.parentFile, exe.nameWithoutExtension + "_Data").isDirectory }
+        val resize = if (unity && told.getString(entry.id, null) != size.toString()) "-screen-width ${size.width} -screen-height ${size.height}" else ""
+        sdk.settings.setGame(entry, SettingsCatalog.ARGS, "${needs?.args.orEmpty()} $resize".trim().ifEmpty { null })
         return when (sdk.sessions.launch(LaunchTarget.Play(entry), hostActivity = activity, launchStartedAt = System.currentTimeMillis())) {
-            is LaunchResult.Started, is LaunchResult.Busy -> true
+            is LaunchResult.Started -> {
+                told.edit().putString(entry.id, size.toString()).apply()
+                true
+            }
+            is LaunchResult.Busy -> true
             else -> false
         }
+    }
+
+    /** The size for the next start of a game: as big as it stays smooth, and without the bars some games draw at the biggest. */
+    private fun sizeFor(id: String, sizes: List<PcResolution>, told: SharedPreferences): PcResolution {
+        val bars = told.getStringSet("bars:$id", null).orEmpty().toMutableSet()
+        val last = PcResolution.parse(told.getString(id, null))
+        val took = try {
+            File(app.filesDir, "amphora/prefixes/$id/user.reg").takeIf(File::isFile)?.useLines(block = PcResolution::ofUnity)
+        } catch (_: IOException) { null }
+        if (last != null && took != null && took.leavesBarsOn(last) && bars.add(last.toString())) told.edit().putStringSet("bars:$id", bars).apply()
+        val speeds = try { File(app.filesDir, "pc-speed/$id").takeIf(File::isFile)?.readText() } catch (_: IOException) { null }
+        return PcResolution.pick(sizes.filter { it.toString() !in bars }.ifEmpty { sizes }, PcResolution.speeds(speeds))
+    }
+
+    /** The picture sizes for this screen, its own first. */
+    private fun sizes(activity: Activity): List<PcResolution> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return PcResolution.sizes(0, 0)
+        val screen = activity.windowManager.maximumWindowMetrics.bounds
+        return PcResolution.sizes(screen.width(), screen.height())
     }
 
     private fun save(key: String, game: Installed) {

@@ -34,4 +34,5 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.xz)
+    testImplementation(libs.junit)
 }

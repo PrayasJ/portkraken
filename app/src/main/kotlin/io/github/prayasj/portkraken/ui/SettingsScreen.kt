@@ -1,5 +1,10 @@
 package io.github.prayasj.portkraken.ui
 
+import app.amphora.sdk.pad.PadThemePicture
+import app.amphora.sdk.pad.PadTheme
+import io.github.prayasj.portkraken.sources.WindowsGames
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.ui.graphics.Brush
 import android.content.Context
 import android.content.Intent
 import android.hardware.display.DisplayManager
@@ -344,6 +349,38 @@ private fun Look(narrow: Boolean) {
     Part(2, stringResource(R.string.settings_section_look)) {
         val names = listOf(R.string.theme_dark, R.string.theme_light, R.string.theme_system)
         Cells(3, 3, if (narrow) 10.dp else 14.dp) { i, modifier -> ThemePicture(stringResource(names[i]), i, ThemeChoice.entries[i] == theme, modifier) { prefs.setTheme(ThemeChoice.entries[i]) } }
+        // The controller is for PC games: only where they run.
+        val context = LocalContext.current
+        val support by remember(context) { (context.applicationContext as PortKrakenApplication).windowsGames.support }.collectAsStateWithLifecycle()
+        if (support == WindowsGames.Support.YES) {
+            var pad by remember { mutableStateOf(PadTheme.chosen(context)) }
+            // It can also be changed in a game's menu.
+            LifecycleResumeEffect(Unit) {
+                pad = PadTheme.chosen(context)
+                onPauseOrDispose { }
+            }
+            Text(stringResource(R.string.settings_pad_look), style = MaterialTheme.typography.titleSmall, color = LocalPalette.current.text, modifier = Modifier.padding(start = 4.dp, top = 10.dp))
+            Cells(if (narrow) 2 else 3, PadTheme.entries.size, if (narrow) 10.dp else 14.dp) { i, modifier ->
+                val theme = PadTheme.entries[i]
+                PadCard(theme, theme == pad, modifier) {
+                    pad = theme
+                    PadTheme.choose(context, theme)
+                }
+            }
+        }
+    }
+}
+
+/** The on-screen controller in one of its looks, over a scene that is bright on one side and dark on the other. */
+@Composable
+private fun PadCard(theme: PadTheme, picked: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    val back by animateColorAsState(if (picked) p.accent else p.surface, tween(220), label = "pad")
+    Column(modifier.pressable(Role.RadioButton, onClick).background(back, CardShape).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1.75f).clip(KeyShape).background(Brush.linearGradient(listOf(Color(0xFF7FB6D6), Color(0xFF3B5E86), Color(0xFF1B2136))))) {
+            PadThemePicture(theme, Modifier.fillMaxSize().padding(8.dp))
+        }
+        Text(stringResource(theme.label), style = MaterialTheme.typography.titleSmall, color = if (picked) p.onAccent else p.text, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
     }
 }
 

@@ -24,6 +24,7 @@ import app.amphora.sdk.internal.window.TouchMode
 import app.amphora.sdk.internal.window.TrackpadCursorState
 import app.amphora.sdk.internal.window.WindowTree
 import app.amphora.sdk.session.SessionPhase
+import app.amphora.sdk.pad.PadTheme
 import app.amphora.sdk.settings.Resolution
 import java.io.File
 import java.io.IOException
@@ -105,10 +106,10 @@ internal enum class GamepadScale(val factor: Float) {
 }
 
 /** On-screen virtual gamepad surface opacity preset. */
-internal enum class GamepadOpacity(val surfaceAlpha: Float, val label: String) {
-    Subtle(0.35f, "35%"),
-    Balanced(0.55f, "55%"),
-    Bold(0.75f, "75%"),
+internal enum class GamepadOpacity(val strength: Float, val label: String) {
+    Subtle(0.5f, "50%"),
+    Balanced(0.75f, "75%"),
+    Bold(1f, "100%"),
 }
 
 internal data class SessionUi(
@@ -131,6 +132,11 @@ internal data class SessionUi(
     val virtualGamepad: Boolean = false,
     val gamepadScale: GamepadScale = GamepadScale.Standard,
     val gamepadOpacity: GamepadOpacity = GamepadOpacity.Balanced,
+    val padLayout: PadLayout = PadLayout(),
+    val padTheme: PadTheme = PadTheme.Kraken,
+    /** The on-screen buttons are being moved around; the game gets no touches meanwhile. */
+    val padEditing: Boolean = false,
+    val padPicked: PadPart? = null,
     val physicalGamepads: Int = 0,
     val dpi: Int,
     val runtime: String,
@@ -208,6 +214,7 @@ internal object SessionHost : WindowTree.Events {
     private var contentSettleJob: Job? = null
     private var startedAt = 0L
     private var heartbeat: Job? = null
+    private var speed: Job? = null
     private var endVeil: CompletableDeferred<Unit>? = null
     private var exitStopped: CompletableDeferred<Unit>? = null
     private var activityStarted = false
@@ -242,6 +249,45 @@ internal object SessionHost : WindowTree.Events {
         val drained = WineDriver.drainPresents(presentDrainBuf)
         for (i in 0 until drained) host.recordPresent(presentDrainBuf[i])
         return host.presentMetrics()
+    }
+
+    /**
+     * Notes in [file] how fast the game runs at this picture size, for the app to choose the size of its next start.
+     * The slower quarter counts: menus and pauses between scenes would make a slow game look smooth.
+     */
+    private fun measure(file: File, desktop: Resolution) {
+        speed?.cancel()
+        speed = scope.launch {
+            val seen = ArrayList<Float>()
+            var still = 0
+            while (isActive) {
+                delay(SPEED_EVERY_MS)
+                val ui = _ui.value ?: continue
+                val since = ui.runningSince ?: continue
+                if (ui.stage != Stage.Running || ui.menuOpen || ui.padEditing || !activityStarted) continue
+                // Loading and the first shaders say nothing about the game.
+                if (System.currentTimeMillis() - since < SPEED_AFTER_MS) continue
+                val fps = presentMetrics().fps
+                if (fps < 1f) {
+                    // No picture for this long: the graphics driver gave up, which big pictures make more likely.
+                    if (++still == STILL_LIMIT) note(file, desktop, 1f)
+                    continue
+                }
+                still = 0
+                seen += fps
+                if (seen.size >= SPEED_LEAST && seen.size % 10 == 0) note(file, desktop, seen.sorted()[seen.size / 4])
+            }
+        }
+    }
+
+    private suspend fun note(file: File, desktop: Resolution, fps: Float) = withContext(Dispatchers.IO) {
+        try {
+            file.parentFile?.mkdirs()
+            val others = if (file.exists()) file.readLines().filter { it.isNotBlank() && !it.startsWith("$desktop ") } else emptyList()
+            file.writeText((others + String.format(java.util.Locale.ROOT, "%s %.1f", desktop, fps)).joinToString("\n"))
+        } catch (e: IOException) {
+            AmphoraLog.w("speed not noted", e)
+        }
     }
 
     @MainThread
@@ -332,6 +378,9 @@ internal object SessionHost : WindowTree.Events {
                 hudCorner = HudCorner.entries.firstOrNull { it.name == kept.getString(KEY_HUD_CORNER, null) } ?: HudCorner.TopRight,
                 gamepadScale = GamepadScale.entries.firstOrNull { it.name == kept.getString(KEY_PAD_SCALE, null) } ?: GamepadScale.Standard,
                 gamepadOpacity = GamepadOpacity.entries.firstOrNull { it.name == kept.getString(KEY_PAD_OPACITY, null) } ?: GamepadOpacity.Balanced,
+                // A game nobody arranged the buttons in starts with the last arrangement made.
+                padTheme = PadTheme.chosen(app),
+                padLayout = PadLayout.decode(kept.getString(KEY_PAD_LAYOUT + spec.gameId, null) ?: kept.getString(KEY_PAD_LAYOUT, null)),
             )
         surface?.mode = scale
         log.line("session process pid ${Process.myPid()}, screen ${screenWidth}x$screenHeight, desktop $desktop")
@@ -353,6 +402,8 @@ internal object SessionHost : WindowTree.Events {
                         writeRecord()
                     }
                 }
+
+            spec.gameId?.let { measure(File(context.filesDir, "$SPEED_DIR/$it"), desktop) }
 
             try {
                 withContext(Dispatchers.IO) { WineDriver.load(File(spec.unixLibDir)) }
@@ -697,8 +748,42 @@ internal object SessionHost : WindowTree.Events {
             }
         } else {
             disconnectVirtualGamepad(OVERLAY_GAMEPAD_ID)
-            _ui.update { it?.copy(virtualGamepad = false) }
+            _ui.update { it?.copy(virtualGamepad = false, padEditing = false, padPicked = null) }
         }
+    }
+
+    /** Starts or ends moving the on-screen buttons around. */
+    @MainThread
+    fun editPad(on: Boolean) {
+        _ui.update { it?.copy(padEditing = on && it.virtualGamepad, padPicked = null, menuOpen = false) }
+    }
+
+    @MainThread
+    fun pickPad(part: PadPart?) {
+        _ui.update { it?.copy(padPicked = part) }
+    }
+
+    @MainThread
+    fun changePad(layout: PadLayout) {
+        keep {
+            putString(KEY_PAD_LAYOUT + _ui.value?.gameId, layout.encode())
+            putString(KEY_PAD_LAYOUT, layout.encode())
+        }
+        _ui.update { it?.copy(padLayout = layout) }
+    }
+
+    @MainThread
+    fun setPadTheme(theme: PadTheme) {
+        appContext?.let { PadTheme.choose(it, theme) }
+        _ui.update { it?.copy(padTheme = theme) }
+    }
+
+    @MainThread
+    fun resizePad(part: PadPart, by: Float) {
+        val layout = _ui.value?.padLayout ?: return
+        val change = layout.of(part)
+        val size = Math.round((change.size + by) * 10) / 10f
+        changePad(layout.with(part, change.copy(size = size.coerceIn(PadLayout.SMALLEST, PadLayout.BIGGEST))))
     }
 
     @MainThread
@@ -735,25 +820,19 @@ internal object SessionHost : WindowTree.Events {
         }
     }
 
-    @Suppress("LongParameterList")
-    fun updateOverlayGamepad(
-        buttons: Int,
-        lx: Int,
-        ly: Int,
-        rx: Int,
-        ry: Int,
-        lt: Int,
-        rt: Int,
-        hatX: Int,
-        hatY: Int,
-    ) {
-        updateVirtualGamepad(OVERLAY_GAMEPAD_ID, buttons, lx, ly, rx, ry, lt, rt, hatX, hatY)
+    fun updateOverlayGamepad(pad: PadReport) {
+        fun stick(v: Float, up: Boolean = false) = SessionGamepad.scaleStick(v, 0f, invert = up)
+        updateVirtualGamepad(
+            OVERLAY_GAMEPAD_ID, pad.buttons, stick(pad.lx), stick(pad.ly, up = true), stick(pad.rx), stick(pad.ry, up = true),
+            if (pad.lt) TRIGGER_FULL else 0, if (pad.rt) TRIGGER_FULL else 0, pad.hatX, pad.hatY,
+        )
     }
 
     fun toggleMenu() {
         _ui.update { ui ->
             when {
                 ui == null -> null
+                ui.padEditing -> ui.copy(padEditing = false, padPicked = null)
                 ui.stage == Stage.Running -> ui.copy(menuOpen = !ui.menuOpen)
                 else -> ui
             }
@@ -831,6 +910,8 @@ internal object SessionHost : WindowTree.Events {
         contentSettleJob = null
         heartbeat?.cancel()
         heartbeat = null
+        speed?.cancel()
+        speed = null
         padFollows = false
         gamepad?.stop()
         gamepad = null
@@ -860,6 +941,8 @@ internal object SessionHost : WindowTree.Events {
         contentSettleJob = null
         heartbeat?.cancel()
         heartbeat = null
+        speed?.cancel()
+        speed = null
         padFollows = false
         gamepad?.stop()
         gamepad = null
@@ -891,6 +974,12 @@ internal object SessionHost : WindowTree.Events {
     private const val CONTENT_SETTLE_GDI_MS = 120L
     private const val CONTENT_SETTLE_3D_MS = 420L
     private const val CONTENT_SETTLE_3D_NATIVE_MS = 3_500L
+    /** Read by the app, see WindowsGames. */
+    private const val SPEED_DIR = "pc-speed"
+    private const val SPEED_EVERY_MS = 2_000L
+    private const val SPEED_AFTER_MS = 30_000L
+    private const val SPEED_LEAST = 30
+    private const val STILL_LIMIT = 8
     private const val UX_PREFS = "amphora_session_ux"
     private const val KEY_TRACKPAD_GUIDE_SHOWN = "trackpad_guide_shown"
     private const val KEY_MENU_HANDLE_VISIBLE = "menu_handle_visible"
@@ -899,6 +988,8 @@ internal object SessionHost : WindowTree.Events {
     private const val KEY_HUD_CORNER = "hud_corner"
     private const val KEY_SCALE = "scale:"
     private const val KEY_PAD = "pad:"
+    private const val KEY_PAD_LAYOUT = "pad_layout:"
+    private const val TRIGGER_FULL = 32767
     private const val KEY_PAD_SCALE = "pad_scale"
     private const val KEY_PAD_OPACITY = "pad_opacity"
     private const val KEY_HUD_LOCKED = "hud_locked"

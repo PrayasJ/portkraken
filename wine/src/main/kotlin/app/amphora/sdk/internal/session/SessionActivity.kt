@@ -74,7 +74,8 @@ internal class SessionActivity : ComponentActivity() {
     private lateinit var hudLayer: TouchPassthroughLayout
     private lateinit var perfHudHost: LockableHudLayout
     private lateinit var perfHudView: ComposeView
-    private lateinit var gamepadLayer: ComposeView
+    private lateinit var gamepadLayer: TouchPadView
+    private lateinit var padEditBar: ComposeView
     private lateinit var menuHandle: ComposeView
     private lateinit var overlayHost: OverlayHostLayout
     private lateinit var overlay: ComposeView
@@ -185,21 +186,19 @@ internal class SessionActivity : ComponentActivity() {
 
         // Layer 2: Virtual Xbox controller (only visible when toggled on; empty areas pass through).
         gamepadLayer =
+            TouchPadView(this).apply {
+                isVisible = false
+                onReport = SessionHost::updateOverlayGamepad
+                onPick = SessionHost::pickPad
+                onMoved = SessionHost::changePad
+            }
+        padEditBar =
             ComposeView(this).apply {
                 setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
                 isVisible = false
                 setContent {
                     val ui by SessionHost.ui.collectAsStateWithLifecycle()
-                    val currentUi = ui
-                    if (currentUi?.virtualGamepadVisible == true) {
-                        AmphoraTheme {
-                            VirtualGamepadOverlay(
-                                scaleFactor = currentUi.gamepadScale.factor,
-                                surfaceAlpha = currentUi.gamepadOpacity.surfaceAlpha,
-                                onUpdate = SessionHost::updateOverlayGamepad,
-                            )
-                        }
-                    }
+                    AmphoraTheme { ui?.let { if (it.padEditing) PadEditBar(it) } }
                 }
             }
 
@@ -283,6 +282,7 @@ internal class SessionActivity : ComponentActivity() {
             FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.START),
         )
         root.addView(gamepadLayer, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        root.addView(padEditBar, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER))
         root.addView(
             menuHandle,
             FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL),
@@ -299,6 +299,7 @@ internal class SessionActivity : ComponentActivity() {
             safeInsetTop = safe.top
             safeInsetRight = safe.right
             safeInsetBottom = safe.bottom
+            gamepadLayer.setSides(safe.left, safe.right)
             applyPerfHudPosition(animate = false)
             val visible = windowInsets.isVisible(WindowInsetsCompat.Type.ime())
             if (imeVisible && !visible) keyboardClosed()
@@ -380,6 +381,10 @@ internal class SessionActivity : ComponentActivity() {
             override fun setTouchMode(mode: TouchMode) = SessionHost.setTouchMode(mode)
 
             override fun setVirtualGamepad(enabled: Boolean) = SessionHost.setVirtualGamepad(enabled)
+
+            override fun setPadTheme(theme: app.amphora.sdk.pad.PadTheme) = SessionHost.setPadTheme(theme)
+
+            override fun editPad() = SessionHost.editPad(true)
 
             override fun setGamepadScale(scale: GamepadScale) = SessionHost.setGamepadScale(scale)
 
@@ -511,7 +516,11 @@ internal class SessionActivity : ComponentActivity() {
         if (gamepadLayer.isVisible != padVisible) {
             gamepadLayer.isVisible = padVisible
         }
-        val handleVisible = ui?.stage == Stage.Running && !visible && ui.menuHandleVisible
+        if (padVisible && ui != null) {
+            gamepadLayer.show(ui.padLayout, ui.gamepadScale.factor, ui.gamepadOpacity.strength, ui.padTheme, ui.padEditing, ui.padPicked)
+        }
+        padEditBar.isVisible = padVisible && ui?.padEditing == true
+        val handleVisible = ui?.stage == Stage.Running && !visible && ui.menuHandleVisible && !ui.padEditing
         if (menuHandle.isVisible != handleVisible) {
             if (handleVisible) {
                 menuHandleDimJob?.cancel()

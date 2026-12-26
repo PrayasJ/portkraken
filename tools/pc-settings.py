@@ -26,6 +26,9 @@ FOREIGN = re.compile(r"^(PROTON_|UMU_|PULSE_|SDL_|LD_|STEAM_|GST_|WINEDLLOVERRID
 PARTS = [(r"dotnet|xna|powershell", ".NET"), (r"vcrun|mfc|ucrtbase", "Visual C++"), (r"physx", "PhysX"), (r"webview2|ie8", "WebView2"),
          (r"d3d|dx|directplay|directmusic|dm\w+$|dsound|dswave|xact|xaudio|mdx|gmdls", "DirectX"), (r"xliveless", "Games for Windows Live"),
          (r"ubisoftconnect", "Ubisoft Connect"), (r"eossdk", "Epic Online Services")]
+# What the app gets from Microsoft itself. One package holds every Visual C++ since 2015.
+READY = set(json.loads((Path(__file__).resolve().parent.parent / "app/src/main/assets/pc-parts.json").read_text())["parts"])
+SAME = {f"vcrun{year}": "vcrun14" for year in (2015, 2017, 2019, 2022, 2026)}
 # Ways around an anti-cheat.
 CHEAT = re.compile(r"eac|battleye|_be\b", re.I)
 # The WINE_ variables the engine reads.
@@ -63,13 +66,18 @@ def read(path):
     out = {"args": [], "env": {}, "dlls": {}, "registry": {}, "ini": []}
     installs = False
     parts = []
+    install = []
     if "main" not in functions:
         return None
     for name, nodes in steps(functions["main"].body, functions):
         values = [text(n) for n in nodes]
         if name == "protontricks":
             installs = True
-            parts += [p for rule, p in PARTS if values[0] and re.match(rule, values[0])][:1]
+            verb = SAME.get(values[0], values[0])
+            if verb in READY:
+                install.append(verb)
+            else:
+                parts += [p for rule, p in PARTS if verb and re.match(rule, verb)][:1]
         elif name == "winedll_override" and values[0] and isinstance(nodes[1], ast.Attribute):
             out["dlls"][values[0].lstrip("*").lower().removesuffix(".dll")] = ORDERS[nodes[1].attr]
         elif None in values or not values and name not in ("disable_fsync",):
@@ -101,6 +109,7 @@ def read(path):
         out["dlls"] = {k: v for k, v in out["dlls"].items() if v != "n"}
     out["args"] = " ".join(out["args"])
     out["parts"] = list(dict.fromkeys(parts))
+    out["install"] = list(dict.fromkeys(install))
     if CHEAT.search(out["args"]) or CHEAT.search(" ".join(out.get("program", {}).values())):
         return None
     return {k: v for k, v in out.items() if v}

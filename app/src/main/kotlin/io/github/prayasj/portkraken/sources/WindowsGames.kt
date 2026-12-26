@@ -1,5 +1,18 @@
 package io.github.prayasj.portkraken.sources
 
+import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
+import okhttp3.OkHttpClient
+import android.widget.Toast
+import android.util.Log
+import android.net.ConnectivityManager
+import io.github.prayasj.portkraken.R
+import io.github.prayasj.portkraken.core.library.PcPartList
+import io.github.prayasj.portkraken.core.library.PcParts
 import io.github.prayasj.portkraken.core.library.PcOutlook
 import io.github.prayasj.portkraken.core.library.PcAntiCheat
 import io.github.prayasj.portkraken.core.library.PcTrouble
@@ -202,7 +215,10 @@ class WindowsGames(private val app: PortKrakenApplication) {
         prefs.edit().remove(key).apply()
         mine.edit().remove(key).remove("$ENTRY$key").apply()
         _troubles.update { it - key }
-        if (dir != null && dir.parentFile == root()) scope.launch { dir.deleteRecursively() }
+        scope.launch {
+            if (dir != null && dir.parentFile == root()) dir.deleteRecursively()
+            fetching.withLock { parts.tidy(_games.value.keys.flatMapTo(HashSet()) { listed(it, app.gameInfos.infos.value[it]?.steam ?: 0)?.install.orEmpty() }) }
+        }
     }
 
     val canGetEngine: Boolean get() = _native.value != null
@@ -310,12 +326,47 @@ class WindowsGames(private val app: PortKrakenApplication) {
     fun needs(game: PcGame): PcSetting? = listed(game)?.takeIf { it.helps }
 
     private fun listed(game: PcGame): PcSetting? {
-        val steam = steamNumber(game)
-        return known.of(listOfNotNull(game.key, if (steam != 0) "steam:$steam" else null))
+        return listed(game.key, steamNumber(game))
     }
+
+    private fun listed(key: String, steam: Int): PcSetting? = known.of(listOfNotNull(key, if (steam != 0) "steam:$steam" else null))
 
     private fun steamNumber(game: PcGame): Int =
         if (game.source == FileSource.STEAM) game.id.toIntOrNull() ?: 0 else app.gameInfos.infos.value[game.key]?.steam ?: 0
+
+    /** Microsoft's own libraries, fetched from Microsoft when the first game needs them. */
+    private val parts: PcParts by lazy {
+        val list = runCatching { app.assets.open("pc-parts.json").bufferedReader().use { PcPartList.parse(it.readText()) } }.getOrDefault(PcPartList())
+        PcParts(list, File(app.filesDir, "pc-parts"), File(app.cacheDir, "pc-parts"), OkHttpClient())
+    }
+    private val fetching = Mutex()
+    private val _fetched = MutableStateFlow<Float?>(null)
+
+    /** How far the libraries for the game that is starting are, from 0 to 1. */
+    val fetched: StateFlow<Float?> = _fetched.asStateFlow()
+
+    /** Gets the libraries that are [wanted]. False when some are missing; it is started anyway then. */
+    private suspend fun fetch(wanted: List<String>): Boolean {
+        if (withContext(Dispatchers.IO) { parts.bytes(wanted) } == 0L) return true
+        val network = app.getSystemService(ConnectivityManager::class.java)
+        if (app.downloadGate.rules.value.wifiOnly && network?.isActiveNetworkMetered != false) return false
+        return fetching.withLock {
+            _fetched.value = 0f
+            try {
+                withContext(Dispatchers.IO) {
+                    val job = coroutineContext.job
+                    parts.get(wanted, { _fetched.value = it }, { !job.isActive })
+                }
+                true
+            } catch (e: IOException) {
+                currentCoroutineContext().ensureActive()
+                Log.w("WindowsGames", "libraries not fetched", e)
+                false
+            } finally {
+                _fetched.value = null
+            }
+        }
+    }
 
     private val guarded: PcAntiCheat by lazy {
         runCatching { app.assets.open("pc-anticheat.json").bufferedReader().use { PcAntiCheat.parse(it.readText()) } }.getOrDefault(PcAntiCheat())
@@ -323,7 +374,8 @@ class WindowsGames(private val app: PortKrakenApplication) {
 
     /** What can be said ahead about [game] running here; null when nothing is known. */
     suspend fun outlook(game: PcGame): PcOutlook? = withContext(Dispatchers.IO) {
-        PcOutlook.of(mine.getBoolean("$RAN${game.key}", false), guarded.of(steamNumber(game), game.title), listed(game))
+        val known = listed(game)
+        PcOutlook.of(mine.getBoolean("$RAN${game.key}", false), guarded.of(steamNumber(game), game.title), known, parts.bytes(known?.install.orEmpty()))
     }
 
     /** Has the engine do ahead what a game's start would wait for, while its page is open. */
@@ -346,16 +398,29 @@ class WindowsGames(private val app: PortKrakenApplication) {
         mine.edit().putString("$ENTRY${game.key}", entry.id).apply()
         val choices = choices(game)
         val needs = needs(game)?.takeIf { choices.fix }
-        if (needs != null && needs.writes) withContext(Dispatchers.IO) {
+        val wanted = needs?.install.orEmpty()
+        if (!fetch(wanted)) Toast.makeText(app, R.string.pcp_missing, Toast.LENGTH_LONG).show()
+        val here = withContext(Dispatchers.IO) {
+            val here = wanted.filter(parts::has)
+            // Also without any: what an earlier start put in may have to go again.
+            val linked = mine.getStringSet("$LINKED${entry.id}", null).orEmpty()
+            if (needs?.writes != true && here.isEmpty() && linked.isEmpty()) return@withContext here
             try {
-                sdk.sessions.windowsFolder(entry)?.let { WindowsFolder(it, dir).apply(needs) }
-            } catch (_: IOException) {
+                val windows = sdk.sessions.windowsFolder(entry) ?: return@withContext emptyList()
+                if (needs != null) WindowsFolder(windows, dir).apply(needs)
+                parts.link(windows, here)
+                mine.edit().putStringSet("$LINKED${entry.id}", here.toSet()).apply()
+                here
+            } catch (e: IOException) {
                 // The game may still run without.
+                Log.w("WindowsGames", "the Windows folder isn't as wanted", e)
+                emptyList()
             }
         }
+        val dlls = PcSetting(dlls = parts.orders(here) + needs?.dlls.orEmpty()).dllLine
         sdk.settings.setGame(entry, "wine.sync", needs?.sync?.ifEmpty { null })
         sdk.settings.setGame(entry, SettingsCatalog.ENV, needs?.envLines(Runtime.getRuntime().availableProcessors())?.ifEmpty { null })
-        sdk.settings.setGame(entry, SettingsCatalog.DLL_OVERRIDES, needs?.dllLine?.ifEmpty { null })
+        sdk.settings.setGame(entry, SettingsCatalog.DLL_OVERRIDES, dlls.ifEmpty { null })
         val told = app.getSharedPreferences("pc-size", Context.MODE_PRIVATE)
         val size = PcResolution.parse(choices.size) ?: withContext(Dispatchers.IO) { sizeFor(entry.id, sizes(activity), told) }
         sdk.settings.setGame(entry, SettingsCatalog.RESOLUTION, "custom")
@@ -407,6 +472,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
         const val PREFIX = "windows/"
         private const val ENTRY = "entry:"
         private const val RAN = "ran:"
+        private const val LINKED = "linked:"
         private const val NATIVE = "native"
     }
 }

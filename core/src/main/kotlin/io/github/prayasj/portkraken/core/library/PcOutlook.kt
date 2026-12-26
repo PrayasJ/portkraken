@@ -23,17 +23,17 @@ class PcAntiCheat(private val from: String = "", private val games: List<Game> =
     }
 }
 
-/** What can be said about a PC game before it is downloaded; [names] are the anti-cheats or the parts it misses. */
-data class PcOutlook(val kind: Kind, val names: List<String> = emptyList()) {
+/** What can be said about a PC game before it is downloaded; [names] are the anti-cheats or the parts it misses, [bytes] what its fix still has to fetch. */
+data class PcOutlook(val kind: Kind, val names: List<String> = emptyList(), val bytes: Long = 0) {
     enum class Kind { RAN, ANTI_CHEAT, PARTS, FIX }
 
     companion object {
         /** The one thing worth saying: what happened here counts most, then what stands in the way. */
-        fun of(ran: Boolean, antiCheats: List<String>, known: PcSetting?): PcOutlook? = when {
+        fun of(ran: Boolean, antiCheats: List<String>, known: PcSetting?, bytes: Long = 0): PcOutlook? = when {
             ran -> PcOutlook(Kind.RAN)
             antiCheats.isNotEmpty() -> PcOutlook(Kind.ANTI_CHEAT, antiCheats)
             known != null && known.parts.isNotEmpty() -> PcOutlook(Kind.PARTS, known.parts)
-            known != null && known.helps -> PcOutlook(Kind.FIX)
+            known != null && known.helps -> PcOutlook(Kind.FIX, bytes = bytes)
             else -> null
         }
     }

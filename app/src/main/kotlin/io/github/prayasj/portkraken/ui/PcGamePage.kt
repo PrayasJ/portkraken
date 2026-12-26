@@ -308,7 +308,8 @@ private fun Actions(game: PcGame) {
                     OutlinedButton(onClick = { settings = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pcs_open)) }
                     OutlinedButton(onClick = { deleting = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_delete)) }
                 }
-                if (starting) ShortWait(stringResource(R.string.pc_starting))
+                val fetched by windows.fetched.collectAsStateWithLifecycle()
+                if (starting) ShortWait(fetched?.let { stringResource(R.string.pcp_getting, (it * 100).toInt()) } ?: stringResource(R.string.pc_starting))
                 else troubles[game.key]?.let { trouble ->
                     val size = rememberSizes(game, choices)
                     val smaller = size?.let { (all, auto) ->
@@ -403,7 +404,9 @@ private fun OutlookLine(outlook: PcOutlook) {
         PcOutlook.Kind.RAN -> stringResource(R.string.pco_ran) to stringResource(R.string.pco_ran_help)
         PcOutlook.Kind.ANTI_CHEAT -> stringResource(R.string.pco_cheat) to stringResource(R.string.pco_cheat_help, names)
         PcOutlook.Kind.PARTS -> stringResource(R.string.pco_parts) to stringResource(R.string.pco_parts_help, names)
-        PcOutlook.Kind.FIX -> stringResource(R.string.pco_fix) to stringResource(R.string.pco_fix_help)
+        PcOutlook.Kind.FIX -> stringResource(R.string.pco_fix) to
+            if (outlook.bytes == 0L) stringResource(R.string.pco_fix_help)
+            else stringResource(R.string.pco_fix_get, android.text.format.Formatter.formatShortFileSize(LocalContext.current, outlook.bytes))
     }
     val good = outlook.kind == PcOutlook.Kind.RAN || outlook.kind == PcOutlook.Kind.FIX
     Row(Modifier.fillMaxWidth().background(p.surface, CardShape).padding(18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {

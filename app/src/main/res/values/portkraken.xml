@@ -310,6 +310,9 @@
     <string name="pco_parts_help">It is known to need parts that PortKraken doesn\u2019t have yet: %1$s.</string>
     <string name="pco_fix">Has a known fix</string>
     <string name="pco_fix_help">PortKraken applies it when the game starts.</string>
+    <string name="pco_fix_get">PortKraken applies it when the game starts. The first time, it also downloads %1$s of Windows components from Microsoft.</string>
+    <string name="pcp_getting">Getting Windows components from Microsoft\u2026 %1$d%%</string>
+    <string name="pcp_missing">Some Windows components couldn\u2019t be downloaded. The game starts without them this time.</string>
     <string name="pcs_open">Settings</string>
     <string name="pcs_size">Picture size</string>
     <string name="pcs_size_help">Smaller is faster. Automatic starts at your screen\u2019s own size and goes smaller if the game runs slowly.</string>

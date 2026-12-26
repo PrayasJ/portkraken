@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.22)
+project(portkraken_picture C)
+add_library(portkraken_picture SHARED picture.c)
+target_compile_options(portkraken_picture PRIVATE -std=gnu11 -O2 -Wall -Wextra -Wno-unused-parameter -fvisibility=hidden)
+target_link_libraries(portkraken_picture EGL GLESv3 nativewindow sync log dl)
+target_link_options(portkraken_picture PRIVATE -Wl,-z,max-page-size=16384)

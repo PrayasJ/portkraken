@@ -44,12 +44,14 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import app.amphora.sdk.R
 import app.amphora.sdk.internal.AmphoraJson
 import app.amphora.sdk.internal.AmphoraLog
 import app.amphora.sdk.internal.LocaleWrap
+import app.amphora.sdk.internal.driver.PictureChoice
 import app.amphora.sdk.internal.window.ScaleMode
 import app.amphora.sdk.internal.window.SurfaceHost
 import app.amphora.sdk.internal.window.SurfaceTransform
@@ -321,6 +323,7 @@ internal class SessionActivity : ComponentActivity() {
         lifecycleScope.launch {
             var lastStage: Stage? = null
             SessionHost.ui.collect { ui ->
+                askForRefreshRate(ui != null && ui.pictureFilter && (ui.picture.steady || ui.picture.generate))
                 val leavingBoot = lastStage?.booting == true && ui?.stage == Stage.Running
                 lastStage = ui?.stage
                 syncOverlayVisibility(ui, leavingBoot)
@@ -365,6 +368,8 @@ internal class SessionActivity : ComponentActivity() {
 
             override fun setScale(mode: ScaleMode) = SessionHost.setScale(mode)
 
+            override fun setPicture(choice: PictureChoice) = SessionHost.setPicture(choice)
+
             override fun setHud(mode: HudMode) = SessionHost.setHud(mode)
 
             override fun setHudCorner(corner: HudCorner) {
@@ -404,6 +409,20 @@ internal class SessionActivity : ComponentActivity() {
     private fun keyboardClosed() {
         SessionHost.softKeyboard(false)?.let(inputMethods::restartInput)
         hideSystemBars()
+    }
+
+    /**
+     * Even spacing needs a fast screen: 60 Hz only leaves 30 and 20 to a game that makes 26 pictures a second,
+     * 120 Hz also 24 and 40. Some devices keep apps at 60 unless the window asks for more.
+     */
+    private fun askForRefreshRate(fast: Boolean) {
+        val display = ContextCompat.getDisplayOrDefault(this)
+        val now = display.mode
+        val mode = if (!fast) 0 else display.supportedModes
+            .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight }
+            // 120 before 144 and 165: it leaves more even rates, and the player may have forbidden the fastest.
+            .maxByOrNull { if (it.refreshRate in 119f..121f) 1000f else it.refreshRate }?.modeId ?: 0
+        if (window.attributes.preferredDisplayModeId != mode) window.attributes = window.attributes.also { it.preferredDisplayModeId = mode }
     }
 
     override fun onStart() {

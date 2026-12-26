@@ -64,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
+import app.amphora.sdk.internal.driver.PictureFilter
 import app.amphora.sdk.R
 import app.amphora.sdk.internal.window.PresentMetrics
 import app.amphora.sdk.internal.window.ScaleMode
@@ -127,6 +128,8 @@ internal data class BatteryTelemetry(
 
 private data class HudSample(
     val metrics: PresentMetrics = PresentMetrics.Idle,
+    /** Pictures a second the graphics driver made up. */
+    val madeUp: Int = 0,
     val fpsHistory: List<Float> = emptyList(),
     val battery: BatteryTelemetry = BatteryTelemetry(),
     val rssMiB: Long? = null,
@@ -148,10 +151,20 @@ internal fun PerformanceHudFloat(ui: SessionUi, presentMetrics: () -> PresentMet
     val sample by produceState(HudSample(), ui.hud) {
         val pkg = context.packageName
         var lastSlowAt = 0L
+        var madeAt = System.nanoTime()
+        var madeBefore = PictureFilter.madeUp
+        var madeRate = 0
         var cachedBattery = BatteryTelemetry()
         var cachedRss: Long? = null
         while (isActive) {
             val metrics = presentMetrics()
+            val since = System.nanoTime() - madeAt
+            if (since > 900_000_000L) {
+                val made = PictureFilter.madeUp
+                madeRate = ((made - madeBefore) * 1_000_000_000L / since).toInt()
+                madeBefore = made
+                madeAt += since
+            }
             if (metrics.active && metrics.fps >= 0.5f) {
                 history.add(metrics.fps)
                 if (history.size > FPS_HISTORY_POINTS) history.removeAt(0)
@@ -172,6 +185,7 @@ internal fun PerformanceHudFloat(ui: SessionUi, presentMetrics: () -> PresentMet
             val clock = if (detail) DateFormat.getTimeFormat(context).format(Date()) else ""
             value = HudSample(
                 metrics = metrics,
+                madeUp = madeRate,
                 fpsHistory = history.toList(),
                 battery = cachedBattery,
                 rssMiB = cachedRss,
@@ -274,7 +288,8 @@ private fun BarHudPill(sample: HudSample, opacity: HudOpacity, modifier: Modifie
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Box(Modifier.size(5.dp).clip(CircleShape).background(colors.accent))
                 Text(
-                    text = "$fpsInt",
+                    // The game's own pictures first, then what the screen shows with the made-up ones.
+                    text = if (sample.madeUp > 0) "$fpsInt \u2192 ${fpsInt + sample.madeUp}" else "$fpsInt",
                     style = Amphora.type.monoLarge.copy(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,

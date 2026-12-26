@@ -1,0 +1,8 @@
+{
+  "from": "PortKraken's own tests",
+  "games": [
+    {"ids": ["steam:2567870"], "game": "Chained Together", "ini": [
+      {"path": "${user}/AppData/Local/ChainedTogether/Saved/Config/Windows/Engine.ini", "section": "SystemSettings", "values": {"r.PostProcessing.DisableMaterials": "1"}, "create": true}
+    ]}
+  ]
+}

@@ -44,7 +44,7 @@ class PcSettingsTest {
     }
 
     @Test fun `the lists in the app can be read`() {
-        val all = PcSettings.parse(list("pc-settings.json")) + PcSettings.parse(list("pc-settings-gamenative.json"))
+        val all = PcSettings.parse(list("pc-settings.json")) + PcSettings.parse(list("pc-settings-gamenative.json")) + PcSettings.parse(list("pc-settings-own.json"))
         assertTrue(all.size > 120)
         assertNotNull(all.of(listOf("steam:1174180")))
         // In both of them.

@@ -119,6 +119,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import app.amphora.sdk.R
+import app.amphora.sdk.internal.driver.PictureChoice
 import app.amphora.sdk.internal.window.ScaleMode
 import app.amphora.sdk.internal.window.TouchMode
 import app.amphora.sdk.logs.LogStore
@@ -173,6 +174,8 @@ internal interface OverlayActions {
     fun close()
 
     fun setScale(mode: ScaleMode)
+
+    fun setPicture(choice: PictureChoice)
 
     fun setHud(mode: HudMode)
 
@@ -1373,6 +1376,19 @@ private fun TelemetryStrip(ui: SessionUi, telemetry: MenuTelemetry) {
 }
 
 @Composable
+private fun SwitchRow(title: Int, hint: Int, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+    val colors = Amphora.colors
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.bodyMedium, color = colors.text)
+            Text(stringResource(hint), style = MaterialTheme.typography.bodySmall, color = colors.textFaint)
+        }
+        Spacer(Modifier.width(12.dp))
+        AmphoraSwitch(checked = checked, onCheckedChange = { if (enabled) onChange(it) })
+    }
+}
+
+@Composable
 private fun QuickTab(ui: SessionUi, actions: OverlayActions) {
     val colors = Amphora.colors
     val context = LocalContext.current
@@ -1449,6 +1465,17 @@ private fun QuickTab(ui: SessionUi, actions: OverlayActions) {
             onSelect = actions::setScale,
             label = { scaleLabel(context, it) },
         )
+    }
+
+    if (ui.pictureFilter) {
+        val picture = ui.picture
+        SwitchRow(R.string.amphora_menu_sharp, R.string.amphora_menu_sharp_hint, picture.sharp) { actions.setPicture(picture.copy(sharp = it)) }
+        SwitchRow(R.string.amphora_menu_steady, R.string.amphora_menu_steady_hint, picture.steady || picture.generate, enabled = !picture.generate) {
+            actions.setPicture(picture.copy(steady = it))
+        }
+        if (ui.canGenerate) {
+            SwitchRow(R.string.amphora_menu_generate, R.string.amphora_menu_generate_hint, picture.generate) { actions.setPicture(picture.copy(generate = it)) }
+        }
     }
 
     Row(

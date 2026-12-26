@@ -2,9 +2,11 @@ package app.amphora.sdk.internal.session
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.hardware.display.DisplayManager
 import android.os.Process
 import android.system.ErrnoException
 import android.system.Os
+import android.view.Display
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -14,6 +16,8 @@ import androidx.core.content.edit
 import app.amphora.sdk.R
 import app.amphora.sdk.internal.AmphoraLog
 import app.amphora.sdk.internal.LocaleWrap
+import app.amphora.sdk.internal.driver.PictureChoice
+import app.amphora.sdk.internal.driver.PictureFilter
 import app.amphora.sdk.internal.driver.WineDriver
 import app.amphora.sdk.internal.window.DriverPort
 import app.amphora.sdk.internal.window.PresentMetrics
@@ -130,6 +134,10 @@ internal data class SessionUi(
     val hudCorner: HudCorner = HudCorner.TopRight,
     val hudOpacity: HudOpacity = HudOpacity.Balanced,
     val hudLocked: Boolean = false,
+    val picture: PictureChoice = PictureChoice(),
+    /** Whether finished pictures can be worked on at all, and whether the graphics driver can make some up. */
+    val pictureFilter: Boolean = false,
+    val canGenerate: Boolean = false,
     val touchMode: TouchMode = TouchMode.Direct,
     val virtualGamepad: Boolean = false,
     val gamepadScale: GamepadScale = GamepadScale.Standard,
@@ -397,6 +405,7 @@ internal object SessionHost : WindowTree.Events {
                 hud = hud,
                 hudOpacity = hudOpacity,
                 hudLocked = hudLocked,
+                picture = PictureChoice(spec.sharp, spec.steady, spec.generate),
                 touchMode = touchMode,
                 dpi = spec.dpi,
                 runtime = spec.runtimeName,
@@ -429,6 +438,7 @@ internal object SessionHost : WindowTree.Events {
                     while (isActive) {
                         delay(HEARTBEAT_MS)
                         writeRecord()
+                        applyPicture()
                     }
                 }
 
@@ -440,6 +450,11 @@ internal object SessionHost : WindowTree.Events {
                 return@launch fail(strings.getString(R.string.amphora_err_load_driver, e.message ?: ""), e)
             } catch (e: SecurityException) {
                 return@launch fail(strings.getString(R.string.amphora_err_load_driver, e.message ?: ""), e)
+            }
+            if (PictureFilter.ready) {
+                applyPicture()
+                val generates = withContext(Dispatchers.IO) { PictureFilter.generates }
+                _ui.update { it?.copy(pictureFilter = true, canGenerate = generates) }
             }
             val tree =
                 WindowTree(
@@ -700,6 +715,26 @@ internal object SessionHost : WindowTree.Events {
         surface?.mode = mode
         keep { putString(KEY_SCALE + _ui.value?.gameId, mode.key) }
         _ui.update { it?.copy(scale = mode) }
+    }
+
+    /** Changes what is done with the pictures, at once, and has the app remember it for this game. */
+    @MainThread
+    fun setPicture(choice: PictureChoice) {
+        _ui.update { it?.copy(picture = choice) }
+        applyPicture()
+        val app = appContext ?: return
+        val id = spec?.gameId ?: return
+        scope.launch(Dispatchers.IO) { PictureFilter.note(File(app.filesDir, "$PICTURE_DIR/$id"), choice) }
+    }
+
+    /** The screen's size and rate may have changed since the last time. */
+    @MainThread
+    fun applyPicture() {
+        val choice = _ui.value?.picture ?: return
+        val display = appContext?.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY) ?: return
+        // Not the display's own refreshRate: that is what Android wants this app to draw at, 40 on a screen at 120.
+        val mode = display.mode
+        PictureFilter.set(choice, maxOf(mode.physicalWidth, mode.physicalHeight), minOf(mode.physicalWidth, mode.physicalHeight), mode.refreshRate)
     }
 
     @MainThread
@@ -1014,6 +1049,7 @@ internal object SessionHost : WindowTree.Events {
     private const val CONTENT_SETTLE_3D_NATIVE_MS = 3_500L
     /** Read by the app, see WindowsGames. */
     private const val SPEED_DIR = "pc-speed"
+    private const val PICTURE_DIR = "pc-picture"
     private const val SPEED_EVERY_MS = 2_000L
     private const val SPEED_AFTER_MS = 30_000L
     private const val SPEED_LEAST = 30

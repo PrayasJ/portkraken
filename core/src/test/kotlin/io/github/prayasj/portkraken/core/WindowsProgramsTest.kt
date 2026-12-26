@@ -28,6 +28,15 @@ class WindowsProgramsTest {
         assertEquals("", WindowsPrograms.fromGogInfo("not json"))
     }
 
+    @Test fun `the game behind Unreal's starter is found`() {
+        val game = "ChainedTogether/Binaries/Win64/ChainedTogether-Win64-Shipping.exe"
+        val files = listOf("ChainedTogether.exe", game, "Engine/Binaries/Win64/CrashReportClient.exe", "Engine/Extras/Redist/en-us/UEPrereqSetup_x64.exe")
+        assertEquals(listOf(game), WindowsPrograms.behind("ChainedTogether.exe", files))
+        assertEquals(emptyList<String>(), WindowsPrograms.behind(game, files))
+        assertEquals(listOf("Windows/$game"), WindowsPrograms.behind("Windows/ChainedTogether.exe", files.map { "Windows/$it" }))
+        assertEquals(emptyList<String>(), WindowsPrograms.behind("game.exe", listOf("game.exe", "bin/other.exe")))
+    }
+
     @Test fun `a program that needs Steam beside it is known`() {
         fun asks(bytes: ByteArray) = WindowsPrograms.asksForSteam(bytes.inputStream())
         val call = "SteamAPI_RestartAppIfNecessary".toByteArray()

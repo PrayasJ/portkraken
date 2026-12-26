@@ -31,6 +31,14 @@ object WindowsPrograms {
         return score
     }
 
+    /** The programs of [files] that [program] only starts: Unreal puts a small one at the top, and the game's own in Binaries. */
+    fun behind(program: String, files: Collection<String>): List<String> {
+        val folder = program.substringBeforeLast('/', "").let { if (it.isEmpty()) "" else "$it/" }
+        return files.filter { it != program && it.startsWith(folder, ignoreCase = true) && UNREAL.matches(it.substring(folder.length)) }
+    }
+
+    private val UNREAL = Regex("[^/]+/Binaries/Win[^/]*/[^/]+-Shipping\\.exe", RegexOption.IGNORE_CASE)
+
     /** Whether [program] ends itself when Steam for Windows isn't running: Steam's copy protection, or a call that asks for it. */
     fun asksForSteam(program: java.io.InputStream): Boolean {
         val call = "SteamAPI_RestartAppIfNecessary".toByteArray()

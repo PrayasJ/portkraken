@@ -27,6 +27,10 @@ public data class EffectiveConfig(
     val dxvkConfig: List<ConfigEntry> = emptyList(),
     /** Performance HUD mode: `off`, `fps`, or `detail`. */
     val hud: String = "off",
+    /** What is done with finished pictures: enlarged sharply, evenly spaced, one made up between every two. */
+    val sharp: Boolean = false,
+    val steady: Boolean = false,
+    val generate: Boolean = false,
     /** Touch input mode: `direct` or `trackpad`. */
     val touchMode: String = "direct",
     /** Windows version reported by the prefix registry: `win10`, `win7`, or `winxp`. */
@@ -133,6 +137,9 @@ public data class EffectiveConfig(
                 inactive = inactive,
                 dxvkConfig = builder.dxvk.values.toList(),
                 hud = builder.hud,
+                sharp = builder.sharp,
+                steady = builder.steady,
+                generate = builder.generate,
                 touchMode = builder.touchMode,
                 windowsVersion = builder.windowsVersion,
             )

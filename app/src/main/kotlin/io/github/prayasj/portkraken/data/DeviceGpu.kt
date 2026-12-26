@@ -19,13 +19,22 @@ object DeviceGpu {
         val prefs = context.getSharedPreferences("device", Context.MODE_PRIVATE)
         val key = "gl_renderer_${BuildConfig.VERSION_CODE}"
         prefs.getString(key, null)?.let { return it.also { cached = it } }
-        val read = read() ?: return null
-        prefs.edit().putString(key, read).apply()
+        val (read, extensions) = read() ?: return null
+        prefs.edit().putString(key, read).putBoolean(FRAMES, "GL_QCOM_frame_extrapolation" in extensions).apply()
         cached = read
         return read
     }
 
-    private fun read(): String? = runCatching {
+    /** Whether the graphics driver can make up pictures between a game's own. Call it off the main thread. */
+    fun makesFrames(context: Context): Boolean {
+        val prefs = context.getSharedPreferences("device", Context.MODE_PRIVATE)
+        return renderer(context) != null && prefs.getBoolean(FRAMES, false)
+    }
+
+    private const val FRAMES = "gl_makes_frames_${BuildConfig.VERSION_CODE}"
+
+    /** The renderer and the extensions. */
+    private fun read(): Pair<String, String>? = runCatching {
         val display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
         val version = IntArray(2)
         if (!EGL14.eglInitialize(display, version, 0, version, 1)) return null
@@ -41,7 +50,7 @@ object DeviceGpu {
         val surface = EGL14.eglCreatePbufferSurface(display, config, intArrayOf(EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE), 0)
         try {
             EGL14.eglMakeCurrent(display, surface, surface, gl)
-            GLES20.glGetString(GLES20.GL_RENDERER)
+            GLES20.glGetString(GLES20.GL_RENDERER)?.let { it to GLES20.glGetString(GLES20.GL_EXTENSIONS).orEmpty() }
         } finally {
             EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
             EGL14.eglDestroySurface(display, surface)

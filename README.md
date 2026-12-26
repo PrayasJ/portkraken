@@ -43,6 +43,8 @@ PortKraken works with touch and with a controller, on phones, tablets and handhe
 - Known fixes for more than 100 games are applied automatically.
 - PortKraken reads what an installed game needs and gets missing DirectX, Visual C++, .NET and PhysX components at its first start. They come from Microsoft, WineHQ, NVIDIA and the Internet Archive, and are checked before use.
 - Before a download, it says if a game is known not to run yet, or uses an anti-cheat that rules out online play.
+- A picture smaller than the screen is enlarged sharply, games can be held to an even speed, and on Snapdragon devices whose driver can, one more picture is made up between every two.
+- Games made with Unreal Engine 4 and 5 get lighter graphics by themselves when they ran slowly, and full textures stay.
 - Each game has its own settings for picture size, frame limit, start options and the program to start. If a game doesn't start, PortKraken says why where it can, and suggests what to try.
 - An FPS display, scaling, touch modes and a keyboard are in the in-game menu.
 - Each game has a page with its description, screenshots, trailers, tags and size.

@@ -35,6 +35,10 @@ internal data class SessionSpec(
     val frameRate: String,
     /** Performance HUD mode: `off`, `fps`, or `detail`. */
     val hud: String = "off",
+    /** What is done with finished pictures: enlarged sharply, evenly spaced, one made up between every two. */
+    val sharp: Boolean = false,
+    val steady: Boolean = false,
+    val generate: Boolean = false,
     /** Touch input mode: `direct` or `trackpad`. */
     val touchMode: String = "direct",
     /** Cached PE icon PNG path for the game-first boot screen, if available. */

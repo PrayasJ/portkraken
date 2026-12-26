@@ -201,6 +201,45 @@ internal fun MutableList<SettingSpec>.addDisplaySettings() {
     )
     add(
         SettingSpec(
+            id = SettingsCatalog.SHARP,
+            group = g,
+            level = SettingLevel.Basic,
+            type = SettingType.Toggle,
+            default = SettingType.Toggle.OFF,
+            scope = SettingScope.Both,
+            doc = SettingDoc(title = "Sharp Upscaling", titleRes = R.string.amphora_menu_sharp, summary = "Enlarges a smaller picture with Snapdragon Game Super Resolution.", summaryRes = R.string.amphora_menu_sharp_hint, rationale = "Costs the graphics chip a millisecond or so for each picture.", rationaleRes = R.string.amphora_menu_sharp_hint),
+            targets = listOf("Picture filter"),
+            effect = { sharp = it == SettingType.Toggle.ON },
+        ),
+    )
+    add(
+        SettingSpec(
+            id = SettingsCatalog.STEADY,
+            group = g,
+            level = SettingLevel.Basic,
+            type = SettingType.Toggle,
+            default = SettingType.Toggle.OFF,
+            scope = SettingScope.Both,
+            doc = SettingDoc(title = "Steady Pacing", titleRes = R.string.amphora_menu_steady, summary = "Shows pictures evenly spaced, at the fastest rate the game holds.", summaryRes = R.string.amphora_menu_steady_hint, rationale = "An even 30 looks smoother than 34 that come irregularly.", rationaleRes = R.string.amphora_menu_steady_hint),
+            targets = listOf("Picture filter"),
+            effect = { steady = it == SettingType.Toggle.ON },
+        ),
+    )
+    add(
+        SettingSpec(
+            id = SettingsCatalog.GENERATE,
+            group = g,
+            level = SettingLevel.Basic,
+            type = SettingType.Toggle,
+            default = SettingType.Toggle.OFF,
+            scope = SettingScope.Both,
+            doc = SettingDoc(title = "Frame Generation", titleRes = R.string.amphora_menu_generate, summary = "The graphics driver makes up a picture between every two.", summaryRes = R.string.amphora_menu_generate_hint, rationale = "Needs GL_QCOM_frame_extrapolation; fast movement can smear.", rationaleRes = R.string.amphora_menu_generate_hint),
+            targets = listOf("Picture filter"),
+            effect = { generate = it == SettingType.Toggle.ON },
+        ),
+    )
+    add(
+        SettingSpec(
             id = SettingsCatalog.DPI,
             group = g,
             level = SettingLevel.Advanced,

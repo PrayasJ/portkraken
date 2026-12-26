@@ -12,12 +12,31 @@ data class PcChoices(
     val args: String = "",
     /** Whether the known fix is applied, where there is one. */
     val fix: Boolean = true,
-    /** The most pictures a second, or 0 for as many as the screen shows. */
+    /** The most pictures a second, 0 for as many as the screen shows, or [STEADY]. */
     val limit: Int = 0,
+    /** How much a game made with Unreal Engine draws, see [UnrealDetails]. */
+    val details: Int = UnrealDetails.AUTO,
+    /** Whether a picture smaller than the screen is enlarged sharply. */
+    val sharp: Boolean = true,
+    /** Whether the graphics driver makes up a picture between every two. */
+    val generate: Boolean = false,
 ) {
     fun write(): String = json.encodeToString(serializer(), this)
 
+    /** These choices with what was picked while the game ran, as the engine noted it: "sharp=true steady=false generate=false". */
+    fun with(note: String): PcChoices {
+        val now = note.trim().split(' ').associate { it.substringBefore('=') to (it.substringAfter('=', "") == "true") }
+        val steady = now["steady"]
+        return copy(
+            sharp = now["sharp"] ?: sharp, generate = now["generate"] ?: generate,
+            limit = when { steady == true -> STEADY; steady == false && limit == STEADY -> 0; else -> limit },
+        )
+    }
+
     companion object {
+        /** The fastest rate the game holds, evenly spaced. */
+        const val STEADY = -1
+
         /** The limits offered: smooth enough to play at, and easier on battery and heat. */
         val LIMITS = listOf(30, 45, 60, 90, 120)
 

@@ -6,6 +6,10 @@ import io.github.prayasj.portkraken.core.library.PcOutlook
 import io.github.prayasj.portkraken.core.library.PcTrouble
 import io.github.prayasj.portkraken.core.library.PcResolution
 import io.github.prayasj.portkraken.core.library.PcChoices
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import io.github.prayasj.portkraken.core.library.UnrealDetails
+import io.github.prayasj.portkraken.data.DeviceGpu
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
@@ -481,6 +485,13 @@ private fun GameSettings(
     val sizes = rememberSizes(game, choices)
     val view = LocalView.current
     val limits = remember(view) { PcChoices.limits(view.display?.supportedModes?.maxOfOrNull { it.refreshRate } ?: 60f) }
+    val app = LocalContext.current.applicationContext as PortKrakenApplication
+    var unreal by remember(game.key) { mutableStateOf(false) }
+    var makesFrames by remember { mutableStateOf(choices.generate) }
+    LaunchedEffect(game.key) {
+        unreal = app.windowsGames.unreal(game)
+        makesFrames = withContext(Dispatchers.IO) { DeviceGpu.makesFrames(app) }
+    }
     var args by remember(choices.args) { mutableStateOf(choices.args) }
     val wrong = splitArgs(args) == null
     AlertDialog(
@@ -495,8 +506,23 @@ private fun GameSettings(
                     }
                 }
                 Setting(R.string.pcs_limit, R.string.pcs_limit_help) {
-                    PickChip(stringResource(R.string.pcs_limit_none), choices.limit !in limits, reveal = false) { onChange(choices.copy(limit = 0)) }
+                    PickChip(stringResource(R.string.pcs_limit_none), choices.limit != PcChoices.STEADY && choices.limit !in limits, reveal = false) { onChange(choices.copy(limit = 0)) }
+                    PickChip(stringResource(R.string.pcs_limit_steady), choices.limit == PcChoices.STEADY, reveal = false) { onChange(choices.copy(limit = PcChoices.STEADY)) }
                     limits.forEach { n -> PickChip(stringResource(R.string.pcs_limit_fps, n), choices.limit == n, reveal = false) { onChange(choices.copy(limit = n)) } }
+                }
+                if (unreal) Setting(R.string.pcs_details, R.string.pcs_details_help) {
+                    listOf(
+                        UnrealDetails.AUTO to R.string.pcs_details_auto, UnrealDetails.FULL to R.string.pcs_details_full,
+                        UnrealDetails.LIGHTER to R.string.pcs_details_lighter, UnrealDetails.FASTEST to R.string.pcs_details_fastest,
+                    ).forEach { (level, name) -> PickChip(stringResource(name), choices.details == level, reveal = false) { onChange(choices.copy(details = level)) } }
+                }
+                Setting(R.string.pcs_sharp, R.string.pcs_sharp_help) {
+                    PickChip(stringResource(R.string.pcs_on), choices.sharp, reveal = false) { onChange(choices.copy(sharp = true)) }
+                    PickChip(stringResource(R.string.pcs_off), !choices.sharp, reveal = false) { onChange(choices.copy(sharp = false)) }
+                }
+                if (makesFrames) Setting(R.string.pcs_generate, R.string.pcs_generate_help) {
+                    PickChip(stringResource(R.string.pcs_off), !choices.generate, reveal = false) { onChange(choices.copy(generate = false)) }
+                    PickChip(stringResource(R.string.pcs_on), choices.generate, reveal = false) { onChange(choices.copy(generate = true)) }
                 }
                 if (programs.isNotEmpty()) Setting(R.string.pcs_program, null) {
                     PickChip(programs.first().substringAfterLast('/'), true, reveal = false) { if (programs.size > 1) onProgram() }

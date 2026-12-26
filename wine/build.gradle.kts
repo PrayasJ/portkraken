@@ -13,6 +13,14 @@ android {
     defaultConfig {
         minSdk = 26
         consumerProguardFiles("consumer-rules.pro")
+        ndk { abiFilters += "arm64-v8a" }
+    }
+    ndkVersion = "27.3.13750724"
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.31.6"
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

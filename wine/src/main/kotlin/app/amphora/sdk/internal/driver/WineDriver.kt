@@ -88,7 +88,11 @@ internal object WineDriver {
     @Synchronized
     fun load(unixLibDir: File) {
         if (loaded) return
-        for (lib in libraries) System.load(File(unixLibDir, lib).path)
+        for (lib in libraries) {
+            val file = File(unixLibDir, lib)
+            if (lib == libraries.last()) PictureFilter.attach(file)
+            System.load(file.path)
+        }
         loaded = true
     }
 

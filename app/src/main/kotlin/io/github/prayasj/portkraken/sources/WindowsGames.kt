@@ -17,6 +17,7 @@ import io.github.prayasj.portkraken.core.library.PcNeeds
 import io.github.prayasj.portkraken.core.library.PcOutlook
 import io.github.prayasj.portkraken.core.library.PcAntiCheat
 import io.github.prayasj.portkraken.core.library.PcTrouble
+import io.github.prayasj.portkraken.core.library.UnrealDetails
 import io.github.prayasj.portkraken.core.library.PcRun
 import io.github.prayasj.portkraken.core.library.PcChoices
 import app.amphora.sdk.session.SessionState
@@ -32,6 +33,7 @@ import app.amphora.sdk.engine.InstallPhase
 import app.amphora.sdk.engine.RuntimeState
 import app.amphora.sdk.engine.Support as ChipSupport
 import app.amphora.sdk.library.AddResult
+import app.amphora.sdk.library.Game
 import app.amphora.sdk.session.LaunchResult
 import app.amphora.sdk.session.LaunchTarget
 import app.amphora.sdk.settings.SettingsCatalog
@@ -251,7 +253,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
     }
 
     private val known: PcSettings by lazy {
-        listOf("pc-settings.json", "pc-settings-gamenative.json").map { name ->
+        listOf("pc-settings.json", "pc-settings-gamenative.json", "pc-settings-own.json").map { name ->
             runCatching { app.assets.open(name).bufferedReader().use { PcSettings.parse(it.readText()) } }.getOrDefault(PcSettings())
         }.reduce(PcSettings::plus)
     }
@@ -259,7 +261,32 @@ class WindowsGames(private val app: PortKrakenApplication) {
     private val mine = app.getSharedPreferences("pc-choices", Context.MODE_PRIVATE)
 
     /** What the player set for [game]. */
-    fun choices(game: PcGame): PcChoices = PcChoices.read(mine.getString(game.key, null))
+    fun choices(game: PcGame): PcChoices {
+        val kept = PcChoices.read(mine.getString(game.key, null))
+        // Picked in the menu while it ran.
+        val file = File(app.filesDir, "pc-picture/${mine.getString("$ENTRY${game.key}", null) ?: return kept}")
+        val note = try { file.takeIf(File::isFile)?.readText() } catch (_: IOException) { null } ?: return kept
+        return kept.with(note).also { choose(game, it); file.delete() }
+    }
+
+    /** Whether [game] is made with Unreal Engine 4 or 5, whose details can be turned down. */
+    suspend fun unreal(game: PcGame): Boolean = withContext(Dispatchers.IO) { _games.value[game.key]?.dir?.let(UnrealDetails::project) != null }
+
+    /** Has a game made with Unreal Engine draw as much as chosen, or as much as it managed the last time. */
+    private suspend fun details(entry: Game, dir: File, chosen: Int, told: SharedPreferences) = withContext(Dispatchers.IO) {
+        val project = UnrealDetails.project(dir) ?: return@withContext
+        val before = told.getInt("$DETAILS${entry.id}", UnrealDetails.FULL)
+        val level = if (chosen != UnrealDetails.AUTO) chosen else {
+            val speeds = try { File(app.filesDir, "pc-speed/${entry.id}").takeIf(File::isFile)?.readText() } catch (_: IOException) { null }
+            UnrealDetails.next(before, PcResolution.parse(told.getString(entry.id, null))?.let { PcResolution.speeds(speeds)[it] })
+        }
+        try {
+            UnrealDetails.apply(_native.value?.sessions?.windowsFolder(entry) ?: return@withContext, project, level)
+            told.edit().putInt("$DETAILS${entry.id}", level).apply()
+        } catch (e: IOException) {
+            Log.w("WindowsGames", "the game's details stay as they were", e)
+        }
+    }
 
     fun choose(game: PcGame, choices: PcChoices) {
         mine.edit().apply { if (choices == PcChoices()) remove(game.key) else putString(game.key, choices.write()) }.apply()
@@ -268,8 +295,9 @@ class WindowsGames(private val app: PortKrakenApplication) {
     /** Back to what the app would choose, the program included, and nothing learned from earlier starts. */
     fun reset(game: PcGame) {
         mine.getString("$ENTRY${game.key}", null)?.let { id ->
-            app.getSharedPreferences("pc-size", Context.MODE_PRIVATE).edit().remove(id).remove("bars:$id").apply()
+            app.getSharedPreferences("pc-size", Context.MODE_PRIVATE).edit().remove(id).remove("bars:$id").remove("$DETAILS$id").apply()
             File(app.filesDir, "pc-speed/$id").delete()
+            File(app.filesDir, "pc-picture/$id").delete()
         }
         choose(game, PcChoices())
         _games.value[game.key]?.let { save(game.key, it.copy(chosen = null)) }
@@ -329,10 +357,11 @@ class WindowsGames(private val app: PortKrakenApplication) {
 
     private suspend fun asksForSteam(game: PcGame): Boolean {
         val dir = _games.value[game.key]?.dir ?: return false
-        val program = programs(game).firstOrNull() ?: return false
+        val programs = programs(game)
+        val program = programs.firstOrNull() ?: return false
         return withContext(Dispatchers.IO) {
             try {
-                File(dir, program).inputStream().use(WindowsPrograms::asksForSteam)
+                (listOf(program) + WindowsPrograms.behind(program, programs)).any { File(dir, it).inputStream().use(WindowsPrograms::asksForSteam) }
             } catch (_: IOException) {
                 false
             }
@@ -478,8 +507,12 @@ class WindowsGames(private val app: PortKrakenApplication) {
         sdk.settings.setGame(entry, SettingsCatalog.ENV, needs?.envLines(Runtime.getRuntime().availableProcessors())?.ifEmpty { null })
         sdk.settings.setGame(entry, SettingsCatalog.DLL_OVERRIDES, dlls.ifEmpty { null })
         val told = app.getSharedPreferences("pc-size", Context.MODE_PRIVATE)
+        details(entry, dir, choices.details, told)
         val size = PcResolution.parse(choices.size) ?: withContext(Dispatchers.IO) { sizeFor(entry.id, sizes(activity), told) }
         sdk.settings.setGame(entry, SettingsCatalog.FRAME_RATE, choices.limit.takeIf { it in PcChoices.LIMITS }?.toString())
+        sdk.settings.setGame(entry, SettingsCatalog.SHARP, if (choices.sharp) "on" else null)
+        sdk.settings.setGame(entry, SettingsCatalog.STEADY, if (choices.limit == PcChoices.STEADY) "on" else null)
+        sdk.settings.setGame(entry, SettingsCatalog.GENERATE, if (choices.generate) "on" else null)
         sdk.settings.setGame(entry, SettingsCatalog.RESOLUTION, "custom")
         sdk.settings.setGame(entry, SettingsCatalog.RESOLUTION_CUSTOM, size.toString())
         // Unity remembers the size of its first start. It is told a new one once, so that one picked in the game stays.
@@ -528,6 +561,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
     companion object {
         const val PREFIX = "windows/"
         private const val ENTRY = "entry:"
+        private const val DETAILS = "details:"
         private const val RAN = "ran:"
         private const val LINKED = "linked:"
         private const val NEEDS = "needs:"

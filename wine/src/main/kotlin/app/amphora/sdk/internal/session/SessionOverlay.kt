@@ -105,6 +105,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
@@ -509,27 +510,29 @@ private fun BootScreen(
                 },
         ) {
             Backdrop(Modifier.fillMaxSize(), glow = ambientGlow) {
+                // A phone on its side: everything has to fit in very little height.
+                val small = LocalConfiguration.current.screenHeightDp < SMALL_HEIGHT_DP
                 Column(
                     Modifier
                         .fillMaxSize()
                         .windowInsetsPadding(WindowInsets.safeDrawing)
-                        .padding(horizontal = 32.dp, vertical = 24.dp),
+                        .padding(horizontal = if (small) 20.dp else 32.dp, vertical = if (small) 12.dp else 24.dp),
                 ) {
                     Row(Modifier.bootItem(motion, 0), verticalAlignment = Alignment.CenterVertically) {
                         Wordmark()
                         Spacer(Modifier.weight(1f))
                         Elapsed(ui.launchedAt, running = !failed && !ready)
                     }
-                    Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.height(if (small) 8.dp else 24.dp))
                     BoxWithConstraints(
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         contentAlignment = Alignment.Center,
                     ) {
                         val onAnchor: (Rect) -> Unit = { anchor = it }
-                        if (maxWidth > 720.dp) {
+                        if (maxWidth > 720.dp || maxWidth > maxHeight && maxWidth > 480.dp) {
                             val logWidth = ((maxWidth - 28.dp) * 0.56f).coerceAtLeast(280.dp)
                             val coverWidth by animateDpAsState(
-                                if (logVisible) 132.dp else 196.dp,
+                                minOf(if (logVisible) 132.dp else 196.dp, maxHeight * 0.55f, maxWidth * if (logVisible) 0.12f else 0.24f),
                                 spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 420f),
                                 label = "coverWidth",
                             )
@@ -552,7 +555,8 @@ private fun BootScreen(
                                             modifier = Modifier.weight(
                                                 1f,
                                                 fill = false,
-                                            ).widthIn(min = 220.dp, max = 380.dp),
+                                            ).widthIn(min = if (small) 160.dp else 220.dp, max = 380.dp),
+                                            small = small,
                                             actions = actions,
                                         )
                                     }
@@ -609,6 +613,7 @@ private fun BootScreen(
                                     onToggleLog = { showLog = !showLog },
                                     motion = motion,
                                     modifier = Modifier.fillMaxWidth(),
+                                    small = small,
                                     actions = actions,
                                 )
                                 AnimatedVisibility(
@@ -698,6 +703,9 @@ private fun BootScreen(
     }
 }
 
+/** Below this many dp of height the starting screen packs itself tighter. */
+private const val SMALL_HEIGHT_DP = 480
+
 /** The steps a launch goes through, in order. */
 private fun bootSteps(isGame: Boolean): List<Stage> = if (isGame) {
     listOf(Stage.Driver, Stage.Launch, Stage.Desktop, Stage.GameWindow)
@@ -782,6 +790,7 @@ private fun BootStatus(
     steps: List<Stage>,
     motion: BootMotion,
     modifier: Modifier,
+    small: Boolean,
     actions: OverlayActions,
 ) {
     val colors = Amphora.colors
@@ -813,9 +822,9 @@ private fun BootStatus(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     ui.title,
-                    style = MaterialTheme.typography.headlineLarge.copy(fontSize = 30.sp, lineHeight = 36.sp),
+                    style = MaterialTheme.typography.headlineLarge.copy(fontSize = if (small) 22.sp else 30.sp, lineHeight = if (small) 26.sp else 36.sp),
                     color = colors.text,
-                    maxLines = 2,
+                    maxLines = if (small) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(6.dp))
@@ -828,7 +837,7 @@ private fun BootStatus(
                 )
             }
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(if (small) 10.dp else 24.dp))
         val reached =
             when {
                 failed -> -1
@@ -850,7 +859,7 @@ private fun BootStatus(
                 )
             }
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(if (small) 8.dp else 20.dp))
         Column(Modifier.bootItem(motion, 3)) {
             if (failed) {
                 Text(
@@ -858,7 +867,7 @@ private fun BootStatus(
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.danger,
                 )
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(if (small) 8.dp else 20.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     AmphoraButton(
                         stringResource(R.string.amphora_btn_close),

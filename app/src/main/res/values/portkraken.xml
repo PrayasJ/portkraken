@@ -171,6 +171,8 @@
     <string name="steam_qr_step3">Point it at this code and approve the sign-in.</string>
     <string name="steam_qr_waiting">Waiting for your phone…</string>
     <string name="steam_sign_in_app">Sign in with the Steam app</string>
+    <string name="steam_app_closed">The Steam app didn\u2019t open. Sign in with your password instead.</string>
+    <string name="steam_app_nothing">Nothing to approve in the Steam app? Sign in with your password here, and Steam asks you there.</string>
     <string name="steam_open_app">Open the Steam app</string>
     <string name="steam_qr_app_here">The Steam app is on this device: approve the sign-in there, then come back. No scanning needed.</string>
     <string name="steam_qr_same_device">Is the Steam app on this same device? Use your name and password instead.</string>
@@ -210,6 +212,7 @@
         <item quantity="one">%1$d game of yours without a port</item>
         <item quantity="other">%1$d games of yours without a port</item>
     </plurals>
+    <string name="pc_rest">Not installed</string>
     <string name="pc_all">All</string>
     <string name="pc_looking">Looking up your games\u2026 %1$d of %2$d</string>
     <string name="pc_failed">A store didn\'t answer, so some games may be missing.</string>
@@ -310,8 +313,11 @@
     <string name="pco_parts_help">It is known to need parts that PortKraken doesn\u2019t have yet: %1$s.</string>
     <string name="pco_fix">Has a known fix</string>
     <string name="pco_fix_help">PortKraken applies it when the game starts.</string>
-    <string name="pco_fix_get">PortKraken applies it when the game starts. The first time, it also downloads %1$s of Windows components from Microsoft.</string>
-    <string name="pcp_getting">Getting Windows components from Microsoft\u2026 %1$d%%</string>
+    <string name="pco_fix_get">PortKraken applies it when the game starts. The first time, it also downloads %1$s of Windows components.</string>
+    <string name="pco_gets">Gets what it needs</string>
+    <string name="pco_gets_help">It uses %1$s. The first time it starts, PortKraken downloads the missing components, %2$s.</string>
+    <string name="pcg_uses">Uses</string>
+    <string name="pcp_getting">Getting Windows components\u2026 %1$d%%</string>
     <string name="pcp_missing">Some Windows components couldn\u2019t be downloaded. The game starts without them this time.</string>
     <string name="pcs_open">Settings</string>
     <string name="pcs_size">Picture size</string>
@@ -339,7 +345,7 @@
     <string name="pct_library">Something is missing</string>
     <string name="pct_library_help">The game needs a Windows component that PortKraken doesn\u2019t have yet.</string>
     <string name="pct_net">It needs .NET</string>
-    <string name="pct_net_help">This program needs Microsoft\u2019s .NET, which PortKraken doesn\u2019t have yet. If it is only a launcher, another program may start the game itself.</string>
+    <string name="pct_net_help">This program needs .NET. Start it again and PortKraken gets it first, about 40 MB. If that doesn\u2019t help, another program may start the game itself.</string>
     <string name="pct_steam">It needs Steam for Windows</string>
     <string name="pct_steam_help">This game\u2019s copy protection only lets it start next to Steam for Windows, which PortKraken doesn\u2019t run.</string>
     <string name="pct_smaller">Smaller picture (%1$s)</string>

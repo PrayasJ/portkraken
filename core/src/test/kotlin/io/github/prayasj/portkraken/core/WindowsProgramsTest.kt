@@ -23,7 +23,7 @@ class WindowsProgramsTest {
 
     @Test
     fun readsGogsInfoFile() {
-        val text = """{"gameId":"1","playTasks":[{"path":"docs.pdf","type":"FileTask"},{"isPrimary":true,"path":"bin\\\\Game.exe"}]}"""
+        val text = """{"gameId":"1","playTasks":[{"path":"docs.pdf","type":"FileTask"},{"isPrimary":true,"path":"bin\\Game.exe"}]}"""
         assertEquals("bin/Game.exe", WindowsPrograms.fromGogInfo(text))
         assertEquals("", WindowsPrograms.fromGogInfo("not json"))
     }

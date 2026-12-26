@@ -13,6 +13,7 @@ import android.net.ConnectivityManager
 import io.github.prayasj.portkraken.R
 import io.github.prayasj.portkraken.core.library.PcPartList
 import io.github.prayasj.portkraken.core.library.PcParts
+import io.github.prayasj.portkraken.core.library.PcNeeds
 import io.github.prayasj.portkraken.core.library.PcOutlook
 import io.github.prayasj.portkraken.core.library.PcAntiCheat
 import io.github.prayasj.portkraken.core.library.PcTrouble
@@ -213,11 +214,12 @@ class WindowsGames(private val app: PortKrakenApplication) {
         app.gameDownloads.cancel(job)
         _games.update { it - key }
         prefs.edit().remove(key).apply()
-        mine.edit().remove(key).remove("$ENTRY$key").apply()
+        mine.edit().remove(key).remove("$ENTRY$key").remove("$NEEDS$key").remove("$NET_ASKED$key").apply()
+        _read.update { it - key }
         _troubles.update { it - key }
         scope.launch {
             if (dir != null && dir.parentFile == root()) dir.deleteRecursively()
-            fetching.withLock { parts.tidy(_games.value.keys.flatMapTo(HashSet()) { listed(it, app.gameInfos.infos.value[it]?.steam ?: 0)?.install.orEmpty() }) }
+            fetching.withLock { parts.tidy(_games.value.keys.flatMapTo(HashSet()) { wanted(it, listed(it, app.gameInfos.infos.value[it]?.steam ?: 0), true) }) }
         }
     }
 
@@ -319,6 +321,8 @@ class WindowsGames(private val app: PortKrakenApplication) {
                     },
                 ),
             )
+            // Something it started is made for .NET: it is there at the next start.
+            if (trouble == PcTrouble.NET) mine.edit().putBoolean("$NET_ASKED${game.key}", true).apply()
             if (trouble != null) _troubles.update { it + (game.key to trouble) }
         }
     }
@@ -347,7 +351,40 @@ class WindowsGames(private val app: PortKrakenApplication) {
     private fun steamNumber(game: PcGame): Int =
         if (game.source == FileSource.STEAM) game.id.toIntOrNull() ?: 0 else app.gameInfos.infos.value[game.key]?.steam ?: 0
 
-    /** Microsoft's own libraries, fetched from Microsoft when the first game needs them. */
+    private val _read = MutableStateFlow<Map<String, PcNeeds>>(emptyMap())
+
+    /** What the installed games need of Windows, read from their files, by [PcGame.key]. */
+    val read: StateFlow<Map<String, PcNeeds>> = _read.asStateFlow()
+
+    /** Reads what an installed [game] needs, from the program that starts it. */
+    private suspend fun look(game: PcGame): PcNeeds? {
+        val dir = _games.value[game.key]?.dir ?: return null
+        val download = app.gameDownloads.items.value[jobKey(game)]?.status
+        if (download != null && download != GameDownloads.Status.Done) return null
+        val programs = programs(game)
+        val first = programs.firstOrNull() ?: return null
+        return withContext(Dispatchers.IO) {
+            // Unreal's program at the top only starts the real one.
+            val real = programs.filter { it != first && it.endsWith("-Shipping.exe", ignoreCase = true) }
+            val windows = _native.value?.runtime?.current?.dir?.let { File(it, "lib/wine") }?.listFiles().orEmpty().filter { it.isDirectory }
+                .flatMapTo(HashSet()) { folder -> folder.walkTopDown().filter { it.name.endsWith(".dll") }.map { it.nameWithoutExtension.lowercase() } }
+            val found = PcNeeds.of(dir, (listOf(first) + real).map { File(dir, it) }, parts.names, windows)
+            _read.update { it + (game.key to found) }
+            mine.edit().putStringSet("$NEEDS${game.key}", found.parts).apply()
+            found
+        }
+    }
+
+    /** The parts to get for a game: what is [known] of it, and with [all] what its files say. .NET always counts, as nothing starts without it. */
+    private fun wanted(key: String, known: PcSetting?, all: Boolean): List<String> {
+        val read = mine.getStringSet("$NEEDS$key", null).orEmpty()
+        val listed = known?.install.orEmpty()
+        val more = if (all) read.filter { it.substringBeforeLast('_') !in listed } else read.filter { it == PcNeeds.NET }
+        val asked = if (mine.getBoolean("$NET_ASKED$key", false)) listOf(PcNeeds.NET) else emptyList()
+        return (listed + more + asked).distinct()
+    }
+
+    /** Libraries that aren't Wine's, fetched from their makers when the first game needs them. */
     private val parts: PcParts by lazy {
         val list = runCatching { app.assets.open("pc-parts.json").bufferedReader().use { PcPartList.parse(it.readText()) } }.getOrDefault(PcPartList())
         PcParts(list, File(app.filesDir, "pc-parts"), File(app.cacheDir, "pc-parts"), OkHttpClient())
@@ -388,7 +425,8 @@ class WindowsGames(private val app: PortKrakenApplication) {
     /** What can be said ahead about [game] running here; null when nothing is known. */
     suspend fun outlook(game: PcGame): PcOutlook? = withContext(Dispatchers.IO) {
         val known = listed(game)
-        PcOutlook.of(mine.getBoolean("$RAN${game.key}", false), guarded.of(steamNumber(game), game.title), known, parts.bytes(known?.install.orEmpty()))
+        val read = look(game)
+        PcOutlook.of(mine.getBoolean("$RAN${game.key}", false), guarded.of(steamNumber(game), game.title), known, parts.bytes(wanted(game.key, known, choices(game).fix)), read)
     }
 
     /** Has the engine do ahead what a game's start would wait for, while its page is open. */
@@ -401,6 +439,8 @@ class WindowsGames(private val app: PortKrakenApplication) {
     suspend fun play(activity: Activity, game: PcGame, program: String): Boolean {
         val dir = _games.value[game.key]?.dir ?: return false
         val sdk = _native.value ?: return false
+        // One is still running, only its screen is gone: back to it, and nothing of its Windows folder is touched.
+        if (sdk.sessions.resume()) return true
         val exe = File(dir, program)
         val entry = when (val added = sdk.library.add(exe, dir)) {
             is AddResult.Added -> added.game.also { sdk.library.rename(it.id, game.title) }.copy(title = game.title)
@@ -411,7 +451,8 @@ class WindowsGames(private val app: PortKrakenApplication) {
         mine.edit().putString("$ENTRY${game.key}", entry.id).apply()
         val choices = choices(game)
         val needs = needs(game)?.takeIf { choices.fix }
-        val wanted = needs?.install.orEmpty()
+        look(game)
+        val wanted = wanted(game.key, needs, choices.fix)
         if (!fetch(wanted)) Toast.makeText(app, R.string.pcp_missing, Toast.LENGTH_LONG).show()
         val here = withContext(Dispatchers.IO) {
             val here = wanted.filter(parts::has)
@@ -421,6 +462,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
             try {
                 val windows = sdk.sessions.windowsFolder(entry) ?: return@withContext emptyList()
                 if (needs != null) WindowsFolder(windows, dir).apply(needs)
+                if (PcNeeds.NET in here) WindowsFolder(windows, dir).apply(NET_THERE)
                 parts.link(windows, here)
                 mine.edit().putStringSet("$LINKED${entry.id}", here.toSet()).apply()
                 here
@@ -486,6 +528,23 @@ class WindowsGames(private val app: PortKrakenApplication) {
         private const val ENTRY = "entry:"
         private const val RAN = "ran:"
         private const val LINKED = "linked:"
+        private const val NEEDS = "needs:"
+        private const val NET_ASKED = "net:"
+
+        /** What games look at to see whether .NET and XNA are installed. */
+        private val NET_THERE = PcSetting(registry = buildMap {
+            for (soft in listOf("HKLM\\Software", "HKLM\\Software\\Wow6432Node")) {
+                val on = "dword:00000001"
+                val full = mapOf("Install" to on, "Release" to "dword:00080ff8", "Version" to "4.8.04084", "TargetVersion" to "4.0.0")
+                val setup = "$soft\\Microsoft\\NET Framework Setup\\NDP"
+                put("$setup\\v2.0.50727", mapOf("Install" to on, "SP" to "dword:00000002", "Version" to "2.0.50727.4927"))
+                put("$setup\\v3.0", mapOf("Install" to on, "SP" to "dword:00000002", "Version" to "3.0.30729.4926"))
+                put("$setup\\v3.5", mapOf("Install" to on, "SP" to "dword:00000001", "Version" to "3.5.30729.4926"))
+                put("$setup\\v4\\Full", full)
+                put("$setup\\v4\\Client", full)
+                put("$soft\\Microsoft\\XNA\\Framework\\v4.0", mapOf("Installed" to on, "Version" to "4.0.20823.0"))
+            }
+        })
         private const val NATIVE = "native"
     }
 }

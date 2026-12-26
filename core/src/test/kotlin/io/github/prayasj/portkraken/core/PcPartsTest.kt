@@ -173,10 +173,57 @@ class PcPartsTest {
         }
     }
 
+    private fun tar(files: Map<String, ByteArray>): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        fun entry(name: String, kind: Char, data: ByteArray) {
+            val head = ByteArray(512)
+            fun put(at: Int, text: String) = text.toByteArray().copyInto(head, at)
+            put(0, name.take(100)); put(124, "%011o".format(data.size)); head[156] = kind.code.toByte(); put(257, "ustar  "); put(148, "        ")
+            put(148, "%06o".format(head.sumOf { it.toInt() and 0xff }) + "\u0000 ")
+            out.write(head); out.write(data); out.write(ByteArray((512 - data.size % 512) % 512))
+        }
+        for ((name, data) in files) {
+            if (name.endsWith("/")) { entry(name, '5', data); continue }
+            if (name.length > 100) entry("././@LongLink", 'L', name.toByteArray() + 0)
+            entry(name, '0', data)
+        }
+        out.write(ByteArray(1024))
+        return out.toByteArray()
+    }
+
+    private fun xz(bytes: ByteArray) = java.io.ByteArrayOutputStream().also { o -> org.tukaani.xz.XZOutputStream(o, org.tukaani.xz.LZMA2Options(1)).use { it.write(bytes) } }.toByteArray()
+
+    @Test fun `a whole folder comes out of an archive, and Wine finds it`() {
+        val long = "net-1/lib/" + "deep/".repeat(25) + "long.dll"
+        val pack = xz(tar(linkedMapOf("net-1/" to ByteArray(0), "net-1/bin/mono.dll" to noise, long to text, "net-1/lib/4-api/x.dll" to text, "other/y.dll" to text)))
+        val bad = xz(tar(mapOf("net-1/../../z.dll" to text)))
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody(Buffer().write(bad)))
+            server.enqueue(MockResponse().setBody(Buffer().write(pack)))
+            fun parts(of: ByteArray) = PcParts(
+                PcPartList(mapOf("net" to PcPartList.Source("${server.url("/")}", sha(of), of.size.toLong(), tar = true)), mapOf("mono" to listOf(PcPartList.Take("net", "net-1", "all", without = listOf("lib/*-api/*"))))),
+                File(tmp.root, "store"), File(tmp.root, "temp"), OkHttpClient(),
+            )
+            assertFailsWith<IOException> { parts(bad).get(listOf("mono"), {}, { false }) }
+            assertFalse(parts(bad).has("mono"))
+            val parts = parts(pack)
+            parts.get(listOf("mono"), {}, { false })
+            val whole = File(tmp.root, "store/mono/all")
+            assertEquals(setOf("bin/mono.dll", long.removePrefix("net-1/")), whole.walk().filter { it.isFile }.map { it.relativeTo(whole).path }.toSet())
+            assertContentEquals(noise, File(whole, "bin/mono.dll").readBytes())
+            // It replaces none of Wine's libraries.
+            assertEquals(emptyMap(), parts.orders(listOf("mono")))
+            val prefix = File(tmp.root, "prefix2").apply { mkdirs() }
+            repeat(2) { parts.link(prefix, listOf("mono")); assertTrue(File(prefix, "drive_c/windows/mono/mono-2.0/bin/mono.dll").isFile) }
+            repeat(2) { parts.link(prefix, emptyList()); assertFalse(Files.exists(File(prefix, "drive_c/windows/mono/mono-2.0").toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) }
+            assertTrue(File(whole, "bin/mono.dll").isFile)
+        }
+    }
+
     @Test fun `every part a fix asks for is in the app's list`() {
         val assets = listOf("../app/src/main/assets", "app/src/main/assets").map(::File).first { it.isDirectory }
         val list = PcPartList.parse(File(assets, "pc-parts.json").readText())
-        assertTrue(list.parts.values.flatten().all { it.from in list.sources && it.arch in setOf("x86", "x64") })
+        assertTrue(list.parts.values.flatten().all { it.from in list.sources && it.arch in if (list.sources.getValue(it.from).tar) setOf("all") else setOf("x86", "x64") })
         assertTrue(list.sources.values.all { it.url.startsWith("https://") && it.sha256.length == 64 && it.bytes > 0 })
         val asked = Regex(""""install": \[([^]]*)]""").findAll(File(assets, "pc-settings.json").readText()).flatMap { it.groupValues[1].split(", ") }.map { it.trim('"') }.toSet()
         assertTrue(asked.size > 10)

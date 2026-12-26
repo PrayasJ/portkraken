@@ -69,6 +69,9 @@ data class StylePalette(
     val light: Boolean = false,
     /** [accent] as small text on the screen colour, where the accent itself is too dark to read. */
     val accentText: Color = accent,
+    /** The border and the tick of what is on the device, and the tick on top of it. */
+    val installed: Color = Color(0xFF4CD787),
+    val onInstalled: Color = Color(0xFF00210E),
 )
 
 private val ConsoleDark = StylePalette(
@@ -91,6 +94,7 @@ private val ConsoleLight = StylePalette(
     railKey = Color(0xFFEFEEF3), railEdge = Color(0xFFA3A0B0),
     alert = Color(0xFFD23A4B), onAlert = Color.White, scrim = Color(0xFF232030).copy(alpha = 0.66f),
     light = true,
+    installed = Color(0xFF1E8A4C), onInstalled = Color.White,
 )
 
 fun paletteOf(style: AppStyle, light: Boolean = false): StylePalette = when (style) {

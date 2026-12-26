@@ -23,14 +23,14 @@ ORDERS = {"NATIVE": "n", "BUILTIN": "b", "NATIVE_BUILTIN": "n,b", "BUILTIN_NATIV
 # What only Proton, umu, or a desktop's sound system reads.
 FOREIGN = re.compile(r"^(PROTON_|UMU_|PULSE_|SDL_|LD_|STEAM_|GST_|WINEDLLOVERRIDES|WINEESYNC|WINEFSYNC|RADV_|__GL|mesa_|MESA_|LC_|LANG$|DXVK_|VKD3D_|WAYLANDDRV|OPENSSL_|AMD_|radeonsi|vk_x11|DOTNET_BUNDLE)")
 # What the player would miss, by winetricks' name for it. Fonts and settings are not in here.
-PARTS = [(r"dotnet|xna|powershell", ".NET"), (r"vcrun|mfc|ucrtbase", "Visual C++"), (r"physx", "PhysX"), (r"webview2|ie8", "WebView2"),
+PARTS = [(r"dotnet|powershell", "Microsoft's own .NET"), (r"vcrun|mfc|ucrtbase", "Visual C++"), (r"physx", "PhysX"), (r"webview2|ie8", "WebView2"),
          (r"d3d|dx|directplay|directmusic|dm\w+$|dsound|dswave|xact|xaudio|mdx|gmdls", "DirectX"), (r"xliveless", "Games for Windows Live"),
          (r"ubisoftconnect", "Ubisoft Connect"), (r"eossdk", "Epic Online Services")]
 # What the app gets from Microsoft itself. One package holds every Visual C++ since 2015.
 READY = set(json.loads((Path(__file__).resolve().parent.parent / "app/src/main/assets/pc-parts.json").read_text())["parts"])
 SAME = {f"vcrun{year}": "vcrun14" for year in (2015, 2017, 2019, 2022, 2026)}
 # What the scripts leave out, found on a tablet: Proton brings its own .NET.
-ALSO = {"steam:1361510": [".NET"]}
+ALSO = {"steam:1361510": ["mono"]}
 # Ways around an anti-cheat.
 CHEAT = re.compile(r"eac|battleye|_be\b", re.I)
 # The WINE_ variables the engine reads.
@@ -76,6 +76,11 @@ def read(path):
         if name == "protontricks":
             installs = True
             verb = SAME.get(values[0], values[0])
+            if verb and re.match(r"dotnet|xna", verb):
+                # The open one comes first; XNA is part of it.
+                install.append("mono")
+                if verb.startswith("xna"):
+                    continue
             if verb in READY:
                 install.append(verb)
             else:
@@ -145,7 +150,7 @@ def main():
     for g in games.values():
         more = [p for i in g["ids"] for p in ALSO.get(i, [])]
         if more:
-            g["parts"] = list(dict.fromkeys(g.get("parts", []) + more))
+            g["install"] = list(dict.fromkeys(g.get("install", []) + more))
     commit = subprocess.run(["git", "-C", str(root), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
     lines = ",\n".join("    " + json.dumps(g, ensure_ascii=False) for g in sorted(games.values(), key=lambda g: g["game"].lower()))
     source = f"umu-protonfixes {commit} (https://github.com/Open-Wine-Components/umu-protonfixes, BSD-2-Clause)"

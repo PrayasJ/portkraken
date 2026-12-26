@@ -15,17 +15,18 @@ import java.nio.file.LinkOption
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.zip.ZipFile
+import org.tukaani.xz.XZInputStream
 
-/** Libraries of Microsoft's that games may need, and where Microsoft has them (`pc-parts.json`). */
+/** Libraries that games may need, and where their makers have them: Microsoft, and WineHQ for .NET (`pc-parts.json`). */
 @Serializable
 class PcPartList(val sources: Map<String, Source> = emptyMap(), val parts: Map<String, List<Take>> = emptyMap()) {
-    /** One download: a cabinet that starts at [at], or a [zip]. */
+    /** One download: a cabinet that starts at [at], a [zip], or a [tar] packed with xz. */
     @Serializable
-    class Source(val url: String, val sha256: String, val bytes: Long, val at: Int = 0, val zip: Boolean = false)
+    class Source(val url: String, val sha256: String, val bytes: Long, val at: Int = 0, val zip: Boolean = false, val tar: Boolean = false)
 
-    /** Files to take out of a download, or out of the cabinets [in] it; `*` stands for anything. */
+    /** Files to take out of a download, or out of the cabinets [in] it; `*` stands for anything. Of a tar, the folder [file] with all but what is in [without]. */
     @Serializable
-    class Take(val from: String, val file: String, val arch: String, val `in`: List<String> = emptyList(), val `as`: String = "")
+    class Take(val from: String, val file: String, val arch: String, val `in`: List<String> = emptyList(), val `as`: String = "", val without: List<String> = emptyList())
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
@@ -35,6 +36,9 @@ class PcPartList(val sources: Map<String, Source> = emptyMap(), val parts: Map<S
 
 /** The parts on this device: each in its own folder of [store], with `x86` and `x64` in it. */
 class PcParts(private val list: PcPartList, private val store: File, private val temp: File, private val client: OkHttpClient) {
+    /** The parts there are. */
+    val names: Set<String> get() = list.parts.keys
+
     fun has(part: String): Boolean = File(store, part).isDirectory
 
     /** What is still to be downloaded for [parts]. */
@@ -57,7 +61,8 @@ class PcParts(private val list: PcPartList, private val store: File, private val
                 val source = list.sources.getValue(name)
                 val file = File(temp, source.sha256)
                 download(source, file, { progress((before + it).toFloat() / all) }, stop)
-                unpack(source, file, missing.flatMap { p -> list.parts.getValue(p).filter { it.from == name }.map { p to it } }, staging)
+                val takes = missing.flatMap { p -> list.parts.getValue(p).filter { it.from == name }.map { p to it } }
+                if (source.tar) unpackTar(file, takes, staging, stop) else unpack(source, file, takes, staging)
                 before += source.bytes
             }
             store.mkdirs()
@@ -110,6 +115,26 @@ class PcParts(private val list: PcPartList, private val store: File, private val
         throw IOException("not the file that was expected")
     }
 
+    /** Whole folders, as they are in the archive. */
+    private fun unpackTar(file: File, takes: List<Pair<String, PcPartList.Take>>, into: File, stop: () -> Boolean) {
+        val rules = takes.map { (part, take) -> Triple(File(into, "$part/${take.arch}"), take.file.removeSuffix("/") + "/", take.without.map(::pattern)) }
+        try {
+            XZInputStream(file.inputStream().buffered(1 shl 16)).use { unpacked ->
+                Tar.files(unpacked.buffered(1 shl 16)) { path, data ->
+                    if (stop()) throw IOException("stopped")
+                    for ((folder, root, without) in rules) {
+                        val name = path.removePrefix(root)
+                        if (name == path || without.any { it.matches(name) }) continue
+                        File(folder, name).apply { parentFile?.mkdirs() }.outputStream().use { data.copyTo(it, 1 shl 16) }
+                        break
+                    }
+                }
+            }
+        } catch (e: OutOfMemoryError) {
+            throw IOException("not enough memory to unpack it", e)
+        }
+    }
+
     private fun unpack(source: PcPartList.Source, file: File, takes: List<Pair<String, PcPartList.Take>>, into: File) {
         fun put(name: String, bytes: () -> ByteArray, fit: (PcPartList.Take) -> Boolean) {
             for ((part, take) in takes) if (fit(take) && like(name, take.file)) {
@@ -137,7 +162,7 @@ class PcParts(private val list: PcPartList, private val store: File, private val
 
     /** Which libraries [parts] bring, as Wine is told to take them before its own. */
     fun orders(parts: List<String>): Map<String, String> =
-        parts.flatMap { File(store, it).walk().filter { f -> f.isFile } }.associate { it.nameWithoutExtension to "n,b" }
+        parts.flatMap { part -> listOf("x86", "x64").flatMap { File(store, "$part/$it").listFiles().orEmpty().toList() } }.associate { it.nameWithoutExtension to "n,b" }
 
     /** Puts exactly [parts] into the Windows folder [prefix], in place of the engine's own libraries, which come back when a part goes. */
     @Throws(IOException::class)
@@ -168,6 +193,18 @@ class PcParts(private val list: PcPartList, private val store: File, private val
                 Files.createSymbolicLink(place, file.toPath())
             }
         }
+        // Wine looks for its .NET here.
+        val net = File(prefix, "drive_c/windows/mono/mono-2.0").toPath()
+        val runtime = File(store, "${PcNeeds.NET}/$WHOLE").toPath()
+        val linked = Files.isSymbolicLink(net)
+        if (PcNeeds.NET in parts) {
+            if (linked && Files.readSymbolicLink(net) == runtime || !linked && Files.exists(net)) return
+            Files.deleteIfExists(net)
+            Files.createDirectories(net.parent)
+            Files.createSymbolicLink(net, runtime)
+        } else if (linked && Files.readSymbolicLink(net) == runtime) {
+            Files.delete(net)
+        }
     }
 
     /** Deletes the parts that nobody [needs] any more. */
@@ -178,9 +215,10 @@ class PcParts(private val list: PcPartList, private val store: File, private val
     companion object {
         private const val KEPT = ".portkraken/libraries"
         private const val NONE = ".none"
+        private const val WHOLE = "all"
         private val PLAIN = Regex("""[a-z0-9_-]+\.dll""")
 
-        private fun like(name: String, pattern: String): Boolean =
-            Regex(pattern.split('*').joinToString(".*") { Regex.escape(it) }, RegexOption.IGNORE_CASE).matches(name)
+        private fun pattern(text: String) = Regex(text.split('*').joinToString(".*") { Regex.escape(it) }, RegexOption.IGNORE_CASE)
+        private fun like(name: String, pattern: String): Boolean = pattern(pattern).matches(name)
     }
 }

@@ -43,6 +43,8 @@ internal fun engineEnv(
         // Without it this Mesa and the screen disagree on where a compressed image keeps its flags on
         // an Adreno 735: many frames show as black with scattered blocks. Newer Mesa sets it itself.
         if (adreno == 735) put("FD_DEV_FEATURES", "enable_tp_ubwc_flag_hint=1")
+        // Drawing in tiles leaves glitches on some of these (Snapdragon 8 Elite), so whole pictures are drawn at once.
+        if (adreno in 830..831) put("TU_DEBUG", "sysmem")
         if (it.wgl != null) {
             // Force Zink over Vulkan rather than allowing a silent fallback to softpipe.
             put("GALLIUM_DRIVER", "zink")

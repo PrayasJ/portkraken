@@ -8,7 +8,8 @@
     "dx2010": {"url": "https://download.microsoft.com/download/8/4/A/84A35BF1-DAFE-4AE8-82AF-AD2AE20B6B14/directx_Jun2010_redist.exe", "sha256": "053f76dcbb28802e23341b6a787e3b0791c0fa5c8d4d011b1044172dbf89c73b", "at": 155544, "bytes": 100275120},
     "vc14-x86": {"url": "https://download.visualstudio.microsoft.com/download/pr/85d47aa9-69ae-4162-8300-e6b7e4bf3cf3/14563755AC24A874241935EF2C22C5FCE973ACB001F99E524145113B2DC638C1/VC_redist.x86.exe", "sha256": "14563755ac24a874241935ef2c22c5fce973acb001f99e524145113b2dc638c1", "at": 647656, "bytes": 14327344},
     "vc14-x64": {"url": "https://download.visualstudio.microsoft.com/download/pr/85d47aa9-69ae-4162-8300-e6b7e4bf3cf3/52B196BBE9016488C735E7B41805B651261FFA5D7AA86EB6A1D0095BE83687B2/VC_redist.x64.exe", "sha256": "52b196bbe9016488c735e7b41805b651261ffa5d7aa86eb6a1d0095be83687b2", "at": 647696, "bytes": 14882064},
-    "vc6": {"url": "https://download.microsoft.com/download/vc60pro/Update/2/W9XNT4/EN-US/VC6RedistSetup_deu.exe", "sha256": "c2eb91d9c4448d50e46a32fecbcc3b418706d002beab9b5f4981de552098cee7", "at": 62072, "bytes": 1837888}
+    "vc6": {"url": "https://download.microsoft.com/download/vc60pro/Update/2/W9XNT4/EN-US/VC6RedistSetup_deu.exe", "sha256": "c2eb91d9c4448d50e46a32fecbcc3b418706d002beab9b5f4981de552098cee7", "at": 62072, "bytes": 1837888},
+    "mono": {"url": "https://dl.winehq.org/wine/wine-mono/10.4.1/wine-mono-10.4.1-x86.tar.xz", "sha256": "a16606ef0724202e6a6848ece6e0cbba64d11e2f11aefe744af1d93c6d9f99bb", "tar": true, "bytes": 39590692}
   },
   "parts": {
     "d3dcompiler_47": [{"from": "dx47-x86", "file": "fila319f706acfa16d6707473ebf29bdc7f", "arch": "x86", "as": "d3dcompiler_47.dll"}, {"from": "dx47-x64", "file": "fil3585cb2ea5db13cc0838f8d06b5c9679", "arch": "x64", "as": "d3dcompiler_47.dll"}],
@@ -54,6 +55,7 @@
     "vcrun14": [{"from": "vc14-x86", "in": ["a10"], "file": "concrt140.dll", "arch": "x86"}, {"from": "vc14-x86", "in": ["a10"], "file": "msvcp140*.dll", "arch": "x86"}, {"from": "vc14-x86", "in": ["a10"], "file": "vccorlib140.dll", "arch": "x86"}, {"from": "vc14-x86", "in": ["a10"], "file": "vcomp140.dll", "arch": "x86"}, {"from": "vc14-x86", "in": ["a10"], "file": "vcruntime140*.dll", "arch": "x86"}, {"from": "vc14-x64", "in": ["a10"], "file": "concrt140.dll", "arch": "x64"}, {"from": "vc14-x64", "in": ["a10"], "file": "msvcp140*.dll", "arch": "x64"}, {"from": "vc14-x64", "in": ["a10"], "file": "vccorlib140.dll", "arch": "x64"}, {"from": "vc14-x64", "in": ["a10"], "file": "vcomp140.dll", "arch": "x64"}, {"from": "vc14-x64", "in": ["a10"], "file": "vcruntime140*.dll", "arch": "x64"}],
     "mfc140": [{"from": "vc14-x86", "in": ["a11"], "file": "mfc140.dll", "arch": "x86"}, {"from": "vc14-x86", "in": ["a11"], "file": "mfc140u.dll", "arch": "x86"}, {"from": "vc14-x64", "in": ["a11"], "file": "mfc140.dll", "arch": "x64"}, {"from": "vc14-x64", "in": ["a11"], "file": "mfc140u.dll", "arch": "x64"}],
     "ucrtbase2019": [{"from": "vc14-x86", "in": ["a10"], "file": "ucrtbase.dll", "arch": "x86"}, {"from": "vc14-x64", "in": ["a10"], "file": "ucrtbase.dll", "arch": "x64"}],
-    "mfc42": [{"from": "vc6", "in": ["vcredist.exe"], "file": "mfc42*.dll", "arch": "x86"}]
+    "mfc42": [{"from": "vc6", "in": ["vcredist.exe"], "file": "mfc42*.dll", "arch": "x86"}],
+    "mono": [{"from": "mono", "file": "wine-mono-10.4.1", "arch": "all", "without": ["lib/mono/*-api/*", "lib/mono/xbuild*", "lib/mono/msbuild/*", "lib/mono/lldb/*", "support/*"]}]
   }
 }

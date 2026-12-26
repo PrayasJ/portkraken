@@ -27,7 +27,7 @@ object WindowsPrograms {
         if (exe.isNotEmpty() && (exe in title || title in exe)) score += 6
         // Unreal's real program: the one at the top only starts it.
         if (exe.endsWith("shipping")) score += 1
-        if ("launcher" in exe) score -= 4
+        if ("launcher" in exe) score -= 5
         return score
     }
 

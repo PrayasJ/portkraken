@@ -8,7 +8,7 @@ import java.io.File
 
 class ExtraPortsTest {
     private fun port(id: String, game: String, repo: String, app: String) =
-        """{"id":"$id","name":"$game","game":"$game","original_platform":"pc","type":"decomp","requirements":{"abi":["arm64-v8a"],"min_sdk":26},"forks":[{"repo":"$repo","package":"$app"}]}"""
+        """{"id":"$id","name":"$game","game":"$game","original_platform":"pc","type":"decomp","requirements":{"abi":["arm64-v8a"],"min_sdk":26},"forks":[{"repo":"$repo","package":"$app","asset_pattern":".*"}]}"""
 
     private fun catalog(vararg ports: String) = CatalogParser.parse("""{"schema_version":1,"generated_at":"2026-12-26T00:00:00Z","ports":[${ports.joinToString()}]}""")
 

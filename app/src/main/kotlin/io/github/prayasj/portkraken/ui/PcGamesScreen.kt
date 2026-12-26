@@ -1,6 +1,7 @@
 package io.github.prayasj.portkraken.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -25,12 +26,14 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import kotlinx.coroutines.CancellationException
@@ -116,8 +119,7 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
     val byKey = remember(games) { games.associateBy { it.key } }
     val shown = remember(entries, filter, query, byKey) {
         val found = filter.apply(if (query.isBlank()) entries else entries.filter { it.title.contains(query.trim(), ignoreCase = true) })
-        // By name, what is on the device comes first.
-        (if (filter.sort == PcSort.NAME) found.sortedByDescending { it.installed } else found).mapNotNull { byKey[it.key] }
+        found.mapNotNull { byKey[it.key] }
     }
     var openKey by rememberSaveable { mutableStateOf<String?>(null) }
     openKey?.let(byKey::get)?.let { game ->
@@ -199,7 +201,12 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
                 if (filter.count > 0) OutlinedButton(onClick = { change(PcFilter(sort = filter.sort)) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pcf_clear)) }
             }
         }
-        items(shown, key = { it.key }, contentType = { "game" }) { g -> GameTile(g, infos[g.key], filter.sort, Modifier.animateItem()) { openKey = g.key } }
+        // What is on the device has its own part at the top, in the order chosen.
+        val (mine, rest) = shown.partition { it.key in here }
+        if (mine.isNotEmpty()) item(key = "mine", span = { GridItemSpan(maxLineSpan) }) { PartTitle(stringResource(R.string.pcf_installed), mine.size) }
+        items(mine, key = { it.key }, contentType = { "game" }) { g -> GameTile(g, infos[g.key], filter.sort, true, Modifier.animateItem()) { openKey = g.key } }
+        if (mine.isNotEmpty() && rest.isNotEmpty()) item(key = "rest", span = { GridItemSpan(maxLineSpan) }) { PartTitle(stringResource(R.string.pc_rest), rest.size) }
+        items(rest, key = { it.key }, contentType = { "game" }) { g -> GameTile(g, infos[g.key], filter.sort, false, Modifier.animateItem()) { openKey = g.key } }
     }
     if (filtering) PcFilterPanel(filter, entries, stores, ::change) { filtering = false }
     }
@@ -266,13 +273,27 @@ internal fun PcCover(game: PcGame, info: GameInfo?, modifier: Modifier) {
 }
 
 @Composable
-private fun GameTile(game: PcGame, info: GameInfo?, sort: PcSort, modifier: Modifier, onClick: () -> Unit) {
+private fun PartTitle(text: String, count: Int) {
+    val p = LocalPalette.current
+    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.titleLarge, color = p.text)
+        Text("$count", style = MaterialTheme.typography.titleMedium, color = p.muted)
+    }
+}
+
+@Composable
+private fun GameTile(game: PcGame, info: GameInfo?, sort: PcSort, installed: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val p = LocalPalette.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     Column(modifier.clickable(interaction, null, role = Role.Button, onClick = onClick), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Box(Modifier.consoleRing(focused, p.corner)) {
         PcCover(game, info, Modifier.fillMaxWidth())
+        if (installed) {
+            Box(Modifier.matchParentSize().border(3.dp, p.installed, CoverShape))
+            Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.pcf_installed), tint = p.onInstalled,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp).background(p.installed, CircleShape).padding(5.dp).size(18.dp))
+        }
         sourceIcon(paneOf(game.source))?.let {
             Icon(it, contentDescription = storeName(game.source), tint = Color.White,
                 modifier = Modifier.padding(8.dp).background(sourceColor(paneOf(game.source)), TagShape).padding(5.dp).size(16.dp))

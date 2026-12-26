@@ -3,6 +3,8 @@ package io.github.prayasj.portkraken.ui
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
+import android.util.Log
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.compose.foundation.background
@@ -143,6 +145,7 @@ fun SteamSection() {
                 if (steamHere) {
                     Text(stringResource(R.string.steam_qr_app_here), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Button(onClick = { SteamApp.approve(context, s.url) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_open_app)) }
+                    Text(stringResource(R.string.steam_app_nothing), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else Text(stringResource(R.string.steam_qr_same_device), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -195,10 +198,22 @@ private object SteamApp {
 
     fun canApprove(context: Context): Boolean = intent(LINKS + "1/1").resolveActivity(context.packageManager) != null
 
+    /** Hands the sign-in to the Steam app, or at least opens the app. */
     fun approve(context: Context, link: String) {
-        if (!link.startsWith(LINKS)) return
-        // Without it, the code is still on the screen.
-        try { context.startActivity(intent(link)) } catch (_: ActivityNotFoundException) {}
+        if (link.startsWith(LINKS) && open(context, intent(link))) return
+        val app = context.packageManager.getLaunchIntentForPackage(PACKAGE)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (app == null || !open(context, app)) Toast.makeText(context, R.string.steam_app_closed, Toast.LENGTH_LONG).show()
+    }
+
+    private fun open(context: Context, intent: Intent): Boolean = try {
+        context.startActivity(intent)
+        true
+    } catch (e: ActivityNotFoundException) {
+        Log.w("SteamApp", "not opened", e)
+        false
+    } catch (e: SecurityException) {
+        Log.w("SteamApp", "not opened", e)
+        false
     }
 }
 

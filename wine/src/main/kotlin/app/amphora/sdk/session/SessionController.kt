@@ -14,6 +14,7 @@ import app.amphora.sdk.internal.AmphoraJson
 import app.amphora.sdk.internal.AmphoraLog
 import app.amphora.sdk.internal.AmphoraPaths
 import app.amphora.sdk.internal.container.PrepareStep
+import app.amphora.sdk.internal.engine.EngineRepair
 import app.amphora.sdk.internal.sdkString
 import app.amphora.sdk.internal.session.FossilizeReplayer
 import app.amphora.sdk.internal.session.Plan
@@ -185,6 +186,13 @@ public class SessionController internal constructor(
             }
             // Start the session process now, beside prepare(), so it is warm when the activity starts.
             if (startSession == null) context?.let(SessionWarmup::bind)
+            withContext(io) {
+                try {
+                    EngineRepair.apply(installed.dir)
+                } catch (e: IOException) {
+                    AmphoraLog.w("the engine stays as it is", e)
+                }
+            }
             val plan = planner.plan(target, installed)
             logs.prune(LogStore.KEEP - 1)
             val finalSpec = prepare(plan, target)

@@ -40,7 +40,8 @@ PortKraken works with touch and with a controller, on phones, tablets and handhe
 - Games start at the screen's full resolution, and at a smaller one if they run slowly there.
 - An on-screen controller appears when no physical one is connected. Its buttons can be moved, resized and hidden for each game, and it comes in six themes.
 - Known fixes for more than 100 games are applied automatically.
-- Before a download, PortKraken says if a game is known to need components it doesn't have yet, or uses an anti-cheat that rules out online play.
+- PortKraken reads what an installed game needs and gets missing DirectX, Visual C++ and .NET components at its first start, from Microsoft and WineHQ.
+- Before a download, it says if a game is known not to run yet, or uses an anti-cheat that rules out online play.
 - Each game has its own settings for picture size, start options and the program to start. If a game doesn't start, PortKraken says why where it can, and suggests what to try.
 - An FPS display, scaling, touch modes and a keyboard are in the in-game menu.
 - Each game has a page with its description, screenshots, trailers, tags and size.

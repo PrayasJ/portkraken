@@ -121,7 +121,8 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
         }
         Column(Modifier.padding(horizontal = side).padding(bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
             if (info == null) KrakenBusy(stringResource(R.string.one_moment)) else {
-                Facts(info)
+                val reads by app.windowsGames.read.collectAsStateWithLifecycle()
+                Facts(info, reads[game.key]?.uses.orEmpty())
                 if (info.trailers.isNotEmpty() || info.shots.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.pcg_media), style = MaterialTheme.typography.titleLarge, color = p.text)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -189,7 +190,7 @@ private fun Thumb(url: String, label: String, name: String?, onClick: () -> Unit
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Facts(info: GameInfo) {
+private fun Facts(info: GameInfo, uses: List<String>) {
     val p = LocalPalette.current
     val facts = listOfNotNull(
         if (info.reviews >= PcFilter.ENOUGH_REVIEWS) R.string.pcg_reviews to stringResource(R.string.pcg_reviews_value, info.score, countText(info.reviews.toLong())) else null,
@@ -198,6 +199,7 @@ private fun Facts(info: GameInfo) {
         info.publisher.ifEmpty { null }?.takeIf { it != info.developer }?.let { R.string.pcg_publisher to it },
         info.modes.ifEmpty { null }?.let { R.string.pcg_players to it.joinToString(", ") },
         when (info.controller) { 2 -> R.string.pcg_controller_full; 1 -> R.string.pcg_controller_some; else -> null }?.let { R.string.pcg_controller to stringResource(it) },
+        uses.ifEmpty { null }?.let { R.string.pcg_uses to it.joinToString(", ") },
     )
     // One panel with even columns, so that names and values line up.
     val columns = if (isPortrait()) 2 else 3
@@ -293,7 +295,7 @@ private fun Actions(game: PcGame) {
     // The store page may bring the number the lists know a game by.
     val steam = infos[game.key]?.steam ?: 0
     var outlook by remember(game.key) { mutableStateOf<PcOutlook?>(null) }
-    LaunchedEffect(game.key, steam, troubles[game.key], starting) { outlook = windows.outlook(game) }
+    LaunchedEffect(game.key, steam, troubles[game.key], starting, here, choices, programs) { outlook = windows.outlook(game) }
     Column(Modifier.widthIn(max = 620.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when {
             no && !here && !getting -> EngineCard()
@@ -407,8 +409,10 @@ private fun OutlookLine(outlook: PcOutlook) {
         PcOutlook.Kind.FIX -> stringResource(R.string.pco_fix) to
             if (outlook.bytes == 0L) stringResource(R.string.pco_fix_help)
             else stringResource(R.string.pco_fix_get, android.text.format.Formatter.formatShortFileSize(LocalContext.current, outlook.bytes))
+        PcOutlook.Kind.GETS -> stringResource(R.string.pco_gets) to
+            stringResource(R.string.pco_gets_help, names, android.text.format.Formatter.formatShortFileSize(LocalContext.current, outlook.bytes))
     }
-    val good = outlook.kind == PcOutlook.Kind.RAN || outlook.kind == PcOutlook.Kind.FIX
+    val good = outlook.kind != PcOutlook.Kind.ANTI_CHEAT && outlook.kind != PcOutlook.Kind.PARTS
     Row(Modifier.fillMaxWidth().background(p.surface, CardShape).padding(18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Box(Modifier.padding(top = 6.dp).size(10.dp).background(if (good) p.accent else p.alert, ChipShape))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

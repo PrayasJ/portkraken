@@ -1,5 +1,13 @@
 package io.github.prayasj.portkraken.sources
 
+import io.github.prayasj.portkraken.core.library.PcOutlook
+import io.github.prayasj.portkraken.core.library.PcAntiCheat
+import io.github.prayasj.portkraken.core.library.PcTrouble
+import io.github.prayasj.portkraken.core.library.PcRun
+import io.github.prayasj.portkraken.core.library.PcChoices
+import app.amphora.sdk.session.SessionState
+import app.amphora.sdk.session.SessionProgress
+import app.amphora.sdk.session.SessionProblem
 import java.io.IOException
 import android.content.SharedPreferences
 import android.content.Context
@@ -192,6 +200,8 @@ class WindowsGames(private val app: PortKrakenApplication) {
         app.gameDownloads.cancel(job)
         _games.update { it - key }
         prefs.edit().remove(key).apply()
+        mine.edit().remove(key).remove("$ENTRY$key").apply()
+        _troubles.update { it - key }
         if (dir != null && dir.parentFile == root()) scope.launch { dir.deleteRecursively() }
     }
 
@@ -214,7 +224,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
         val info = here.dir.listFiles { f -> f.name.startsWith("goggame-") && f.name.endsWith(".info") }.orEmpty().firstOrNull()
         val told = here.told.ifEmpty { info?.let { WindowsPrograms.fromGogInfo(it.readText()) }.orEmpty() }
         val found = WindowsPrograms.candidates(files, game.title, told)
-        val better = found.firstOrNull()?.let { needs(game)?.instead(it, files.keys) }
+        val better = found.firstOrNull()?.let { needs(game)?.takeIf { choices(game).fix }?.instead(it, files.keys) }
         listOfNotNull(here.chosen?.takeIf { it in files }, better).plus(found).distinct()
     }
 
@@ -228,10 +238,92 @@ class WindowsGames(private val app: PortKrakenApplication) {
         }.reduce(PcSettings::plus)
     }
 
+    private val mine = app.getSharedPreferences("pc-choices", Context.MODE_PRIVATE)
+
+    /** What the player set for [game]. */
+    fun choices(game: PcGame): PcChoices = PcChoices.read(mine.getString(game.key, null))
+
+    fun choose(game: PcGame, choices: PcChoices) {
+        mine.edit().apply { if (choices == PcChoices()) remove(game.key) else putString(game.key, choices.write()) }.apply()
+    }
+
+    /** Back to what the app would choose, the program included, and nothing learned from earlier starts. */
+    fun reset(game: PcGame) {
+        mine.getString("$ENTRY${game.key}", null)?.let { id ->
+            app.getSharedPreferences("pc-size", Context.MODE_PRIVATE).edit().remove(id).remove("bars:$id").apply()
+            File(app.filesDir, "pc-speed/$id").delete()
+        }
+        choose(game, PcChoices())
+        _games.value[game.key]?.let { save(game.key, it.copy(chosen = null)) }
+    }
+
+    /** The picture sizes [game] can have on this screen, and the one its next start gets when the player chose none. */
+    suspend fun sizes(activity: Activity, game: PcGame): Pair<List<PcResolution>, PcResolution> {
+        val all = sizes(activity)
+        val id = mine.getString("$ENTRY${game.key}", null) ?: return all to all.first()
+        return all to withContext(Dispatchers.IO) { sizeFor(id, all, app.getSharedPreferences("pc-size", Context.MODE_PRIVATE)) }
+    }
+
+    /** The size [game] last started at. */
+    fun lastSize(game: PcGame): String? =
+        mine.getString("$ENTRY${game.key}", null)?.let { app.getSharedPreferences("pc-size", Context.MODE_PRIVATE).getString(it, null) }
+
+    private val _troubles = MutableStateFlow<Map<String, PcTrouble>>(emptyMap())
+
+    /** What went wrong with the last start of a game, by [PcGame.key], until it is started again. */
+    val troubles: StateFlow<Map<String, PcTrouble>> = _troubles.asStateFlow()
+    private var judged: String? = null
+
+    fun forget(game: PcGame) = _troubles.update { it - game.key }
+
+    /** Looks at how [game] ended, while its page is open. */
+    suspend fun watch(game: PcGame) {
+        val sdk = _native.value ?: return
+        sdk.sessions.state.collect { state ->
+            val ended = (state as? SessionState.Idle)?.last ?: return@collect
+            if (ended.id == judged || ended.gameId == null || ended.gameId != mine.getString("$ENTRY${game.key}", null)) return@collect
+            judged = ended.id
+            // Long enough to be more than a title screen.
+            if (ended.progress == SessionProgress.Picture && ended.seconds >= 180) mine.edit().putBoolean("$RAN${game.key}", true).apply()
+            val trouble = PcTrouble.of(
+                PcRun(
+                    window = ended.progress != SessionProgress.Starting,
+                    picture = ended.progress == SessionProgress.Picture || ended.progress == SessionProgress.Frozen,
+                    frozen = ended.progress == SessionProgress.Frozen,
+                    byPlayer = ended.byPlayer,
+                    seconds = ended.seconds,
+                    cause = when (ended.problem) {
+                        SessionProblem.OutOfMemory -> PcRun.Cause.MEMORY
+                        SessionProblem.VulkanFailed -> PcRun.Cause.GRAPHICS
+                        SessionProblem.NativeCrash, SessionProblem.Anr, SessionProblem.AppCrash -> PcRun.Cause.CRASH
+                        SessionProblem.MissingDll -> PcRun.Cause.LIBRARY
+                        SessionProblem.MissingMono -> PcRun.Cause.NET
+                        null -> null
+                    },
+                ),
+            )
+            if (trouble != null) _troubles.update { it + (game.key to trouble) }
+        }
+    }
+
     /** What [game] is known to need: by its number in its own store, else by the one it has on Steam. */
-    private fun needs(game: PcGame): PcSetting? {
-        val steam = app.gameInfos.infos.value[game.key]?.steam ?: 0
+    fun needs(game: PcGame): PcSetting? = listed(game)?.takeIf { it.helps }
+
+    private fun listed(game: PcGame): PcSetting? {
+        val steam = steamNumber(game)
         return known.of(listOfNotNull(game.key, if (steam != 0) "steam:$steam" else null))
+    }
+
+    private fun steamNumber(game: PcGame): Int =
+        if (game.source == FileSource.STEAM) game.id.toIntOrNull() ?: 0 else app.gameInfos.infos.value[game.key]?.steam ?: 0
+
+    private val guarded: PcAntiCheat by lazy {
+        runCatching { app.assets.open("pc-anticheat.json").bufferedReader().use { PcAntiCheat.parse(it.readText()) } }.getOrDefault(PcAntiCheat())
+    }
+
+    /** What can be said ahead about [game] running here; null when nothing is known. */
+    suspend fun outlook(game: PcGame): PcOutlook? = withContext(Dispatchers.IO) {
+        PcOutlook.of(mine.getBoolean("$RAN${game.key}", false), guarded.of(steamNumber(game), game.title), listed(game))
     }
 
     /** Has the engine do ahead what a game's start would wait for, while its page is open. */
@@ -250,7 +342,10 @@ class WindowsGames(private val app: PortKrakenApplication) {
             is AddResult.AlreadyAdded -> added.game
             else -> return false
         }
-        val needs = needs(game)
+        forget(game)
+        mine.edit().putString("$ENTRY${game.key}", entry.id).apply()
+        val choices = choices(game)
+        val needs = needs(game)?.takeIf { choices.fix }
         if (needs != null && needs.writes) withContext(Dispatchers.IO) {
             try {
                 sdk.sessions.windowsFolder(entry)?.let { WindowsFolder(it, dir).apply(needs) }
@@ -262,13 +357,13 @@ class WindowsGames(private val app: PortKrakenApplication) {
         sdk.settings.setGame(entry, SettingsCatalog.ENV, needs?.envLines(Runtime.getRuntime().availableProcessors())?.ifEmpty { null })
         sdk.settings.setGame(entry, SettingsCatalog.DLL_OVERRIDES, needs?.dllLine?.ifEmpty { null })
         val told = app.getSharedPreferences("pc-size", Context.MODE_PRIVATE)
-        val size = withContext(Dispatchers.IO) { sizeFor(entry.id, sizes(activity), told) }
+        val size = PcResolution.parse(choices.size) ?: withContext(Dispatchers.IO) { sizeFor(entry.id, sizes(activity), told) }
         sdk.settings.setGame(entry, SettingsCatalog.RESOLUTION, "custom")
         sdk.settings.setGame(entry, SettingsCatalog.RESOLUTION_CUSTOM, size.toString())
         // Unity remembers the size of its first start. It is told a new one once, so that one picked in the game stays.
         val unity = withContext(Dispatchers.IO) { File(exe.parentFile, exe.nameWithoutExtension + "_Data").isDirectory }
         val resize = if (unity && told.getString(entry.id, null) != size.toString()) "-screen-width ${size.width} -screen-height ${size.height}" else ""
-        sdk.settings.setGame(entry, SettingsCatalog.ARGS, "${needs?.args.orEmpty()} $resize".trim().ifEmpty { null })
+        sdk.settings.setGame(entry, SettingsCatalog.ARGS, "${needs?.args.orEmpty()} $resize ${choices.args}".trim().ifEmpty { null })
         return when (sdk.sessions.launch(LaunchTarget.Play(entry), hostActivity = activity, launchStartedAt = System.currentTimeMillis())) {
             is LaunchResult.Started -> {
                 told.edit().putString(entry.id, size.toString()).apply()
@@ -310,6 +405,8 @@ class WindowsGames(private val app: PortKrakenApplication) {
 
     companion object {
         const val PREFIX = "windows/"
+        private const val ENTRY = "entry:"
+        private const val RAN = "ran:"
         private const val NATIVE = "native"
     }
 }

@@ -1,6 +1,7 @@
 package app.amphora.sdk.internal.session
 
 import app.amphora.sdk.session.SessionPhase
+import app.amphora.sdk.session.SessionProgress
 import app.amphora.sdk.settings.Resolution
 import kotlinx.serialization.Serializable
 
@@ -81,4 +82,5 @@ internal data class SessionRecord(
     val phase: SessionPhase,
     /** "1280x720" once the desktop exists. */
     val desktop: String? = null,
+    val progress: SessionProgress = SessionProgress.Starting,
 )

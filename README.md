@@ -37,7 +37,12 @@ PortKraken works with touch and with a controller, on phones, tablets and handhe
 ### PC games
 
 - Install and play Windows games from your Steam, GOG and Epic Games libraries.
-- An on-screen controller appears when no physical one is connected. An FPS display, scaling, touch modes and a keyboard are in the in-game menu.
+- Games start at the screen's full resolution, and at a smaller one if they run slowly there.
+- An on-screen controller appears when no physical one is connected. Its buttons can be moved, resized and hidden for each game, and it comes in six themes.
+- Known fixes for more than 100 games are applied automatically.
+- Before a download, PortKraken says if a game is known to need components it doesn't have yet, or uses an anti-cheat that rules out online play.
+- Each game has its own settings for picture size, start options and the program to start. If a game doesn't start, PortKraken says why where it can, and suggests what to try.
+- An FPS display, scaling, touch modes and a keyboard are in the in-game menu.
 - Each game has a page with its description, screenshots, trailers, tags and size.
 - Filter by store, genre and tag, and sort by name, reviews, release date or size.
 
@@ -61,7 +66,7 @@ PortKraken works with touch and with a controller, on phones, tablets and handhe
 | PC games | Android 12 and a Snapdragon processor with an Adreno 7xx or 8xx GPU |
 | PC game engine | A separate download of about 82 MB, made once |
 
-PC game support is new, and not every game runs. Demanding games need a powerful device.
+PC game support is new, and not every game runs. Demanding games need a powerful device, and online games with an anti-cheat usually don't work.
 
 ## Installation
 
@@ -93,7 +98,7 @@ cd portkraken
 The APK is written to `app/build/outputs/apk/debug/`. To run the tests:
 
 ```bash
-./gradlew :core:test :app:testDebugUnitTest
+./gradlew :core:test :app:testDebugUnitTest :wine:testDebugUnitTest
 ```
 
 | Module | Contents |
@@ -118,4 +123,4 @@ PortKraken is not affiliated with Valve, GOG, Epic Games, Nintendo, Sega, Sony, 
 
 ## License
 
-PortKraken is released under the [GNU General Public License v3.0](LICENSE). See [NOTICE](NOTICE) for attribution and [`licenses/`](licenses) for third-party licenses.
+PortKraken is released under the [GNU General Public License v3.0](LICENSE). The lists of game fixes and anti-cheats come from [umu-protonfixes](https://github.com/Open-Wine-Components/umu-protonfixes), [GameNative](https://github.com/utkarshdalal/GameNative) and [Are We Anti-Cheat Yet](https://github.com/AreWeAntiCheatYet/AreWeAntiCheatYet). See [NOTICE](NOTICE) for attribution and [`licenses/`](licenses) for third-party licenses.

@@ -24,6 +24,7 @@ import app.amphora.sdk.internal.window.TouchMode
 import app.amphora.sdk.internal.window.TrackpadCursorState
 import app.amphora.sdk.internal.window.WindowTree
 import app.amphora.sdk.session.SessionPhase
+import app.amphora.sdk.session.SessionProgress
 import app.amphora.sdk.pad.PadTheme
 import app.amphora.sdk.settings.Resolution
 import java.io.File
@@ -215,6 +216,7 @@ internal object SessionHost : WindowTree.Events {
     private var startedAt = 0L
     private var heartbeat: Job? = null
     private var speed: Job? = null
+    private var progress = SessionProgress.Starting
     private var endVeil: CompletableDeferred<Unit>? = null
     private var exitStopped: CompletableDeferred<Unit>? = null
     private var activityStarted = false
@@ -265,12 +267,17 @@ internal object SessionHost : WindowTree.Events {
                 val ui = _ui.value ?: continue
                 val since = ui.runningSince ?: continue
                 if (ui.stage != Stage.Running || ui.menuOpen || ui.padEditing || !activityStarted) continue
+                val fps = presentMetrics().fps
+                if (fps >= 1f && progress != SessionProgress.Picture) reached(SessionProgress.Picture)
                 // Loading and the first shaders say nothing about the game.
                 if (System.currentTimeMillis() - since < SPEED_AFTER_MS) continue
-                val fps = presentMetrics().fps
                 if (fps < 1f) {
                     // No picture for this long: the graphics driver gave up, which big pictures make more likely.
-                    if (++still == STILL_LIMIT) note(file, desktop, 1f)
+                    // Old games that draw without 3D never have frames to count, and are fine.
+                    if (++still == STILL_LIMIT && (progress == SessionProgress.Picture || driverFailed())) {
+                        reached(SessionProgress.Frozen)
+                        note(file, desktop, 1f)
+                    }
                     continue
                 }
                 still = 0
@@ -278,6 +285,22 @@ internal object SessionHost : WindowTree.Events {
                 if (seen.size >= SPEED_LEAST && seen.size % 10 == 0) note(file, desktop, seen.sorted()[seen.size / 4])
             }
         }
+    }
+
+    private suspend fun driverFailed(): Boolean {
+        val log = spec?.logFile ?: return false
+        return withContext(Dispatchers.IO) {
+            try {
+                File(log).useLines { lines -> lines.any { ":err:vulkan:" in it } }
+            } catch (_: IOException) {
+                false
+            }
+        }
+    }
+
+    private fun reached(now: SessionProgress) {
+        progress = now
+        writeRecord()
     }
 
     private suspend fun note(file: File, desktop: Resolution, fps: Float) = withContext(Dispatchers.IO) {
@@ -324,6 +347,7 @@ internal object SessionHost : WindowTree.Events {
         this.appContext = app
         this.spec = spec
         appContentReady = false
+        progress = SessionProgress.Starting
         contentFrameSeen = false
         bootRevealJob?.cancel()
         bootRevealJob = null
@@ -545,6 +569,7 @@ internal object SessionHost : WindowTree.Events {
         bootRevealJob?.cancel()
         bootRevealJob = null
         log?.line("app window ready")
+        if (progress == SessionProgress.Starting) reached(SessionProgress.Window)
         if (desktopSize != null) {
             // When wineandroid.so reports the first 3D frame directly, wait for it (with a safe
             // fallback cap) so BootScreen opens onto a real rendered frame instead of a dark swapchain.
@@ -964,7 +989,7 @@ internal object SessionHost : WindowTree.Events {
         if (sessionLock?.isHeld != true) return null
         val spec = spec ?: return null
         val records = records ?: return null
-        val record = SessionRecord(spec, Process.myPid(), startedAt, System.currentTimeMillis(), phase, desktopSize)
+        val record = SessionRecord(spec, Process.myPid(), startedAt, System.currentTimeMillis(), phase, desktopSize, progress)
         return scope.launch(writer) { records.write(record) }
     }
 

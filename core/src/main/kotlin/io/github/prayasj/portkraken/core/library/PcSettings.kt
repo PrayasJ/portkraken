@@ -26,6 +26,8 @@ data class PcSetting(
     val files: Map<String, String> = emptyMap(),
     /** Folders on Windows' drive C to empty before each start. */
     val delete: List<String> = emptyList(),
+    /** What it needs of Microsoft's and others' that the engine doesn't have, by name. */
+    val parts: List<String> = emptyList(),
 ) {
     /** The variables, one per line. Wine wants a number of cores together with which ones; the last are the fastest. */
     fun envLines(coresHere: Int): String {
@@ -35,12 +37,15 @@ data class PcSetting(
 
     val dllLine: String get() = dlls.entries.joinToString(";") { "${it.key}=${it.value}" }
 
+    /** Whether there is anything to do for the game, and not only parts it misses. */
+    val helps: Boolean get() = writes || args.isNotEmpty() || env.isNotEmpty() || dlls.isNotEmpty() || program.isNotEmpty() || sync.isNotEmpty() || cores > 0
+
     /** Whether something has to be written before the game starts. */
     val writes: Boolean get() = registry.isNotEmpty() || ini.isNotEmpty() || files.isNotEmpty() || delete.isNotEmpty()
 
     operator fun plus(o: PcSetting) = PcSetting(
         ids, game.ifEmpty { o.game }, listOf(args, o.args).filter { it.isNotEmpty() }.distinct().joinToString(" "), env + o.env, dlls + o.dlls, program + o.program,
-        o.sync.ifEmpty { sync }, if (o.cores > 0) o.cores else cores, registry + o.registry, ini + o.ini, files + o.files, delete + o.delete,
+        o.sync.ifEmpty { sync }, if (o.cores > 0) o.cores else cores, registry + o.registry, ini + o.ini, files + o.files, delete + o.delete, (parts + o.parts).distinct(),
     )
 
     /** The program to start in place of [chosen], if that is one that doesn't work and the other is among [all]. */

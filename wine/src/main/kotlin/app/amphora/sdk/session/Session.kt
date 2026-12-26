@@ -29,6 +29,21 @@ public enum class SessionPhase(public val label: String, @get:StringRes public v
     Ending("Ending", R.string.amphora_session_phase_ending),
 }
 
+/** How far a program got. */
+@Serializable
+public enum class SessionProgress {
+    Starting,
+
+    /** A window of it opened. */
+    Window,
+
+    /** It drew 3D frames. */
+    Picture,
+
+    /** Its frames stopped, or never came after an error of the graphics driver. */
+    Frozen,
+}
+
 /** What a launch is doing before the session process takes over. */
 public enum class LaunchStep(
     public val label: String,
@@ -94,6 +109,9 @@ public data class EndedSession(
     val logFile: File,
     /** Non-null when OS exit metadata or a closed set of deterministic Wine fatal lines explains an abnormal end. */
     val problem: SessionProblem? = null,
+    val progress: SessionProgress = SessionProgress.Starting,
+    /** Ended from its menu, its notification or the recent apps; false when the program closed by itself. */
+    val byPlayer: Boolean = false,
 ) {
     val seconds: Long get() = ((endedAt - startedAt) / 1000).coerceAtLeast(0)
 }

@@ -1,5 +1,13 @@
 package io.github.prayasj.portkraken.ui
 
+import io.github.prayasj.portkraken.core.library.PcOutlook
+import io.github.prayasj.portkraken.core.library.PcTrouble
+import io.github.prayasj.portkraken.core.library.PcResolution
+import io.github.prayasj.portkraken.core.library.PcChoices
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import app.amphora.sdk.settings.splitArgs
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -250,6 +258,33 @@ private fun Actions(game: PcGame) {
             windows.standDown()
         }
     }
+    LifecycleResumeEffect(here) {
+        val watching = if (here) scope.launch { windows.watch(game) } else null
+        onPauseOrDispose { watching?.cancel() }
+    }
+    val troubles by windows.troubles.collectAsStateWithLifecycle()
+    var settings by remember { mutableStateOf(false) }
+    var choices by remember(game.key, here) { mutableStateOf(windows.choices(game)) }
+    fun play(program: String) {
+        val activity = host ?: return
+        scope.launch {
+            starting = true
+            val started = try { windows.play(activity, game, program) } finally { starting = false }
+            if (!started) Toast.makeText(context, R.string.pc_cant_start, Toast.LENGTH_LONG).show()
+        }
+    }
+    fun set(new: PcChoices) {
+        val fix = new.fix != choices.fix
+        choices = new
+        windows.choose(game, new)
+        // The fix may have named the program.
+        if (fix) scope.launch { programs = windows.programs(game) }
+    }
+    val infos by app.gameInfos.infos.collectAsStateWithLifecycle()
+    // The store page may bring the number the lists know a game by.
+    val steam = infos[game.key]?.steam ?: 0
+    var outlook by remember(game.key) { mutableStateOf<PcOutlook?>(null) }
+    LaunchedEffect(game.key, steam, troubles[game.key], starting) { outlook = windows.outlook(game) }
     Column(Modifier.widthIn(max = 620.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when {
             no && !here && !getting -> EngineCard()
@@ -258,21 +293,39 @@ private fun Actions(game: PcGame) {
                     if (engine != WindowsGames.Engine.READY && engine != WindowsGames.Engine.GETTING && engine != WindowsGames.Engine.UNPACKING && windows.canGetEngine) {
                         Button(onClick = { windows.getEngine() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_get_engine, sizeText(windows.engineBytes))) }
                     } else Button(
-                        onClick = {
-                            val program = programs?.firstOrNull() ?: return@Button
-                            val activity = host ?: return@Button
-                            scope.launch {
-                                starting = true
-                                val started = try { windows.play(activity, game, program) } finally { starting = false }
-                                if (!started) Toast.makeText(context, R.string.pc_cant_start, Toast.LENGTH_LONG).show()
-                            }
-                        },
+                        onClick = { programs?.firstOrNull()?.let(::play) },
                         enabled = !starting && !programs.isNullOrEmpty() && engine == WindowsGames.Engine.READY, modifier = Modifier.focusRing(),
                     ) { Text(stringResource(R.string.pc_play)) }
-                    if (programs.orEmpty().size > 1) OutlinedButton(onClick = { picking = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_other_program)) }
+                    OutlinedButton(onClick = { settings = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pcs_open)) }
                     OutlinedButton(onClick = { deleting = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_delete)) }
                 }
                 if (starting) ShortWait(stringResource(R.string.pc_starting))
+                else troubles[game.key]?.let { trouble ->
+                    val size = rememberSizes(game, choices)
+                    val smaller = size?.let { (all, auto) ->
+                        val now = PcResolution.parse(choices.size) ?: PcResolution.parse(windows.lastSize(game)) ?: auto
+                        all.firstOrNull { it.height < now.height }
+                    }
+                    TroubleCard(
+                        trouble, trouble.ways(smaller != null, programs.orEmpty().size > 1, choices.fix && windows.needs(game) != null), smaller,
+                        onClose = { windows.forget(game) },
+                    ) { way ->
+                        when (way) {
+                            PcTrouble.Way.OTHER_PROGRAM -> picking = true
+                            PcTrouble.Way.SMALLER -> {
+                                set(choices.copy(size = smaller.toString()))
+                                programs?.firstOrNull()?.let(::play)
+                            }
+                            PcTrouble.Way.WITHOUT_FIX -> scope.launch {
+                                choices = choices.copy(fix = false)
+                                windows.choose(game, choices)
+                                programs = windows.programs(game)
+                                programs?.firstOrNull()?.let(::play)
+                            }
+                            PcTrouble.Way.AGAIN -> programs?.firstOrNull()?.let(::play)
+                        }
+                    }
+                }
                 val list = programs
                 if (list != null) Text(if (list.isEmpty()) stringResource(R.string.pc_no_program) else stringResource(R.string.pc_starts_with, list.first().substringAfterLast('/')),
                     style = MaterialTheme.typography.bodyMedium, color = p.muted)
@@ -295,8 +348,18 @@ private fun Actions(game: PcGame) {
             }
             else -> ShortWait(stringResource(R.string.pc_asking, storeName(game.source)))
         }
-        if (!no) Text(stringResource(R.string.pc_may_not_run), style = MaterialTheme.typography.bodySmall, color = p.muted)
+        if (!no) outlook?.let { OutlookLine(it) }
+        if (!no && outlook == null) Text(stringResource(R.string.pc_may_not_run), style = MaterialTheme.typography.bodySmall, color = p.muted)
     }
+    if (settings) GameSettings(
+        game, choices, programs.orEmpty(), hasFix = windows.needs(game) != null, onChange = ::set, onProgram = { picking = true },
+        onReset = {
+            windows.reset(game)
+            choices = PcChoices()
+            scope.launch { programs = windows.programs(game) }
+        },
+        onClose = { settings = false },
+    )
     if (picking) AlertDialog(
         onDismissRequest = { picking = false },
         title = { Text(stringResource(R.string.pc_pick_program)) },
@@ -320,4 +383,130 @@ private fun Actions(game: PcGame) {
         confirmButton = { Button(onClick = { deleting = false; windows.delete(game) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_delete)) } },
         dismissButton = { TextButton(onClick = { deleting = false }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_close)) } },
     )
+}
+
+/** Whether the game will run here, as far as anyone can tell before trying. */
+@Composable
+private fun OutlookLine(outlook: PcOutlook) {
+    val p = LocalPalette.current
+    val names = outlook.names.joinToString(", ")
+    val (title, help) = when (outlook.kind) {
+        PcOutlook.Kind.RAN -> stringResource(R.string.pco_ran) to stringResource(R.string.pco_ran_help)
+        PcOutlook.Kind.ANTI_CHEAT -> stringResource(R.string.pco_cheat) to stringResource(R.string.pco_cheat_help, names)
+        PcOutlook.Kind.PARTS -> stringResource(R.string.pco_parts) to stringResource(R.string.pco_parts_help, names)
+        PcOutlook.Kind.FIX -> stringResource(R.string.pco_fix) to stringResource(R.string.pco_fix_help)
+    }
+    val good = outlook.kind == PcOutlook.Kind.RAN || outlook.kind == PcOutlook.Kind.FIX
+    Row(Modifier.fillMaxWidth().background(p.surface, CardShape).padding(18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Box(Modifier.padding(top = 6.dp).size(10.dp).background(if (good) p.accent else p.alert, ChipShape))
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = p.text)
+            Text(help, style = MaterialTheme.typography.bodyMedium, color = p.muted)
+        }
+    }
+}
+
+/** The sizes for this screen and the automatic one, looked up again when [choices] change. */
+@Composable
+private fun rememberSizes(game: PcGame, choices: PcChoices): Pair<List<PcResolution>, PcResolution>? {
+    val activity = androidx.activity.compose.LocalActivity.current ?: return null
+    val windows = (LocalContext.current.applicationContext as PortKrakenApplication).windowsGames
+    var sizes by remember(game.key) { mutableStateOf<Pair<List<PcResolution>, PcResolution>?>(null) }
+    LaunchedEffect(game.key, choices) { sizes = windows.sizes(activity, game) }
+    return sizes
+}
+
+private fun PcResolution.shown() = "$width \u00d7 $height"
+
+/** What went wrong with the last start, and what to try next. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TroubleCard(trouble: PcTrouble, ways: List<PcTrouble.Way>, smaller: PcResolution?, onClose: () -> Unit, onWay: (PcTrouble.Way) -> Unit) {
+    val p = LocalPalette.current
+    val (title, help) = when (trouble) {
+        PcTrouble.NOT_OPENED -> R.string.pct_not_opened to R.string.pct_not_opened_help
+        PcTrouble.CLOSED -> R.string.pct_closed to R.string.pct_closed_help
+        PcTrouble.NO_PICTURE -> R.string.pct_no_picture to R.string.pct_no_picture_help
+        PcTrouble.CRASHED -> R.string.pct_crashed to R.string.pct_crashed_help
+        PcTrouble.MEMORY -> R.string.pct_memory to R.string.pct_memory_help
+        PcTrouble.LIBRARY -> R.string.pct_library to R.string.pct_library_help
+        PcTrouble.NET -> R.string.pct_net to R.string.pct_net_help
+    }
+    Column(Modifier.fillMaxWidth().background(p.surface, CardShape).padding(start = 18.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = p.text, modifier = Modifier.weight(1f).padding(top = 6.dp))
+            IconButton(onClick = onClose, modifier = Modifier.focusRing()) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.pc_close), tint = p.muted) }
+        }
+        Text(stringResource(help), style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(end = 18.dp, bottom = 8.dp))
+        FlowRow(Modifier.padding(end = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ways.forEachIndexed { i, way ->
+                val label = when (way) {
+                    PcTrouble.Way.SMALLER -> stringResource(R.string.pct_smaller, smaller?.shown().orEmpty())
+                    PcTrouble.Way.OTHER_PROGRAM -> stringResource(R.string.pc_other_program)
+                    PcTrouble.Way.WITHOUT_FIX -> stringResource(R.string.pct_without_fix)
+                    PcTrouble.Way.AGAIN -> stringResource(R.string.pct_again)
+                }
+                if (i == 0) Button(onClick = { onWay(way) }, modifier = Modifier.focusRing()) { Text(label) }
+                else OutlinedButton(onClick = { onWay(way) }, modifier = Modifier.focusRing()) { Text(label) }
+            }
+        }
+    }
+}
+
+/** What the player can set for one game. Every change counts at once, from the next start. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GameSettings(
+    game: PcGame, choices: PcChoices, programs: List<String>, hasFix: Boolean,
+    onChange: (PcChoices) -> Unit, onProgram: () -> Unit, onReset: () -> Unit, onClose: () -> Unit,
+) {
+    val sizes = rememberSizes(game, choices)
+    var args by remember(choices.args) { mutableStateOf(choices.args) }
+    val wrong = splitArgs(args) == null
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(game.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+                Setting(R.string.pcs_size, R.string.pcs_size_help) {
+                    if (sizes != null) {
+                        PickChip(stringResource(R.string.pcs_size_auto, sizes.second.shown()), choices.size.isEmpty(), reveal = false) { onChange(choices.copy(size = "")) }
+                        sizes.first.forEach { s -> PickChip(s.shown(), choices.size == s.toString(), reveal = false) { onChange(choices.copy(size = s.toString())) } }
+                    }
+                }
+                if (programs.isNotEmpty()) Setting(R.string.pcs_program, null) {
+                    PickChip(programs.first().substringAfterLast('/'), true, reveal = false) { if (programs.size > 1) onProgram() }
+                    if (programs.size > 1) PickChip(stringResource(R.string.pc_other_program), false, reveal = false, onClick = onProgram)
+                }
+                if (hasFix) Setting(R.string.pcs_fix, R.string.pcs_fix_help) {
+                    PickChip(stringResource(R.string.pcs_fix_on), choices.fix, reveal = false) { onChange(choices.copy(fix = true)) }
+                    PickChip(stringResource(R.string.pcs_fix_off), !choices.fix, reveal = false) { onChange(choices.copy(fix = false)) }
+                }
+                OutlinedTextField(
+                    args,
+                    onValueChange = { text ->
+                        args = text.replace('\n', ' ')
+                        if (splitArgs(args) != null) onChange(choices.copy(args = args))
+                    },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true, isError = wrong,
+                    label = { Text(stringResource(R.string.pcs_args)) },
+                    supportingText = { Text(stringResource(if (wrong) R.string.pcs_args_quote else R.string.pcs_args_help)) },
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_close)) } },
+        dismissButton = { TextButton(onClick = onReset, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pcs_reset)) } },
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Setting(title: Int, help: Int?, options: @Composable () -> Unit) {
+    val p = LocalPalette.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = p.text)
+        if (help != null) Text(stringResource(help), style = MaterialTheme.typography.bodySmall, color = p.muted)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { options() }
+    }
 }

@@ -20,4 +20,8 @@ Its game numbers for GOG and Epic are from umu-database
 app/src/main/assets/pc-settings-gamenative.json is taken from GameNative
 (https://github.com/utkarshdalal/GameNative), GPL-3.0.
 
+app/src/main/assets/pc-anticheat.json is taken from Are We Anti-Cheat Yet
+(https://github.com/AreWeAntiCheatYet/AreWeAntiCheatYet), MIT
+(licenses/areweanticheatyet/LICENSE).
+
 Licences of the other parts are in licenses/.

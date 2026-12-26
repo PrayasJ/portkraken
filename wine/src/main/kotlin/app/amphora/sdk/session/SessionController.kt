@@ -323,6 +323,8 @@ public class SessionController internal constructor(
                 reachedDesktop = record.desktop != null,
                 logFile = logFile,
                 problem = problem,
+                progress = record.progress,
+                byPlayer = record.phase == SessionPhase.Ending || ending.value,
             )
         if (spec.gameId != null && ended.reachedDesktop) {
             library.recordPlay(spec.gameId, ended.startedAt, ended.seconds)

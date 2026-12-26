@@ -463,6 +463,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
                 val windows = sdk.sessions.windowsFolder(entry) ?: return@withContext emptyList()
                 if (needs != null) WindowsFolder(windows, dir).apply(needs)
                 if (PcNeeds.NET in here) WindowsFolder(windows, dir).apply(NET_THERE)
+                if (PcNeeds.PHYSX in here) WindowsFolder(windows, dir).apply(PHYSX_THERE)
                 parts.link(windows, here)
                 mine.edit().putStringSet("$LINKED${entry.id}", here.toSet()).apply()
                 here
@@ -478,6 +479,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
         sdk.settings.setGame(entry, SettingsCatalog.DLL_OVERRIDES, dlls.ifEmpty { null })
         val told = app.getSharedPreferences("pc-size", Context.MODE_PRIVATE)
         val size = PcResolution.parse(choices.size) ?: withContext(Dispatchers.IO) { sizeFor(entry.id, sizes(activity), told) }
+        sdk.settings.setGame(entry, SettingsCatalog.FRAME_RATE, choices.limit.takeIf { it in PcChoices.LIMITS }?.toString())
         sdk.settings.setGame(entry, SettingsCatalog.RESOLUTION, "custom")
         sdk.settings.setGame(entry, SettingsCatalog.RESOLUTION_CUSTOM, size.toString())
         // Unity remembers the size of its first start. It is told a new one once, so that one picked in the game stays.
@@ -543,6 +545,26 @@ class WindowsGames(private val app: PortKrakenApplication) {
                 put("$setup\\v4\\Full", full)
                 put("$setup\\v4\\Client", full)
                 put("$soft\\Microsoft\\XNA\\Framework\\v4.0", mapOf("Installed" to on, "Version" to "4.0.20823.0"))
+            }
+        })
+        /** What PhysX's installer writes, for the loaders that games bring. */
+        private val PHYSX_THERE = PcSetting(registry = buildMap {
+            val at = "C:\\Program Files (x86)\\NVIDIA Corporation\\PhysX\\Engine"
+            val versions = mapOf("2.7.1" to 43, "2.7.3" to 53, "2.7.4" to 33, "2.7.5" to 40, "2.7.6" to 33, "2.8.0" to 42, "2.8.1" to 54, "2.8.3" to 43)
+            for (soft in listOf("HKLM\\Software", "HKLM\\Software\\Wow6432Node")) {
+                put("$soft\\AGEIA Technologies", mapOf("PhysXCore Path" to at, "PhysX Version" to "dword:008cdaab"))
+                put("$soft\\AGEIA Technologies\\PhysX_A32_Engines", versions.mapValues { "dword:%08x".format(it.value) })
+                put("$soft\\AGEIA Technologies\\PhysX_A64_Engines", mapOf("2.8.3" to "dword:0000002c"))
+                put("$soft\\NVIDIA Corporation\\PhysX_SystemSoftware", mapOf("PhysXCore Path" to at))
+                for (id in listOf(
+                    "1F0D3CC8-ADDF-49b3-87B3-F232A762B0C8",
+                    "26097F37-C68B-4fc0-AA37-6FE164B5308A",
+                    "3F527913-C421-4c9b-BDBA-C22346819C37",
+                    "5A9F1682-9FE0-4c7f-A50E-5182B3C9EFEC",
+                    "62849F71-B304-487f-BA78-82D8704BAB07",
+                    "B1BD90FB-BC49-428a-8FF1-549B931E903E",
+                    "B7525822-D374-43c2-8843-B1E4CC1EB042",
+                )) put("$soft\\NVIDIA Corporation\\PhysXUpdateLoader\\DllTable\\$id", mapOf("dll_path" to "$at\\${id.takeLast(12)}\\PhysXCore.dll"))
             }
         })
         private const val NATIVE = "native"

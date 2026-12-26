@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.hardware.display.DisplayManager
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import android.os.StatFs
 import android.provider.Settings
@@ -117,6 +118,7 @@ private val BoxIcon by lazy { lineIcon("Box", "M4 13H20V20H4ZM4 13L6.500 4H17.50
 private val CodeIcon by lazy { lineIcon("Code", "M8.500 7L3.500 12L8.500 17M15.500 7L20.500 12L15.500 17") }
 private val CupIcon by lazy { lineIcon("Cup", "M4.500 9H16.500V16A3.500 3.500 0 0 1 13 19.500H8A3.500 3.500 0 0 1 4.500 16ZM16.500 10.500H18.500A2 2 0 0 1 18.500 15.500H16.500M8.500 3V6M12.500 3V6") }
 private val StarIcon by lazy { lineIcon("Star", "M12 3.500L14.600 9L20.500 9.700L16.100 13.800L17.300 19.800L12 16.800L6.700 19.800L7.900 13.800L3.500 9.700L9.400 9Z") }
+private val PadIcon by lazy { lineIcon("Pad", "M7.500 7H16.500A5 5 0 0 1 21.300 11L21.500 15.500A2.500 2.500 0 0 1 17 17L15.500 15H8.500L7 17A2.500 2.500 0 0 1 2.500 15.500L2.700 11A5 5 0 0 1 7.500 7ZM8 9.500V12.500M6.500 11H9.500M15.500 10V10.100M17 12V12.100") }
 private val HouseIcon by lazy { lineIcon("House", "M4 11L12 4L20 11M6 9.500V20H18V9.500M10 20V14.500H14V20") }
 private val ScreensIcon by lazy { lineIcon("Screens", "M4 3.500H20V11H4ZM4 13.500H20V21H4Z") }
 private val SaveIcon by lazy { lineIcon("Save", "M12 4V14.500M7.500 10.500L12 15L16.500 10.500M4.500 16V20H19.500V16") }
@@ -153,6 +155,7 @@ fun SettingsDialog(ports: List<Port> = emptyList(), onDismiss: () -> Unit) {
                     Stores()
                     Downloads(onDismiss)
                     Look()
+                    Controllers()
                     ThisDevice()
                     YourData(ports)
                     About()
@@ -164,6 +167,7 @@ fun SettingsDialog(ports: List<Port> = emptyList(), onDismiss: () -> Unit) {
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(28.dp)) {
                         Look()
+                        Controllers()
                         ThisDevice()
                         About()
                     }
@@ -294,10 +298,23 @@ private fun Look() {
     Part(2, stringResource(R.string.settings_section_look)) {
         val names = listOf(R.string.theme_dark, R.string.theme_light, R.string.theme_system)
         Cells(3, 3, 10.dp) { i, modifier -> ThemePicture(stringResource(names[i]), i, ThemeChoice.entries[i] == theme, modifier) { prefs.setTheme(ThemeChoice.entries[i]) } }
-        // The controller is for PC games: only where they run.
-        val context = LocalContext.current
-        val support by remember(context) { (context.applicationContext as PortKrakenApplication).windowsGames.support }.collectAsStateWithLifecycle()
-        if (support == WindowsGames.Support.YES) {
+    }
+}
+
+/** Controllers for PC games, real ones and the one on the screen: only where those games run. */
+@Composable
+private fun Controllers() {
+    val context = LocalContext.current
+    val support by remember(context) { (context.applicationContext as PortKrakenApplication).windowsGames.support }.collectAsStateWithLifecycle()
+    if (support != WindowsGames.Support.YES || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+    var open by remember { mutableStateOf(false) }
+    if (open) ControllersScreen { open = false }
+    Part(3, stringResource(R.string.settings_section_pads)) {
+        val pads = rememberControllers(open)
+        LineGroup {
+            GroupLine(stringResource(R.string.pads_title), if (pads.isEmpty()) stringResource(R.string.pads_none_short) else pads.joinToString(", ") { it.name }, { LineIcon(PadIcon) }, onClick = { open = true })
+        }
+        run {
             var pad by remember { mutableStateOf(PadTheme.chosen(context)) }
             // It can also be changed in a game's menu.
             LifecycleResumeEffect(Unit) {

@@ -386,6 +386,8 @@ internal class SessionActivity : ComponentActivity() {
 
             override fun editPad() = SessionHost.editPad(true)
 
+            override fun movePadUp(seat: Int) = SessionHost.movePadUp(seat)
+
             override fun setGamepadScale(scale: GamepadScale) = SessionHost.setGamepadScale(scale)
 
             override fun setGamepadOpacity(opacity: GamepadOpacity) = SessionHost.setGamepadOpacity(opacity)

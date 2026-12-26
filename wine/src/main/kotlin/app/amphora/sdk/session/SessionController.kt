@@ -14,6 +14,7 @@ import app.amphora.sdk.internal.AmphoraJson
 import app.amphora.sdk.internal.AmphoraLog
 import app.amphora.sdk.internal.AmphoraPaths
 import app.amphora.sdk.internal.container.PrepareStep
+import app.amphora.sdk.internal.engine.EngineDriver
 import app.amphora.sdk.internal.engine.EngineRepair
 import app.amphora.sdk.internal.sdkString
 import app.amphora.sdk.internal.session.FossilizeReplayer
@@ -191,6 +192,11 @@ public class SessionController internal constructor(
                     EngineRepair.apply(installed.dir)
                 } catch (e: IOException) {
                     AmphoraLog.w("the engine stays as it is", e)
+                }
+                try {
+                    context?.let { app -> EngineDriver.ready(paths.driver) { app.assets.open(EngineDriver.ASSET) } }
+                } catch (e: IOException) {
+                    AmphoraLog.w("the engine's own graphics driver is used", e)
                 }
             }
             val plan = planner.plan(target, installed)

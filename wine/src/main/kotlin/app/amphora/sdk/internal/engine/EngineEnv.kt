@@ -40,7 +40,7 @@ internal fun engineEnv(
     runtime.manifest.mesa?.let {
         // Turnip, the one GPU driver (D4): Wine's display driver opens it instead of the
         // system's Vulkan driver.
-        put("WINE_ANDROID_VULKAN_HAL", File(runtime.dir, it.vulkanDriver).path)
+        put("WINE_ANDROID_VULKAN_HAL", (EngineDriver.at(paths.driver).takeIf { newerDriver(adreno) } ?: File(runtime.dir, it.vulkanDriver)).path)
         // Without it this Mesa and the screen disagree on where a compressed image keeps its flags on
         // an Adreno 735: many frames show as black with scattered blocks. Newer Mesa sets it itself.
         if (adreno == 735) put("FD_DEV_FEATURES", "enable_tp_ubwc_flag_hint=1")
@@ -119,6 +119,9 @@ internal fun engineDllOverrides(runtime: InstalledRuntime): Map<String, String> 
 
 /** [file] as Windows sees it through the Z: drive every prefix maps to `/`. */
 internal fun dosPath(file: File): String = "Z:" + file.absolutePath.replace('/', '\\')
+
+/** Whether the driver that comes with the app is used: on the chips it was tried on. Adreno 8xx is still to be tried. */
+internal fun newerDriver(adreno: Int?): Boolean = adreno != null && adreno < 800
 
 /** Whether the pictures a game shows must not be compressed, as the engine would misread them. */
 internal fun plainPictures(adreno: Int?, android: Int): Boolean = android >= 37 || adreno != null && adreno >= 800

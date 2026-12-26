@@ -16,6 +16,7 @@ import java.io.File
  * ├── settings/games/<id>.json    user's per-game settings
  * ├── library.json                games the user added
  * ├── home/                       $HOME for Wine
+ * ├── driver/<version>/           the app's own graphics driver
  * ├── logs/<session>.log          one log per session
  * ├── sessions/current.json       the running session, written by the :wine process
  * ├── sessions/current.lock       fcntl lock held by the :wine process while alive
@@ -49,6 +50,9 @@ internal class AmphoraPaths(
     val gameSettings: File = File(settings, "games")
     val library: File = File(root, "library.json")
     val home: File = File(root, "home")
+
+    /** The graphics driver that comes with the app, see EngineDriver. */
+    val driver: File = File(root, "driver")
     val logs: File = File(root, "logs")
     val sessions: File = File(root, "sessions")
     val currentSession: File = File(sessions, "current.json")

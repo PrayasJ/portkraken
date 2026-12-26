@@ -82,6 +82,19 @@ class PcNeedsTest {
         assertEquals(emptySet(), needs(game("a.exe" to program("user32.dll"), "b.dll" to program("mscoree.dll", net = true)), "a.exe").parts)
     }
 
+    @Test fun `PhysX is fetched when a game brings only its loader`() {
+        val all = known + "physx"
+        val dir = game("a.exe" to program("PhysXLoader.dll"), "PhysXLoader.dll" to program("kernel32.dll"))
+        assertEquals(PcNeeds(setOf("physx"), listOf("PhysX")), PcNeeds.of(dir, listOf(File(dir, "a.exe")), all, windows))
+        File(dir, "PhysXCore.dll").writeBytes(program("kernel32.dll"))
+        assertEquals(emptySet(), PcNeeds.of(dir, listOf(File(dir, "a.exe")), all, windows).parts)
+    }
+
+    @Test fun `old sound libraries are for the games known to need them only`() {
+        val dir = game("b.exe" to program("dsound.dll", "dplayx.dll"))
+        assertEquals(emptySet(), PcNeeds.of(dir, listOf(File(dir, "b.exe")), known + setOf("dsound", "directplay"), windows).parts)
+    }
+
     @Test fun `what nobody has is named, unless the game has it somewhere`() {
         val dir = game("bin/a.exe" to program("xlive.dll", "strange.dll", "other.dll", later = listOf("maybe.dll")), "lib/other.dll" to program())
         assertEquals(listOf("Games for Windows Live", "strange.dll"), needs(dir, "bin/a.exe").missing)

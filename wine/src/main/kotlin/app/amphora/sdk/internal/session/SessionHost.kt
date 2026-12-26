@@ -25,6 +25,7 @@ import app.amphora.sdk.internal.window.TrackpadCursorState
 import app.amphora.sdk.internal.window.WindowTree
 import app.amphora.sdk.session.SessionPhase
 import app.amphora.sdk.session.SessionProgress
+import app.amphora.sdk.pad.PadBook
 import app.amphora.sdk.pad.PadTheme
 import app.amphora.sdk.settings.Resolution
 import java.io.File
@@ -139,6 +140,8 @@ internal data class SessionUi(
     val padEditing: Boolean = false,
     val padPicked: PadPart? = null,
     val physicalGamepads: Int = 0,
+    /** Everyone who plays, player 1 first. */
+    val pads: List<PadSeat> = emptyList(),
     val dpi: Int,
     val runtime: String,
     val graphicsStack: String = "Turnip UBWC · SurfaceControl",
@@ -281,6 +284,8 @@ internal object SessionHost : WindowTree.Events {
                     continue
                 }
                 still = 0
+                // A game held back by a limit says nothing about what a smaller picture would gain.
+                if (spec?.frameRate?.toIntOrNull() != null) continue
                 seen += fps
                 if (seen.size >= SPEED_LEAST && seen.size % 10 == 0) note(file, desktop, seen.sorted()[seen.size / 4])
             }
@@ -462,6 +467,9 @@ internal object SessionHost : WindowTree.Events {
                 SessionGamepad(
                     context = app,
                     log = log::line,
+                    book = { PadBook.read(app) },
+                    keepBook = { PadBook.write(app, it) },
+                    onSeatsChanged = { pads -> _ui.update { it?.copy(pads = pads) } },
                     onPhysicalCountChanged = { count ->
                         val before = _ui.value?.physicalGamepads ?: 0
                         _ui.update { it?.copy(physicalGamepads = count) }
@@ -635,6 +643,11 @@ internal object SessionHost : WindowTree.Events {
     fun dispatchGamepadKey(event: KeyEvent): Boolean = gamepad?.dispatchKeyEvent(event) ?: false
 
     fun dispatchGamepadMotion(event: MotionEvent): Boolean = gamepad?.dispatchGenericMotionEvent(event) ?: false
+
+    @MainThread
+    fun movePadUp(seat: Int) {
+        gamepad?.moveUp(seat)
+    }
 
     // Virtual / deterministic test input helpers (used by debug builds and future virtual pad)
 

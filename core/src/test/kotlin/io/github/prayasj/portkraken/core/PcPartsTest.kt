@@ -220,10 +220,30 @@ class PcPartsTest {
         }
     }
 
+    @Test fun `PhysX lies where games look, and only the start of a download is taken`() {
+        val pack = javaClass.getResourceAsStream("/packed.7z.bin")!!.readBytes()
+        MockWebServer().use { server ->
+            // The server has more than is wanted.
+            repeat(2) { server.enqueue(MockResponse().setBody(Buffer().write(pack + noise))) }
+            fun parts(renamed: Map<String, String>) = PcParts(
+                PcPartList(mapOf("p" to PcPartList.Source("${server.url("/")}", sha(pack), pack.size.toLong(), seven = true)), mapOf("physx" to listOf(PcPartList.Take("p", "b", "all", renamed = renamed)))),
+                File(tmp.root, "store"), File(tmp.root, "temp"), OkHttpClient(),
+            )
+            val parts = parts(mapOf("two.dll" to "core.dll"))
+            parts.get(listOf("physx"), {}, { false })
+            assertEquals(listOf("core.dll"), File(tmp.root, "store/physx/all").list()!!.toList())
+            val prefix = tmp.newFolder("prefix")
+            val place = File(prefix, "drive_c/Program Files (x86)/NVIDIA Corporation/PhysX")
+            repeat(2) { parts.link(prefix, listOf("physx")); assertTrue(File(place, "core.dll").isFile) }
+            parts.link(prefix, emptyList())
+            assertFalse(Files.exists(place.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS))
+        }
+    }
+
     @Test fun `every part a fix asks for is in the app's list`() {
         val assets = listOf("../app/src/main/assets", "app/src/main/assets").map(::File).first { it.isDirectory }
         val list = PcPartList.parse(File(assets, "pc-parts.json").readText())
-        assertTrue(list.parts.values.flatten().all { it.from in list.sources && it.arch in if (list.sources.getValue(it.from).tar) setOf("all") else setOf("x86", "x64") })
+        assertTrue(list.parts.values.flatten().all { it.from in list.sources && it.arch in if (list.sources.getValue(it.from).run { tar || seven }) setOf("all") else setOf("x86", "x64") })
         assertTrue(list.sources.values.all { it.url.startsWith("https://") && it.sha256.length == 64 && it.bytes > 0 })
         val asked = Regex(""""install": \[([^]]*)]""").findAll(File(assets, "pc-settings.json").readText()).flatMap { it.groupValues[1].split(", ") }.map { it.trim('"') }.toSet()
         assertTrue(asked.size > 10)

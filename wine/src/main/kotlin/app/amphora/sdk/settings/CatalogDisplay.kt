@@ -6,7 +6,7 @@ internal fun MutableList<SettingSpec>.addDisplaySettings() {
     val g = SettingGroup.Display
     add(
         SettingSpec(
-            id = "display.frameRate",
+            id = SettingsCatalog.FRAME_RATE,
             group = g,
             level = SettingLevel.Basic,
             type =

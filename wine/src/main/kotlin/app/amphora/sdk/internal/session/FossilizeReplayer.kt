@@ -107,13 +107,15 @@ internal object FossilizeReplayer {
         }
 
         val replayerBin = File(runtime.dir, fozInfo.replayer)
-        val turnipHal = File(runtime.dir, mesa.vulkanDriver)
+        // The driver the game will run with: what another one makes ready is of no use to it.
+        val own = File(runtime.dir, mesa.vulkanDriver)
+        val turnipHal = sessionEnv["WINE_ANDROID_VULKAN_HAL"]?.let(::File) ?: own
         if (!replayerBin.isFile || !turnipHal.isFile) {
             return ReplayOutcome(ran = false, reason = "missing binary")
         }
 
         ensureDirs(cacheDir)
-        val runtimeName = runtime.manifest.name
+        val runtimeName = runtime.manifest.name + if (turnipHal == own) "" else "+${turnipHal.parentFile?.name}"
         val poolFiles = validFozFiles(poolDir(cacheDir))
         val pending = selectPendingFoz(cacheDir, runtimeName)
         if (pending.isEmpty()) {

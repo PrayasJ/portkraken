@@ -39,10 +39,11 @@ PortKraken works with touch and with a controller, on phones, tablets and handhe
 - Install and play Windows games from your Steam, GOG and Epic Games libraries.
 - Games start at the screen's full resolution, and at a smaller one if they run slowly there.
 - An on-screen controller appears when no physical one is connected. Its buttons can be moved, resized and hidden for each game, and it comes in six themes.
+- Several controllers for local multiplayer. Set who is which player, test the buttons, and swap A with B.
 - Known fixes for more than 100 games are applied automatically.
-- PortKraken reads what an installed game needs and gets missing DirectX, Visual C++ and .NET components at its first start, from Microsoft and WineHQ.
+- PortKraken reads what an installed game needs and gets missing DirectX, Visual C++, .NET and PhysX components at its first start. They come from Microsoft, WineHQ, NVIDIA and the Internet Archive, and are checked before use.
 - Before a download, it says if a game is known not to run yet, or uses an anti-cheat that rules out online play.
-- Each game has its own settings for picture size, start options and the program to start. If a game doesn't start, PortKraken says why where it can, and suggests what to try.
+- Each game has its own settings for picture size, frame limit, start options and the program to start. If a game doesn't start, PortKraken says why where it can, and suggests what to try.
 - An FPS display, scaling, touch modes and a keyboard are in the in-game menu.
 - Each game has a page with its description, screenshots, trailers, tags and size.
 - Filter by store, genre and tag, and sort by name, reviews, release date or size.

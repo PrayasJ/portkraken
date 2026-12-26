@@ -56,6 +56,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -69,6 +70,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -190,6 +192,9 @@ internal interface OverlayActions {
 
     /** Closes the menu and lets the on-screen buttons be moved around. */
     fun editPad()
+
+    /** Makes the one in [seat] the player before. */
+    fun movePadUp(seat: Int)
 
     fun setGamepadScale(scale: GamepadScale)
 
@@ -1517,6 +1522,22 @@ private fun QuickTab(ui: SessionUi, actions: OverlayActions) {
                 checked = ui.virtualGamepad,
                 onCheckedChange = actions::setVirtualGamepad,
             )
+        }
+        AnimatedVisibility(visible = ui.pads.size > 1) {
+            Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                ui.pads.forEachIndexed { n, pad ->
+                    Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.amphora_menu_player, pad.seat + 1), style = MaterialTheme.typography.bodySmall, color = colors.textFaint)
+                            Text(
+                                if (pad.onScreen) stringResource(R.string.amphora_menu_virtual_gamepad) else pad.name,
+                                style = MaterialTheme.typography.bodyMedium, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (n > 0) TextButton(onClick = { actions.movePadUp(pad.seat) }) { Text(stringResource(R.string.amphora_menu_player_up)) }
+                    }
+                }
+            }
         }
         AnimatedVisibility(
             visible = ui.virtualGamepad,

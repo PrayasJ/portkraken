@@ -321,6 +321,10 @@
     <string name="pcs_size">Picture size</string>
     <string name="pcs_size_help">Smaller is faster. Automatic starts at your screen\u2019s own size and goes smaller if the game runs slowly.</string>
     <string name="pcs_size_auto">Automatic (%1$s)</string>
+    <string name="pcs_limit">Frame limit</string>
+    <string name="pcs_limit_help">A lower limit saves battery and keeps the device cooler. It also makes a game steadier that can\u2019t hold its full speed.</string>
+    <string name="pcs_limit_none">As fast as the screen</string>
+    <string name="pcs_limit_fps">%1$d FPS</string>
     <string name="pcs_program">Starts with</string>
     <string name="pcs_args">Start options</string>
     <string name="pcs_args_help">For example -windowed. Most games need none.</string>

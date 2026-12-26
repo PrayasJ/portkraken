@@ -10,6 +10,8 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import app.amphora.sdk.internal.driver.WineDriver
+import app.amphora.sdk.pad.PadBook
+import app.amphora.sdk.pad.PadSeats
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -69,6 +71,9 @@ internal data class GamepadState(
     var dpadButtonMask: Int = 0,
 )
 
+/** Who plays as player [seat] + 1. */
+internal data class PadSeat(val seat: Int, val name: String, val onScreen: Boolean)
+
 /**
  * Bridges Android physical gamepads (via [InputManager]) and virtual/test gamepads
  * onto the shared `wineandroid.so` -> `winebus.sys` memfd+eventfd channel.
@@ -80,10 +85,15 @@ internal class SessionGamepad(
     context: Context,
     private val log: (String) -> Unit,
     private val port: GamepadPort = GamepadPort.Native,
+    private val book: () -> PadBook = { PadBook() },
+    private val keepBook: (PadBook) -> Unit = {},
+    private val onSeatsChanged: (List<PadSeat>) -> Unit = {},
     private val onPhysicalCountChanged: (Int) -> Unit = {},
 ) : InputManager.InputDeviceListener {
     private data class TrackedDevice(
         val id: Int,
+        val key: String,
+        val name: String,
         val virtual: Boolean,
         val hasRumble: Boolean,
         val rightStickXAxis: Int = MotionEvent.AXIS_Z,
@@ -91,6 +101,7 @@ internal class SessionGamepad(
         val leftTriggerAxis: Int = MotionEvent.AXIS_LTRIGGER,
         val rightTriggerAxis: Int = MotionEvent.AXIS_RTRIGGER,
         val hasAnalogTriggers: Boolean = false,
+        val swapped: Boolean = false,
         val state: GamepadState = GamepadState(),
     )
 
@@ -100,13 +111,21 @@ internal class SessionGamepad(
     private val pendingRumble = HashMap<Int, Runnable>()
     private var started = false
 
+    /**
+     * Who plays as whom. Wine knows a controller only by its seat, and all as the same kind: it sorts them by maker
+     * and model first, which would mix up the players.
+     */
+    private val seats = PadSeats<Int>()
+
+    /** The seats Wine has a controller for; one stays for a moment when somebody else may take it over. */
+    private val plugged = HashSet<Int>()
+
     fun start() {
         if (started) return
         started = true
         inputManager.registerInputDeviceListener(this, handler)
-        for (id in inputManager.inputDeviceIds) {
-            inputManager.getInputDevice(id)?.let(::maybeAttachPhysical)
-        }
+        val there = inputManager.inputDeviceIds.toList().mapNotNull(inputManager::getInputDevice)
+        book().sort(there) { it.descriptor }.forEach(::maybeAttachPhysical)
     }
 
     fun stop() {
@@ -118,9 +137,10 @@ internal class SessionGamepad(
         val ids = devices.keys.toList()
         for (id in ids) {
             cancelHardwareRumble(id)
-            port.disconnect(id)
+            seats.leave(id)
         }
         devices.clear()
+        unplugEmpty()
         notifyPhysicalCount()
     }
 
@@ -137,9 +157,12 @@ internal class SessionGamepad(
             return
         }
         pendingRumble.remove(deviceId)?.let(handler::removeCallbacks)
-        port.disconnect(deviceId)
+        seats.leave(deviceId)?.let(::release)
         log("gamepad removed id=$deviceId")
+        // The on-screen controller may go on in its place, so the game loses nobody.
         notifyPhysicalCount()
+        unplugEmpty()
+        notifySeats()
     }
 
     override fun onInputDeviceChanged(deviceId: Int) {
@@ -160,7 +183,7 @@ internal class SessionGamepad(
             }
         if (event.repeatCount > 0) return mapKeyCode(event.keyCode) != UNMAPPED_KEY
 
-        val mapped = mapKeyCode(event.keyCode)
+        val mapped = mapKeyCode(event.keyCode).let { if (tracked.swapped) swapped(it) else it }
         if (mapped == UNMAPPED_KEY) return false
 
         val st = tracked.state
@@ -221,11 +244,13 @@ internal class SessionGamepad(
     // Virtual / deterministic test gamepad API (shares the exact same memfd+eventfd path)
 
     fun connectVirtual(id: Int, name: String, hasRumble: Boolean): Boolean {
-        val flags = FLAG_VIRTUAL or if (hasRumble) FLAG_RUMBLE else 0
-        if (!port.connect(id, DEFAULT_XBOX_VID, DEFAULT_XBOX_PID, DEFAULT_VERSION, BUS_USB, flags, name)) {
+        val seat = seats.sit(id, name) ?: return false
+        if (!plug(seat)) {
+            seats.leave(id)
             return false
         }
-        devices[id] = TrackedDevice(id = id, virtual = true, hasRumble = hasRumble)
+        devices[id] = TrackedDevice(id = id, key = name, name = name, virtual = true, hasRumble = hasRumble)
+        notifySeats()
         log("virtual gamepad connected id=$id name=$name rumble=$hasRumble")
         return true
     }
@@ -261,13 +286,16 @@ internal class SessionGamepad(
     fun disconnectVirtual(id: Int) {
         val tracked = devices.remove(id) ?: return
         pendingRumble.remove(id)?.let(handler::removeCallbacks)
-        port.disconnect(id)
+        seats.leave(id)?.let(::release)
+        unplugEmpty()
+        notifySeats()
         log("virtual gamepad disconnected id=${tracked.id}")
     }
 
     // Rumble callback from Wine (non-blocking coalescing)
 
-    fun onRumble(id: Int, lowFreq: Int, highFreq: Int, durationMs: Int) {
+    fun onRumble(seat: Int, lowFreq: Int, highFreq: Int, durationMs: Int) {
+        val id = seats.at(seat - 1) ?: return
         val tracked = devices[id] ?: return
         log("gamepad rumble id=$id low=$lowFreq high=$highFreq dur=$durationMs")
         if (tracked.virtual || !tracked.hasRumble) return
@@ -303,15 +331,22 @@ internal class SessionGamepad(
                 else -> -1
             }
         val hasRumble = deviceHasRumble(device)
-        val flags = if (hasRumble) FLAG_RUMBLE else 0
-        val vid = device.vendorId.takeIf { it > 0 } ?: DEFAULT_XBOX_VID
-        val pid = device.productId.takeIf { it > 0 } ?: DEFAULT_XBOX_PID
-        val name = device.name.ifBlank { "Android Gamepad" }
-
-        if (!port.connect(device.id, vid, pid, DEFAULT_VERSION, BUS_UNKNOWN, flags, name)) return
+        val name = device.name.ifBlank { "Controller" }
+        val key = device.descriptor
+        // The first one takes over from the on-screen controller, which then goes away: the game sees no change.
+        val onScreen = devices.values.firstOrNull { it.virtual }?.takeIf { devices.values.all { d -> d.virtual } }
+        val seat = (if (onScreen != null) seats.takeOver(device.id, key, onScreen.id) else seats.sit(device.id, key)) ?: return
+        release(seat)
+        if (!plug(seat)) {
+            seats.leave(device.id)
+            return
+        }
         devices[device.id] =
             TrackedDevice(
                 id = device.id,
+                key = key,
+                name = name,
+                swapped = key in book().swapped,
                 virtual = false,
                 hasRumble = hasRumble,
                 rightStickXAxis = rightX,
@@ -320,8 +355,44 @@ internal class SessionGamepad(
                 rightTriggerAxis = rightTrig,
                 hasAnalogTriggers = leftTrig >= 0 || rightTrig >= 0,
             )
-        log("gamepad connected id=${device.id} vid=${vid.toString(16)} pid=${pid.toString(16)} name=$name")
+        log("gamepad connected id=${device.id} player=${seat + 1} vid=${device.vendorId.toString(16)} pid=${device.productId.toString(16)} name=$name")
         notifyPhysicalCount()
+        notifySeats()
+    }
+
+    /** Makes whoever sits in [seat] the player before. */
+    fun moveUp(seat: Int) {
+        val (a, b) = seats.up(seat) ?: return
+        for (n in listOf(a, b)) {
+            release(n)
+            seats.at(n)?.let(devices::get)?.let(::pushState)
+        }
+        keepBook(book().ordered(seats.taken.mapNotNull { (_, id) -> devices[id]?.takeIf { !it.virtual }?.key }))
+        notifySeats()
+    }
+
+    private fun plug(seat: Int): Boolean {
+        if (seat in plugged) return true
+        // The id decides the order in the game, as everything else is the same.
+        if (!port.connect(seat + 1, DEFAULT_XBOX_VID, DEFAULT_XBOX_PID, DEFAULT_VERSION, BUS_USB, FLAG_RUMBLE, "Xbox 360 Controller")) return false
+        plugged += seat
+        return true
+    }
+
+    /** Lets go of everything that was held down in [seat]. */
+    private fun release(seat: Int) {
+        if (seat in plugged) port.update(seat + 1, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+    }
+
+    private fun unplugEmpty() {
+        for (seat in plugged.filter { seats.at(it) == null }) {
+            port.disconnect(seat + 1)
+            plugged -= seat
+        }
+    }
+
+    private fun notifySeats() {
+        onSeatsChanged(seats.taken.mapNotNull { (seat, id) -> devices[id]?.let { PadSeat(seat, it.name, it.virtual) } })
     }
 
     private fun notifyPhysicalCount() {
@@ -330,7 +401,8 @@ internal class SessionGamepad(
 
     private fun pushState(tracked: TrackedDevice) {
         val st = tracked.state
-        port.update(tracked.id, st.buttons, st.lx, st.ly, st.rx, st.ry, st.lt, st.rt, st.hatX, st.hatY)
+        val seat = seats.seatOf(tracked.id) ?: return
+        port.update(seat + 1, st.buttons, st.lx, st.ly, st.rx, st.ry, st.lt, st.rt, st.hatX, st.hatY)
     }
 
     private fun deviceHasRumble(device: InputDevice): Boolean = device.vibratorManager.vibratorIds.isNotEmpty()
@@ -384,7 +456,6 @@ internal class SessionGamepad(
         const val FLAG_RUMBLE = 1 shl 0
         const val FLAG_VIRTUAL = 1 shl 1
 
-        private const val BUS_UNKNOWN = 0
         private const val BUS_USB = 1
         private const val DEFAULT_XBOX_VID = 0x045e
         private const val DEFAULT_XBOX_PID = 0x028e
@@ -432,6 +503,15 @@ internal class SessionGamepad(
             KeyEvent.KEYCODE_DPAD_DOWN -> BTN_DPAD_DOWN
             KeyEvent.KEYCODE_DPAD_LEFT -> BTN_DPAD_LEFT
             else -> UNMAPPED_KEY
+        }
+
+        /** A with B, and X with Y: as they are on Nintendo's controllers. */
+        internal fun swapped(button: Int): Int = when (button) {
+            BTN_A -> BTN_B
+            BTN_B -> BTN_A
+            BTN_X -> BTN_Y
+            BTN_Y -> BTN_X
+            else -> button
         }
 
         internal fun scaleStick(raw: Float, flat: Float, invert: Boolean): Int {

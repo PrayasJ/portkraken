@@ -60,6 +60,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -478,6 +479,8 @@ private fun GameSettings(
     onChange: (PcChoices) -> Unit, onProgram: () -> Unit, onReset: () -> Unit, onClose: () -> Unit,
 ) {
     val sizes = rememberSizes(game, choices)
+    val view = LocalView.current
+    val limits = remember(view) { PcChoices.limits(view.display?.supportedModes?.maxOfOrNull { it.refreshRate } ?: 60f) }
     var args by remember(choices.args) { mutableStateOf(choices.args) }
     val wrong = splitArgs(args) == null
     AlertDialog(
@@ -490,6 +493,10 @@ private fun GameSettings(
                         PickChip(stringResource(R.string.pcs_size_auto, sizes.second.shown()), choices.size.isEmpty(), reveal = false) { onChange(choices.copy(size = "")) }
                         sizes.first.forEach { s -> PickChip(s.shown(), choices.size == s.toString(), reveal = false) { onChange(choices.copy(size = s.toString())) } }
                     }
+                }
+                Setting(R.string.pcs_limit, R.string.pcs_limit_help) {
+                    PickChip(stringResource(R.string.pcs_limit_none), choices.limit !in limits, reveal = false) { onChange(choices.copy(limit = 0)) }
+                    limits.forEach { n -> PickChip(stringResource(R.string.pcs_limit_fps, n), choices.limit == n, reveal = false) { onChange(choices.copy(limit = n)) } }
                 }
                 if (programs.isNotEmpty()) Setting(R.string.pcs_program, null) {
                     PickChip(programs.first().substringAfterLast('/'), true, reveal = false) { if (programs.size > 1) onProgram() }

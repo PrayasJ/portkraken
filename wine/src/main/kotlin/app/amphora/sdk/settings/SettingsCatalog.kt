@@ -15,6 +15,7 @@ public object SettingsCatalog {
     public fun group(group: SettingGroup): List<SettingSpec> = all.filter { it.group == group }
 
     // Ids the SDK reads directly.
+    public const val FRAME_RATE: String = "display.frameRate"
     public const val RESOLUTION: String = "display.resolution"
     public const val RESOLUTION_CUSTOM: String = "display.resolution.custom"
     public const val SCALE: String = "display.scale"

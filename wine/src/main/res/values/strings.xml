@@ -54,6 +54,8 @@
     <string name="amphora_hud_pos_br">BR</string>
     <string name="amphora_menu_touch">Touch Mode</string>
     <string name="amphora_menu_virtual_gamepad">On-screen controller</string>
+    <string name="amphora_menu_player">Player %1$d</string>
+    <string name="amphora_menu_player_up">Move up</string>
     <string name="amphora_pad_theme">Look</string>
     <string name="amphora_pad_theme_kraken">Kraken</string>
     <string name="amphora_pad_theme_clear">Clear</string>

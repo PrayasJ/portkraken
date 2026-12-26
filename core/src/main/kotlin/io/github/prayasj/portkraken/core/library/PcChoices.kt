@@ -12,10 +12,18 @@ data class PcChoices(
     val args: String = "",
     /** Whether the known fix is applied, where there is one. */
     val fix: Boolean = true,
+    /** The most pictures a second, or 0 for as many as the screen shows. */
+    val limit: Int = 0,
 ) {
     fun write(): String = json.encodeToString(serializer(), this)
 
     companion object {
+        /** The limits offered: smooth enough to play at, and easier on battery and heat. */
+        val LIMITS = listOf(30, 45, 60, 90, 120)
+
+        /** Those that change something on a screen this fast. */
+        fun limits(screen: Float): List<Int> = LIMITS.filter { it < screen - 1 }
+
         private val json = Json { ignoreUnknownKeys = true }
 
         fun read(text: String?): PcChoices = try {

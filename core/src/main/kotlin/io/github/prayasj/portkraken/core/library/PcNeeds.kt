@@ -84,6 +84,8 @@ data class PcNeeds(
 ) {
     companion object {
         const val NET = "mono"
+        const val PHYSX = "physx"
+        private val PHYSX_LOADERS = listOf("physxloader", "physxloader64", "physxupdateloader", "physxupdateloader64")
 
         private val NUMBERED = Regex("(d3dx9|d3dx10|d3dx11|d3dcompiler)_\\d+")
         private val VISUAL = Regex("(msvcp140|vcruntime140|concrt140|vccorlib140|vcomp140)(_\\w+)?")
@@ -153,6 +155,8 @@ data class PcNeeds(
                     if (windows.isNotEmpty() && file in must && library in program.libraries && !set && name !in windows && name !in own) missing += NAMES[name] ?: library
                 }
             }
+            // Its loader looks for the rest in Windows, unless the game brings it.
+            if (PHYSX_LOADERS.any { it in used } && own.none { it.startsWith("physxcore") }) parts += PHYSX
             val graphics = GRAPHICS.filter { it.first in used }.map { it.second }
             // A helper library for DirectX 9 says more than nothing when the graphics are only looked up later.
             val helper = if (graphics.isNotEmpty()) emptyList() else listOf("d3dx9" to "DirectX 9", "d3dx10" to "DirectX 10", "d3dx11" to "DirectX 11").filter { (n, _) -> used.any { it.startsWith(n) } }.map { it.second }

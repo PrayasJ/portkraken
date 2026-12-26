@@ -20,7 +20,7 @@ PortKraken finds native Android ports of console and PC games (recompilations, d
 
 ## What it does
 
-- **PC games.** Games from your Steam, GOG and Epic accounts that have no port can run on Wine inside PortKraken, with an FPS display and on-screen buttons. The Windows engine is a separate download of about 82 MB, made once. It needs Android 12 and a Snapdragon with an Adreno 7xx or 8xx. Not every game runs.
+- **PC games.** Games from your Steam, GOG and Epic accounts that have no port can run on Wine inside PortKraken, with an FPS display and an on-screen controller that shows up when no real one is connected. The Windows engine is a separate download of about 82 MB, made once. It needs Android 12 and a Snapdragon with an Adreno 7xx or 8xx. Not every game runs.
 - **Store pages.** Descriptions, pictures, trailers, tags and sizes for the games you own, with filters and sorting.
 - **Epic Games.** Sign in on Epic's own page, see which of your games have a port, and download their files straight to it, DLC included. Pause, resume, check and repair work the same as for Steam and GOG.
 - **Install with your files.** When a port takes a game you own on Steam, GOG or Epic, one button installs the port and downloads the game's files.
@@ -35,7 +35,7 @@ PortKraken finds native Android ports of console and PC games (recompilations, d
 - Your files from **Steam**, **GOG**, a **RomM** server or a local folder, checked against the versions the port accepts.
 - Updates for all your ports, and a way back to an earlier version when one breaks something.
 - Compatibility reports, ratings and port suggestions, shared with other players.
-- Ports the shared catalog doesn't have, from a list kept here in `tools/extra-ports`.
+- 66 more ports that the shared catalog doesn't have, from a list kept here in `tools/extra-ports`.
 - A second-screen view for devices such as the AYN Thor, and a frontend mode that makes the app your home screen.
 
 <p align="center">
@@ -65,7 +65,7 @@ With JDK 17 and the Android SDK:
 ./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug
 ```
 
-The APK is written to `app/build/outputs/apk/debug/`. [RELEASING.md](RELEASING.md) explains signed versions. Ports ask for files through `recompa-sdk`, whose names stay as they are so that existing ports keep working.
+The APK is written to `app/build/outputs/apk/debug/`. [RELEASING.md](RELEASING.md) explains signed versions.
 
 ## Problems
 

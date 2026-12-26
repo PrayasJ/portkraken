@@ -347,7 +347,7 @@ fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = remembe
             }
         }
         if (status == PortStatus.NotInstalled && !busy) {
-            TextButton(onClick = { picking = true }, modifier = Modifier.focusRing()) {
+            TextButton(onClick = { picking = true }, modifier = Modifier.focusRing(), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
                 Text(stringResource(R.string.action_link))
             }
         }
@@ -357,21 +357,21 @@ fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = remembe
             }
             installedSize?.let { Note(stringResource(R.string.installed_size, sizeText(it))) }
             @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { manager.uninstallIntent(port, fork)?.let(context::startSafely) }, modifier = Modifier.focusRing()) {
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { manager.uninstallIntent(port, fork)?.let(context::startSafely) }, modifier = Modifier.focusRing()) {
                     Text(stringResource(R.string.action_uninstall))
                 }
-                TextButton(onClick = { manager.appInfoIntent(port, fork)?.let(context::startSafely) }, modifier = Modifier.focusRing()) {
+                OutlinedButton(onClick = { manager.appInfoIntent(port, fork)?.let(context::startSafely) }, modifier = Modifier.focusRing()) {
                     Text(stringResource(R.string.action_app_info))
                 }
                 if (remember { canPinShortcuts(context) }) {
                     val scope = androidx.compose.runtime.rememberCoroutineScope()
-                    TextButton(onClick = { manager.packageName(port, fork)?.let { pkg -> scope.launch { pinShortcut(context, port, pkg) } } }, modifier = Modifier.focusRing()) {
+                    OutlinedButton(onClick = { manager.packageName(port, fork)?.let { pkg -> scope.launch { pinShortcut(context, port, pkg) } } }, modifier = Modifier.focusRing()) {
                         Text(stringResource(R.string.action_shortcut))
                     }
                 }
                 if (linked) {
-                    TextButton(onClick = { manager.unlink(port, fork) }, modifier = Modifier.focusRing()) {
+                    OutlinedButton(onClick = { manager.unlink(port, fork) }, modifier = Modifier.focusRing()) {
                         Text(stringResource(R.string.action_unlink))
                     }
                 }

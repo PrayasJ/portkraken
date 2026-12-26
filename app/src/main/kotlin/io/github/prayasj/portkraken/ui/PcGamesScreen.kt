@@ -128,33 +128,26 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
     val side = if (isPortrait()) 16.dp else 36.dp
     Box(Modifier.fillMaxSize()) {
     LazyVerticalGrid(
-        GridCells.Adaptive(if (isPortrait()) 132.dp else 156.dp),
+        GridCells.Adaptive(if (isPortrait()) 104.dp else 150.dp),
         Modifier.fillMaxSize().background(p.night).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
         state = grid,
-        contentPadding = PaddingValues(start = side, end = side, top = 14.dp, bottom = 40.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(start = side, end = side, top = 8.dp, bottom = 40.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (isPortrait()) 12.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item(key = "top", span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (!isPortrait()) IconButton(onClick = onBack, modifier = Modifier.padding(end = 16.dp).focusRing()) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                ScreenHeader(
+                    stringResource(R.string.pc_title), subtitle = if (games.isEmpty()) stringResource(R.string.pc_intro) else pluralStringResource(R.plurals.pc_count, games.size, games.size),
+                    onBack = onBack.takeIf { !isPortrait() },
+                ) {
+                    if (games.isNotEmpty() && !searching) IconButton(onClick = { searching = true }, modifier = Modifier.focusRing(KeyShape)) {
+                        Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search))
                     }
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.pc_title), style = MaterialTheme.typography.headlineLarge, color = p.text)
-                        Text(
-                            if (games.isEmpty()) stringResource(R.string.pc_intro) else pluralStringResource(R.plurals.pc_count, games.size, games.size),
-                            style = MaterialTheme.typography.bodyMedium, color = p.muted,
-                        )
-                    }
-                    if (games.isNotEmpty() && isPortrait()) IconButton(onClick = { filtering = true }, modifier = Modifier.padding(end = 8.dp).focusRing()) {
-                        Icon(TuneIcon, contentDescription = stringResource(R.string.pcf_button), tint = if (filter.count > 0) p.accent else p.text)
-                    } else if (games.isNotEmpty()) OutlinedButton(onClick = { filtering = true }, modifier = Modifier.padding(end = 10.dp).focusRing()) {
+                    if (games.isNotEmpty() && isPortrait()) IconButton(onClick = { filtering = true }, modifier = Modifier.focusRing(KeyShape)) {
+                        Icon(TuneIcon, contentDescription = stringResource(R.string.pcf_button), tint = if (filter.count > 0) p.accentText else p.text)
+                    } else if (games.isNotEmpty()) OutlinedButton(onClick = { filtering = true }, modifier = Modifier.focusRing()) {
                         Icon(TuneIcon, contentDescription = null)
                         Text(if (filter.count == 0) stringResource(R.string.pcf_button) else stringResource(R.string.pcf_button_on, filter.count), Modifier.padding(start = 8.dp))
-                    }
-                    if (games.isNotEmpty() && !searching) IconButton(onClick = { searching = true }, modifier = Modifier.focusRing()) {
-                        Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search))
                     }
                 }
                 if (searching) SearchField(query, { query = it }, { query = ""; searching = false }, {}, Modifier.fillMaxWidth())
@@ -256,8 +249,8 @@ internal fun PcCover(game: PcGame, info: GameInfo?, modifier: Modifier) {
     Box(modifier.aspectRatio(2f / 3f).clip(CoverShape).background(p.surface)) {
         if (game.waiting && covers.isEmpty()) Box(Modifier.matchParentSize().shimmer(CoverShape))
         FallbackImage(covers, Modifier.matchParentSize(), contentDescription = game.title, waiting = CoverShape) { here = it }
-        if (!here) Text(game.title, style = MaterialTheme.typography.titleMedium, color = p.text, maxLines = 5, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.BottomStart).padding(12.dp))
+        // The name is under the cover or beside it: here only its first letter.
+        if (!here) Text(game.title.take(1).uppercase(), style = MaterialTheme.typography.displaySmall, color = p.muted.copy(alpha = 0.4f), modifier = Modifier.align(Alignment.Center))
     }
 }
 
@@ -266,7 +259,8 @@ private fun GameTile(game: PcGame, info: GameInfo?, sort: PcSort, modifier: Modi
     val p = LocalPalette.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    Box(modifier.consoleRing(focused, p.corner).clickable(interaction, null, role = Role.Button, onClick = onClick)) {
+    Column(modifier.clickable(interaction, null, role = Role.Button, onClick = onClick), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Box(Modifier.consoleRing(focused, p.corner)) {
         PcCover(game, info, Modifier.fillMaxWidth())
         sourceIcon(paneOf(game.source))?.let {
             Icon(it, contentDescription = storeName(game.source), tint = Color.White,
@@ -283,6 +277,8 @@ private fun GameTile(game: PcGame, info: GameInfo?, sort: PcSort, modifier: Modi
         }
         if (fact != null) Text(fact, style = MaterialTheme.typography.labelLarge, color = Color.White,
             modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).background(Color.Black.copy(alpha = 0.72f), TagShape).padding(horizontal = 8.dp, vertical = 4.dp))
+    }
+    CoverName(game.title)
     }
 }
 

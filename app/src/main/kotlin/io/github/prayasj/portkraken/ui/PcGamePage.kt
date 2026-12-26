@@ -1,5 +1,7 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import io.github.prayasj.portkraken.core.library.PcOutlook
 import io.github.prayasj.portkraken.core.library.PcTrouble
 import io.github.prayasj.portkraken.core.library.PcResolution
@@ -106,10 +108,10 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
                 Row(horizontalArrangement = Arrangement.spacedBy(if (portrait) 16.dp else 28.dp)) {
                     PcCover(game, info, Modifier.width(if (portrait) 112.dp else 190.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(game.title, style = MaterialTheme.typography.headlineLarge, color = p.text)
+                        Text(game.title, style = if (portrait) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineLarge, color = p.text)
                         Text(
                             (listOf(storeName(game.source)) + info?.genres.orEmpty().take(3) + listOfNotNull(info?.let(::pcSize))).joinToString(" \u2022 "),
-                            style = MaterialTheme.typography.bodyLarge, color = p.muted,
+                            style = MaterialTheme.typography.bodyMedium, color = p.muted,
                         )
                         if (!portrait) Actions(game)
                     }
@@ -132,7 +134,7 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
                     Text(stringResource(R.string.pcg_tags), style = MaterialTheme.typography.titleLarge, color = p.text)
                     Text(stringResource(R.string.pcg_tags_help), style = MaterialTheme.typography.bodySmall, color = p.muted)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        info.tags.forEach { tag -> PickChip(tag, false) { onTag(tag) } }
+                        info.tags.forEach { tag -> Tag(tag, Modifier.focusRing(TagShape).clickable(role = Role.Button) { onTag(tag) }.padding(vertical = 3.dp), p.surface) }
                     }
                 }
                 if (info.about.isEmpty() && about != null && about!!.isEmpty()) Text(stringResource(R.string.pcg_nothing), style = MaterialTheme.typography.bodyLarge, color = p.muted)
@@ -197,11 +199,18 @@ private fun Facts(info: GameInfo) {
         info.modes.ifEmpty { null }?.let { R.string.pcg_players to it.joinToString(", ") },
         when (info.controller) { 2 -> R.string.pcg_controller_full; 1 -> R.string.pcg_controller_some; else -> null }?.let { R.string.pcg_controller to stringResource(it) },
     )
-    if (facts.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        facts.forEach { (label, value) ->
-            Column(Modifier.widthIn(max = 340.dp).background(p.surface, CardShape).padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = p.muted)
-                Text(value, style = MaterialTheme.typography.titleSmall, color = p.text)
+    // One panel with even columns, so that names and values line up.
+    val columns = if (isPortrait()) 2 else 3
+    if (facts.isNotEmpty()) Column(Modifier.fillMaxWidth().widthIn(max = 900.dp).background(p.surface, CardShape).padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        facts.chunked(columns).forEach { line ->
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                line.forEach { (label, value) ->
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = p.muted)
+                        Text(value, style = MaterialTheme.typography.titleSmall, color = p.text)
+                    }
+                }
+                repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -219,7 +228,7 @@ private fun About(short: String, long: String?) {
         if (long == null) Box(Modifier.fillMaxWidth().height(72.dp).shimmer(CardShape))
         else if (long.isNotEmpty() && long != short) {
             Text(long, style = MaterialTheme.typography.bodyMedium, color = p.muted, maxLines = if (whole) Int.MAX_VALUE else 6, overflow = TextOverflow.Ellipsis)
-            if (long.length > 400) TextButton(onClick = { whole = !whole }, modifier = Modifier.focusRing()) { Text(stringResource(if (whole) R.string.pcg_less else R.string.pcg_more)) }
+            if (long.length > 400) TextButton(onClick = { whole = !whole }, modifier = Modifier.focusRing(), contentPadding = PaddingValues(0.dp)) { Text(stringResource(if (whole) R.string.pcg_less else R.string.pcg_more), color = p.accentText) }
         }
     }
 }

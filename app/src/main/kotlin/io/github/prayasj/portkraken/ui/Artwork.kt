@@ -201,7 +201,8 @@ private fun BoxScope.GeneratedCover(port: Port) {
             style = MaterialTheme.typography.labelSmall,
             color = Color.White.copy(alpha = 0.7f),
         )
-        Text(
+        // In the Console look the name is under the cover or beside it.
+        if (!isConsole) Text(
             port.game,
             style = MaterialTheme.typography.titleMedium,
             color = Color.White,

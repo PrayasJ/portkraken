@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
-class PortKrakenApplication : Application(), SingletonImageLoader.Factory {
+open class PortKrakenApplication : Application(), SingletonImageLoader.Factory {
     val installManager: InstallManager by lazy { InstallManager(this, storage, prefs::storageFor) }
     val storage: DownloadStorage by lazy { DownloadStorage(this) }
     val prefs: UserPrefs by lazy { UserPrefs(this) }

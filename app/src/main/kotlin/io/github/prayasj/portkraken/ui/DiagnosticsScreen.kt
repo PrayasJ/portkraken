@@ -1,5 +1,8 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -42,7 +45,7 @@ private data class AppEntry(val label: String, val packageName: String, val vers
     fun manifestSnippet(): String = buildString {
         appendLine("    package: $packageName")
         signers.firstOrNull()?.let { appendLine("    signer_sha256: $it") }
-        append("    # versión instalada: ${versionName ?: "?"}")
+        append("    # installed version: ${versionName ?: "?"}")
     }
 }
 
@@ -59,10 +62,7 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.diagnostics_title)) },
-                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.back)) } },
-            )
+            ScreenHeader(stringResource(R.string.diagnostics_title), Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 16.dp, vertical = 8.dp), onBack = onBack)
         },
     ) { padding ->
         val list = apps

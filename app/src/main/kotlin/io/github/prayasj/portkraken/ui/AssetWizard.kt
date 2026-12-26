@@ -298,7 +298,7 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
                     TextButton(onClick = { pickFile.launch(arrayOf("*/*")) }, enabled = !working, modifier = Modifier.focusRing()) { Text(pickLabel) }
                 }
                 if (instructions.isNotEmpty()) {
-                    TextButton(onClick = { instructionsOpen = !instructionsOpen }, modifier = Modifier.focusRing()) {
+                    TextButton(onClick = { instructionsOpen = !instructionsOpen }, modifier = Modifier.focusRing(), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
                         Text((if (instructionsOpen) "▾ " else "▸ ") + stringResource(R.string.asset_instructions))
                     }
                 }

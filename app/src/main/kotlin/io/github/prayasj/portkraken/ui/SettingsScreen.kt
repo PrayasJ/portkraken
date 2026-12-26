@@ -1,5 +1,6 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.ui.unit.sp
 import app.amphora.sdk.pad.PadThemePicture
 import app.amphora.sdk.pad.PadTheme
 import io.github.prayasj.portkraken.sources.WindowsGames
@@ -112,6 +113,9 @@ private val WifiIcon by lazy { lineIcon("Wifi", "M3 9.5C8 4.8 16 4.8 21 9.5M6.2 
 private val BoltIcon by lazy { lineIcon("Bolt", "M13 3L5.500 13.500H11.500L10.500 21L18.500 10.500H12.500Z") }
 private val MoonIcon by lazy { lineIcon("Moon", "M20 14.500A8.500 8.500 0 1 1 9.500 4A7 7 0 0 0 20 14.500Z") }
 private val BellIcon by lazy { lineIcon("Bell", "M6 16.500V11A6 6 0 0 1 18 11V16.500L19.500 18.500H4.500ZM10 21.500H14") }
+private val BoxIcon by lazy { lineIcon("Box", "M4 13H20V20H4ZM4 13L6.500 4H17.500L20 13M7.500 16.500H10") }
+private val CodeIcon by lazy { lineIcon("Code", "M8.500 7L3.500 12L8.500 17M15.500 7L20.500 12L15.500 17") }
+private val CupIcon by lazy { lineIcon("Cup", "M4.500 9H16.500V16A3.500 3.500 0 0 1 13 19.500H8A3.500 3.500 0 0 1 4.500 16ZM16.500 10.500H18.500A2 2 0 0 1 18.500 15.500H16.500M8.500 3V6M12.500 3V6") }
 private val StarIcon by lazy { lineIcon("Star", "M12 3.500L14.600 9L20.500 9.700L16.100 13.800L17.300 19.800L12 16.800L6.700 19.800L7.900 13.800L3.500 9.700L9.400 9Z") }
 private val HouseIcon by lazy { lineIcon("House", "M4 11L12 4L20 11M6 9.500V20H18V9.500M10 20V14.500H14V20") }
 private val ScreensIcon by lazy { lineIcon("Screens", "M4 3.500H20V11H4ZM4 13.500H20V21H4Z") }
@@ -120,8 +124,8 @@ private val RestoreIcon by lazy { lineIcon("Restore", "M4.500 5V10H9.500M5 10A8 
 private val EraserIcon by lazy { lineIcon("Forget", "M5 7H19M9.500 7V4H14.500V7M7 7L8 20.500H16L17 7") }
 
 /**
- * Settings on one page, like a console's quick menu: the stores first, as cards in their own
- * colours; what is on or off as tiles that light up; the storage as a bar, the theme as pictures.
+ * Settings on one page: each part is a panel with lines of the same make, so that names, switches and
+ * arrows line up. Side by side in two columns where there is room.
  */
 @Composable
 fun SettingsDialog(ports: List<Port> = emptyList(), onDismiss: () -> Unit) {
@@ -138,21 +142,32 @@ fun SettingsDialog(ports: List<Port> = emptyList(), onDismiss: () -> Unit) {
         }
         BoxWithConstraints(Modifier.fillMaxSize().background(p.night), contentAlignment = Alignment.TopCenter) {
             val narrow = maxWidth < 600.dp
+            val oneColumn = maxWidth < 840.dp
             Column(
                 Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState())
-                    .padding(horizontal = if (narrow) 16.dp else 32.dp, vertical = 16.dp).widthIn(max = 1120.dp),
-                verticalArrangement = Arrangement.spacedBy(34.dp),
+                    .padding(horizontal = if (narrow) 16.dp else 32.dp, vertical = 8.dp).widthIn(max = 1120.dp),
+                verticalArrangement = Arrangement.spacedBy(28.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onDismiss, modifier = Modifier.focusRing(ChipShape)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
-                    Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineLarge, color = p.text, modifier = Modifier.padding(start = 16.dp))
+                ScreenHeader(stringResource(R.string.settings_title), onBack = onDismiss)
+                if (oneColumn) {
+                    Stores()
+                    Downloads(onDismiss)
+                    Look()
+                    ThisDevice()
+                    YourData(ports)
+                    About()
+                } else Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(28.dp)) {
+                        Stores()
+                        Downloads(onDismiss)
+                        YourData(ports)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(28.dp)) {
+                        Look()
+                        ThisDevice()
+                        About()
+                    }
                 }
-                Stores(narrow)
-                Downloads(narrow, onDismiss)
-                Look(narrow)
-                ThisDevice(narrow)
-                YourData(ports, narrow)
-                About()
             }
         }
     }
@@ -161,8 +176,8 @@ fun SettingsDialog(ports: List<Port> = emptyList(), onDismiss: () -> Unit) {
 /** A part of the page: its name over what it holds. It rises into place when the page opens. */
 @Composable
 private fun Part(index: Int, title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().riseIn(index * 2), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(title, style = MaterialTheme.typography.titleLarge, color = LocalPalette.current.text)
+    Column(Modifier.fillMaxWidth().riseIn(index * 2), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(title, Modifier.padding(start = 4.dp), style = MaterialTheme.typography.titleMedium, color = LocalPalette.current.muted)
         content()
     }
 }
@@ -189,7 +204,7 @@ private fun Cells(columns: Int, count: Int, gap: Dp = 14.dp, cell: @Composable (
 }
 
 @Composable
-private fun Stores(narrow: Boolean) {
+private fun Stores() {
     val p = LocalPalette.current
     val rows = sourceRows()
     var open by remember { mutableStateOf<SourcePane?>(null) }
@@ -201,100 +216,36 @@ private fun Stores(narrow: Boolean) {
     }
     open?.let { GameSourcesDialog(start = it) { open = null } }
     val stores = rows.filter { it.pane == SourcePane.STEAM || it.pane == SourcePane.GOG || it.pane == SourcePane.EPIC }
-    val folders = rows - stores.toSet()
     Part(0, stringResource(R.string.settings_section_games)) {
-        Cells(if (narrow) 1 else 3, stores.size, if (narrow) 10.dp else 14.dp) { i, modifier ->
-            val row = stores[i]
-            val words = if (row.expired) R.string.settings_sign_in_again else if (row.on) R.string.key_manage else R.string.key_connect
-            val key: @Composable () -> Unit = {
-                Text(stringResource(words), style = MaterialTheme.typography.labelLarge, color = if (row.on) Color.White else Color(0xFF15131F),
-                    modifier = Modifier.background(if (row.on) Color.White.copy(alpha = 0.18f) else Color.White, ChipShape).padding(horizontal = 14.dp, vertical = 9.dp))
-            }
-            if (narrow) Row(
-                modifier.then(if (i == 0) Modifier.focusRequester(first) else Modifier).pressable { open = row.pane }
-                    .background(sourceColor(row.pane), CardShape).padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                sourceIcon(row.pane)?.let { Icon(it, contentDescription = null, tint = Color.White, modifier = Modifier.size(38.dp)) }
-                Column(Modifier.weight(1f)) {
-                    Text(row.title, style = MaterialTheme.typography.titleMedium, color = Color.White)
-                    val told = row.stats.lastOrNull()?.let { (n, what) -> "$n $what" } ?: row.status
-                    Text(told, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                key()
-            } else Column(
-                modifier.then(if (i == 0) Modifier.focusRequester(first) else Modifier).pressable { open = row.pane }
-                    .background(sourceColor(row.pane), CardShape).padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    sourceIcon(row.pane)?.let { Icon(it, contentDescription = null, tint = Color.White, modifier = Modifier.size(44.dp)) }
-                    Spacer(Modifier.weight(1f))
-                    key()
-                }
-                Spacer(Modifier.height(22.dp))
-                Text(row.title, style = MaterialTheme.typography.headlineSmall, color = Color.White)
-                Text(row.status, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                row.stats.lastOrNull()?.let { (n, what) -> Text("$n $what", style = MaterialTheme.typography.titleMedium, color = Color.White) }
-            }
-        }
-        Cells(if (narrow) 1 else 3, folders.size) { i, modifier ->
-            val row = folders[i]
-            Row(
-                modifier.pressable { open = row.pane }.background(p.surface, CardShape).padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                SourceMark(row.pane, 42.dp)
-                Column(Modifier.weight(1f)) {
-                    Text(row.title, style = MaterialTheme.typography.titleMedium, color = p.text)
-                    Text(row.status, style = MaterialTheme.typography.bodyMedium, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        LineGroup {
+            stores.forEachIndexed { i, row ->
+                val told = if (row.expired) row.status else row.stats.lastOrNull()?.let { (n, what) -> "$n $what" } ?: row.status
+                GroupLine(row.title, told, { SourceMark(row.pane, 40.dp) }, if (i == 0) Modifier.focusRequester(first) else Modifier, onClick = { open = row.pane }) {
+                    // Only what is still to be done stands out.
+                    if (row.on && !row.expired) Chevron()
+                    else Text(stringResource(if (row.expired) R.string.settings_sign_in_again else R.string.key_connect), style = MaterialTheme.typography.labelLarge, color = p.onAccent,
+                        modifier = Modifier.background(p.accent, ChipShape).padding(horizontal = 14.dp, vertical = 9.dp))
                 }
             }
         }
+        LineGroup { (rows - stores.toSet()).forEach { row -> GroupLine(row.title, row.status, { SourceMark(row.pane, 40.dp) }, onClick = { open = row.pane }) } }
     }
 }
 
-/** An on/off setting: a tile that fills with the accent while it is on. */
+/** An on/off setting: a line with a switch at its end. */
 private class Switch(val icon: ImageVector, val title: Int, val help: Int, val on: Boolean, val set: (Boolean) -> Unit)
 
 @Composable
-private fun Switches(narrow: Boolean, list: List<Switch>) {
-    val p = LocalPalette.current
-    Cells(if (narrow) 2 else maxOf(3, list.size.coerceAtMost(4)), list.size) { i, modifier ->
-        val item = list[i]
-        val back by animateColorAsState(if (item.on) p.accent else p.surface, tween(220), label = "tile")
-        val ink by animateColorAsState(if (item.on) p.onAccent else p.text, tween(220), label = "ink")
-        // The icon jumps when the tile lights up.
-        val jump = remember { Animatable(1f) }
-        var before by remember { mutableStateOf(item.on) }
-        LaunchedEffect(item.on) {
-            if (item.on && !before) {
-                jump.snapTo(0.6f)
-                jump.animateTo(1f, tween(320, easing = Springy))
-            }
-            before = item.on
-        }
-        val state = stringResource(if (item.on) R.string.settings_on else R.string.settings_off)
-        Column(
-            modifier.pressable(Role.Switch) { item.set(!item.on) }
-                .semantics(mergeDescendants = true) { role = Role.Switch; toggleableState = ToggleableState(item.on); stateDescription = state }
-                .background(back, CardShape).heightIn(min = 148.dp).padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Icon(item.icon, contentDescription = null, tint = ink, modifier = Modifier.size(30.dp).graphicsLayer { scaleX = jump.value; scaleY = jump.value })
-                Spacer(Modifier.weight(1f))
-                Text(state, style = MaterialTheme.typography.labelLarge, color = if (item.on) p.onAccent else p.muted)
-            }
-            Spacer(Modifier.weight(1f).heightIn(min = 14.dp))
-            Text(stringResource(item.title), style = MaterialTheme.typography.titleMedium, color = ink)
-            Text(stringResource(item.help), style = MaterialTheme.typography.bodySmall, color = if (item.on) p.onAccent.copy(alpha = 0.85f) else p.muted)
-        }
-    }
+private fun Switches(list: List<Switch>) = list.forEach { item ->
+    val state = stringResource(if (item.on) R.string.settings_on else R.string.settings_off)
+    GroupLine(
+        stringResource(item.title), stringResource(item.help), { LineIcon(item.icon) },
+        Modifier.semantics(mergeDescendants = true) { toggleableState = ToggleableState(item.on); stateDescription = state }, Role.Switch, { item.set(!item.on) },
+    ) { KrakenSwitch(item.on) }
 }
 
 @Composable
-private fun Downloads(narrow: Boolean, onDismiss: () -> Unit) {
+private fun Downloads(onDismiss: () -> Unit) {
     val p = LocalPalette.current
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as PortKrakenApplication }
@@ -310,25 +261,19 @@ private fun Downloads(narrow: Boolean, onDismiss: () -> Unit) {
         val used = if (total > 0) 1f - free.toFloat() / total else 0f
         val shown = remember { Animatable(0f) }
         LaunchedEffect(used) { shown.animateTo(used, tween(700, delayMillis = 200, easing = CubicBezierEasing(0.2f, 0.9f, 0.3f, 1f))) }
-        Column(Modifier.fillMaxWidth().pressable(onClick = openStorage).background(p.surface, CardShape).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.storage_title), style = MaterialTheme.typography.titleMedium, color = p.text)
-                    Text(stringResource(R.string.storage_help), style = MaterialTheme.typography.bodyMedium, color = p.muted)
-                }
-                Text(stringResource(R.string.settings_free, Formatter.formatShortFileSize(context, free)), style = MaterialTheme.typography.titleLarge, color = p.text)
-            }
-            Canvas(Modifier.fillMaxWidth().height(14.dp)) {
+        LineGroup {
+            GroupLine(stringResource(R.string.storage_title), stringResource(R.string.settings_free, Formatter.formatShortFileSize(context, free)), { LineIcon(BoxIcon) }, onClick = openStorage)
+            Canvas(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 14.dp).height(8.dp)) {
                 val r = CornerRadius(size.height / 2)
                 drawRoundRect(p.raised, cornerRadius = r)
                 drawRoundRect(if (used > 0.92f) p.alert else p.accent, size = Size((size.width * shown.value).coerceAtLeast(size.height), size.height), cornerRadius = r)
             }
-        }
-        Switches(narrow, listOf(
+            Switches(listOf(
             Switch(WifiIcon, R.string.rules_wifi_short, R.string.rules_wifi_help, rules.wifiOnly) { follow(rules.copy(wifiOnly = it)) },
             Switch(BoltIcon, R.string.rules_charging_short, R.string.rules_charging_help, rules.charging) { follow(rules.copy(charging = it)) },
             Switch(MoonIcon, R.string.rules_night_short, R.string.rules_night_help, rules.overnight) { follow(rules.copy(overnight = it)) },
-        ))
+            ))
+        }
         // Without a card there is nothing to choose.
         val storage = rememberDownloadStorage()
         if (remember { storage.hasSdCard() }) {
@@ -343,12 +288,12 @@ private fun Downloads(narrow: Boolean, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun Look(narrow: Boolean) {
+private fun Look() {
     val prefs = rememberUserPrefs()
     val theme by prefs.theme.collectAsStateWithLifecycle()
     Part(2, stringResource(R.string.settings_section_look)) {
         val names = listOf(R.string.theme_dark, R.string.theme_light, R.string.theme_system)
-        Cells(3, 3, if (narrow) 10.dp else 14.dp) { i, modifier -> ThemePicture(stringResource(names[i]), i, ThemeChoice.entries[i] == theme, modifier) { prefs.setTheme(ThemeChoice.entries[i]) } }
+        Cells(3, 3, 10.dp) { i, modifier -> ThemePicture(stringResource(names[i]), i, ThemeChoice.entries[i] == theme, modifier) { prefs.setTheme(ThemeChoice.entries[i]) } }
         // The controller is for PC games: only where they run.
         val context = LocalContext.current
         val support by remember(context) { (context.applicationContext as PortKrakenApplication).windowsGames.support }.collectAsStateWithLifecycle()
@@ -360,7 +305,8 @@ private fun Look(narrow: Boolean) {
                 onPauseOrDispose { }
             }
             Text(stringResource(R.string.settings_pad_look), style = MaterialTheme.typography.titleSmall, color = LocalPalette.current.text, modifier = Modifier.padding(start = 4.dp, top = 10.dp))
-            Cells(if (narrow) 2 else 3, PadTheme.entries.size, if (narrow) 10.dp else 14.dp) { i, modifier ->
+            Text(stringResource(R.string.settings_pad_look), Modifier.padding(start = 4.dp, top = 8.dp), style = MaterialTheme.typography.titleMedium, color = LocalPalette.current.muted)
+            Cells(3, PadTheme.entries.size, 10.dp) { i, modifier ->
                 val theme = PadTheme.entries[i]
                 PadCard(theme, theme == pad, modifier) {
                     pad = theme
@@ -376,11 +322,11 @@ private fun Look(narrow: Boolean) {
 private fun PadCard(theme: PadTheme, picked: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val p = LocalPalette.current
     val back by animateColorAsState(if (picked) p.accent else p.surface, tween(220), label = "pad")
-    Column(modifier.pressable(Role.RadioButton, onClick).background(back, CardShape).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.pressable(Role.RadioButton, onClick).background(back, CardShape).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1.75f).clip(KeyShape).background(Brush.linearGradient(listOf(Color(0xFF7FB6D6), Color(0xFF3B5E86), Color(0xFF1B2136))))) {
             PadThemePicture(theme, Modifier.fillMaxSize().padding(8.dp))
         }
-        Text(stringResource(theme.label), style = MaterialTheme.typography.titleSmall, color = if (picked) p.onAccent else p.text, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+        Text(stringResource(theme.label), style = MaterialTheme.typography.titleSmall, color = if (picked) p.onAccent else p.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 4.dp))
     }
 }
 
@@ -391,7 +337,7 @@ private fun ThemePicture(label: String, index: Int, picked: Boolean, modifier: M
     val dark = paletteOf(AppStyle.CONSOLE)
     val light = paletteOf(AppStyle.CONSOLE, light = true)
     val back by animateColorAsState(if (picked) p.accent else p.surface, tween(220), label = "theme")
-    Column(modifier.pressable(Role.RadioButton, onClick).background(back, CardShape).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.pressable(Role.RadioButton, onClick).background(back, CardShape).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Canvas(Modifier.fillMaxWidth().aspectRatio(1.75f).clip(KeyShape)) {
             fun paint(c: StylePalette) {
                 val r = CornerRadius(6.dp.toPx())
@@ -408,12 +354,12 @@ private fun ThemePicture(label: String, index: Int, picked: Boolean, modifier: M
                 clipPath(half) { paint(light) }
             }
         }
-        Text(label, style = MaterialTheme.typography.titleSmall, color = if (picked) p.onAccent else p.text, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+        Text(label, style = MaterialTheme.typography.titleSmall, color = if (picked) p.onAccent else p.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 4.dp))
     }
 }
 
 @Composable
-private fun ThisDevice(narrow: Boolean) {
+private fun ThisDevice() {
     val context = LocalContext.current
     val prefs = rememberUserPrefs()
     val updates by prefs.updateNotifications.collectAsStateWithLifecycle()
@@ -423,7 +369,7 @@ private fun ThisDevice(narrow: Boolean) {
     // Only where there is another screen to use.
     val two = remember(context) { context.getSystemService(DisplayManager::class.java).displays.size > 1 }
     Part(3, stringResource(R.string.settings_section_device)) {
-        Switches(narrow, buildList {
+        LineGroup { Switches(buildList {
             add(Switch(BellIcon, R.string.settings_notify_short, R.string.settings_notify_tile, updates, prefs::setUpdateNotifications))
             add(Switch(StarIcon, R.string.settings_new_short, R.string.settings_new_tile, news, prefs::setNewPortsNotifications))
             add(Switch(HouseIcon, R.string.settings_home_short, R.string.settings_home_tile, home) {
@@ -432,12 +378,12 @@ private fun ThisDevice(narrow: Boolean) {
                 context.startSafely(Intent(Settings.ACTION_HOME_SETTINGS))
             })
             if (two) add(Switch(ScreensIcon, R.string.settings_second_short, R.string.settings_second_tile, second, prefs::setSecondScreen))
-        })
+        }) }
     }
 }
 
 @Composable
-private fun YourData(ports: List<Port>, narrow: Boolean) {
+private fun YourData(ports: List<Port>) {
     val p = LocalPalette.current
     val context = LocalContext.current
     val votes = remember(context) { (context.applicationContext as PortKrakenApplication).votes }
@@ -449,16 +395,7 @@ private fun YourData(ports: List<Port>, narrow: Boolean) {
         Triple(EraserIcon, R.string.settings_forget_ratings to R.string.settings_forget_tile) { forgetting = true },
     )
     Part(4, stringResource(R.string.settings_data)) {
-        Cells(if (narrow) 1 else 3, items.size) { i, modifier ->
-            val (icon, words, action) = items[i]
-            Row(modifier.pressable(onClick = action).background(p.surface, CardShape).padding(18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Icon(icon, contentDescription = null, tint = p.text, modifier = Modifier.size(26.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(words.first), style = MaterialTheme.typography.titleMedium, color = p.text)
-                    Text(stringResource(words.second), style = MaterialTheme.typography.bodySmall, color = p.muted)
-                }
-            }
-        }
+        LineGroup { items.forEach { (icon, words, action) -> GroupLine(stringResource(words.first), stringResource(words.second), { LineIcon(icon) }, onClick = action) } }
     }
     if (forgetting) AlertDialog(
         onDismissRequest = { forgetting = false },
@@ -483,15 +420,20 @@ private fun About() {
     var notes by remember { mutableStateOf(false) }
     if (notes) WhatsNewDialog(whatsNew, onDismiss = { notes = false })
     val clock = rememberClock(waiting = false)
-    Column(Modifier.fillMaxWidth().riseIn(10).padding(top = 6.dp, bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Kraken(110.dp, p.accent, p.night) { swimming(clock.value) }
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, color = p.text)
-        Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium, color = p.muted)
-        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (whatsNew.version != null) OutlinedButton(onClick = { notes = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.settings_whats_new)) }
-            OutlinedButton(onClick = { context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(SOURCE_URL))) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.settings_source)) }
-            OutlinedButton(onClick = { context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(KOFI_URL))) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.settings_kofi)) }
+    fun open(url: String) = context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    Part(5, stringResource(R.string.settings_about)) {
+        LineGroup {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Kraken(64.dp, p.accent, p.surface) { swimming(clock.value) }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, color = p.text)
+                    Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                }
+            }
+            if (whatsNew.version != null) GroupLine(stringResource(R.string.settings_whats_new), stringResource(R.string.settings_whats_new_help), { LineIcon(StarIcon) }, onClick = { notes = true })
+            GroupLine(stringResource(R.string.settings_source), stringResource(R.string.settings_source_help), { LineIcon(CodeIcon) }, onClick = { open(SOURCE_URL) })
+            GroupLine(stringResource(R.string.settings_kofi), stringResource(R.string.settings_kofi_help), { LineIcon(CupIcon) }, onClick = { open(KOFI_URL) })
         }
-        Text(stringResource(R.string.sources_privacy), style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.widthIn(max = 640.dp).padding(top = 12.dp))
+        Text(stringResource(R.string.sources_privacy), style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp), color = p.muted, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 24.dp))
     }
 }

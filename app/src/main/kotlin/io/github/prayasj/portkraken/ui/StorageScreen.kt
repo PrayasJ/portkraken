@@ -131,24 +131,16 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
     Column(Modifier.fillMaxSize().background(p.night).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = side, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            IconButton(onClick = onBack, modifier = Modifier.focusRequester(first).focusRing().size(46.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-            }
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.storage_title), style = MaterialTheme.typography.headlineSmall, color = p.text)
-                val used = rows?.sumOf { it.total }
-                if (used != null && free != null) Text(
-                    stringResource(R.string.storage_summary, Formatter.formatShortFileSize(context, used), Formatter.formatShortFileSize(context, free)),
-                    style = MaterialTheme.typography.bodyMedium, color = p.muted,
-                )
-            }
-        }
+        val used = rows?.sumOf { it.total }
+        ScreenHeader(
+            stringResource(R.string.storage_title), Modifier.padding(horizontal = side, vertical = 8.dp),
+            if (used != null && free != null) stringResource(R.string.storage_summary, Formatter.formatShortFileSize(context, used), Formatter.formatShortFileSize(context, free)) else null, onBack, first,
+        )
         val list = rows
         if (list == null || state !is CatalogState.Ready) {
             Column(Modifier.padding(side)) { SearchWait(stringResource(R.string.loading_apps)) }
         } else if (list.isEmpty()) {
-            Text(stringResource(R.string.storage_none), Modifier.padding(side), style = MaterialTheme.typography.titleMedium, color = p.muted)
+            NothingHere(stringResource(R.string.storage_none), Modifier.weight(1f))
         } else LazyColumn(
             Modifier.weight(1f).fillMaxWidth().padding(horizontal = side),
             verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 6.dp, bottom = 26.dp),

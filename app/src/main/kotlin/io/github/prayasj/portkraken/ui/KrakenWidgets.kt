@@ -1,5 +1,14 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.style.TextOverflow
+import io.github.prayasj.portkraken.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.zIndex
@@ -115,9 +124,12 @@ internal enum class KeyKind { PRIMARY, SECONDARY, QUIET }
 /** What a TextButton is in its place: in a pop-up the answers are keys, elsewhere it is only text. */
 private val LocalTextKey = staticCompositionLocalOf { KeyKind.QUIET }
 
-private val KeyEdge = 5.dp
+private val KeyEdge = 4.dp
 
-/** A key with a darker lower edge, which sinks into it while pressed. */
+/** Every key and square button is this high, so those in a line sit level. */
+internal val KeyHeight = 48.dp
+
+/** A key. The main one has a darker lower edge, which it sinks into while pressed; the others are flat, so that one stands out. */
 @Composable
 internal fun Key(
     onClick: () -> Unit,
@@ -136,31 +148,32 @@ internal fun Key(
     val sink by animateDpAsState(if (pressed) KeyEdge - 1.dp else 0.dp, tween(100), label = "key")
     val top = face ?: when (kind) {
         KeyKind.PRIMARY -> p.accent
-        KeyKind.SECONDARY -> p.raised
+        KeyKind.SECONDARY -> if (pressed) p.raisedEdge else p.raised
         KeyKind.QUIET -> if (pressed) p.raised else Color.Transparent
     }
+    val raised = kind == KeyKind.PRIMARY
     val under = edge ?: when (kind) {
         KeyKind.PRIMARY -> p.accentEdge
         KeyKind.SECONDARY -> p.raisedEdge
         KeyKind.QUIET -> Color.Transparent
     }
     CompositionLocalProvider(LocalContentColor provides if (kind == KeyKind.PRIMARY) p.onAccent else p.text) {
-        ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold)) {
+        ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold)) {
             Row(
                 modifier
-                    .defaultMinSize(minWidth = 64.dp, minHeight = 50.dp)
+                    .defaultMinSize(minWidth = 64.dp, minHeight = KeyHeight)
                     .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
                     .drawBehind {
                         val radius = CornerRadius(12.dp.toPx())
-                        val lip = if (kind == KeyKind.QUIET) 0f else KeyEdge.toPx()
+                        val lip = if (raised) KeyEdge.toPx() else 0f
                         val down = sink.toPx().coerceAtMost(lip)
                         if (lip > 0f) drawRoundRect(under, Offset(0f, down), Size(size.width, size.height - down), radius)
                         drawRoundRect(top, Offset(0f, down), Size(size.width, size.height - lip), radius)
                     }
                     .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
                     .padding(contentPadding)
-                    .padding(top = 8.dp, bottom = 8.dp + if (kind == KeyKind.QUIET) 0.dp else KeyEdge)
-                    .offset(y = if (kind == KeyKind.QUIET) 0.dp else sink),
+                    .padding(top = 8.dp, bottom = 8.dp + if (raised) KeyEdge else 0.dp)
+                    .offset(y = if (raised) sink else 0.dp),
                 horizontalArrangement = arrangement,
                 verticalAlignment = Alignment.CenterVertically,
                 content = content,
@@ -268,11 +281,11 @@ internal fun IconButton(
     val scale by animateFloatAsState(if (pressed) 0.92f else 1f, tween(100), label = "icon")
     Box(
         modifier
-            .defaultMinSize(minWidth = 40.dp, minHeight = 40.dp)
+            .defaultMinSize(minWidth = KeyHeight, minHeight = KeyHeight)
             .graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (enabled) 1f else 0.45f }
-            .background(if (pressed) p.raised else p.surface, ChipShape)
+            .background(if (pressed) p.raised else p.surface, KeyShape)
             .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(10.dp),
+            .padding(12.dp),
         contentAlignment = Alignment.Center,
     ) { CompositionLocalProvider(LocalContentColor provides p.text, content = content) }
 }
@@ -520,6 +533,77 @@ internal fun KrakenTabs(labels: List<String>, selected: Int, onSelect: (Int) -> 
     }
 }
 
+/** The top of a screen: the way back, its name with a line under it, and what can be done, all level. */
+@Composable
+internal fun ScreenHeader(
+    title: String, modifier: Modifier = Modifier, subtitle: String? = null, onBack: (() -> Unit)? = null, focus: androidx.compose.ui.focus.FocusRequester? = null,
+    /** Whether the line under the name is a warning. */
+    alert: Boolean = false,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    val p = LocalPalette.current
+    Row(modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (onBack != null) IconButton(onClick = onBack, modifier = Modifier.padding(end = 6.dp).then(if (focus != null) Modifier.focusRequester(focus) else Modifier).focusRing(KeyShape)) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, lineHeight = 30.sp), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = if (alert) p.alert else p.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        actions()
+    }
+}
+
+/** Lines that belong together, on one panel. */
+@Composable
+internal fun LineGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
+    Column(modifier.fillMaxWidth().background(LocalPalette.current.surface, CardShape).padding(vertical = 6.dp), content = content)
+
+/** One line of a [LineGroup]: what it is about, its name, what it does or how it stands, and what sits at its end. */
+@Composable
+internal fun GroupLine(
+    title: String, help: String?, mark: @Composable () -> Unit, modifier: Modifier = Modifier, role: Role = Role.Button, onClick: () -> Unit,
+    end: @Composable () -> Unit = { Chevron() },
+) {
+    val p = LocalPalette.current
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val pressed by interaction.collectIsPressedAsState()
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = 6.dp).consoleRing(focused, 14.dp).background(if (pressed) p.raised else Color.Transparent, RoundedCornerShape(14.dp))
+            .clickable(interaction, indication = null, role = role, onClick = onClick).defaultMinSize(minHeight = 64.dp).padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { mark() }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = p.text)
+            if (help != null) Text(help, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.sp), color = p.muted)
+        }
+        end()
+    }
+}
+
+/** The icon of a [GroupLine], on a tile as big as a store's mark. */
+@Composable
+internal fun LineIcon(icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    val p = LocalPalette.current
+    Box(Modifier.size(40.dp).background(p.raised, ChipShape), contentAlignment = Alignment.Center) { Icon(icon, contentDescription = null, tint = p.text, modifier = Modifier.size(22.dp)) }
+}
+
+@Composable
+internal fun Chevron() = Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = LocalPalette.current.muted, modifier = Modifier.size(24.dp))
+
+/** A screen with nothing on it yet: the kraken and why. */
+@Composable
+internal fun NothingHere(text: String, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}) {
+    val p = LocalPalette.current
+    Column(modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)) {
+        Kraken(120.dp, p.accent, p.night)
+        Text(text, Modifier.widthIn(max = 360.dp), style = MaterialTheme.typography.bodyLarge, color = p.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        action()
+    }
+}
+
 /** A short label on a coloured tag. */
 @Composable
 internal fun Tag(text: String, modifier: Modifier = Modifier, color: Color = LocalPalette.current.raised, textColor: Color = LocalPalette.current.text) {
@@ -532,7 +616,7 @@ internal fun Tag(text: String, modifier: Modifier = Modifier, color: Color = Loc
 internal fun KrakenPanel(modifier: Modifier = Modifier, spacing: Dp = 12.dp, content: @Composable ColumnScope.() -> Unit) {
     val p = LocalPalette.current
     Column(
-        modifier.background(p.surface, RoundedCornerShape(p.corner)).padding(22.dp),
+        modifier.background(p.surface, CardShape).padding(if (isPortrait()) 18.dp else 22.dp),
         verticalArrangement = Arrangement.spacedBy(spacing),
         content = content,
     )

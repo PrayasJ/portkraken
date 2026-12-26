@@ -140,6 +140,7 @@ internal val DownloadIcon by lazy { lineIcon("Download", "M12 4V14.5M7 10l5 5 5-
 internal val ToolsIcon by lazy { lineIcon("Tools", "M4 8H20V19H4zM9 8V5h6v3M4 13H20") }
 internal val GridIcon by lazy { lineIcon("Grid", "M4 4H10V10H4zM14 4H20V10H14zM4 14H10V20H4zM14 14H20V20H14z") }
 internal val TuneIcon by lazy { lineIcon("Tune", "M4 7H13M18.4 7A2.7 2.7 0 1 1 13 7 2.7 2.7 0 0 1 18.4 7M20 17H11M11 17A2.7 2.7 0 1 1 5.6 17 2.7 2.7 0 0 1 11 17") }
+internal val ShelfIcon by lazy { lineIcon("Shelf", "M4 6.500H12M4 12H12M4 17.500H12M17.500 8.500V15.500M14 12H21") }
 internal val PcIcon by lazy { lineIcon("Pc", "M3.500 5H20.500V16H3.500ZM9 20H15M12 16V20") }
 internal val ChipIcon by lazy { lineIcon("Chip", "M6.5 6.5H17.500V17.500H6.5zM9.5 6.5V3M14.500 6.5V3M9.5 21V17.500M14.500 21V17.500M3 9.5H6.5M3 14.500H6.5M17.500 9.5H21M17.500 14.500H21") }
 
@@ -149,7 +150,7 @@ internal fun KrakenBrand(modifier: Modifier = Modifier, logo: Dp = 48.dp, behind
     val p = LocalPalette.current
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Kraken(logo, p.text, behind)
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(logo / 5))
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge.copy(fontSize = (logo.value * 0.5f).sp), color = p.text, maxLines = 1)
     }
 }
@@ -176,7 +177,7 @@ internal fun KrakenLibrary(ui: LibraryUi) {
         val rail = if (maxWidth < 1000.dp) 208.dp else 260.dp
         val width = if (portrait) maxWidth else maxWidth - rail
         Row(Modifier.fillMaxSize()) {
-            if (!portrait) PlatformRail(ui.platforms, ui.platform, ui.listCount, ui.updates + ui.signatureBreakCount, latest, Modifier.width(rail))
+            if (!portrait) PlatformRail(ui.platforms, ui.platform, ui.listCount, ui.updates + ui.signatureBreakCount, latest, short, Modifier.width(rail))
             Column(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(if (portrait) WindowInsetsSides.Horizontal + WindowInsetsSides.Top else WindowInsetsSides.Vertical + WindowInsetsSides.End))) {
                 val side = if (portrait) 16.dp else 26.dp
                 if (portrait) {
@@ -187,7 +188,7 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                     val codes = listOf<String?>(null) + ui.platforms.map { it.first }
                     val chips = rememberScrollState()
                     Row(
-                        Modifier.fillMaxWidth().fadeEnds(chips).horizontalScroll(chips).padding(horizontal = side, vertical = 12.dp),
+                        Modifier.fillMaxWidth().fadeEnds(chips).horizontalScroll(chips).padding(horizontal = side, vertical = 10.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         codes.forEach { code ->
@@ -229,7 +230,7 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                     // The gamepad comes back to the row it left: a shelf, or the grid under them.
                     var onShelf by rememberSaveable { mutableStateOf<String?>(CONTINUE) }
                     val shelf = shelves.firstOrNull { it.first == onShelf } ?: shelves.firstOrNull().takeIf { onShelf != null }
-                    val columns = ((width - side * 2) / if (portrait) 170.dp else if (short) 130.dp else 200.dp).toInt().coerceIn(2, 8)
+                    val columns = ((width - side * 2) / if (portrait) 124.dp else if (short) 120.dp else 172.dp).toInt().coerceIn(3, 9)
                     // On the first row the featured game stays in sight over it.
                     FocusSelectedOnChange(ui, portrait) { state.scrollToItem(if (shelf != null || it < columns && shelves.isEmpty()) 0 else it + over) }
                     val entering = remember { !Entrance.done }
@@ -238,8 +239,8 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                         GridCells.Fixed(columns),
                         state = state,
                         contentPadding = PaddingValues(start = side, end = side, top = 6.dp, bottom = 26.dp),
-                        horizontalArrangement = Arrangement.spacedBy(if (portrait) 14.dp else 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(if (portrait) 14.dp else 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(if (portrait || short) 12.dp else 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (portrait || short) 16.dp else 20.dp),
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                     ) {
                         if (featured) {
@@ -301,26 +302,31 @@ internal fun PickChip(label: String, picked: Boolean, reveal: Boolean = true, on
         color = if (picked) p.night else p.text,
         maxLines = 1,
         modifier = Modifier.keepInView(picked && reveal).focusRing().background(if (picked) p.ink else p.raised, ChipShape)
-            .clickable(remember { MutableInteractionSource() }, null, onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp),
+            .clickable(remember { MutableInteractionSource() }, null, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
     )
 }
 
 /** The side rail: the name, a key per platform and, at the bottom, the accounts, PC games and downloads. */
 @Composable
-private fun PlatformRail(platforms: List<Pair<String, Int>>, platform: String?, total: Int, news: Int, latest: State<LibraryUi>, modifier: Modifier) {
+private fun PlatformRail(platforms: List<Pair<String, Int>>, platform: String?, total: Int, news: Int, latest: State<LibraryUi>, short: Boolean, modifier: Modifier) {
     val p = LocalPalette.current
     val openDownloads = LocalOpenDownloads.current
     Column(
         modifier.fillMaxHeight().background(p.rail).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical))
             .padding(horizontal = 14.dp),
     ) {
-        KrakenBrand(Modifier.padding(start = 4.dp, top = 16.dp, bottom = 14.dp), 46.dp, p.rail)
+        KrakenBrand(Modifier.padding(start = 4.dp, top = if (short) 10.dp else 16.dp, bottom = if (short) 6.dp else 14.dp), if (short) 36.dp else 44.dp, p.rail)
         val list = rememberScrollState()
-        Column(Modifier.weight(1f).fadeEnds(list, vertical = true).verticalScroll(list).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Column(Modifier.weight(1f).fadeEnds(list, vertical = true).verticalScroll(list).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             RailKey(stringResource(R.string.list_all_platforms), total, platform == null) { latest.value.onPlatform(null) }
             platforms.forEach { (code, count) -> RailKey(platformName(code), count, platform == code) { latest.value.onPlatform(code) } }
         }
-        Column(Modifier.padding(vertical = 8.dp)) {
+        // On a phone on its side there is no room for three lines: the platforms need it.
+        if (short) Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            RailIcon(Icons.Filled.AccountCircle, stringResource(R.string.accounts_title), if (accountExpired()) 1 else 0, LocalOpenAccounts.current)
+            RailIcon(PcIcon, stringResource(R.string.pc_title), 0, LocalOpenPc.current)
+            RailIcon(DownloadIcon, stringResource(R.string.downloads_title), news, openDownloads)
+        } else Column(Modifier.padding(vertical = 8.dp)) {
             RailLink(Icons.Filled.AccountCircle, stringResource(R.string.accounts_title), Modifier, if (accountExpired()) 1 else 0, LocalOpenAccounts.current)
             RailLink(PcIcon, stringResource(R.string.pc_title), Modifier, 0, LocalOpenPc.current)
             RailLink(DownloadIcon, stringResource(R.string.downloads_title), Modifier, news, openDownloads)
@@ -335,12 +341,20 @@ internal fun RailKey(label: String, count: Int?, picked: Boolean, modifier: Modi
         onClick,
         modifier.fillMaxWidth().keepInView(picked).focusRing(),
         kind = if (picked) KeyKind.PRIMARY else KeyKind.SECONDARY,
-        face = if (picked) null else p.railKey,
-        edge = if (picked) null else p.railEdge,
+        face = if (picked) null else Color.Transparent,
         contentPadding = PaddingValues(horizontal = 16.dp),
     ) {
         Text(label, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
-        if (count != null) Text("$count", style = MaterialTheme.typography.bodyMedium)
+        if (count != null) Text("$count", style = MaterialTheme.typography.bodyMedium, color = if (picked) p.onAccent else p.muted)
+    }
+}
+
+@Composable
+private fun RailIcon(icon: ImageVector, label: String, count: Int, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Box {
+        IconButton(onClick = onClick, modifier = Modifier.focusRing(KeyShape)) { Icon(icon, contentDescription = label) }
+        if (count > 0) Text("$count", style = MaterialTheme.typography.labelSmall, color = p.onAlert, modifier = Modifier.align(Alignment.TopEnd).background(p.alert, TagShape).padding(horizontal = 5.dp))
     }
 }
 
@@ -442,9 +456,9 @@ private fun Shelf(ui: LibraryUi, id: String, ports: List<PortItem>, focused: Boo
             else if (id == OWNED) TextButton(onClick = { openBatch(null) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.shelf_batch)) }
             if (id == OWNED) TextButton(onClick = { ui.onFilter(Filter.HAVE) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.shelf_all)) }
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ports.forEach { item ->
-                Box(Modifier.width(132.dp)) {
+                Box(Modifier.width(if (isPortrait()) 108.dp else 132.dp)) {
                     val fork = if (playing) manager.installedFork(item.port) else null
                     KrakenCover(
                         latest, item, coverMark(ui, item), ui.isFavorite(item), focused && item == target, Modifier,
@@ -505,47 +519,51 @@ private fun KrakenCover(latest: State<LibraryUi>, item: PortItem, mark: CoverMar
     // Asked for when it is pressed: following it would be work for every frame of a scroll.
     val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val shape = RoundedCornerShape(p.corner)
-    Box(
+    Column(
         modifier
             .fillMaxWidth()
-            .aspectRatio(2f / 3f)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .consoleRing(focused, p.corner)
             .then(if (target) Modifier.focusRequester(latest.value.focusTarget) else Modifier)
             .onFocusChanged { if (it.isFocused) latest.value.onSelect(item) }
-            .onPlaced { place[0] = it }
-            .clip(shape)
             .combinedClickable(interaction, indication = null, role = Role.Button, onLongClick = onLong) {
                 if (onClick != null) return@combinedClickable onClick()
                 CoverFlight.from = place[0]?.takeIf { it.isAttached }?.boundsInRoot()
                 CoverFlight.portId = item.port.id
                 latest.value.onOpen(item)
             },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        PortCover(item.port, Modifier.fillMaxSize().graphicsLayer { alpha = if (unavailable) 0.45f else 1f })
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.62f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.82f))))
-        Text(
-            item.port.name,
-            style = MaterialTheme.typography.titleLarge.copy(fontSize = 17.sp, lineHeight = 20.sp),
-            color = Color.White,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.BottomStart).padding(13.dp),
-        )
-        val tag = Modifier.align(Alignment.TopStart).padding(10.dp)
-        when (mark) {
-            CoverMark.SIGNATURE -> Tag(stringResource(R.string.status_signature_badge), tag, SignatureWarn, Color(0xFF2B1400))
-            CoverMark.UPDATE -> Tag(stringResource(R.string.status_update), tag, p.alert, p.onAlert)
-            CoverMark.INSTALLED -> Tag(stringResource(R.string.status_installed), tag, p.secondary, p.onSecondary)
-            CoverMark.NEW -> Tag(stringResource(R.string.status_new), tag, p.accent, p.onAccent)
-            null -> Unit
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(2f / 3f)
+                .graphicsLayer { scaleX = scale; scaleY = scale }
+                .consoleRing(focused, p.corner)
+                .onPlaced { place[0] = it }
+                .clip(shape),
+        ) {
+            PortCover(item.port, Modifier.fillMaxSize().graphicsLayer { alpha = if (unavailable) 0.45f else 1f })
+            val tag = Modifier.align(Alignment.TopStart).padding(8.dp)
+            when (mark) {
+                CoverMark.SIGNATURE -> Tag(stringResource(R.string.status_signature_badge), tag, SignatureWarn, Color(0xFF2B1400))
+                CoverMark.UPDATE -> Tag(stringResource(R.string.status_update), tag, p.alert, p.onAlert)
+                CoverMark.INSTALLED -> Tag(stringResource(R.string.status_installed), tag, p.secondary, p.onSecondary)
+                CoverMark.NEW -> Tag(stringResource(R.string.status_new), tag, p.accent, p.onAccent)
+                null -> Unit
+            }
+            if (favorite) {
+                // At the bottom: on a small cover the tag takes the top.
+                Icon(Icons.Filled.Favorite, contentDescription = stringResource(R.string.favorite), tint = p.alert,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).background(p.surface, TagShape).padding(5.dp).size(16.dp))
+            }
         }
-        if (favorite) {
-            Icon(Icons.Filled.Favorite, contentDescription = stringResource(R.string.favorite), tint = p.alert,
-                modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).background(p.surface, TagShape).padding(5.dp).size(18.dp))
-        }
+        CoverName(item.port.name, if (unavailable) p.muted else p.text)
     }
 }
+
+/** A game's name under its cover, which stays free of it. */
+@Composable
+internal fun CoverName(name: String, color: Color = LocalPalette.current.text) =
+    Text(name, Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, lineHeight = 18.sp), color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
 
 /** The library before the catalog arrives: its shapes, with a light running over them. */
 @Composable
@@ -563,8 +581,8 @@ internal fun KrakenSkeleton() {
         Column(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = if (portrait) 16.dp else 26.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             if (portrait) KrakenBrand(logo = 42.dp) else Box(Modifier.width(420.dp).height(44.dp).shimmer())
             Box(Modifier.fillMaxWidth().height(if (portrait) 250.dp else 300.dp).shimmer(RoundedCornerShape(14.dp)))
-            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                repeat(if (portrait) 2 else 4) { Box(Modifier.weight(1f).aspectRatio(2f / 3f).shimmer(RoundedCornerShape(14.dp))) }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                repeat(if (portrait) 3 else 5) { Box(Modifier.weight(1f).aspectRatio(2f / 3f).shimmer(RoundedCornerShape(14.dp))) }
             }
         }
     }
@@ -639,20 +657,24 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
         Box(Modifier.size(1.dp).focusRequester(keysHere).focusTarget())
         Column(Modifier.fillMaxSize().onFocusChanged { focused = it.hasFocus }.verticalScroll(scroll).dpadScroll(scroll)) {
             val side = if (portrait) 18.dp else 36.dp
-            val banner = if (portrait) 250.dp else 200.dp
+            // A phone on its side is hardly higher than the banner of a tablet.
+            val low = !portrait && androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
+            val banner = if (portrait) 230.dp else if (low) 110.dp else 200.dp
+            val coverWidth = if (low) 150.dp else 224.dp
             Box {
                 PortHero(port, Modifier.fillMaxWidth().height(banner).graphicsLayer { alpha = arrive.value }, Alignment.Center)
                 Row(
                     Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)).padding(horizontal = side, vertical = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    IconButton(onClick = onBack, modifier = Modifier.focusRing().size(46.dp)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
+                    IconButton(onClick = onBack, modifier = Modifier.focusRing(KeyShape)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
                     Spacer(Modifier.weight(1f))
                     var choosing by rememberSaveable { mutableStateOf(false) }
-                    OutlinedButton(onClick = { choosing = true }, modifier = Modifier.focusRing().height(46.dp)) { Text(stringResource(R.string.action_collections)) }
+                    if (portrait) IconButton(onClick = { choosing = true }, modifier = Modifier.focusRing(KeyShape)) { Icon(ShelfIcon, contentDescription = stringResource(R.string.action_collections)) }
+                    else OutlinedButton(onClick = { choosing = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_collections)) }
                     if (choosing) CollectionsDialog(port.id) { choosing = false }
-                    IconButton(onClick = onFavorite, modifier = Modifier.focusRing().size(46.dp)) { Heart(favorite) }
-                    IconButton(onClick = onShare, modifier = Modifier.focusRing().size(46.dp)) { Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.share_port)) }
+                    IconButton(onClick = onFavorite, modifier = Modifier.focusRing(KeyShape)) { Heart(favorite) }
+                    IconButton(onClick = onShare, modifier = Modifier.focusRing(KeyShape)) { Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.share_port)) }
                 }
             }
             val facts: @Composable () -> Unit = {
@@ -668,7 +690,7 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
                 }
             }
             val title: @Composable () -> Unit = {
-                Text(port.name, style = MaterialTheme.typography.displaySmall.copy(fontSize = if (portrait) 34.sp else 46.sp, lineHeight = if (portrait) 38.sp else 50.sp),
+                Text(port.name, style = MaterialTheme.typography.displaySmall.copy(fontSize = if (portrait || low) 30.sp else 42.sp, lineHeight = if (portrait || low) 34.sp else 46.sp),
                     color = p.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 if (port.game != port.name) Text(stringResource(R.string.original_game, port.game), style = MaterialTheme.typography.bodyLarge, color = p.muted)
             }
@@ -681,11 +703,11 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
             } else {
                 Row(Modifier.padding(horizontal = side), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
                     // Lifted over the banner without taking its space below.
-                    Box(Modifier.width(224.dp).height(260.dp)) {
+                    Box(Modifier.width(coverWidth).height(if (low) 190.dp else 260.dp)) {
                         PortCover(
                             port,
                             // Taller than its place: it hangs from the top instead of being centred over it.
-                            Modifier.offset(y = (-76).dp).wrapContentHeight(Alignment.Top, unbounded = true).width(224.dp)
+                            Modifier.offset(y = if (low) (-36).dp else (-76).dp).wrapContentHeight(Alignment.Top, unbounded = true).width(coverWidth)
                                 .onGloballyPositioned { if (place == null) place = it.boundsInRoot() }
                                 .then(flying)
                                 .drawBehind {
@@ -725,18 +747,18 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
                             port.description?.let { KrakenPanel(Modifier.fillMaxWidth()) { Text(it, style = MaterialTheme.typography.bodyLarge, color = p.text) } }
                             val stats = portStats(item)
                             if (stats.isNotEmpty()) KrakenPanel(Modifier.fillMaxWidth()) {
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(44.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(if (portrait) 32.dp else 44.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                     // The game's own files, beside the port's size.
                                     gameSize(port)?.let { size ->
                                         Column {
                                             if (size.bytes == null) Box(Modifier.padding(vertical = 5.dp).width(92.dp).height(26.dp).shimmer())
-                                            else Text(sizeText(size.bytes), style = MaterialTheme.typography.headlineMedium, color = p.text, maxLines = 1)
+                                            else Text(sizeText(size.bytes), style = MaterialTheme.typography.headlineSmall, color = p.text, maxLines = 1)
                                             Text(stringResource(R.string.stat_game_size, storeName(size.source)), style = MaterialTheme.typography.bodyMedium, color = p.muted)
                                         }
                                     }
                                     stats.forEach { stat ->
                                         Column {
-                                            Text(stat.value, style = MaterialTheme.typography.headlineMedium, color = p.text, maxLines = 1)
+                                            Text(stat.value, style = MaterialTheme.typography.headlineSmall, color = p.text, maxLines = 1)
                                             Text(stat.label, style = MaterialTheme.typography.bodyMedium, color = p.muted)
                                         }
                                     }
@@ -831,11 +853,7 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
     Column(Modifier.fillMaxSize().background(p.night).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = side, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            if (!portrait) IconButton(onClick = onBack, modifier = Modifier.focusRequester(first).focusRing().size(46.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-            }
-            Text(stringResource(R.string.downloads_title), Modifier.weight(1f), style = if (portrait) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium, color = p.text)
+        ScreenHeader(stringResource(R.string.downloads_title), Modifier.padding(horizontal = side, vertical = 8.dp), onBack = onBack.takeIf { !portrait }, focus = first) {
             val openStorage = LocalOpenStorage.current
             OutlinedButton(onClick = openStorage, modifier = Modifier.focusRing()) { Text(stringResource(R.string.storage_title)) }
             if (waiting.size > 1 || updatingAll) Button(onClick = { manager.updateAll(ports) }, enabled = !updatingAll, modifier = Modifier.focusRing()) {
@@ -847,11 +865,7 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
             }
         }
         if (installing.isEmpty() && copying.isEmpty() && finished.isEmpty() && waiting.isEmpty() && breaks.isEmpty()) {
-            Column(Modifier.weight(1f).fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Kraken(150.dp, p.accent, p.night)
-                Spacer(Modifier.height(18.dp))
-                Text(stringResource(R.string.downloads_none), style = MaterialTheme.typography.titleMedium, color = p.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            }
+            NothingHere(stringResource(R.string.downloads_none), Modifier.weight(1f))
             return@Column
         }
         Column(

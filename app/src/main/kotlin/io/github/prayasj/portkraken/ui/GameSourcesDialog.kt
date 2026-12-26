@@ -1,5 +1,6 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.ui.unit.sp
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -185,7 +186,7 @@ internal fun GameSourcesDialog(start: SourcePane? = null, onDismiss: () -> Unit)
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                         }
                         // One source's page on a phone says its name in its own header.
-                        if (wide || !showingDetail) Text(stringResource(R.string.accounts_title), style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(start = 16.dp))
+                        if (wide || !showingDetail) Text(stringResource(R.string.accounts_title), style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp), modifier = Modifier.padding(start = 14.dp))
                     }
                     val list: @Composable (Modifier) -> Unit = { mod ->
                         SourceList(rows, pane, wide, first, mod) { picked ->

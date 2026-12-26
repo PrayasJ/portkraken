@@ -101,17 +101,10 @@ internal fun BatchScreen(state: CatalogState, restore: List<InstalledPort>?, onB
         onBack()
     }
     Column(Modifier.fillMaxSize().background(p.night).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = side, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            IconButton(onClick = onBack, modifier = Modifier.focusRequester(first).focusRing().size(46.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-            }
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(if (restore != null) R.string.batch_restore_title else R.string.batch_title), style = MaterialTheme.typography.headlineSmall, color = p.text)
-                Text(
-                    stringResource(R.string.batch_total, Formatter.formatShortFileSize(context, total), free?.let { Formatter.formatShortFileSize(context, it) } ?: "?"),
-                    style = MaterialTheme.typography.bodyMedium, color = if (tight) p.alert else p.muted,
-                )
-            }
+        ScreenHeader(
+            stringResource(if (restore != null) R.string.batch_restore_title else R.string.batch_title), Modifier.padding(horizontal = side, vertical = 8.dp),
+            stringResource(R.string.batch_total, Formatter.formatShortFileSize(context, total), free?.let { Formatter.formatShortFileSize(context, it) } ?: "?"), onBack, first, alert = tight,
+        ) {
             Button(
                 onClick = { if (chosen.any { it.asset != null && app.storePlans.where(it.item.port, it.asset, "") == StorePlans.Where.NeedGamesFolder }) ask { go() } else go() },
                 enabled = chosen.isNotEmpty() && !planning && !tight, modifier = Modifier.focusRing(),
@@ -119,7 +112,7 @@ internal fun BatchScreen(state: CatalogState, restore: List<InstalledPort>?, onB
         }
         when {
             state !is CatalogState.Ready -> Column(Modifier.padding(side)) { SearchWait(stringResource(R.string.loading_apps)) }
-            lines.isEmpty() -> Text(stringResource(if (restore != null) R.string.batch_restore_none else R.string.batch_none), Modifier.padding(side), style = MaterialTheme.typography.titleMedium, color = p.muted)
+            lines.isEmpty() -> NothingHere(stringResource(if (restore != null) R.string.batch_restore_none else R.string.batch_none), Modifier.weight(1f))
             else -> LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = side), contentPadding = PaddingValues(bottom = 26.dp)) {
                 item { Text(stringResource(R.string.batch_help), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyMedium, color = p.muted) }
                 items(lines, key = { it.item.port.id }) { line ->

@@ -176,7 +176,7 @@ internal fun NotesContent(blocks: List<NotesBlock>, skin: SettingsSkin, subtitle
     Column(
         Modifier
             .fillMaxWidth()
-            .then(if (card != null) Modifier.clip(skin.shape).background(card).padding(16.dp) else Modifier)
+            .then(if (card != null && !isConsole) Modifier.clip(skin.shape).background(card).padding(16.dp) else Modifier)
             .padding(horizontal = if (skin.inline) 24.dp else 0.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {

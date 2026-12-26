@@ -29,6 +29,8 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Get the tools for the native library
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "cmake;3.31.6" "ndk;27.3.13750724" > /dev/null
       - name: Decode the release key
         env:
           KEYSTORE_BASE64: ${{ secrets.PORTKRAKEN_KEYSTORE_BASE64 }}

@@ -100,6 +100,7 @@ import kotlinx.coroutines.delay
 
 /** This app's code. */
 private const val SOURCE_URL = "https://github.com/PrayasJ/portkraken"
+private const val KOFI_URL = "https://ko-fi.com/percyx"
 
 internal val CardShape = RoundedCornerShape(18.dp)
 private val WifiIcon by lazy { lineIcon("Wifi", "M3 9.5C8 4.8 16 4.8 21 9.5M6.2 13C9.500 10 14.500 10 17.800 13M9.500 16.400C11 15.100 13 15.100 14.500 16.400M12 19.500V19.600") }
@@ -452,6 +453,7 @@ private fun About() {
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (whatsNew.version != null) OutlinedButton(onClick = { notes = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.settings_whats_new)) }
             OutlinedButton(onClick = { context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(SOURCE_URL))) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.settings_source)) }
+            OutlinedButton(onClick = { context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(KOFI_URL))) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.settings_kofi)) }
         }
         Text(stringResource(R.string.sources_privacy), style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.widthIn(max = 640.dp).padding(top = 12.dp))
     }

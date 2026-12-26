@@ -9,7 +9,8 @@
   <p>
     <a href="https://github.com/PrayasJ/portkraken/releases"><b>Download</b></a> ·
     <a href="https://prayasj.github.io/portkraken/"><b>Website</b></a> ·
-    <a href="#build-it"><b>Build it</b></a>
+    <a href="#build-it"><b>Build it</b></a> ·
+    <a href="https://ko-fi.com/percyx"><b>Support it on Ko-fi</b></a>
   </p>
 
   <img src="docs/screenshots/library.jpg" width="100%" alt="The library in black and purple: platforms at the side, a featured game and covers">
@@ -71,6 +72,10 @@ The APK is written to `app/build/outputs/apk/debug/`. [RELEASING.md](RELEASING.m
 
 - **With a port:** use **Report a bug** or **Report how it runs** on its page. Those go to the shared reports of the catalog, not to this project.
 - **With PortKraken:** open an [issue here](https://github.com/PrayasJ/portkraken/issues).
+
+## Support it
+
+PortKraken is free. If you like it, you can [buy me a coffee on Ko-fi](https://ko-fi.com/percyx).
 
 ## Legal
 

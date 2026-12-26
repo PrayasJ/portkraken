@@ -11,6 +11,7 @@
     <string name="downloads_updates">Updates</string>
     <string name="downloads_none">Nothing downloading, and everything is up to date.</string>
     <string name="settings_source">Source code</string>
+    <string name="settings_kofi">Support on Ko-fi</string>
     <string name="shelf_continue">Continue playing</string>
     <string name="shelf_owned">Games you own</string>
     <string name="shelf_all">See all</string>

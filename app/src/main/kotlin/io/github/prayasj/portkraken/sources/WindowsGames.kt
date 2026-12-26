@@ -49,7 +49,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
     private val prefs = app.getSharedPreferences("windows_games", Context.MODE_PRIVATE)
 
     /** An installed (or downloading) game: its folder and the program the player chose or the store named. */
-    data class Installed(val dir: File, val told: String, val chosen: String?, val boost: Boolean = false)
+    data class Installed(val dir: File, val told: String, val chosen: String?)
 
     private val _games = MutableStateFlow(prefs.all.mapNotNull { (key, v) -> (v as? String)?.let(::read)?.let { key to it } }.toMap())
     val games: StateFlow<Map<String, Installed>> = _games.asStateFlow()
@@ -216,14 +216,6 @@ class WindowsGames(private val app: PortKrakenApplication) {
         _games.value[game.key]?.let { save(game.key, it.copy(chosen = program)) }
     }
 
-    /**
-     * Speed over caution, for the games that take it: the translation keeps less strictly to how a PC orders
-     * its memory, and a Unity game gets no more helper threads than a tablet has cores to spare for.
-     */
-    fun boost(game: PcGame, on: Boolean) {
-        _games.value[game.key]?.let { save(game.key, it.copy(boost = on)) }
-    }
-
     private val known: PcSettings by lazy {
         runCatching { app.assets.open("pc-settings.json").bufferedReader().use { PcSettings.parse(it.readText()) } }.getOrDefault(PcSettings())
     }
@@ -246,12 +238,8 @@ class WindowsGames(private val app: PortKrakenApplication) {
         }
         val steam = if (game.source == FileSource.STEAM) game.id.toIntOrNull() ?: 0 else app.gameInfos.infos.value[game.key]?.steam ?: 0
         val needs = known.of(steam)
-        val boost = _games.value[game.key]?.boost == true
-        val unity = boost && File(exe.parentFile, "UnityPlayer.dll").isFile
-        val args = listOfNotNull(needs?.args?.ifEmpty { null }, UNITY_THREADS.takeIf { unity }).joinToString(" ")
-        val env = listOfNotNull(needs?.envLines?.ifEmpty { null }, FAST_MEMORY.takeIf { boost }).joinToString("\n")
-        sdk.settings.setGame(entry, SettingsCatalog.ARGS, args.ifEmpty { null })
-        sdk.settings.setGame(entry, SettingsCatalog.ENV, env.ifEmpty { null })
+        sdk.settings.setGame(entry, SettingsCatalog.ARGS, needs?.args?.ifEmpty { null })
+        sdk.settings.setGame(entry, SettingsCatalog.ENV, needs?.envLines?.ifEmpty { null })
         sdk.settings.setGame(entry, SettingsCatalog.DLL_OVERRIDES, needs?.dllLine?.ifEmpty { null })
         return when (sdk.sessions.launch(LaunchTarget.Play(entry), hostActivity = activity, launchStartedAt = System.currentTimeMillis())) {
             is LaunchResult.Started, is LaunchResult.Busy -> true
@@ -261,18 +249,16 @@ class WindowsGames(private val app: PortKrakenApplication) {
 
     private fun save(key: String, game: Installed) {
         _games.update { it + (key to game) }
-        prefs.edit().putString(key, JSONObject().put("dir", game.dir.path).put("told", game.told).put("chosen", game.chosen).put("boost", game.boost).toString()).apply()
+        prefs.edit().putString(key, JSONObject().put("dir", game.dir.path).put("told", game.told).put("chosen", game.chosen).toString()).apply()
     }
 
     private fun read(text: String?): Installed? = runCatching {
         val o = JSONObject(text!!)
-        Installed(File(o.getString("dir")), o.optString("told"), o.optString("chosen").ifEmpty { null }, o.optBoolean("boost"))
+        Installed(File(o.getString("dir")), o.optString("told"), o.optString("chosen").ifEmpty { null })
     }.getOrNull()
 
     companion object {
         const val PREFIX = "windows/"
         private const val NATIVE = "native"
-        private const val UNITY_THREADS = "-job-worker-count 3"
-        private const val FAST_MEMORY = "FEX_TSOENABLED=0\nFEX_HALFBARRIERTSOENABLED=0"
     }
 }

@@ -1,90 +1,121 @@
 <div align="center">
 
-  <img src="docs/logo.svg" width="150" alt="PortKraken logo: a purple game cartridge with a face and five arms">
+<img src="docs/portkraken.svg" width="128" alt="PortKraken">
 
-  <h1>PortKraken</h1>
+# PortKraken
 
-  **Recompiled games on Android, with your own files from Steam, GOG and Epic Games.**
+**A game library for Android that installs native ports and runs the PC games you own.**
 
-  <p>
-    <a href="https://github.com/PrayasJ/portkraken/releases"><b>Download</b></a> ·
-    <a href="https://prayasj.github.io/portkraken/"><b>Website</b></a> ·
-    <a href="#build-it"><b>Build it</b></a> ·
-    <a href="https://ko-fi.com/percyx"><b>Support it on Ko-fi</b></a>
-  </p>
+[![Release](https://img.shields.io/github/v/release/PrayasJ/portkraken?label=release&color=7a56e4)](https://github.com/PrayasJ/portkraken/releases/latest)
+[![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-7a56e4)](#requirements)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-7a56e4)](LICENSE)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-support-7a56e4)](https://ko-fi.com/percyx)
 
-  <img src="docs/screenshots/library.jpg" width="100%" alt="The library in black and purple: platforms at the side, a featured game and covers">
+[Download](https://github.com/PrayasJ/portkraken/releases/latest) · [Website](https://prayasj.github.io/portkraken/) · [Report a problem](https://github.com/PrayasJ/portkraken/issues)
+
+<img src="docs/screenshots/library.jpg" alt="The PortKraken library, with platforms at the side, a featured game and rows of covers">
 
 </div>
 
-PortKraken finds native Android ports of console and PC games (recompilations, decompilations and source ports), installs them from their authors' pages, keeps them up to date and helps you give each one the game files it needs. It works by touch and with a gamepad, on handhelds, tablets and phones.
+## Overview
 
-## What it does
+Many console and PC games have been rebuilt to run natively on Android, but each port lives on its own page and needs its own game files. PortKraken brings them together. It finds the ports, installs and updates them, and supplies the files they need from the games you already own on Steam, GOG or Epic Games.
 
-- **PC games.** Games from your Steam, GOG and Epic accounts that have no port can run on Wine inside PortKraken, with an FPS display and an on-screen controller that shows up when no real one is connected. The Windows engine is a separate download of about 82 MB, made once. It needs Android 12 and a Snapdragon with an Adreno 7xx or 8xx. Not every game runs.
-- **Store pages.** Descriptions, pictures, trailers, tags and sizes for the games you own, with filters and sorting.
-- **Epic Games.** Sign in on Epic's own page, see which of your games have a port, and download their files straight to it, DLC included. Pause, resume, check and repair work the same as for Steam and GOG.
-- **Install with your files.** When a port takes a game you own on Steam, GOG or Epic, one button installs the port and downloads the game's files.
-- **Continue playing and Games you own.** Two rows in the library: what you opened last, and the games in your accounts that have a port.
-- **Save backups.** Choose a port's save folder and where copies go. PortKraken keeps the last five, makes one before each update and can put any of them back. Ports that keep saves inside their own app can't be copied this way, because Android doesn't allow it.
-- **Storage.** What every game and its files take up, with buttons to uninstall or delete them.
-- **Home screen shortcuts** to any installed port, with its cover.
-- **Its own look, Console.** Black and purple, or light gray, or whichever your device uses. Platforms at the side, big keys, and game pages split into tabs that L1 and R1 switch.
-- **One screen for downloads and updates.** Everything on its way, and every port with a new version.
-- **No server of its own, and no usage counts.** Your play history and save copies stay on your device.
-- Every APK's SHA-256 and signature are checked before it is installed.
-- Your files from **Steam**, **GOG**, a **RomM** server or a local folder, checked against the versions the port accepts.
-- Updates for all your ports, and a way back to an earlier version when one breaks something.
-- Compatibility reports, ratings and port suggestions, shared with other players.
-- 66 more ports that the shared catalog doesn't have, from a list kept here in `tools/extra-ports`.
-- A second-screen view for devices such as the AYN Thor, and a frontend mode that makes the app your home screen.
+Games without a port can be installed from the same accounts and run on a built-in Windows engine.
+
+PortKraken works with touch and with a controller, on phones, tablets and handhelds. It has no ads, no account of its own and no usage tracking.
+
+## Features
+
+### Native ports
+
+- A catalog of more than 1,200 recompilations, decompilations and source ports, searchable by platform and genre.
+- One-step setup for many ports: PortKraken installs the port and downloads its files from your store account.
+- Updates for every port in one place, and a way back to an earlier version.
+- Compatibility reports from other players' devices.
+
+### PC games
+
+- Install and play Windows games from your Steam, GOG and Epic Games libraries.
+- An on-screen controller appears when no physical one is connected. An FPS display, scaling, touch modes and a keyboard are in the in-game menu.
+- Each game has a page with its description, screenshots, trailers, tags and size.
+- Filter by store, genre and tag, and sort by name, reviews, release date or size.
+
+### Library and storage
+
+- Downloads can be paused, resumed, verified and repaired, and limited to Wi-Fi, charging or night time.
+- Save folders can be backed up before each update, where Android allows access to them.
+- Collections, favorites, home screen shortcuts and a widget.
+- See how much space each game takes and free it up.
 
 <p align="center">
-  <img src="docs/screenshots/game.jpg" width="49%" alt="A game's page with its cover, two ports to choose from and tabs">
-  <img src="docs/screenshots/pc-light.jpg" width="49%" alt="PC games you own, in light gray">
+  <img src="docs/screenshots/game.jpg" width="49%" alt="A game's page, with its cover, the available ports and its tabs">
+  <img src="docs/screenshots/pc.jpg" width="49%" alt="The PC games screen, with covers and filters">
 </p>
 
-## Install
+## Requirements
 
-You need Android 8.0 or later.
+| | Minimum |
+|---|---|
+| Native ports | Android 8.0. Individual ports may need more. |
+| PC games | Android 12 and a Snapdragon processor with an Adreno 7xx or 8xx GPU |
+| PC game engine | A separate download of about 82 MB, made once |
 
-1. Open the [releases page](https://github.com/PrayasJ/portkraken/releases) on your device and download `portkraken.apk`.
-2. Open it. Android asks you to allow installs from your browser or file manager.
-3. Pick a port and press **Install**. If it needs game files, its **Files you need** tab brings them from your account or your device.
+PC game support is new, and not every game runs. Demanding games need a powerful device.
 
-Play Protect may warn about it, as it does with most apps from outside Google Play that install other apps. The code is all here if you want to check it.
+## Installation
 
-## Your accounts
+1. Download `portkraken.apk` from the [latest release](https://github.com/PrayasJ/portkraken/releases/latest).
+2. Open it, and allow installs from your browser or file manager if Android asks.
+3. Open PortKraken and connect your stores under **Accounts**.
 
-You sign in to GOG and Epic on their own pages, and to Steam with a QR code or your password, which goes to Steam and is not kept. PortKraken keeps only the access each store gives it, encrypted on your device, and uses it to list and download games you already own. Epic has no public way for other apps to do this, so PortKraken connects the way [Legendary](https://github.com/derrod/legendary) and [Heroic](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher) do. Epic could change or block that at any time.
+PortKraken tells you when a new version is available. Google Play Protect may show a warning, as it often does for apps that install other apps.
 
-## Build it
+## Privacy and security
 
-With JDK 17 and the Android SDK:
+- **Sign-in:** GOG and Epic Games open their own sign-in pages. Steam uses a QR code or your password, which is sent to Steam and never stored.
+- **Access:** the tokens the stores issue are encrypted and stay on your device.
+- **Installs:** the SHA-256 checksum and signature of each port are checked before it is installed.
+- **Tracking:** none. Ratings and compatibility reports are sent only when you submit them.
+
+Epic Games has no official way for third-party apps to access a library. PortKraken uses the same method as [Legendary](https://github.com/derrod/legendary) and [Heroic](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher), which Epic could change at any time.
+
+## Building from source
+
+You need JDK 17 and the Android SDK.
 
 ```bash
-./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug
+git clone https://github.com/PrayasJ/portkraken.git
+cd portkraken
+./gradlew :app:assembleDebug
 ```
 
-The APK is written to `app/build/outputs/apk/debug/`. [RELEASING.md](RELEASING.md) explains signed versions.
+The APK is written to `app/build/outputs/apk/debug/`. To run the tests:
 
-## Problems
+```bash
+./gradlew :core:test :app:testDebugUnitTest
+```
 
-- **With a port:** use **Report a bug** or **Report how it runs** on its page. Those go to the shared reports of the catalog, not to this project.
-- **With PortKraken:** open an [issue here](https://github.com/PrayasJ/portkraken/issues).
+| Module | Contents |
+|---|---|
+| `app` | The Android app |
+| `core` | Catalog, store and download logic, without Android dependencies |
+| `wine` | The Windows engine |
 
-## Support it
+[RELEASING.md](RELEASING.md) describes how versions are signed and published.
 
-PortKraken is free. If you like it, you can [buy me a coffee on Ko-fi](https://ko-fi.com/percyx).
+## Support
+
+- For a problem with PortKraken, open an [issue](https://github.com/PrayasJ/portkraken/issues) with your device model and Android version.
+- For a problem with a port, use **Report a bug** on its page in the app.
+- PortKraken is free. You can support its development on [Ko-fi](https://ko-fi.com/percyx).
 
 ## Legal
 
-PortKraken includes no games, ROMs or game files. You need your own legitimate copy of each game. Ports belong to their authors and are downloaded from their pages.
+PortKraken does not include or distribute games, ROMs or game files. You need a legitimate copy of each game. Ports belong to their authors and are downloaded from their own pages.
 
-PortKraken is not affiliated with Valve, GOG, Epic Games, Nintendo, Sega, Sony, Microsoft or any game's publisher. Trademarks belong to their owners.
-
-It was built with the help of AI tools (Claude, by Anthropic).
+PortKraken is not affiliated with Valve, GOG, Epic Games, Nintendo, Sega, Sony, Microsoft or any game publisher. All trademarks belong to their owners.
 
 ## License
 
-[GPL-3.0](LICENSE). Where the code comes from is in [NOTICE](NOTICE). Third-party licenses are in [`licenses/`](licenses).
+PortKraken is released under the [GNU General Public License v3.0](LICENSE). See [NOTICE](NOTICE) for attribution and [`licenses/`](licenses) for third-party licenses.

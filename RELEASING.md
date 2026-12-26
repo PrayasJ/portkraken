@@ -21,11 +21,11 @@ Then add four secrets in **Settings → Secrets and variables → Actions**:
 
 ## Each version
 
-1. Write what changed in `docs/release-notes/X.Y.Z.md`, and in `.es`, `.fr`, `.pt` and `.de` if you can. The app shows it once after updating.
+1. Write what changed in `docs/release-notes/X.Y.Z.md`. The app shows it once after updating.
 2. Run **Actions → Release → Run workflow** with the version, or push a tag:
 
    ```bash
-   git tag v1.0.0 && git push origin v1.0.0
+   git tag vX.Y.Z && git push origin vX.Y.Z
    ```
 
 The workflow tests, builds and signs the app, then publishes `portkraken.apk` and `version.json`. Installed copies read that `version.json` to find the update.

@@ -1,5 +1,7 @@
 package io.github.prayasj.portkraken.steam
 
+import io.github.prayasj.portkraken.core.download.ServerPicker
+import io.github.prayasj.portkraken.data.downloadClient
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesPublishedfileSteamclient as Published
 import `in`.dragonbra.javasteam.enums.EResult
 import `in`.dragonbra.javasteam.steam.authentication.AuthSessionDetails
@@ -75,6 +77,7 @@ class SteamSession : Closeable {
             .withConnectionFactory(SteamConnections(trail))
             .withDirectoryFetch(false)
             .withServerListProvider(SteamServers)
+            .withHttpClient(downloadClient())
     })
     private val manager = CallbackManager(client)
     private val user = requireNotNull(client.getHandler<SteamUser>())
@@ -340,15 +343,35 @@ class SteamSession : Closeable {
         throw SteamException(SteamException.Reason.UNREACHABLE, last?.javaClass?.simpleName)
     }
 
+    private var picker: Pair<List<Server>, ServerPicker<Server>>? = null
+
+    /** The servers with the least to do, by Steam's own word, and how they do here. */
+    private fun picker(list: List<Server>): ServerPicker<Server> = synchronized(this) {
+        picker?.takeIf { it.first === list }?.second ?: ServerPicker(list.take(SPREAD)).also { picker = list to it }
+    }
+
     /** One chunk, decrypted, decompressed and checked: its bytes. */
     suspend fun chunk(appId: Int, depotId: Int, chunk: ChunkData): ByteArray {
         val key = depotKey(appId, depotId)
         val (c, list) = cdn()
         var last: Exception? = null
-        for (server in list.take(4)) {
+        val picker = picker(list)
+        val tried = HashSet<Server>()
+        while (tried.size < 4) {
+            val server = picker.take(tried) ?: break
+            tried += server
+            val from = System.nanoTime()
+            val compressed = ByteArray(chunk.compressedLength)
             try {
-                val compressed = ByteArray(chunk.compressedLength)
                 c.downloadDepotChunk(depotId, chunk, server, compressed, key)
+            } catch (e: Exception) {
+                picker.failed(server)
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                last = e
+                continue
+            }
+            picker.done(server, chunk.compressedLength.toLong(), (System.nanoTime() - from) / 1_000_000)
+            try {
                 val out = ByteArray(chunk.uncompressedLength)
                 val n = DepotChunk.process(chunk, compressed, out, key)
                 return if (n == out.size) out else out.copyOf(n)
@@ -372,6 +395,7 @@ class SteamSession : Closeable {
     }
 
     private companion object {
+        const val SPREAD = 6
         const val CONNECT_MS = 30_000L
         const val TRY_MS = 15_000L
         const val CLOSE_MS = 3_000L

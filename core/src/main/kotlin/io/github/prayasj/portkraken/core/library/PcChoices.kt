@@ -20,6 +20,8 @@ data class PcChoices(
     val sharp: Boolean = true,
     /** Whether the graphics driver makes up a picture between every two. */
     val generate: Boolean = false,
+    /** Whether Steam runs beside it: [STEAM_AUTO] for the games that ask for it. */
+    val steam: Int = STEAM_AUTO,
 ) {
     fun write(): String = json.encodeToString(serializer(), this)
 
@@ -36,6 +38,10 @@ data class PcChoices(
     companion object {
         /** The fastest rate the game holds, evenly spaced. */
         const val STEADY = -1
+
+        const val STEAM_AUTO = -1
+        const val STEAM_OFF = 0
+        const val STEAM_ON = 1
 
         /** The limits offered: smooth enough to play at, and easier on battery and heat. */
         val LIMITS = listOf(30, 45, 60, 90, 120)

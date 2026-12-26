@@ -45,6 +45,7 @@ PortKraken works with touch and with a controller, on phones, tablets and handhe
 - Before a download, it says if a game is known not to run yet, or uses an anti-cheat that rules out online play.
 - A picture smaller than the screen is enlarged sharply, games can be held to an even speed, and on Snapdragon devices whose driver can, one more picture is made up between every two.
 - Games made with Unreal Engine 4 and 5 get lighter graphics by themselves when they ran slowly, and full textures stay.
+- Games from your Steam library that only start beside Steam get the part of it they need, fetched from Valve and signed in with your own account. This is new, needs the internet, and may not work for every game.
 - Each game has its own settings for picture size, frame limit, start options and the program to start. If a game doesn't start, PortKraken says why where it can, and suggests what to try.
 - An FPS display, scaling, touch modes and a keyboard are in the in-game menu.
 - Each game has a page with its description, screenshots, trailers, tags and size.
@@ -52,7 +53,7 @@ PortKraken works with touch and with a controller, on phones, tablets and handhe
 
 ### Library and storage
 
-- Downloads can be paused, resumed, verified and repaired, and limited to Wi-Fi, charging or night time.
+- Downloads can be paused, resumed, verified and repaired, and limited to Wi-Fi, charging or night time. They show the network's and the disk's speed and the time left.
 - Save folders can be backed up before each update, where Android allows access to them.
 - Collections, favorites, home screen shortcuts and a widget.
 - See how much space each game takes and free it up.

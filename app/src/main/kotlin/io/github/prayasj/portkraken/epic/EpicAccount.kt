@@ -1,5 +1,6 @@
 package io.github.prayasj.portkraken.epic
 
+import io.github.prayasj.portkraken.data.downloadClient
 import android.content.Context
 import androidx.core.content.edit
 import androidx.core.net.toUri
@@ -56,7 +57,7 @@ class EpicAccount(val context: Context) {
     @Volatile private var access: String? = null
     private var accessUntil = 0L
 
-    private val client: OkHttpClient = OkHttpClient.Builder()
+    private val client: OkHttpClient = downloadClient().newBuilder()
         .connectTimeout(10, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS)
         .addInterceptor { chain -> chain.proceed(chain.request().newBuilder().header("User-Agent", Http.userAgent).build()) }
         .build()

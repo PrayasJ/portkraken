@@ -362,8 +362,22 @@
     <string name="pct_net">It needs .NET</string>
     <string name="pct_net_help">This program needs .NET. Start it again and PortKraken gets it first, about 40 MB. If that doesn\u2019t help, another program may start the game itself.</string>
     <string name="pct_steam">It needs Steam for Windows</string>
-    <string name="pct_steam_help">This game\u2019s copy protection only lets it start next to Steam for Windows, which PortKraken doesn\u2019t run.</string>
+    <string name="pct_steam_help">This game\u2019s copy protection only lets it start next to Steam for Windows, which isn\u2019t running. PortKraken can run the part it needs for games of your own Steam account: sign in to Steam under Accounts, stay online, and start it again.</string>
+    <string name="pct_steam_silent">Steam didn\u2019t answer</string>
+    <string name="pct_steam_silent_help">This game starts beside Steam, and Steam didn\u2019t take the sign-in in time. Check the connection and try again. If it stays like this, sign in to Steam again under Accounts.</string>
+    <string name="pct_steam_not_owned">Not in this Steam account</string>
+    <string name="pct_steam_not_owned_help">Steam says that the account you are signed in with doesn\u2019t own this game. Games shared by a family aren\u2019t supported yet.</string>
+    <string name="pct_with_steam">With Steam beside it</string>
+    <string name="pcs_steam">Steam</string>
+    <string name="pcs_steam_help">Some games only start beside Steam. PortKraken runs just the part they need, signed in with your account, without Steam\u2019s windows. It is about 19 MB from Valve, once, and needs the internet. Automatic does so for games that ask for it and have no known anti-cheat.</string>
     <string name="pct_smaller">Smaller picture (%1$s)</string>
     <string name="pct_without_fix">Without the known fix</string>
     <string name="pct_again">Try again</string>
+    <string name="pace_network">Network</string>
+    <string name="pace_peak">Peak</string>
+    <string name="pace_disk">Disk</string>
+    <string name="pace_speed">%1$s/s</string>
+    <string name="pace_left_soon">Less than a minute left</string>
+    <string name="pace_left_min">About %1$d min left</string>
+    <string name="pace_left_hours">About %1$d h %2$d min left</string>
 </resources>

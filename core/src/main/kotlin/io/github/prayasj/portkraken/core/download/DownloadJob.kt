@@ -11,12 +11,14 @@ class DownloadJob(
     private val plan: DownloadPlan,
     private val writer: GameFileWriter,
     private val source: ByteSource,
-    private var state: DownloadState,
+    state: DownloadState,
     private val save: (DownloadState) -> Unit,
     private val progress: (Long) -> Unit,
     private val shouldStop: () -> Boolean,
     /** How many files are written at the same time (a chunked source also fetches chunks in parallel). */
     private val parallelFiles: Int = 1,
+    /** Told what arrives over the network, packed as it comes; on any thread. */
+    private val received: (Long) -> Unit = {},
 ) {
     sealed interface Outcome {
         data object Done : Outcome
@@ -30,22 +32,43 @@ class DownloadJob(
     /** Set by the first file that fails: the others stop where they are. */
     private val firstEnd = java.util.concurrent.atomic.AtomicReference<Outcome?>(null)
 
+    private val done = HashSet(state.done)
+    private val partial = HashMap(state.partial)
+    private var finished = plan.files.filter { it.path in done }.sumOf { it.size ?: 0 }
+    private var savedAt = System.nanoTime()
+
     /** Bytes done so far: finished files and the partial ones. */
-    fun doneBytes(): Long = synchronized(lock) {
-        plan.files.filter { it.path in state.done }.sumOf { it.size ?: 0 } + state.partial.values.sum()
+    fun doneBytes(): Long = synchronized(lock) { finished + partial.values.sum() }
+
+    /**
+     * Notes how far [file] is, null for not at all. Written to disk when [now] says so, else only now and
+     * then: a game can have ten thousands of files, and all of them are in it.
+     */
+    private fun note(file: PlannedFile, position: Long?, now: Boolean) = synchronized(lock) {
+        if (position != null) partial[file.path] = position else partial.remove(file.path)
+        saveIf(now)
     }
 
-    private fun update(saveNow: Boolean, change: (DownloadState) -> DownloadState) {
-        synchronized(lock) {
-            state = change(state)
-            if (saveNow) save(state)
-        }
+    private fun finish(file: PlannedFile) = synchronized(lock) {
+        partial.remove(file.path)
+        if (done.add(file.path)) finished += file.size ?: 0
+        saveIf(false)
+    }
+
+    private fun saveIf(now: Boolean) {
+        val at = System.nanoTime()
+        if (!now && at - savedAt < SAVE_NS) return
+        savedAt = at
+        save(DownloadState(done = done.toSet(), partial = partial.toMap()))
     }
 
     private fun stopping() = shouldStop() || firstEnd.get() != null
 
-    fun run(): Outcome {
-        val todo = plan.files.filter { !(it.path in synchronized(lock) { state.done } && writer.exists(it.path)) }
+    fun run(): Outcome = try { runAll() } finally { synchronized(lock) { saveIf(true) } }
+
+    private fun runAll(): Outcome {
+        val todo = plan.files.filter { !(it.path in done && writer.exists(it.path)) }
+        for (file in todo) if (done.remove(file.path)) finished -= file.size ?: 0
         val workers = minOf(parallelFiles, todo.size)
         if (workers <= 1) {
             for (file in todo) runFile(file)?.let { return it }
@@ -73,64 +96,58 @@ class DownloadJob(
     private fun runFile(file: PlannedFile): Outcome? {
         val part = file.path + PART
         val have = if (writer.exists(part)) writer.size(part) ?: 0 else 0
-        val offset = minOf(have, synchronized(lock) { state.partial[file.path] } ?: have)
+        val offset = minOf(have, synchronized(lock) { partial[file.path] } ?: have)
         val opened = try {
             source.open(file, offset)
         } catch (e: SourceException) {
             return Outcome.Failed(e.reason)
         }
-        var lastSave = 0L
+        // Checked while it is written: reading it all again afterwards takes as long as writing it. Steam gives
+        // empty files an all-zero hash: nothing to check there.
+        val digest = if (file.sha1 != null && file.sha1.any { it != '0' }) MessageDigest.getInstance("SHA-1") else null
+        opened.received?.tell = received
         opened.use { o ->
+            if (digest != null && o.start > 0) readAll(part, o.start) { bytes, n -> digest.update(bytes, 0, n) }
             writer.open(part).use { out ->
                 out.truncate(o.start)
                 var position = o.start
                 val buffer = ByteArray(1 shl 16)
                 while (true) {
                     if (stopping()) {
-                        update(true) { it.copy(partial = it.partial + (file.path to position)) }
+                        note(file, position, true)
                         return Outcome.Stopped
                     }
                     val n = try {
                         o.input.read(buffer)
                     } catch (e: SourceException) {
-                        update(true) { it.copy(partial = it.partial + (file.path to position)) }
+                        note(file, position, true)
                         return Outcome.Failed(e.reason)
                     } catch (e: java.io.IOException) {
-                        update(true) { it.copy(partial = it.partial + (file.path to position)) }
+                        note(file, position, true)
                         return Outcome.Failed(SourceException.Reason.UNREACHABLE)
                     }
                     if (n < 0) break
+                    if (o.received == null) received(n.toLong())
                     out.write(position, buffer, 0, n)
+                    digest?.update(buffer, 0, n)
                     position += n
-                    val now = position
-                    val saveNow = now - lastSave >= SAVE_EVERY
-                    if (saveNow) lastSave = now
-                    update(saveNow) { it.copy(partial = it.partial + (file.path to now)) }
+                    note(file, position, false)
                     progress(doneBytes())
                 }
                 val expected = file.size ?: o.total
                 if (expected != null && position != expected) {
-                    update(true) { it }
                     return Outcome.Failed(SourceException.Reason.UNREACHABLE)
                 }
             }
         }
-        // Steam gives empty files an all-zero hash: nothing to check there.
-        if (file.sha1 != null && file.sha1.any { it != '0' } && !sha1Of(part).equals(file.sha1, ignoreCase = true)) {
+        if (digest != null && !digest.digest().joinToString("") { "%02x".format(it) }.equals(file.sha1, ignoreCase = true)) {
             writer.delete(part)
-            update(true) { it.copy(partial = it.partial - file.path) }
+            note(file, null, true)
             return Outcome.BadHash(file.path)
         }
         writer.rename(part, file.path)
-        update(true) { DownloadState(done = it.done + file.path, partial = it.partial - file.path) }
+        finish(file)
         return null
-    }
-
-    private fun sha1Of(path: String): String {
-        val digest = MessageDigest.getInstance("SHA-1")
-        val size = writer.size(path) ?: 0
-        readAll(path, size) { bytes, n -> digest.update(bytes, 0, n) }
-        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     private fun readAll(path: String, size: Long, block: (ByteArray, Int) -> Unit) {
@@ -149,7 +166,7 @@ class DownloadJob(
 
     companion object {
         const val PART = ".part"
-        private const val SAVE_EVERY = 4L * 1024 * 1024
+        private const val SAVE_NS = 2_000_000_000L
     }
 }
 

@@ -43,8 +43,9 @@ class LocalFileWriter(private val root: File) : GameFileWriter, ReadableWriter {
     fun resolve(path: String): File {
         var dir = root
         for (segment in path.split('/').filter { it.isNotEmpty() }) {
-            val existing = dir.listFiles()?.firstOrNull { it.name.equals(segment, ignoreCase = true) }
-            dir = existing ?: File(dir, segment)
+            val exact = File(dir, segment)
+            // Only a name that isn't there may be there in another case; listing a big folder is slow.
+            dir = if (exact.exists()) exact else dir.list()?.firstOrNull { it.equals(segment, ignoreCase = true) }?.let { File(dir, it) } ?: exact
         }
         return dir
     }

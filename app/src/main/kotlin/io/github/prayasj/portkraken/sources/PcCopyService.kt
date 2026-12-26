@@ -18,6 +18,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import io.github.prayasj.portkraken.ui.leftText
+import io.github.prayasj.portkraken.ui.speedText
 import io.github.prayasj.portkraken.MainActivity
 import io.github.prayasj.portkraken.R
 import io.github.prayasj.portkraken.PortKrakenApplication
@@ -108,9 +110,11 @@ class PcCopyService : Service() {
             when (val st = item.status) {
                 is GameDownloads.Status.Running -> {
                     val fraction = st.total?.takeIf { it > 0 }?.let { st.bytes.toFloat() / it }
-                    Line(item.key, getString(R.string.romm_dl_title, item.label),
-                        fraction?.let { getString(R.string.romm_dl_percent, (it * 100).toInt()) }
-                            ?: Formatter.formatShortFileSize(this, st.bytes), fraction, rom = true)
+                    Line(item.key, getString(R.string.romm_dl_title, item.label), listOfNotNull(
+                        fraction?.let { getString(R.string.romm_dl_percent, (it * 100).toInt()) } ?: Formatter.formatShortFileSize(this, st.bytes),
+                        st.pace.network.takeIf { it > 0 }?.let { speedText(this, it) },
+                        st.pace.secondsLeft?.let { leftText(this, it) },
+                    ).joinToString(" · "), fraction, rom = true)
                 }
                 is GameDownloads.Status.Checking -> Line(item.key, getString(R.string.files_checking_title, item.label),
                     st.total?.takeIf { it > 0 }?.let { getString(R.string.romm_dl_percent, (st.bytes * 100 / it).toInt()) }

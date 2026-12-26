@@ -258,12 +258,7 @@ internal fun DownloadProgress(context: Context, item: GameDownloads.Item, runnin
             Text(running, style = MaterialTheme.typography.bodySmall)
             if (fraction != null) LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
             else LinearProgressIndicator(Modifier.fillMaxWidth())
-            val left = st.total?.let { t -> if (st.bytesPerSecond > 0) (t - st.bytes) / st.bytesPerSecond else null }
-            Text(listOfNotNull(
-                Formatter.formatShortFileSize(context, st.bytes) + (st.total?.let { " / " + Formatter.formatShortFileSize(context, it) } ?: ""),
-                st.bytesPerSecond.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) + "/s" },
-                left?.let { DateUtils.formatElapsedTime(it) },
-            ).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+            PaceNumbers(st.bytes, st.total, st.pace)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedButton(onClick = { downloads.pause(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_pause)) }
                 if (!repairing) TextButton(onClick = { downloads.cancel(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }

@@ -3,6 +3,7 @@ package io.github.prayasj.portkraken.steam
 import android.content.Context
 import android.os.Build
 import androidx.core.content.edit
+import io.github.prayasj.portkraken.core.library.SteamCore
 import io.github.prayasj.portkraken.core.sources.GameUpdates
 import io.github.prayasj.portkraken.core.steam.SteamLibrary
 import io.github.prayasj.portkraken.data.SecureStore
@@ -18,6 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /** The Steam account PortKraken signed in to: its name, and whether Steam still takes its token. */
 data class SteamLogin(val accountName: String, val expired: Boolean = false)
@@ -60,6 +62,16 @@ class SteamAccount(val context: Context) {
         prefs.edit { putBoolean(EXPIRED, false) }
         _login.value = SteamLogin(accountName)
     }
+
+    /** For Steam's own files, which sign in by themselves for a game that needs Steam beside it. Null when signed out. */
+    fun forGames(): SteamCore.SignIn? {
+        if (_login.value?.expired != false) return null
+        val secrets = store.read() ?: return null
+        return SteamCore.SignIn(secrets["account"] ?: return null, secrets["refresh"] ?: return null, secrets["steamid"]?.toLongOrNull() ?: return null)
+    }
+
+    /** Where Steam's own files are, with what they keep of the sign-in: never in a backup. */
+    val coreDir: File get() = File(context.noBackupFilesDir, "pc-steam")
 
     fun guardData(): String? = store.read()?.get("guard")
 
@@ -151,6 +163,7 @@ class SteamAccount(val context: Context) {
             session = null
         }
         SecureStore.forget(context, SOURCE)
+        coreDir.deleteRecursively()
         prefs.edit { clear() }
         _login.value = null
         _library.value = emptySet()

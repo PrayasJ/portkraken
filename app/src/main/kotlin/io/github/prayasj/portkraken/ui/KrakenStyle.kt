@@ -926,9 +926,9 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
                         is GameDownloads.Status.Checking -> stringResource(R.string.files_checking)
                         is GameDownloads.Status.Failed, is GameDownloads.Status.NoSpace -> stringResource(R.string.error_download)
                         else -> stringResource(if (pcGame(key) != null) R.string.phase_downloading else R.string.section_files)
-                    }, sizes).filter { it.isNotEmpty() }.joinToString(", ")
+                    }, if (status is GameDownloads.Status.Running) "" else sizes).filter { it.isNotEmpty() }.joinToString(", ")
                     val stopped = status is GameDownloads.Status.Failed || status is GameDownloads.Status.NoSpace
-                    DownloadLine(byId[key.substringBefore('/')], item.label, text, !stopped, if (total != null && total > 0) bytes.toFloat() / total else null, onOpen, pcGame(key)) {
+                    DownloadLine(byId[key.substringBefore('/')], item.label, text, !stopped, if (total != null && total > 0) bytes.toFloat() / total else null, onOpen, pcGame(key), status as? GameDownloads.Status.Running) {
                         when (status) {
                             is GameDownloads.Status.Paused, is GameDownloads.Status.Failed, is GameDownloads.Status.NoSpace ->
                                 Button(onClick = { app.gameDownloads.resume(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_resume)) }
@@ -969,7 +969,7 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
 }
 
 @Composable
-private fun DownloadLine(item: PortItem?, name: String, text: String, bar: Boolean, progress: Float?, onOpen: (PortItem) -> Unit, pc: PcGame? = null, action: @Composable () -> Unit) {
+private fun DownloadLine(item: PortItem?, name: String, text: String, bar: Boolean, progress: Float?, onOpen: (PortItem) -> Unit, pc: PcGame? = null, running: GameDownloads.Status.Running? = null, action: @Composable () -> Unit) {
     val p = LocalPalette.current
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         Row(
@@ -987,6 +987,7 @@ private fun DownloadLine(item: PortItem?, name: String, text: String, bar: Boole
         }
         action()
     }
+    if (running != null) PaceNumbers(running.bytes, running.total, running.pace, Modifier.fillMaxWidth().padding(bottom = 6.dp))
 }
 
 internal enum class PhoneTab { GAMES, PC, DOWNLOADS, SETTINGS }

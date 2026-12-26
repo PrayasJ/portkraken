@@ -63,6 +63,9 @@ class ScreenPictures(private val name: String, private val size: String) {
         assumeNotNull(folder)
         org.junit.Assume.assumeTrue(System.getenv("SIZES")?.split(',')?.contains(name) != false)
         rule.mainClock.autoAdvance = false
+        // Several of the app's threads would load Robolectric's native parts at once, which ends in a crash.
+        val dot = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
+        dot.copyPixelsToBuffer(java.nio.ByteBuffer.allocateDirect(4))
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -107,6 +110,7 @@ class ScreenPictures(private val name: String, private val size: String) {
         put(app.pcLibrary, "_known", GAMES.map { (id, title) ->
             PcGame(FileSource.STEAM, "$id", title, listOf("https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/$id/library_600x900.jpg"))
         }.associateBy { it.key })
+        downloading(app)
         val style = app.prefs.style.value
         rule.setContent {
             PortKrakenTheme(style, name.endsWith("light")) {
@@ -151,6 +155,22 @@ class ScreenPictures(private val name: String, private val size: String) {
             scrollToEnd()
             shot("settings-end")
         }
+    }
+
+    /** A download on its way and one that waits, for the Downloads page. */
+    private fun downloading(app: PortKrakenApplication) {
+        val speeds = (0 until 60).map { i -> 11_000_000L + (4_000_000 * kotlin.math.sin(i / 4.0)).toLong() + (i % 5) * 700_000L }
+        val pace = io.github.prayasj.portkraken.core.download.DownloadPace(speeds.last(), speeds.max(), 19_400_000, 2_340, speeds)
+        fun item(id: Int, status: io.github.prayasj.portkraken.sources.GameDownloads.Status): Pair<String, io.github.prayasj.portkraken.sources.GameDownloads.Item> {
+            val key = "windows/steam:$id"
+            val file = io.github.prayasj.portkraken.core.download.PlannedFile("a.bin", 60_000_000_000, ref = "")
+            val plan = io.github.prayasj.portkraken.core.download.DownloadPlan(key, "steam", GAMES.getValue(id), listOf(file))
+            return key to io.github.prayasj.portkraken.sources.GameDownloads.Item(plan, io.github.prayasj.portkraken.sources.GameDownloads.Target.Dir("/none"), status)
+        }
+        put(app.gameDownloads, "_items", mapOf(
+            item(620, io.github.prayasj.portkraken.sources.GameDownloads.Status.Running(14_600_000_000, 60_000_000_000, pace)),
+            item(1145360, io.github.prayasj.portkraken.sources.GameDownloads.Status.Paused(4_100_000_000, 12_000_000_000)),
+        ))
     }
 
     /** For the website: as on a device that runs everything, with every picture there. */

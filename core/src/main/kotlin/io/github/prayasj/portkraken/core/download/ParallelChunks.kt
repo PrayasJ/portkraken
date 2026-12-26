@@ -12,9 +12,12 @@ import java.util.concurrent.Future
 /** How many chunks and files are fetched at the same time (Steam, GOG). */
 object DownloadTuning {
     /** Chunks fetched at once, for all the files of all the jobs together. */
-    const val CHUNKS = 6
+    const val CHUNKS = 12
     /** Files of one job written at once. */
-    const val FILES = 4
+    const val FILES = 8
+
+    /** Unpacked bytes that may wait in memory to be written: a part of what Android gives the app. */
+    fun memory(): Long = (Runtime.getRuntime().maxMemory() / 6).coerceIn(24L shl 20, 128L shl 20)
 }
 
 /** Where a chunk goes in its file, and how long it is once unpacked. */
@@ -25,8 +28,8 @@ interface ChunkedFiles {
     /** The file's chunks, by offset. Throws [SourceException]. */
     fun spans(file: PlannedFile): List<ChunkSpan>
 
-    /** The bytes of chunk [index] of [file], unpacked and checked. Throws [SourceException] or [IOException]. */
-    fun fetch(file: PlannedFile, index: Int): ByteArray
+    /** The bytes of chunk [index] of [file], unpacked and checked; [received] is told what came over the network for it. Throws [SourceException] or [IOException]. */
+    fun fetch(file: PlannedFile, index: Int, received: (Long) -> Unit): ByteArray
 }
 
 object ChunkResume {
@@ -47,25 +50,39 @@ class ParallelChunkSource(
     private val parallel: Int = DownloadTuning.CHUNKS,
     /** Tells whether a file already written is whole, for a store without SHA-1s ([FileCheck]). */
     val check: ((PlannedFile, InputStream) -> Boolean)? = null,
+    private val memory: Long = DownloadTuning.memory(),
 ) : ByteSource, Closeable {
     private val pool: ExecutorService = Executors.newFixedThreadPool(parallel) { r -> Thread(r, "chunks").apply { isDaemon = true } }
 
     override fun open(file: PlannedFile, offset: Long): Opened {
         val spans = files.spans(file).sortedBy { it.offset }
         val (first, start) = ChunkResume.resumeAt(spans, offset)
-        return Opened(start, Ahead(file, first, spans.size), file.size ?: spans.sumOf { it.length })
+        val received = Opened.Received()
+        return Opened(start, Ahead(file, first, spans, received), file.size ?: spans.sumOf { it.length }, received)
     }
+
+    private val room = Object()
+    private var held = 0L
+
+    /** Room for [bytes] more in memory. A file that has nothing yet [waits] for it; what the others hold is on its way out. */
+    private fun hold(bytes: Long, waits: Boolean): Boolean = synchronized(room) {
+        while (held > 0 && held + bytes > memory) if (waits) room.wait() else return false
+        held += bytes
+        true
+    }
+
+    private fun letGo(bytes: Long) = synchronized(room) { held -= bytes; room.notifyAll() }
 
     override fun close() {
         pool.shutdownNow()
     }
 
     /** A chunk, tried again a couple of times when the network drops for a moment. */
-    private fun fetchWithRetries(file: PlannedFile, index: Int): ByteArray {
+    private fun fetchWithRetries(file: PlannedFile, index: Int, received: Opened.Received): ByteArray {
         var attempt = 0
         while (true) {
             try {
-                return files.fetch(file, index)
+                return files.fetch(file, index) { received.tell(it) }
             } catch (e: IOException) {
                 if (++attempt >= RETRIES || Thread.currentThread().isInterrupted) throw e
                 Thread.sleep(RETRY_MS * attempt)
@@ -76,25 +93,30 @@ class ParallelChunkSource(
     private companion object {
         const val RETRIES = 3
         const val RETRY_MS = 1_000L
+        val EMPTY = ByteArray(0)
     }
 
-    private inner class Ahead(private val file: PlannedFile, first: Int, private val count: Int) : InputStream() {
-        private val window = ArrayDeque<Future<ByteArray>>()
+    private inner class Ahead(private val file: PlannedFile, first: Int, private val spans: List<ChunkSpan>, private val received: Opened.Received) : InputStream() {
+        private val window = ArrayDeque<Pair<Long, Future<ByteArray>>>()
         private var nextIndex = first
-        private var buffer = ByteArray(0)
+        private var buffer = EMPTY
         private var pos = 0
 
         private fun topUp() {
-            while (window.size < parallel && nextIndex < count) {
+            while (window.size < parallel && nextIndex < spans.size) {
+                val size = spans[nextIndex].length
+                if (!hold(size, waits = window.isEmpty())) break
                 val i = nextIndex++
-                window.addLast(pool.submit(Callable { fetchWithRetries(file, i) }))
+                window.addLast(size to pool.submit(Callable { fetchWithRetries(file, i, received) }))
             }
         }
 
         private fun fill(): Boolean {
             while (pos >= buffer.size) {
-                topUp()
-                val next = window.removeFirstOrNull() ?: return false
+                buffer = EMPTY
+                pos = 0
+                try { topUp() } catch (e: InterruptedException) { throw IOException("interrupted") }
+                val (size, next) = window.removeFirstOrNull() ?: return false
                 buffer = try {
                     next.get()
                 } catch (e: ExecutionException) {
@@ -105,9 +127,10 @@ class ParallelChunkSource(
                     }
                 } catch (e: InterruptedException) {
                     throw IOException("interrupted")
+                } finally {
+                    letGo(size)
                 }
-                pos = 0
-                topUp()
+                if (nextIndex < spans.size && window.isNotEmpty()) topUp()
             }
             return true
         }
@@ -123,7 +146,7 @@ class ParallelChunkSource(
         }
 
         override fun close() {
-            window.forEach { it.cancel(true) }
+            window.forEach { (size, chunk) -> chunk.cancel(true); letGo(size) }
             window.clear()
         }
     }

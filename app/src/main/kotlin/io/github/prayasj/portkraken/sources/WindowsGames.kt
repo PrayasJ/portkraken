@@ -17,6 +17,8 @@ import io.github.prayasj.portkraken.core.library.PcNeeds
 import io.github.prayasj.portkraken.core.library.PcOutlook
 import io.github.prayasj.portkraken.core.library.PcAntiCheat
 import io.github.prayasj.portkraken.core.library.PcTrouble
+import io.github.prayasj.portkraken.core.library.SteamCore
+import io.github.prayasj.portkraken.core.library.SteamCoreList
 import io.github.prayasj.portkraken.core.library.UnrealDetails
 import io.github.prayasj.portkraken.core.library.PcRun
 import io.github.prayasj.portkraken.core.library.PcChoices
@@ -216,12 +218,13 @@ class WindowsGames(private val app: PortKrakenApplication) {
         app.gameDownloads.cancel(job)
         _games.update { it - key }
         prefs.edit().remove(key).apply()
-        mine.edit().remove(key).remove("$ENTRY$key").remove("$NEEDS$key").remove("$NET_ASKED$key").apply()
+        mine.edit().remove(key).remove("$ENTRY$key").remove("$NEEDS$key").remove("$NET_ASKED$key").remove("$BESIDE$key").apply()
         _read.update { it - key }
         _troubles.update { it - key }
         scope.launch {
             if (dir != null && dir.parentFile == root()) dir.deleteRecursively()
             fetching.withLock { parts.tidy(_games.value.keys.flatMapTo(HashSet()) { wanted(it, listed(it, app.gameInfos.infos.value[it]?.steam ?: 0), true) }) }
+            if (_games.value.keys.none { it.startsWith("${FileSource.STEAM.id}:") }) fetching.withLock { app.steam.coreDir.deleteRecursively() }
         }
     }
 
@@ -329,6 +332,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
             val ended = (state as? SessionState.Idle)?.last ?: return@collect
             if (ended.id == judged || ended.gameId == null || ended.gameId != mine.getString("$ENTRY${game.key}", null)) return@collect
             judged = ended.id
+            val beside = if (mine.getBoolean("$BESIDE${game.key}", false)) withContext(Dispatchers.IO) { steam.forgetNote(); steam.said() } else null
             // Long enough to be more than a title screen.
             if (ended.progress == SessionProgress.Picture && ended.seconds >= 180) mine.edit().putBoolean("$RAN${game.key}", true).apply()
             val trouble = PcTrouble.of(
@@ -339,6 +343,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
                     byPlayer = ended.byPlayer,
                     seconds = ended.seconds,
                     steam = ended.progress != SessionProgress.Picture && !ended.byPlayer && asksForSteam(game),
+                    beside = beside,
                     cause = when (ended.problem) {
                         SessionProblem.OutOfMemory -> PcRun.Cause.MEMORY
                         SessionProblem.VulkanFailed -> PcRun.Cause.GRAPHICS
@@ -427,6 +432,10 @@ class WindowsGames(private val app: PortKrakenApplication) {
     /** Gets the libraries that are [wanted]. False when some are missing; it is started anyway then. */
     private suspend fun fetch(wanted: List<String>): Boolean {
         if (withContext(Dispatchers.IO) { parts.bytes(wanted) } == 0L) return true
+        return fetch { progress, stop -> parts.get(wanted, progress, stop) }
+    }
+
+    private suspend fun fetch(get: ((Float) -> Unit, () -> Boolean) -> Unit): Boolean {
         val network = app.getSystemService(ConnectivityManager::class.java)
         if (app.downloadGate.rules.value.wifiOnly && network?.isActiveNetworkMetered != false) return false
         return fetching.withLock {
@@ -434,7 +443,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
             try {
                 withContext(Dispatchers.IO) {
                     val job = coroutineContext.job
-                    parts.get(wanted, { _fetched.value = it }, { !job.isActive })
+                    get({ _fetched.value = it }, { !job.isActive })
                 }
                 true
             } catch (e: IOException) {
@@ -443,6 +452,38 @@ class WindowsGames(private val app: PortKrakenApplication) {
                 false
             } finally {
                 _fetched.value = null
+            }
+        }
+    }
+
+    /** The files of Steam that some games only start beside, from Valve when the first of them needs them. */
+    private val steam: SteamCore by lazy {
+        val list = runCatching { app.assets.open("pc-steam.json").bufferedReader().use { SteamCoreList.parse(it.readText()) } }.getOrDefault(SteamCoreList())
+        SteamCore(list, app.steam.coreDir, OkHttpClient())
+    }
+
+    /** Whether Steam can run beside [game]: one from the player's own Steam account. */
+    fun canHaveSteam(game: PcGame): Boolean = game.source == FileSource.STEAM
+
+    /** Whether it does at the next start. Never by itself for a game with anti-cheat, whose servers may take us for something else. */
+    suspend fun hasSteam(game: PcGame, choices: PcChoices = choices(game)): Boolean = canHaveSteam(game) && when (choices.steam) {
+        PcChoices.STEAM_ON -> true
+        PcChoices.STEAM_OFF -> false
+        else -> guarded.of(steamNumber(game), game.title).isEmpty() && asksForSteam(game)
+    }
+
+    /** Gets Steam ready to run beside [game]: the program that starts it then, or null when it has to start alone. */
+    private suspend fun beside(game: PcGame): File? {
+        val signIn = withContext(Dispatchers.IO) { app.steam.forGames() } ?: return null
+        val number = game.id.toIntOrNull() ?: return null
+        if (!withContext(Dispatchers.IO) { steam.ready } && !fetch(steam::get)) return null
+        return withContext(Dispatchers.IO) {
+            try {
+                steam.leaveNote(app.assets.open("steam/helper.exe").use { it.readBytes() }, signIn, number)
+            } catch (e: IOException) {
+                Log.w("WindowsGames", "Steam isn't ready", e)
+                steam.forgetNote()
+                null
             }
         }
     }
@@ -502,9 +543,15 @@ class WindowsGames(private val app: PortKrakenApplication) {
                 emptyList()
             }
         }
+        val helper = if (hasSteam(game, choices)) beside(game) else null
+        mine.edit().putBoolean("$BESIDE${game.key}", helper != null).apply()
         val dlls = PcSetting(dlls = parts.orders(here) + needs?.dlls.orEmpty()).dllLine
         sdk.settings.setGame(entry, "wine.sync", needs?.sync?.ifEmpty { null })
-        sdk.settings.setGame(entry, SettingsCatalog.ENV, needs?.envLines(Runtime.getRuntime().availableProcessors())?.ifEmpty { null })
+        sdk.settings.setGame(entry, SettingsCatalog.ENV, listOfNotNull(
+            needs?.envLines(Runtime.getRuntime().availableProcessors())?.ifEmpty { null },
+            // The engine would put its own bridge to a Steam for Linux in the place of Valve's files.
+            if (helper != null) "PROTON_DISABLE_LSTEAMCLIENT=1" else null,
+        ).joinToString("\n").ifEmpty { null })
         sdk.settings.setGame(entry, SettingsCatalog.DLL_OVERRIDES, dlls.ifEmpty { null })
         val told = app.getSharedPreferences("pc-size", Context.MODE_PRIVATE)
         details(entry, dir, choices.details, told)
@@ -519,13 +566,13 @@ class WindowsGames(private val app: PortKrakenApplication) {
         val unity = withContext(Dispatchers.IO) { File(exe.parentFile, exe.nameWithoutExtension + "_Data").isDirectory }
         val resize = if (unity && told.getString(entry.id, null) != size.toString()) "-screen-width ${size.width} -screen-height ${size.height}" else ""
         sdk.settings.setGame(entry, SettingsCatalog.ARGS, "${needs?.args.orEmpty()} $resize ${choices.args}".trim().ifEmpty { null })
-        return when (sdk.sessions.launch(LaunchTarget.Play(entry), hostActivity = activity, launchStartedAt = System.currentTimeMillis())) {
+        return when (sdk.sessions.launch(LaunchTarget.Play(entry, helper), hostActivity = activity, launchStartedAt = System.currentTimeMillis())) {
             is LaunchResult.Started -> {
                 told.edit().putString(entry.id, size.toString()).apply()
                 true
             }
-            is LaunchResult.Busy -> true
-            else -> false
+            is LaunchResult.Busy -> { steam.forgetNote(); true }
+            else -> { steam.forgetNote(); false }
         }
     }
 
@@ -561,6 +608,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
     companion object {
         const val PREFIX = "windows/"
         private const val ENTRY = "entry:"
+        private const val BESIDE = "beside:"
         private const val DETAILS = "details:"
         private const val RAN = "ran:"
         private const val LINKED = "linked:"

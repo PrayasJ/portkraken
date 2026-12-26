@@ -12,7 +12,8 @@ import kotlinx.serialization.Serializable
 public sealed interface LaunchTarget {
     public val title: String
 
-    public data class Play(val game: Game) : LaunchTarget {
+    /** [helper] is a program that starts the game itself, told the game's program and arguments as its own, in its own folder. */
+    public data class Play(val game: Game, val helper: File? = null) : LaunchTarget {
         override val title: String get() = game.title
     }
 

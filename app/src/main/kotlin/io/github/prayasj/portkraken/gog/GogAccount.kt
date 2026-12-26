@@ -1,5 +1,6 @@
 package io.github.prayasj.portkraken.gog
 
+import io.github.prayasj.portkraken.data.downloadClient
 import android.content.Context
 import android.net.Uri
 import androidx.core.content.edit
@@ -39,7 +40,7 @@ class GogAccount(val context: Context) {
     private var access: String? = null
     private var accessUntil = 0L
 
-    val client: OkHttpClient = OkHttpClient.Builder()
+    val client: OkHttpClient = downloadClient().newBuilder()
         .connectTimeout(10, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS)
         .addInterceptor { chain -> chain.proceed(chain.request().newBuilder().header("User-Agent", Http.userAgent).build()) }
         .build()

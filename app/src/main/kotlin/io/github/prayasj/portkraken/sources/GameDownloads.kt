@@ -2,10 +2,13 @@ package io.github.prayasj.portkraken.sources
 
 import io.github.prayasj.portkraken.core.library.DownloadRules
 import android.content.Context
+import android.os.SystemClock
 import androidx.core.net.toUri
 import io.github.prayasj.portkraken.core.download.ByteSource
 import io.github.prayasj.portkraken.core.download.DownloadCodec
 import io.github.prayasj.portkraken.core.download.DownloadJob
+import io.github.prayasj.portkraken.core.download.DownloadMeter
+import io.github.prayasj.portkraken.core.download.DownloadPace
 import io.github.prayasj.portkraken.core.download.DownloadPlan
 import io.github.prayasj.portkraken.core.download.DownloadSpace
 import io.github.prayasj.portkraken.core.download.DownloadState
@@ -24,11 +27,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import org.json.JSONObject
 import java.io.File
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * PortKraken's queue for game files from the player's sources (RomM now; Steam and GOG next): each
@@ -50,7 +58,7 @@ class GameDownloads(
 
     sealed interface Status {
         data object Queued : Status
-        data class Running(val bytes: Long, val total: Long?, val bytesPerSecond: Long) : Status
+        data class Running(val bytes: Long, val total: Long?, val pace: DownloadPace) : Status
         data class Paused(val bytes: Long, val total: Long?) : Status
         /** Stopped by the player's own rules (Wi-Fi only...): it goes on by itself. */
         data class Waiting(val reason: DownloadRules.Wait, val bytes: Long, val total: Long?) : Status
@@ -261,20 +269,22 @@ class GameDownloads(
         rule(key)?.let { return waitFor(key, it, has, item.plan.totalBytes) }
         val missing = DownloadSpace.missing(item.plan, state, writer.freeBytes(), item.spaceFactor)
         if (missing > 0) return set(key, Status.NoSpace(missing + (writer.freeBytes() ?: 0) - DownloadSpace.MARGIN))
-        val started = System.currentTimeMillis()
-        var startBytes = -1L
-        var last = 0L
-        val parallel = if (item.plan.source in CHUNKED) DownloadTuning.FILES else 1
-        val job = DownloadJob(item.plan, writer, source, state, { s -> state = s; writeState(key, s) }, { bytes ->
-            if (startBytes < 0) startBytes = bytes
-            val now = System.currentTimeMillis()
-            if (now - last >= 250) {
-                last = now
-                val speed = (bytes - startBytes) * 1000 / (now - started).coerceAtLeast(1)
-                set(key, Status.Running(bytes, item.plan.totalBytes, speed), save = false)
+        val done = AtomicLong(has)
+        val network = AtomicLong()
+        // By the clock and not by what arrives, so that a download that hangs shows it.
+        val ticker = scope.launch {
+            val meter = DownloadMeter(item.plan.totalBytes)
+            while (isActive) {
+                val bytes = done.get()
+                set(key, Status.Running(bytes, item.plan.totalBytes, meter.at(SystemClock.elapsedRealtime(), network.get(), bytes)), save = false)
+                delay(TICK_MS)
             }
-        }, { synchronized(jobs) { key in stopping } || rule(key) != null }, parallelFiles = parallel)
+        }
+        val parallel = if (item.plan.source in CHUNKED) DownloadTuning.FILES else 1
+        val job = DownloadJob(item.plan, writer, source, state, { s -> state = s; writeState(key, s) }, { bytes -> done.set(bytes) }, { synchronized(jobs) { key in stopping } || rule(key) != null }, parallelFiles = parallel, received = { network.addAndGet(it) })
         val outcome = runCatching { job.run() }.getOrElse { DownloadJob.Outcome.Failed(SourceException.Reason.SERVER) }
+        // It has the last word before what follows does.
+        runBlocking { ticker.cancelAndJoin() }
         if (outcome == DownloadJob.Outcome.Done) {
             repairMark(key).delete()
             hurried -= key
@@ -394,6 +404,7 @@ class GameDownloads(
 
     private companion object {
         const val MAX_PARALLEL = 2
+        const val TICK_MS = 500L
         /** Sources whose files come in chunks: several files at a time. */
         val CHUNKED = setOf("steam", "gog", "epic")
     }

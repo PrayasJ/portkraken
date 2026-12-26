@@ -155,10 +155,10 @@ class EpicDownloads(private val account: EpicAccount) {
             return find(file).third.parts.map { p -> ChunkSpan(position, p.size.toLong()).also { position += p.size } }
         }
 
-        override fun fetch(file: PlannedFile, index: Int): ByteArray {
+        override fun fetch(file: PlannedFile, index: Int, received: (Long) -> Unit): ByteArray {
             val (ref, manifest, data) = find(file)
             val part = data.parts[index]
-            val chunk = shared.get("${ref.hash}/${part.guid}") { runBlocking { chunk(ref, manifest, part.guid) } }
+            val chunk = shared.get("${ref.hash}/${part.guid}") { runBlocking { chunk(ref, manifest, part.guid, received) } }
             if (part.offset < 0 || part.size < 0 || part.offset > chunk.size - part.size) throw SourceException(SourceException.Reason.SERVER)
             return chunk.copyOfRange(part.offset, part.offset + part.size)
         }
@@ -167,7 +167,7 @@ class EpicDownloads(private val account: EpicAccount) {
     /** The bytes of a planned Epic file, from the first part not fully written. */
     val byteSource = ParallelChunkSource(chunked)
 
-    private suspend fun chunk(ref: EpicContent.Ref, manifest: EpicManifest, guid: String): ByteArray {
+    private suspend fun chunk(ref: EpicContent.Ref, manifest: EpicManifest, guid: String, received: (Long) -> Unit): ByteArray {
         val chunk = manifest.chunks[guid] ?: throw SourceException(SourceException.Reason.NOT_FOUND)
         val build = try {
             build(ref.namespace, ref.itemId, ref.appName)
@@ -178,7 +178,7 @@ class EpicDownloads(private val account: EpicAccount) {
         var last: Exception? = null
         for (base in build.baseUrls) {
             try {
-                return EpicManifest.openChunk(account.getPublic("$base/${manifest.chunkPath(chunk)}"), chunk, build.secrets)
+                return EpicManifest.openChunk(account.getPublic("$base/${manifest.chunkPath(chunk)}").also { received(it.size.toLong()) }, chunk, build.secrets)
             } catch (e: EpicException) {
                 last = e
             } catch (e: EpicFormatException) {

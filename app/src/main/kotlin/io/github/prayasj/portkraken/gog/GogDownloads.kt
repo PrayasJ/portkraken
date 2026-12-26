@@ -90,9 +90,9 @@ class GogDownloads(private val account: GogAccount) {
             return fileOf(file).second.chunks.map { c -> ChunkSpan(position, c.size).also { position += c.size } }
         }
 
-        override fun fetch(file: PlannedFile, index: Int): ByteArray {
+        override fun fetch(file: PlannedFile, index: Int, received: (Long) -> Unit): ByteArray {
             val (ref, data) = fileOf(file)
-            return runBlocking { fetch(ref.productId, data.chunks[index]) }
+            return runBlocking { fetch(ref.productId, data.chunks[index], received) }
         }
     }
 
@@ -101,11 +101,12 @@ class GogDownloads(private val account: GogAccount) {
         FileCheck.matchesChunks(input, chunked.fileOf(file).second.chunks.map { it.size to it.md5 })
     })
 
-    private suspend fun fetch(productId: String, chunk: io.github.prayasj.portkraken.core.gog.GogChunk): ByteArray {
+    private suspend fun fetch(productId: String, chunk: io.github.prayasj.portkraken.core.gog.GogChunk, received: (Long) -> Unit): ByteArray {
         var last: Exception? = null
         for (endpoint in endpoints(productId).take(3)) {
             try {
                 val bytes = account.getBytes(GogContent.chunkUrl(endpoint, chunk.compressedMd5), auth = false)
+                received(bytes.size.toLong())
                 return GogContent.openChunk(bytes, chunk)
             } catch (e: Exception) {
                 last = e

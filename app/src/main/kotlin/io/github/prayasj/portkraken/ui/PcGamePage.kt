@@ -324,13 +324,17 @@ private fun Actions(game: PcGame) {
                         all.firstOrNull { it.height < now.height }
                     }
                     TroubleCard(
-                        trouble, trouble.ways(smaller != null, programs.orEmpty().size > 1, choices.fix && windows.needs(game) != null), smaller,
+                        trouble, trouble.ways(smaller != null, programs.orEmpty().size > 1, choices.fix && windows.needs(game) != null, windows.canHaveSteam(game) && choices.steam != PcChoices.STEAM_ON), smaller,
                         onClose = { windows.forget(game) },
                     ) { way ->
                         when (way) {
                             PcTrouble.Way.OTHER_PROGRAM -> picking = true
                             PcTrouble.Way.SMALLER -> {
                                 set(choices.copy(size = smaller.toString()))
+                                programs?.firstOrNull()?.let(::play)
+                            }
+                            PcTrouble.Way.WITH_STEAM -> {
+                                set(choices.copy(steam = PcChoices.STEAM_ON))
                                 programs?.firstOrNull()?.let(::play)
                             }
                             PcTrouble.Way.WITHOUT_FIX -> scope.launch {
@@ -453,6 +457,8 @@ private fun TroubleCard(trouble: PcTrouble, ways: List<PcTrouble.Way>, smaller: 
         PcTrouble.LIBRARY -> R.string.pct_library to R.string.pct_library_help
         PcTrouble.NET -> R.string.pct_net to R.string.pct_net_help
         PcTrouble.STEAM -> R.string.pct_steam to R.string.pct_steam_help
+        PcTrouble.STEAM_SILENT -> R.string.pct_steam_silent to R.string.pct_steam_silent_help
+        PcTrouble.STEAM_NOT_OWNED -> R.string.pct_steam_not_owned to R.string.pct_steam_not_owned_help
     }
     Column(Modifier.fillMaxWidth().background(p.surface, CardShape).padding(start = 18.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -466,6 +472,7 @@ private fun TroubleCard(trouble: PcTrouble, ways: List<PcTrouble.Way>, smaller: 
                     PcTrouble.Way.SMALLER -> stringResource(R.string.pct_smaller, smaller?.shown().orEmpty())
                     PcTrouble.Way.OTHER_PROGRAM -> stringResource(R.string.pc_other_program)
                     PcTrouble.Way.WITHOUT_FIX -> stringResource(R.string.pct_without_fix)
+                    PcTrouble.Way.WITH_STEAM -> stringResource(R.string.pct_with_steam)
                     PcTrouble.Way.AGAIN -> stringResource(R.string.pct_again)
                 }
                 if (i == 0) Button(onClick = { onWay(way) }, modifier = Modifier.focusRing()) { Text(label) }
@@ -527,6 +534,10 @@ private fun GameSettings(
                 if (programs.isNotEmpty()) Setting(R.string.pcs_program, null) {
                     PickChip(programs.first().substringAfterLast('/'), true, reveal = false) { if (programs.size > 1) onProgram() }
                     if (programs.size > 1) PickChip(stringResource(R.string.pc_other_program), false, reveal = false, onClick = onProgram)
+                }
+                if (app.windowsGames.canHaveSteam(game)) Setting(R.string.pcs_steam, R.string.pcs_steam_help) {
+                    listOf(PcChoices.STEAM_AUTO to R.string.pcs_details_auto, PcChoices.STEAM_ON to R.string.pcs_on, PcChoices.STEAM_OFF to R.string.pcs_off)
+                        .forEach { (steam, name) -> PickChip(stringResource(name), choices.steam == steam, reveal = false) { onChange(choices.copy(steam = steam)) } }
                 }
                 if (hasFix) Setting(R.string.pcs_fix, R.string.pcs_fix_help) {
                     PickChip(stringResource(R.string.pcs_fix_on), choices.fix, reveal = false) { onChange(choices.copy(fix = true)) }

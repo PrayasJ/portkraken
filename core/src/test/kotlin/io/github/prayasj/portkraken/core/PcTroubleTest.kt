@@ -5,6 +5,7 @@ import io.github.prayasj.portkraken.core.library.PcRun
 import io.github.prayasj.portkraken.core.library.PcRun.Cause
 import io.github.prayasj.portkraken.core.library.PcTrouble
 import io.github.prayasj.portkraken.core.library.PcTrouble.Way
+import io.github.prayasj.portkraken.core.library.SteamCore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -46,6 +47,15 @@ class PcTroubleTest {
         assertEquals(PcTrouble.NO_PICTURE, PcTrouble.of(none.copy(window = true, byPlayer = true, cause = Cause.GRAPHICS)))
         assertEquals(PcTrouble.CRASHED, PcTrouble.of(fine.copy(byPlayer = false, cause = Cause.CRASH)))
         assertEquals(PcTrouble.MEMORY, PcTrouble.of(fine.copy(byPlayer = false, cause = Cause.MEMORY)))
+    }
+
+    @Test fun `Steam beside the game has its own troubles`() {
+        val none = PcRun(window = false, picture = false, frozen = false, byPlayer = false, seconds = 70, steam = true)
+        assertEquals(PcTrouble.STEAM_SILENT, PcTrouble.of(none.copy(beside = SteamCore.Said.NO_ANSWER)))
+        assertEquals(PcTrouble.STEAM_NOT_OWNED, PcTrouble.of(none.copy(beside = SteamCore.Said.NOT_OWNED)))
+        // It ran beside Steam, so Steam isn't what it missed.
+        assertEquals(PcTrouble.CLOSED, PcTrouble.of(none.copy(window = true, seconds = 9, beside = SteamCore.Said.STARTED)))
+        assertEquals(listOf(Way.WITH_STEAM, Way.AGAIN), PcTrouble.CLOSED.ways(smaller = false, otherProgram = false, fix = false, steam = true))
     }
 
     @Test fun `only what can be tried is offered`() {

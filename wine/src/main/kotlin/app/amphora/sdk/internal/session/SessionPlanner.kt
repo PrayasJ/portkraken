@@ -87,8 +87,8 @@ internal class SessionPlanner(
                         Component.Fex.milestone,
                     )
                 }
-                command = listOf(PrefixDrives.toDosPath(exe, mounts)) + config.args
-                workingDir = target.game.exeDirectory
+                command = listOfNotNull(target.helper, exe).map { PrefixDrives.toDosPath(it, mounts) } + config.args
+                workingDir = target.helper?.parentFile ?: target.game.exeDirectory
                 title = target.game.title
             }
             is LaunchTarget.Tool -> {

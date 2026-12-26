@@ -1,5 +1,6 @@
 package io.github.prayasj.portkraken.sources
 
+import io.github.prayasj.portkraken.core.download.DownloadPace
 import io.github.prayasj.portkraken.core.download.DownloadPlan
 import io.github.prayasj.portkraken.core.download.PlannedFile
 import io.github.prayasj.portkraken.core.download.SourceException
@@ -25,7 +26,7 @@ import java.io.File
 class RommDownloads(private val account: RommAccount, private val games: GameDownloads) {
     sealed interface Status {
         data object Queued : Status
-        data class Running(val bytes: Long, val total: Long?, val bytesPerSecond: Long) : Status
+        data class Running(val bytes: Long, val total: Long?, val pace: DownloadPace? = null) : Status
         data class Paused(val bytes: Long, val total: Long?) : Status
         data class NoSpace(val neededBytes: Long) : Status
         data class Failed(val why: RommResult<Nothing>) : Status
@@ -59,11 +60,11 @@ class RommDownloads(private val account: RommAccount, private val games: GameDow
 
     private fun status(item: GameDownloads.Item): Status = when (val s = item.status) {
         GameDownloads.Status.Queued -> Status.Queued
-        is GameDownloads.Status.Running -> Status.Running(s.bytes, s.total, s.bytesPerSecond)
+        is GameDownloads.Status.Running -> Status.Running(s.bytes, s.total, s.pace)
         is GameDownloads.Status.Paused -> Status.Paused(s.bytes, s.total)
         is GameDownloads.Status.Waiting -> Status.Paused(s.bytes, s.total)
-        is GameDownloads.Status.Checking -> Status.Running(s.bytes, s.total, 0)
-        is GameDownloads.Status.Zipping -> Status.Running(s.bytes, s.total, 0)
+        is GameDownloads.Status.Checking -> Status.Running(s.bytes, s.total)
+        is GameDownloads.Status.Zipping -> Status.Running(s.bytes, s.total)
         is GameDownloads.Status.NoSpace -> Status.NoSpace(s.neededBytes)
         is GameDownloads.Status.Failed -> Status.Failed(
             when (s.reason) {

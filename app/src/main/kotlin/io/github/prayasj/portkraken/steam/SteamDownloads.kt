@@ -104,10 +104,10 @@ class SteamDownloads(private val account: SteamAccount) {
 
         override fun spans(file: PlannedFile): List<ChunkSpan> = chunks(file).second.map { ChunkSpan(it.offset, it.uncompressedLength.toLong()) }
 
-        override fun fetch(file: PlannedFile, index: Int): ByteArray {
+        override fun fetch(file: PlannedFile, index: Int, received: (Long) -> Unit): ByteArray {
             val (ref, list) = chunks(file)
             return try {
-                runBlocking { account.withSession { it.chunk(ref.appId, ref.depotId, list[index]) } }
+                runBlocking { account.withSession { it.chunk(ref.appId, ref.depotId, list[index]) } }.also { received(list[index].compressedLength.toLong()) }
             } catch (e: SteamException) {
                 throw java.io.IOException(e.reason.name)
             }

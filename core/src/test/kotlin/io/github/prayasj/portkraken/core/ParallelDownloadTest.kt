@@ -33,7 +33,7 @@ class ParallelDownloadTest {
             val size = content.getValue(file.path).size.toLong()
             return (0 until size step chunk).map { ChunkSpan(it, minOf(chunk, size - it)) }
         }
-        override fun fetch(file: PlannedFile, index: Int): ByteArray {
+        override fun fetch(file: PlannedFile, index: Int, received: (Long) -> Unit): ByteArray {
             if (fetched.incrementAndGet() > failAfter) throw java.io.IOException("network gone")
             val now = running.incrementAndGet()
             most.accumulateAndGet(now) { a, b -> maxOf(a, b) }
@@ -112,7 +112,7 @@ class ParallelDownloadTest {
         val plan = DownloadPlan("p/a", "steam", "G", listOf(PlannedFile("mods/mods_go_here", 0, sha1 = "0".repeat(40), ref = "x")))
         val empty = object : ChunkedFiles {
             override fun spans(file: PlannedFile) = emptyList<ChunkSpan>()
-            override fun fetch(file: PlannedFile, index: Int) = ByteArray(0)
+            override fun fetch(file: PlannedFile, index: Int, received: (Long) -> Unit) = ByteArray(0)
         }
         val outcome = ParallelChunkSource(empty).use { DownloadJob(plan, LocalFileWriter(dir), it, DownloadState(), {}, {}, { false }).run() }
         assertEquals(DownloadJob.Outcome.Done, outcome)

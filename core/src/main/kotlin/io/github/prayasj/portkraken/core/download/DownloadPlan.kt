@@ -51,7 +51,14 @@ fun interface ByteSource {
 }
 
 /** An opened download: its bytes from [start], and the file's total size when known. */
-class Opened(val start: Long, val input: InputStream, val total: Long? = null) : java.io.Closeable {
+class Opened(
+    val start: Long, val input: InputStream, val total: Long? = null,
+    /** Told by a source whose bytes come packed; without it, what is read is what arrived. */
+    val received: Received? = null,
+) : java.io.Closeable {
+    /** Hears how many bytes arrived from the network, on any thread. */
+    class Received { @Volatile var tell: (Long) -> Unit = {} }
+
     override fun close() = input.close()
 }
 

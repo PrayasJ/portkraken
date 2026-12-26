@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -276,6 +277,17 @@ private fun Actions(game: PcGame) {
                 val list = programs
                 if (list != null) Text(if (list.isEmpty()) stringResource(R.string.pc_no_program) else stringResource(R.string.pc_starts_with, list.first().substringAfterLast('/')),
                     style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                val boost = installed[game.key]?.boost == true
+                Row(
+                    Modifier.toggleable(boost, role = Role.Switch) { windows.boost(game, it) }.focusRing().padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.pc_boost), style = MaterialTheme.typography.titleMedium, color = p.text)
+                        Text(stringResource(R.string.pc_boost_help), style = MaterialTheme.typography.bodySmall, color = p.muted)
+                    }
+                    KrakenSwitch(boost)
+                }
                 EngineCard()
             }
             getting -> DownloadProgress(context, job!!, stringResource(R.string.pc_getting, storeName(game.source)), stringResource(R.string.phase_paused), app.gameDownloads, job.key)

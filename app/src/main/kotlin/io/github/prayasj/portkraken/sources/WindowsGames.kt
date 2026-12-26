@@ -308,6 +308,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
                     frozen = ended.progress == SessionProgress.Frozen,
                     byPlayer = ended.byPlayer,
                     seconds = ended.seconds,
+                    steam = ended.progress != SessionProgress.Picture && !ended.byPlayer && asksForSteam(game),
                     cause = when (ended.problem) {
                         SessionProblem.OutOfMemory -> PcRun.Cause.MEMORY
                         SessionProblem.VulkanFailed -> PcRun.Cause.GRAPHICS
@@ -319,6 +320,18 @@ class WindowsGames(private val app: PortKrakenApplication) {
                 ),
             )
             if (trouble != null) _troubles.update { it + (game.key to trouble) }
+        }
+    }
+
+    private suspend fun asksForSteam(game: PcGame): Boolean {
+        val dir = _games.value[game.key]?.dir ?: return false
+        val program = programs(game).firstOrNull() ?: return false
+        return withContext(Dispatchers.IO) {
+            try {
+                File(dir, program).inputStream().use(WindowsPrograms::asksForSteam)
+            } catch (_: IOException) {
+                false
+            }
         }
     }
 

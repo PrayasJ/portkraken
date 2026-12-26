@@ -11,6 +11,8 @@ data class PcRun(
     /** The player ended it, and not the game itself. */
     val byPlayer: Boolean,
     val seconds: Long,
+    /** Its program ends itself when Steam isn't running ([WindowsPrograms.asksForSteam]). */
+    val steam: Boolean = false,
     val cause: Cause? = null,
 ) {
     enum class Cause { MEMORY, GRAPHICS, CRASH, LIBRARY, NET }
@@ -34,6 +36,9 @@ enum class PcTrouble {
 
     /** It needs Microsoft's .NET. */
     NET,
+
+    /** Its copy protection needs Steam for Windows to run beside it. */
+    STEAM,
     ;
 
     /** What to try next. */
@@ -46,6 +51,7 @@ enum class PcTrouble {
             NOT_OPENED, CLOSED -> listOf(Way.OTHER_PROGRAM, Way.WITHOUT_FIX, Way.SMALLER)
             // The size of the picture has nothing to do with these.
             LIBRARY, NET -> listOf(Way.OTHER_PROGRAM, Way.WITHOUT_FIX)
+            STEAM -> listOf(Way.OTHER_PROGRAM)
         }
         return order.filter {
             when (it) {
@@ -74,6 +80,7 @@ enum class PcTrouble {
                 run.cause == PcRun.Cause.LIBRARY && !run.picture && gaveUp -> LIBRARY
                 run.frozen || run.cause == PcRun.Cause.GRAPHICS && !run.picture -> NO_PICTURE
                 run.cause == PcRun.Cause.CRASH && !run.byPlayer -> CRASHED
+                run.steam && !run.picture && !run.byPlayer && run.seconds < SOON -> STEAM
                 !run.window && gaveUp -> NOT_OPENED
                 !run.picture && !run.byPlayer && run.seconds < SOON -> CLOSED
                 else -> null

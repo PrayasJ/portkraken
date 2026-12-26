@@ -184,7 +184,7 @@
     {"ids": ["steam:40800", "epic:Buffalo"], "game": "Super Meat Boy", "install": ["d3dcompiler_47", "xact"]},
     {"ids": ["steam:9350", "steam:9420"], "game": "Supreme Commander", "sync": "wineserver"},
     {"ids": ["steam:42890"], "game": "Sword of the Stars", "install": ["d3dcompiler_42", "d3dx9_31", "d3dx9_42"]},
-    {"ids": ["steam:1361510"], "game": "Teenage Mutant Ninja Turtles Shredders Revenge", "install": ["vcrun14"]},
+    {"ids": ["steam:1361510"], "game": "Teenage Mutant Ninja Turtles Shredders Revenge", "install": ["vcrun14"], "parts": [".NET"]},
     {"ids": ["steam:968370"], "game": "The Blind Prophet", "dlls": {"d3d9": ""}},
     {"ids": ["steam:65930"], "game": "The Bureau: XCOM Declassified", "sync": "wineserver"},
     {"ids": ["steam:1544020"], "game": "The Callisto Protocol", "install": ["vcrun14"]},

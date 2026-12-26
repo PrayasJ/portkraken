@@ -443,6 +443,7 @@ private fun TroubleCard(trouble: PcTrouble, ways: List<PcTrouble.Way>, smaller: 
         PcTrouble.MEMORY -> R.string.pct_memory to R.string.pct_memory_help
         PcTrouble.LIBRARY -> R.string.pct_library to R.string.pct_library_help
         PcTrouble.NET -> R.string.pct_net to R.string.pct_net_help
+        PcTrouble.STEAM -> R.string.pct_steam to R.string.pct_steam_help
     }
     Column(Modifier.fillMaxWidth().background(p.surface, CardShape).padding(start = 18.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {

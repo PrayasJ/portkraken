@@ -27,4 +27,15 @@ class WindowsProgramsTest {
         assertEquals("bin/Game.exe", WindowsPrograms.fromGogInfo(text))
         assertEquals("", WindowsPrograms.fromGogInfo("not json"))
     }
+
+    @Test fun `a program that needs Steam beside it is known`() {
+        fun asks(bytes: ByteArray) = WindowsPrograms.asksForSteam(bytes.inputStream())
+        val call = "SteamAPI_RestartAppIfNecessary".toByteArray()
+        assertEquals(false, asks(ByteArray(0)))
+        assertEquals(false, asks(ByteArray(300_000)))
+        // Also across the pieces it is read in.
+        for (at in listOf(0, 2000, 65_520, 131_050, 299_970)) assertEquals(true, asks(ByteArray(300_000).also { call.copyInto(it, at) }))
+        assertEquals(true, asks(ByteArray(5000).also { ".bind".toByteArray().copyInto(it, 600) }))
+        assertEquals(false, asks(ByteArray(5000).also { ".bind".toByteArray().copyInto(it, 3000) }))
+    }
 }

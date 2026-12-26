@@ -340,6 +340,8 @@
     <string name="pct_library_help">The game needs a Windows component that PortKraken doesn\u2019t have yet.</string>
     <string name="pct_net">It needs .NET</string>
     <string name="pct_net_help">This program needs Microsoft\u2019s .NET, which PortKraken doesn\u2019t have yet. If it is only a launcher, another program may start the game itself.</string>
+    <string name="pct_steam">It needs Steam for Windows</string>
+    <string name="pct_steam_help">This game\u2019s copy protection only lets it start next to Steam for Windows, which PortKraken doesn\u2019t run.</string>
     <string name="pct_smaller">Smaller picture (%1$s)</string>
     <string name="pct_without_fix">Without the known fix</string>
     <string name="pct_again">Try again</string>

@@ -29,6 +29,8 @@ PARTS = [(r"dotnet|xna|powershell", ".NET"), (r"vcrun|mfc|ucrtbase", "Visual C++
 # What the app gets from Microsoft itself. One package holds every Visual C++ since 2015.
 READY = set(json.loads((Path(__file__).resolve().parent.parent / "app/src/main/assets/pc-parts.json").read_text())["parts"])
 SAME = {f"vcrun{year}": "vcrun14" for year in (2015, 2017, 2019, 2022, 2026)}
+# What the scripts leave out, found on a tablet: Proton brings its own .NET.
+ALSO = {"steam:1361510": [".NET"]}
 # Ways around an anti-cheat.
 CHEAT = re.compile(r"eac|battleye|_be\b", re.I)
 # The WINE_ variables the engine reads.
@@ -140,6 +142,10 @@ def main():
                 games.setdefault(real, {"ids": [], "game": title(real), **fix})["ids"].extend(
                     [f"steam:{path.stem}"] if store == "steam" else [f"{store}:{n}" for n in numbers.get((store, path.stem), [])])
     games = {k: {**g, "ids": list(dict.fromkeys(g["ids"]))} for k, g in games.items() if g["ids"]}
+    for g in games.values():
+        more = [p for i in g["ids"] for p in ALSO.get(i, [])]
+        if more:
+            g["parts"] = list(dict.fromkeys(g.get("parts", []) + more))
     commit = subprocess.run(["git", "-C", str(root), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
     lines = ",\n".join("    " + json.dumps(g, ensure_ascii=False) for g in sorted(games.values(), key=lambda g: g["game"].lower()))
     source = f"umu-protonfixes {commit} (https://github.com/Open-Wine-Components/umu-protonfixes, BSD-2-Clause)"

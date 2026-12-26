@@ -31,6 +31,32 @@ object WindowsPrograms {
         return score
     }
 
+    /** Whether [program] ends itself when Steam for Windows isn't running: Steam's copy protection, or a call that asks for it. */
+    fun asksForSteam(program: java.io.InputStream): Boolean {
+        val call = "SteamAPI_RestartAppIfNecessary".toByteArray()
+        val buffer = ByteArray(1 shl 16)
+        var kept = 0
+        var first = true
+        while (true) {
+            val n = program.read(buffer, kept, buffer.size - kept)
+            if (n < 0) return false
+            val size = kept + n
+            // The protection adds a section with this name, listed at the start of the file.
+            if (first && size >= HEADERS) {
+                first = false
+                if (find(buffer, HEADERS, ".bind\u0000\u0000\u0000".toByteArray())) return true
+            }
+            if (find(buffer, size, call)) return true
+            kept = minOf(size, if (first) size else call.size - 1)
+            buffer.copyInto(buffer, 0, size - kept, size)
+        }
+    }
+
+    private const val HEADERS = 1024
+
+    private fun find(bytes: ByteArray, size: Int, what: ByteArray): Boolean =
+        (0..size - what.size).any { at -> bytes[at] == what[0] && what.indices.all { bytes[at + it] == what[it] } }
+
     private fun plain(text: String) = text.lowercase().filter { it.isLetterOrDigit() }
 
     /** What a GOG game's goggame-*.info says starts it, or "". */

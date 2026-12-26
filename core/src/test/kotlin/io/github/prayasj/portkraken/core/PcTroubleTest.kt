@@ -39,6 +39,9 @@ class PcTroubleTest {
         assertEquals(PcTrouble.CLOSED, PcTrouble.of(none.copy(window = true)))
         assertEquals(PcTrouble.NET, PcTrouble.of(none.copy(cause = Cause.NET)))
         assertEquals(PcTrouble.LIBRARY, PcTrouble.of(none.copy(cause = Cause.LIBRARY)))
+        assertEquals(PcTrouble.STEAM, PcTrouble.of(none.copy(steam = true)))
+        assertEquals(PcTrouble.LIBRARY, PcTrouble.of(none.copy(steam = true, cause = Cause.LIBRARY)))
+        assertNull(PcTrouble.of(fine.copy(steam = true)))
         assertEquals(PcTrouble.NO_PICTURE, PcTrouble.of(fine.copy(frozen = true)))
         assertEquals(PcTrouble.NO_PICTURE, PcTrouble.of(none.copy(window = true, byPlayer = true, cause = Cause.GRAPHICS)))
         assertEquals(PcTrouble.CRASHED, PcTrouble.of(fine.copy(byPlayer = false, cause = Cause.CRASH)))
@@ -49,6 +52,7 @@ class PcTroubleTest {
         assertEquals(listOf(Way.SMALLER, Way.WITHOUT_FIX, Way.OTHER_PROGRAM, Way.AGAIN), PcTrouble.NO_PICTURE.ways(smaller = true, otherProgram = true, fix = true))
         assertEquals(listOf(Way.OTHER_PROGRAM, Way.SMALLER, Way.AGAIN), PcTrouble.CLOSED.ways(smaller = true, otherProgram = true, fix = false))
         assertEquals(listOf(Way.AGAIN), PcTrouble.NET.ways(smaller = true, otherProgram = false, fix = false))
+        assertEquals(listOf(Way.AGAIN), PcTrouble.STEAM.ways(smaller = true, otherProgram = false, fix = true))
     }
 
     @Test fun `choices are kept, and nonsense is no choice`() {

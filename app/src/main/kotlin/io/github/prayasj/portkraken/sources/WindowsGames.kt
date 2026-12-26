@@ -178,11 +178,15 @@ class WindowsGames(private val app: PortKrakenApplication) {
         getEngine()
     }
 
-    fun delete(game: PcGame) {
-        val dir = _games.value[game.key]?.dir
-        app.gameDownloads.cancel(jobKey(game))
-        _games.update { it - game.key }
-        prefs.edit().remove(game.key).apply()
+    fun delete(game: PcGame) = delete(jobKey(game))
+
+    /** Deletes the game a download [job] belongs to, with everything in its folder. */
+    fun delete(job: String) {
+        val key = job.removePrefix(PREFIX)
+        val dir = _games.value[key]?.dir
+        app.gameDownloads.cancel(job)
+        _games.update { it - key }
+        prefs.edit().remove(key).apply()
         if (dir != null && dir.parentFile == root()) scope.launch { dir.deleteRecursively() }
     }
 
@@ -266,7 +270,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
     }.getOrNull()
 
     companion object {
-        private const val PREFIX = "windows/"
+        const val PREFIX = "windows/"
         private const val NATIVE = "native"
         private const val UNITY_THREADS = "-job-worker-count 3"
         private const val FAST_MEMORY = "FEX_TSOENABLED=0\nFEX_HALFBARRIERTSOENABLED=0"

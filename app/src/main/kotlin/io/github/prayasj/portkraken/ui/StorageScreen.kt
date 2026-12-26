@@ -48,6 +48,7 @@ import io.github.prayasj.portkraken.R
 import io.github.prayasj.portkraken.PortKrakenApplication
 import io.github.prayasj.portkraken.core.catalog.DeliveryMode
 import io.github.prayasj.portkraken.sources.GameDownloads
+import io.github.prayasj.portkraken.sources.WindowsGames
 import io.github.prayasj.portkraken.ui.theme.LocalPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -59,6 +60,8 @@ internal val LocalOpenStorage = androidx.compose.runtime.staticCompositionLocalO
 private class Taken(val id: String, val name: String, val item: PortItem?, val app: Long, val files: List<GameDownloads.Item>) {
     val filesSize = files.sumOf { it.plan.totalBytes ?: 0 }
     val total = app + filesSize
+    /** A game for Windows: its files are the game itself. */
+    val pc = id.startsWith(WindowsGames.PREFIX)
 }
 
 /** What each game takes up, the largest first, with a way to delete its files or uninstall it. */
@@ -80,7 +83,9 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
     }
     val rows by produceState<List<Taken>?>(null, items, revision, done.map { it.key }) {
         value = withContext(Dispatchers.IO) {
-            val files = done.filter { !it.key.startsWith(io.github.prayasj.portkraken.mods.SteamWorkshop.PREFIX) }.groupBy { it.key.substringBefore('/') }
+            val files = done.filter { !it.key.startsWith(io.github.prayasj.portkraken.mods.SteamWorkshop.PREFIX) }
+                // A port may have several downloads; a PC game is one of its own.
+                .groupBy { if (it.key.startsWith(WindowsGames.PREFIX)) it.key else it.key.substringBefore('/') }
             val known = items.map { it.port.id }.toSet()
             val installed = items.mapNotNull { item ->
                 val size = manager.installedFork(item.port)?.let { manager.installedSize(item.port, it) } ?: 0
@@ -154,7 +159,7 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
                         row.item?.let { PortCover(it.port, Modifier.width(48.dp)) }
                         Column(Modifier.weight(1f)) {
                             Text(row.name, style = MaterialTheme.typography.titleMedium, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            val parts = listOfNotNull(
+                            val parts = if (row.pc) listOf(stringResource(R.string.storage_pc)) else listOfNotNull(
                                 if (row.app > 0) stringResource(R.string.storage_app, Formatter.formatShortFileSize(context, row.app)) else stringResource(R.string.storage_not_installed),
                                 if (row.files.isNotEmpty()) stringResource(R.string.storage_files, Formatter.formatShortFileSize(context, row.filesSize)) else null,
                             )
@@ -188,7 +193,7 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
                             OutlinedButton(onClick = { asking = file }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.storage_move)) }
                         }
                         if (row.files.isNotEmpty() && row.files.none { moves[it.key] is GameMover.State.Moving }) DeleteFilesButton {
-                            row.files.sumOf { file ->
+                            if (row.pc) row.filesSize.also { app.windowsGames.delete(row.id) } else row.files.sumOf { file ->
                                 // The port's own folder stays: it may hold its settings and saves.
                                 val assets = row.item?.port?.let { port -> port.assets + port.forks.flatMap { it.assets } }.orEmpty()
                                 val asset = assets.firstOrNull { it.id == file.key.substringAfter('/') }

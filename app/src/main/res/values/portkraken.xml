@@ -32,6 +32,7 @@
     <string name="storage_none">No games installed yet.</string>
     <string name="storage_app">App %s</string>
     <string name="storage_files">files %s</string>
+    <string name="storage_pc">PC game</string>
     <string name="storage_not_installed">Not installed</string>
     <string name="saves_help">Keep copies of this game’s saves in a folder you choose. Choose the folder where the port keeps them. Some ports keep saves inside the app, where Android doesn’t let other apps look: for those, use the port’s own export.</string>
     <string name="saves_from">The port’s save folder</string>

@@ -96,6 +96,7 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
             (installed + files.filterKeys { it !in known }.map { (id, own) -> Taken(id, own.first().label, null, 0, own) }).sortedByDescending { it.total }
         }
     }
+    val pcGames = rememberPcGames()
     val free = remember(rows) { app.storage.freeInternalBytes() }
     val moves by app.gameMover.states.collectAsStateWithLifecycle()
     var moving by rememberSaveable { mutableStateOf<String?>(null) }
@@ -148,7 +149,7 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
             items(list, key = { it.id }) { row ->
                 KrakenPanel(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                        row.item?.let { PortCover(it.port, Modifier.width(48.dp)) }
+                        row.item?.let { PortCover(it.port, Modifier.width(48.dp)) } ?: pcGames[row.id.removePrefix(WindowsGames.PREFIX)]?.let { PcCover(it, null, Modifier.width(48.dp)) }
                         Column(Modifier.weight(1f)) {
                             Text(row.name, style = MaterialTheme.typography.titleMedium, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             val parts = if (row.pc) listOf(stringResource(R.string.storage_pc)) else listOfNotNull(
@@ -174,10 +175,10 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
                             if (move is GameMover.State.Moving) TextButton(onClick = { app.gameMover.cancel(file.key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
                         }
                     }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.item?.let { item ->
                             OutlinedButton(onClick = { onOpen(item) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_details)) }
-                            if (row.app > 0) TextButton(onClick = {
+                            if (row.app > 0) OutlinedButton(onClick = {
                                 manager.installedFork(item.port)?.let { manager.uninstallIntent(item.port, it) }?.let(context::startSafely)
                             }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_uninstall)) }
                         }

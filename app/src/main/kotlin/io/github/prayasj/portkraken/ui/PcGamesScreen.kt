@@ -238,6 +238,17 @@ internal fun EngineCard() {
     }
 }
 
+/** Every PC game of the stores by its key, for the screens that show some of them. */
+@Composable
+internal fun rememberPcGames(): Map<String, PcGame> {
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as PortKrakenApplication }
+    LaunchedEffect(Unit) { app.pcLibrary.refresh() }
+    val known by app.pcLibrary.known.collectAsStateWithLifecycle()
+    val epic by app.epic.library.collectAsStateWithLifecycle()
+    return remember(known, epic) { app.pcLibrary.withoutPort(emptyList(), known).associateBy { it.key } }
+}
+
 /** A game's cover: a light runs over it while it is asked for or loads; its name stays when there is none. */
 @Composable
 internal fun PcCover(game: PcGame, info: GameInfo?, modifier: Modifier) {

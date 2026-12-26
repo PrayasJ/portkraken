@@ -304,7 +304,6 @@ private fun Look() {
                 pad = PadTheme.chosen(context)
                 onPauseOrDispose { }
             }
-            Text(stringResource(R.string.settings_pad_look), style = MaterialTheme.typography.titleSmall, color = LocalPalette.current.text, modifier = Modifier.padding(start = 4.dp, top = 10.dp))
             Text(stringResource(R.string.settings_pad_look), Modifier.padding(start = 4.dp, top = 8.dp), style = MaterialTheme.typography.titleMedium, color = LocalPalette.current.muted)
             Cells(3, PadTheme.entries.size, 10.dp) { i, modifier ->
                 val theme = PadTheme.entries[i]

@@ -394,7 +394,7 @@ fun DeleteFilesButton(delete: () -> Long) {
         return
     }
     freed?.let { Text(stringResource(R.string.files_freed, Formatter.formatShortFileSize(context, it)), style = MaterialTheme.typography.bodySmall) }
-    TextButton(onClick = { asking = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.files_delete)) }
+    OutlinedButton(onClick = { asking = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.files_delete)) }
     if (asking) {
         AlertDialog(
             onDismissRequest = { asking = false },

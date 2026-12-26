@@ -16,6 +16,7 @@ import io.github.prayasj.portkraken.PortKrakenApplication
 import io.github.prayasj.portkraken.core.sources.FileSource
 import io.github.prayasj.portkraken.data.ThemeChoice
 import io.github.prayasj.portkraken.sources.PcGame
+import io.github.prayasj.portkraken.sources.WindowsGames
 import io.github.prayasj.portkraken.steam.SteamLogin
 import io.github.prayasj.portkraken.ui.theme.PortKrakenTheme
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,6 +53,7 @@ class ScreenPictures(private val name: String, private val size: String) {
             val app = RuntimeEnvironment.getApplication()
             org.robolectric.Shadows.shadowOf(app.packageManager).addActivityIfNotPresent(android.content.ComponentName(app, ComponentActivity::class.java))
             if (folder != null) RuntimeEnvironment.setQualifiers(size)
+            org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build::class.java, "SUPPORTED_ABIS", arrayOf("arm64-v8a"))
         }
     }
     @get:Rule(order = 1) val rule = createAndroidComposeRule<ComponentActivity>()
@@ -119,6 +121,7 @@ class ScreenPictures(private val name: String, private val size: String) {
         wait(6)
         shot("library")
         val bar = rule.onAllNodesWithText("PC games").fetchSemanticsNodes(false).isNotEmpty()
+        if (name.startsWith("site")) return site()
         if (tap("Search")) { shot("search"); back() }
         for (port in listOf("Ship of Harkinian", "2 Ship 2 Harkinian", "Alex Kidd in Miracle World 40", "CubeEvil4")) if (open(port)) {
             wait(6)
@@ -150,8 +153,30 @@ class ScreenPictures(private val name: String, private val size: String) {
         }
     }
 
+    /** For the website: as on a device that runs everything, with every picture there. */
+    private fun site() {
+        fun settle(seconds: Int) = repeat(seconds) { Thread.sleep(800); wait(1) }
+        val app = RuntimeEnvironment.getApplication() as PortKrakenApplication
+        // Twice: the first time the pictures are still on their way.
+        repeat(2) {
+            settle(8)
+            shot("library")
+            tap("Search")
+            rule.onAllNodes(androidx.compose.ui.test.hasSetTextAction()).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetText) { it(androidx.compose.ui.text.AnnotatedString(PORT)) }
+            settle(2)
+            if (open(PORT)) { settle(10); shot("port"); back() }
+            back()
+            tap("PC games")
+            settle(14)
+            put(app.windowsGames, "_support", WindowsGames.Support.YES)
+            wait(3)
+            shot("pc")
+            back()
+        }
+    }
+
     private fun open(title: String): Boolean {
-        val found = rule.onAllNodes(hasText(title) or hasContentDescription(title))
+        val found = rule.onAllNodes((hasText(title) or hasContentDescription(title)) and !androidx.compose.ui.test.hasSetTextAction())
         if (found.fetchSemanticsNodes(false).isEmpty()) return false
         found.onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         wait(2)
@@ -175,15 +200,19 @@ class ScreenPictures(private val name: String, private val size: String) {
     }
 
     companion object {
+        /** The port whose page the website shows. */
+        private const val PORT = "Dungeon Keeper"
+
         private val GAMES = mapOf(
             220 to "Half-Life 2", 400 to "Portal", 620 to "Portal 2", 413150 to "Stardew Valley", 504230 to "Celeste", 367520 to "Hollow Knight",
             1145360 to "Hades", 105600 to "Terraria", 292030 to "The Witcher 3: Wild Hunt", 1172470 to "Apex Legends", 22370 to "Fallout 3", 646570 to "Slay the Spire",
+            26800 to "Braid", 268910 to "Cuphead", 588650 to "Dead Cells", 632470 to "Disco Elysium", 48000 to "LIMBO", 753640 to "Outer Wilds", 489830 to "Skyrim",
         )
 
         @JvmStatic @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun sizes() = listOf(
             arrayOf("phone", "w393dp-h852dp-port-420dpi"), arrayOf("small", "w340dp-h680dp-port-320dpi"), arrayOf("land", "w852dp-h393dp-land-420dpi"),
-            arrayOf("tablet", "w1152dp-h720dp-land-320dpi"), arrayOf("tabletport", "w720dp-h1152dp-port-320dpi"), arrayOf("long", "w393dp-h2300dp-port-240dpi"), arrayOf("long-light", "w393dp-h2300dp-port-240dpi"), arrayOf("tablong", "w1152dp-h2000dp-port-160dpi"),
+            arrayOf("tablet", "w1152dp-h720dp-land-320dpi"), arrayOf("tabletport", "w720dp-h1152dp-port-320dpi"), arrayOf("long", "w393dp-h2300dp-port-240dpi"), arrayOf("long-light", "w393dp-h2300dp-port-240dpi"), arrayOf("site-light", "w1152dp-h711dp-land-222dpi"), arrayOf("site", "w1152dp-h711dp-land-222dpi"), arrayOf("tablong", "w1152dp-h2000dp-port-160dpi"),
         )
     }
 }

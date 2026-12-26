@@ -1,6 +1,8 @@
 package io.github.prayasj.portkraken.ui
 
 
+import io.github.prayasj.portkraken.sources.PcGame
+import io.github.prayasj.portkraken.sources.WindowsGames
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.runtime.rememberUpdatedState
@@ -838,6 +840,8 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
     val phases by manager.phases.collectAsStateWithLifecycle()
     val files by app.gameDownloads.items.collectAsStateWithLifecycle()
     val updatingAll by manager.updatingAll.collectAsStateWithLifecycle()
+    val pcGames = rememberPcGames()
+    fun pcGame(key: String): PcGame? = if (key.startsWith(WindowsGames.PREFIX)) pcGames[key.removePrefix(WindowsGames.PREFIX)] else null
     val ports = remember(items) { items.map { it.port } }
     val updates = remember(ports, revision) { manager.pendingUpdates(ports) }
     val breaks = remember(ports, revision) { manager.signatureBreaks(ports) }
@@ -921,10 +925,10 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
                         is GameDownloads.Status.Zipping -> stringResource(R.string.store_zipping)
                         is GameDownloads.Status.Checking -> stringResource(R.string.files_checking)
                         is GameDownloads.Status.Failed, is GameDownloads.Status.NoSpace -> stringResource(R.string.error_download)
-                        else -> stringResource(R.string.section_files)
+                        else -> stringResource(if (pcGame(key) != null) R.string.phase_downloading else R.string.section_files)
                     }, sizes).filter { it.isNotEmpty() }.joinToString(", ")
                     val stopped = status is GameDownloads.Status.Failed || status is GameDownloads.Status.NoSpace
-                    DownloadLine(byId[key.substringBefore('/')], item.label, text, !stopped, if (total != null && total > 0) bytes.toFloat() / total else null, onOpen) {
+                    DownloadLine(byId[key.substringBefore('/')], item.label, text, !stopped, if (total != null && total > 0) bytes.toFloat() / total else null, onOpen, pcGame(key)) {
                         when (status) {
                             is GameDownloads.Status.Paused, is GameDownloads.Status.Failed, is GameDownloads.Status.NoSpace ->
                                 Button(onClick = { app.gameDownloads.resume(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_resume)) }
@@ -938,7 +942,7 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
                 }
                 finished.forEach { item ->
                     if (n++ > 0) HorizontalDivider(color = p.raised, thickness = 2.dp)
-                    DownloadLine(byId[item.key.substringBefore('/')], item.label, stringResource(R.string.section_files), false, null, onOpen) { DoneMark() }
+                    DownloadLine(byId[item.key.substringBefore('/')], item.label, if (pcGame(item.key) != null) stringResource(R.string.storage_pc) else stringResource(R.string.section_files), false, null, onOpen, pcGame(item.key)) { DoneMark() }
                 }
             }
             if (waiting.isNotEmpty() || breaks.isNotEmpty()) KrakenPanel(Modifier.fillMaxWidth()) {
@@ -965,14 +969,14 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
 }
 
 @Composable
-private fun DownloadLine(item: PortItem?, name: String, text: String, bar: Boolean, progress: Float?, onOpen: (PortItem) -> Unit, action: @Composable () -> Unit) {
+private fun DownloadLine(item: PortItem?, name: String, text: String, bar: Boolean, progress: Float?, onOpen: (PortItem) -> Unit, pc: PcGame? = null, action: @Composable () -> Unit) {
     val p = LocalPalette.current
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         Row(
             Modifier.weight(1f).focusRing().clip(ChipShape).clickable(enabled = item != null) { item?.let(onOpen) },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            if (item != null) PortCover(item.port, Modifier.width(48.dp))
+            if (item != null) PortCover(item.port, Modifier.width(48.dp)) else if (pc != null) PcCover(pc, null, Modifier.width(48.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(item?.port?.name ?: name, style = MaterialTheme.typography.titleMedium, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (text.isNotEmpty()) Text(text, style = MaterialTheme.typography.bodyMedium, color = p.muted, maxLines = 3, overflow = TextOverflow.Ellipsis)

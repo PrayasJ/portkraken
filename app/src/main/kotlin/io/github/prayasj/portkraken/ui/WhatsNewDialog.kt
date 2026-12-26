@@ -96,8 +96,10 @@ fun WhatsNewDialog(whatsNew: WhatsNew, onDismiss: () -> Unit) {
     val title = stringResource(R.string.whats_new_title)
     val subtitle = "PortKraken $version"
     val hints = listOf("▲ ▼" to stringResource(R.string.whats_new_scroll), "A" to stringResource(R.string.whats_new_ok))
+    // The window already carries the title the notes begin with.
+    val shown = if ((blocks.first() as? NotesBlock.Heading)?.text?.toString()?.contains(title) == true) blocks.drop(1) else blocks
     NotesWindow(title = title, subtitle = subtitle, hints = hints, onDismiss = onDismiss) { skin, inlineSubtitle ->
-        NotesContent(blocks, skin, inlineSubtitle)
+        NotesContent(shown, skin, inlineSubtitle)
     }
 }
 

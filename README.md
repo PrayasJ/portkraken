@@ -78,7 +78,7 @@ PortKraken tells you when a new version is available. Google Play Protect may sh
 
 ## Privacy and security
 
-- **Sign-in:** GOG and Epic Games open their own sign-in pages. Steam uses a QR code or your password, which is sent to Steam and never stored.
+- **Sign-in:** GOG and Epic Games open their own sign-in pages. Steam uses the Steam app, a QR code or your password, which is sent only to Steam and never stored.
 - **Access:** the tokens the stores issue are encrypted and stay on your device.
 - **Installs:** the SHA-256 checksum and signature of each port are checked before it is installed.
 - **Tracking:** none. Ratings and compatibility reports are sent only when you submit them.

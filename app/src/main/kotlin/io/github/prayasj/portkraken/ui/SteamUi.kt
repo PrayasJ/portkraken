@@ -3,8 +3,6 @@ package io.github.prayasj.portkraken.ui
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
-import android.util.Log
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.compose.foundation.background
@@ -33,7 +31,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.prayasj.portkraken.R
 import io.github.prayasj.portkraken.PortKrakenApplication
@@ -61,15 +58,9 @@ fun SteamSection() {
     val detail by connect.detail.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var note by remember { mutableStateOf<String?>(null) }
-    val steamHere = remember(step) { SteamApp.canApprove(context) }
-    // The sign-in goes on to the Steam app by itself once its link is there.
-    var handOver by remember { mutableStateOf(false) }
-    LaunchedEffect(step) {
-        val qr = step as? SteamConnect.Step.Qr
-        if (handOver && qr != null) { handOver = false; SteamApp.approve(context, qr.url) }
-        else if (step is SteamConnect.Step.Idle || step is SteamConnect.Step.Credentials) handOver = false
-    }
-    fun start(inApp: Boolean) { note = null; connect.startQr(); handOver = inApp }
+    val steamHere = remember(step) { SteamApp.here(context) }
+    // Steam's app takes a code only from its camera, never from this device. Here a password and its approval do it.
+    fun start() { note = null; if (steamHere) connect.showCredentials() else connect.startQr() }
     var name by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
@@ -95,7 +86,7 @@ fun SteamSection() {
         val signedOut = stringResource(R.string.steam_signed_out)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (current.expired) {
-                Button(onClick = { start(steamHere) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_reconnect)) }
+                Button(onClick = { start() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_reconnect)) }
             } else {
                 OutlinedButton(onClick = {
                     scope.launch {
@@ -128,10 +119,12 @@ fun SteamSection() {
             Text(stringResource(R.string.steam_help), style = MaterialTheme.typography.bodyLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (steamHere) {
-                    Button(onClick = { start(true) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_app)) }
-                    OutlinedButton(onClick = { start(false) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_qr)) }
-                } else Button(onClick = { start(false) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_qr)) }
-                OutlinedButton(onClick = { connect.showCredentials() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_password)) }
+                    Button(onClick = { start() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_password)) }
+                    OutlinedButton(onClick = { connect.startQr() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_qr)) }
+                } else {
+                    Button(onClick = { start() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_qr)) }
+                    OutlinedButton(onClick = { connect.showCredentials() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_password)) }
+                }
             }
         }
         SteamConnect.Step.Starting -> KrakenBusy(stringResource(R.string.steam_starting))
@@ -142,11 +135,7 @@ fun SteamSection() {
                 listOf(stringResource(R.string.steam_qr_step1), stringResource(R.string.steam_qr_step2), stringResource(R.string.steam_qr_step3)),
             ) {
                 SearchWait(stringResource(R.string.steam_qr_waiting))
-                if (steamHere) {
-                    Text(stringResource(R.string.steam_qr_app_here), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Button(onClick = { SteamApp.approve(context, s.url) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_open_app)) }
-                    Text(stringResource(R.string.steam_app_nothing), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else Text(stringResource(R.string.steam_qr_same_device), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(if (steamHere) R.string.steam_qr_app_here else R.string.steam_qr_same_device), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = { connect.showCredentials() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_password)) }
@@ -178,8 +167,9 @@ fun SteamSection() {
             }
         }
         is SteamConnect.Step.ApproveInApp -> {
-            KrakenBusy(stringResource(R.string.steam_approve))
+            KrakenBusy(stringResource(if (steamHere) R.string.steam_approve_here else R.string.steam_approve))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (steamHere) Button(onClick = { SteamApp.open(context) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_open_app)) }
                 if (s.codeAllowed) {
                     TextButton(onClick = { connect.useCodeInstead() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_use_code)) }
                 }
@@ -189,31 +179,20 @@ fun SteamSection() {
     }
 }
 
-/** The Steam app on this device. The code it would scan is a link it also opens. */
+/** The Steam app on this device, where a sign-in with a password is approved. */
 private object SteamApp {
     private const val PACKAGE = "com.valvesoftware.android.steam.community"
-    private const val LINKS = "https://s.team/q/"
 
-    private fun intent(link: String) = Intent(Intent.ACTION_VIEW, link.toUri()).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(PACKAGE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    private fun intent(context: Context): Intent? = context.packageManager.getLaunchIntentForPackage(PACKAGE)
 
-    fun canApprove(context: Context): Boolean = intent(LINKS + "1/1").resolveActivity(context.packageManager) != null
+    fun here(context: Context): Boolean = intent(context) != null
 
-    /** Hands the sign-in to the Steam app, or at least opens the app. */
-    fun approve(context: Context, link: String) {
-        if (link.startsWith(LINKS) && open(context, intent(link))) return
-        val app = context.packageManager.getLaunchIntentForPackage(PACKAGE)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (app == null || !open(context, app)) Toast.makeText(context, R.string.steam_app_closed, Toast.LENGTH_LONG).show()
-    }
-
-    private fun open(context: Context, intent: Intent): Boolean = try {
-        context.startActivity(intent)
-        true
-    } catch (e: ActivityNotFoundException) {
-        Log.w("SteamApp", "not opened", e)
-        false
-    } catch (e: SecurityException) {
-        Log.w("SteamApp", "not opened", e)
-        false
+    fun open(context: Context) {
+        try {
+            context.startActivity(intent(context) ?: return)
+        } catch (_: ActivityNotFoundException) {
+            // Removed meanwhile; a code is still a way.
+        }
     }
 }
 

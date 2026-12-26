@@ -5,6 +5,7 @@ import app.amphora.sdk.engine.InstalledRuntime
 import app.amphora.sdk.internal.AmphoraPaths
 import app.amphora.sdk.internal.session.FossilizeReplayer
 import app.amphora.sdk.internal.session.SessionNetwork
+import android.os.Build
 import java.io.File
 
 /**
@@ -43,8 +44,10 @@ internal fun engineEnv(
         // Without it this Mesa and the screen disagree on where a compressed image keeps its flags on
         // an Adreno 735: many frames show as black with scattered blocks. Newer Mesa sets it itself.
         if (adreno == 735) put("FD_DEV_FEATURES", "enable_tp_ubwc_flag_hint=1")
-        // Drawing in tiles leaves glitches on some of these (Snapdragon 8 Elite), so whole pictures are drawn at once.
-        if (adreno in 830..831) put("TU_DEBUG", "sysmem")
+        // This Mesa finds out from an undocumented place in the picture's handle whether it is compressed. Newer
+        // systems keep something else there (seen on a OnePlus 13 with Android 17), and the picture falls apart into
+        // blocks. Pictures for the screen aren't compressed there.
+        if (plainPictures(adreno, Build.VERSION.SDK_INT)) put("WINE_ANDROID_SWAPCHAIN_UBWC", "0")
         if (it.wgl != null) {
             // Force Zink over Vulkan rather than allowing a silent fallback to softpipe.
             put("GALLIUM_DRIVER", "zink")
@@ -116,3 +119,6 @@ internal fun engineDllOverrides(runtime: InstalledRuntime): Map<String, String> 
 
 /** [file] as Windows sees it through the Z: drive every prefix maps to `/`. */
 internal fun dosPath(file: File): String = "Z:" + file.absolutePath.replace('/', '\\')
+
+/** Whether the pictures a game shows must not be compressed, as the engine would misread them. */
+internal fun plainPictures(adreno: Int?, android: Int): Boolean = android >= 37 || adreno != null && adreno >= 800

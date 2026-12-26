@@ -1,6 +1,7 @@
 package app.amphora.sdk.engine
 
 import app.amphora.sdk.internal.engine.EngineRepair
+import app.amphora.sdk.internal.engine.plainPictures
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -41,6 +42,14 @@ class EngineRepairTest {
         } finally {
             folder.setWritable(true, true)
         }
+    }
+
+    @Test fun `pictures are plain where the engine misreads compressed ones`() {
+        assertTrue(plainPictures(830, 37))
+        assertTrue(plainPictures(830, 36))
+        assertTrue(plainPictures(750, 37))
+        assertFalse(plainPictures(735, 36))
+        assertFalse(plainPictures(null, 36))
     }
 
     @Test fun `another file stays as it is`() = runBlocking {

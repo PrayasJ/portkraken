@@ -20,7 +20,7 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
-        <!-- To hand a Steam sign-in to the Steam app on this device. -->
+        <!-- To open the Steam app, where a sign-in is approved. -->
         <package android:name="com.valvesoftware.android.steam.community" />
     </queries>
 

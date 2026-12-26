@@ -1,0 +1,3782 @@
+{
+ "schema_version": 1,
+ "generated_at": "2026-12-25T20:08:12Z",
+ "ports": [
+  {
+   "id": "pk-house-of-the-dead",
+   "name": "The House of the Dead",
+   "game": "The House of the Dead",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/codepdbh/hotd1-android-evolved",
+   "description": "The House of the Dead for Android. You need your own copy of the game.",
+   "genres": [
+    "shooter"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 29
+   },
+   "forks": [
+    {
+     "repo": "codepdbh/hotd1-android-evolved",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.codepdbh.hotd1evolved",
+     "signer_sha256": "fd132041aaeeb65156d62920af4bca52c63c98e6de0e92319067c1e9f75a3872",
+     "history": [],
+     "release": {
+      "tag": "v0.1",
+      "name": "v0.1 — The House of the Dead Android Evolved",
+      "published_at": "2026-11-30T16:32:54Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/codepdbh/hotd1-android-evolved/releases/tag/v0.1",
+      "asset": {
+       "name": "HOTD1-Android-Evolved-v0.1-arm64.apk",
+       "url": "https://github.com/codepdbh/hotd1-android-evolved/releases/download/v0.1/HOTD1-Android-Evolved-v0.1-arm64.apk",
+       "size": 40705794,
+       "sha256": "2a2c38a4f2ec9ce43f074ef45323f4a67b182df5e7e98e2cd4a50678be2c97ff",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 1
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The 1998 PC game's folder and the arcade version's ROM set (MAME `hotd`).\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-house-of-the-dead-3",
+   "name": "The House of the Dead III",
+   "game": "The House of the Dead III",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/codepdbh/hotd3-android-evolved",
+   "description": "The House of the Dead III for Android. You need your own copy of the game. Only the first chapters are tested by its author.",
+   "genres": [
+    "shooter"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 29
+   },
+   "forks": [
+    {
+     "repo": "codepdbh/hotd3-android-evolved",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.codepdbh.hotd3evolved",
+     "signer_sha256": "fd132041aaeeb65156d62920af4bca52c63c98e6de0e92319067c1e9f75a3872",
+     "history": [],
+     "release": {
+      "tag": "v0.1.3",
+      "name": "HOTD3 Android Evolved v0.1.3",
+      "published_at": "2026-12-15T14:03:21Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/codepdbh/hotd3-android-evolved/releases/tag/v0.1.3",
+      "asset": {
+       "name": "HOTD3-Android-Evolved-v0.1.3-arm64.apk",
+       "url": "https://github.com/codepdbh/hotd3-android-evolved/releases/download/v0.1.3/HOTD3-Android-Evolved-v0.1.3-arm64.apk",
+       "size": 18461820,
+       "sha256": "5e2027e5553f9ecbed8013f4e2ebaa4b82ed535c0ea7369d16edf0479f06e986",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 4
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The PC game's folder, European version.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-hitman-2-silent-assassin",
+   "name": "Hitman 2: Silent Assassin",
+   "game": "Hitman 2: Silent Assassin",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/codepdbh/hitman2-android-evolved",
+   "description": "Hitman 2: Silent Assassin for Android. You need your own copy of the game. An early preview.",
+   "genres": [
+    "action"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 26
+   },
+   "forks": [
+    {
+     "repo": "codepdbh/hitman2-android-evolved",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.h2ae.android",
+     "signer_sha256": "53f31cba4e09e3d22206639f9705f78bc8aa887f649e465d3590fe70db12b4cf",
+     "history": [],
+     "release": {
+      "tag": "v0.4.0-preview.1",
+      "name": "v0.4.0-preview.1 - Personajes negros, rendimiento y controles",
+      "published_at": "2026-12-23T20:36:45Z",
+      "prerelease": true,
+      "notes_url": "https://github.com/codepdbh/hitman2-android-evolved/releases/tag/v0.4.0-preview.1",
+      "asset": {
+       "name": "Hitman2-AndroidEvolved-v0.4.0-preview.1-arm64.apk",
+       "url": "https://github.com/codepdbh/hitman2-android-evolved/releases/download/v0.4.0-preview.1/Hitman2-AndroidEvolved-v0.4.0-preview.1-arm64.apk",
+       "size": 31243260,
+       "sha256": "bd21d7cd3083a93276e61784f181f2f1ffe5eeddf8b42ef598f978ae81f33714",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 4
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The PC game's folder, version 1.0.0.265.\n\nThe port asks for it when you open it.\n"
+    }
+   ],
+   "steam": {
+    "appid": 6850
+   },
+   "art": {
+    "cover": "https://shared.steamstatic.com/store_item_assets/steam/apps/6850/library_600x900.jpg",
+    "hero": "https://shared.steamstatic.com/store_item_assets/steam/apps/6850/library_hero.jpg"
+   }
+  },
+  {
+   "id": "pk-fields-of-mistria",
+   "name": "Fields of Mistria",
+   "game": "Fields of Mistria",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/PepePondo/fields-of-mistria-android",
+   "description": "Fields of Mistria for Android. You need your own copy of the game.",
+   "genres": [
+    "simulation"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 29
+   },
+   "forks": [
+    {
+     "repo": "PepePondo/fields-of-mistria-android",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "ch.plum.fieldsofmistria.porthub",
+     "signer_sha256": "b6ceebd6e1063e1bc88fe94f733a6d14c54fded582bcf78bab37b1aec4076f76",
+     "history": [],
+     "release": {
+      "tag": "porthub-2",
+      "name": "PortHub build 2 (port v0.1.8)",
+      "published_at": "2026-12-17T18:01:49Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/PepePondo/fields-of-mistria-android/releases/tag/porthub-2",
+      "asset": {
+       "name": "fields-of-mistria-porthub.apk",
+       "url": "https://github.com/PepePondo/fields-of-mistria-android/releases/download/porthub-2/fields-of-mistria-porthub.apk",
+       "size": 12093412,
+       "sha256": "5d2df2d7e5b927eded8ecff67c8b076f892001e280c734b2f337a735befa75e1",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 1002
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The Linux version's folder. The Windows version doesn't work.\n\nThe port asks for it when you open it.\n"
+    }
+   ],
+   "steam": {
+    "appid": 2142790
+   },
+   "art": {
+    "cover": "https://shared.steamstatic.com/store_item_assets/steam/apps/2142790/library_600x900.jpg",
+    "hero": "https://shared.steamstatic.com/store_item_assets/steam/apps/2142790/library_hero.jpg"
+   }
+  },
+  {
+   "id": "pk-river-city-girls",
+   "name": "River City Girls",
+   "game": "River City Girls",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/aziib/rivercitygirls1-androidport",
+   "description": "River City Girls for Android. You need your own copy of the game. A test build, for Snapdragon devices.",
+   "genres": [
+    "fighting"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 29
+   },
+   "forks": [
+    {
+     "repo": "aziib/rivercitygirls1-androidport",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.recomp.rcg1",
+     "signer_sha256": "aeadbc45d90d65a14377d597488e8b31a1f7116d3ebc898de449980f38fdc729",
+     "history": [],
+     "release": {
+      "tag": "v0.1-test9",
+      "name": "v0.1-test9",
+      "published_at": "2026-12-17T23:16:10Z",
+      "prerelease": true,
+      "notes_url": "https://github.com/aziib/rivercitygirls1-androidport/releases/tag/v0.1-test9",
+      "asset": {
+       "name": "rcg1-v0.1-test9.apk",
+       "url": "https://github.com/aziib/rivercitygirls1-androidport/releases/download/v0.1-test9/rcg1-v0.1-test9.apk",
+       "size": 11416446,
+       "sha256": "80aea0002f25d83710538df7f748b9b1b0a30162dadbaec055414d4dcfd1ea2b",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 1
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "A zip of the Windows game's folder.\n\nThe port asks for it when you open it.\n"
+    }
+   ],
+   "steam": {
+    "appid": 1049320
+   },
+   "art": {
+    "cover": "https://shared.steamstatic.com/store_item_assets/steam/apps/1049320/library_600x900.jpg",
+    "hero": "https://shared.steamstatic.com/store_item_assets/steam/apps/1049320/library_hero.jpg"
+   }
+  },
+  {
+   "id": "pk-scarlet-nexus",
+   "name": "Scarlet Nexus",
+   "game": "Scarlet Nexus",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/SolberLight/scarlet-nexus-android",
+   "description": "Scarlet Nexus for Android. You need your own copy of the game. An early version.",
+   "genres": [
+    "rpg"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 29
+   },
+   "forks": [
+    {
+     "repo": "SolberLight/scarlet-nexus-android",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "io.github.solberlight.scarletnexus",
+     "signer_sha256": "bcce0c57df61707369311d7e6fd315610a52bc18f4cfbd3c275dbbd0f1247da7",
+     "history": [],
+     "release": {
+      "tag": "v0.3",
+      "name": "v0.3: ARMv8.2 native code, leaner JIT",
+      "published_at": "2026-12-12T17:22:45Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/SolberLight/scarlet-nexus-android/releases/tag/v0.3",
+      "asset": {
+       "name": "ScarletNexus-Android-Lazy-0.3.apk",
+       "url": "https://github.com/SolberLight/scarlet-nexus-android/releases/download/v0.3/ScarletNexus-Android-Lazy-0.3.apk",
+       "size": 5278858,
+       "sha256": "9153043886d47c3f211d5d519232b341908db067e3afb192fca0c777f25f648d",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 5
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The PC game's folder. The port checks that your Steam account owns it.\n\nThe port asks for it when you open it.\n"
+    }
+   ],
+   "steam": {
+    "appid": 775500
+   },
+   "art": {
+    "cover": "https://shared.steamstatic.com/store_item_assets/steam/apps/775500/library_600x900.jpg",
+    "hero": "https://shared.steamstatic.com/store_item_assets/steam/apps/775500/library_hero.jpg"
+   }
+  },
+  {
+   "id": "pk-atomic-heart",
+   "name": "Atomic Heart",
+   "game": "Atomic Heart",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/SolberLight/atomic-heart-native",
+   "description": "Atomic Heart for Android. You need your own copy of the game. An early version.",
+   "genres": [
+    "shooter"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 29
+   },
+   "forks": [
+    {
+     "repo": "SolberLight/atomic-heart-native",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "dev.ahport.atomicheart",
+     "signer_sha256": "d53869e82408e55e877ce1c8e6914eec8e30bb391fd4a2b1d66653d87a599f4b",
+     "history": [],
+     "release": {
+      "tag": "v0.0.8",
+      "name": "v0.0.8: saves always reach Steam Cloud",
+      "published_at": "2026-12-23T23:53:20Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/SolberLight/atomic-heart-native/releases/tag/v0.0.8",
+      "asset": {
+       "name": "AtomicHeart-Android-Lazy-0.0.8.apk",
+       "url": "https://github.com/SolberLight/atomic-heart-native/releases/download/v0.0.8/AtomicHeart-Android-Lazy-0.0.8.apk",
+       "size": 6309472,
+       "sha256": "f4c22e1d77c7cb351335e59525efd4772dfb5e7430d381335ff18b318a6ec878",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 8
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The PC game's folder. The port checks that your Steam account owns it.\n\nThe port asks for it when you open it.\n"
+    }
+   ],
+   "steam": {
+    "appid": 668580
+   },
+   "art": {
+    "cover": "https://shared.steamstatic.com/store_item_assets/steam/apps/668580/library_600x900.jpg",
+    "hero": "https://shared.steamstatic.com/store_item_assets/steam/apps/668580/library_hero.jpg"
+   }
+  },
+  {
+   "id": "pk-septerra-core",
+   "name": "Septerra Core",
+   "game": "Septerra Core",
+   "original_platform": "pc",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/Ald3b4r4n/Maya",
+   "description": "Septerra Core for Android. You need your own copy of the game.",
+   "genres": [
+    "rpg"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 26
+   },
+   "forks": [
+    {
+     "repo": "Ald3b4r4n/Maya",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "io.github.ald3b4r4n.maya",
+     "signer_sha256": "56d0ddea88654faafeccb9dcd5edf4705604709946e70c101ee387b4d32c119b",
+     "history": [],
+     "release": {
+      "tag": "v0.6.0",
+      "name": "Maya 0.6.0",
+      "published_at": "2026-12-10T23:21:53Z",
+      "prerelease": true,
+      "notes_url": "https://github.com/Ald3b4r4n/Maya/releases/tag/v0.6.0",
+      "asset": {
+       "name": "Maya-0.6.0-android-arm64.apk",
+       "url": "https://github.com/Ald3b4r4n/Maya/releases/download/v0.6.0/Maya-0.6.0-android-arm64.apk",
+       "size": 6245590,
+       "sha256": "4b6d9d6269159e1c4fca1801f273e2569648a09a39d7faa5a5e1e3b2a46edd5f",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 600
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The Windows game's folder, version 1.04.\n\nThe port asks for it when you open it.\n"
+    }
+   ],
+   "steam": {
+    "appid": 253940
+   },
+   "art": {
+    "cover": "https://shared.steamstatic.com/store_item_assets/steam/apps/253940/library_600x900.jpg",
+    "hero": "https://shared.steamstatic.com/store_item_assets/steam/apps/253940/library_hero.jpg"
+   }
+  },
+  {
+   "id": "pk-sanitarium",
+   "name": "Sanitarium",
+   "game": "Sanitarium",
+   "original_platform": "pc",
+   "type": "decomp",
+   "own": true,
+   "upstream": "https://github.com/xesf/sanitarium",
+   "description": "Sanitarium for Android. You need your own copy of the game.",
+   "genres": [
+    "adventure"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "armeabi-v7a",
+     "x86_64"
+    ],
+    "min_sdk": 26
+   },
+   "forks": [
+    {
+     "repo": "xesf/sanitarium",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "io.github.xesf.sanitarium",
+     "signer_sha256": "eac47c48b74190deb080532ec09bf72119e534656c1cd08e4a6f8c684e124a82",
+     "history": [],
+     "release": {
+      "tag": "v0.1.2",
+      "name": "v0.1.2",
+      "published_at": "2026-12-23T12:42:16Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/xesf/sanitarium/releases/tag/v0.1.2",
+      "asset": {
+       "name": "sanitarium-android-0.1.2.apk",
+       "url": "https://github.com/xesf/sanitarium/releases/download/v0.1.2/sanitarium-android-0.1.2.apk",
+       "size": 2628045,
+       "sha256": "386898cb38d33cd8e05b794a6cfa339e24e6e5e3e9836ccbc97c61fb2433e82d",
+       "abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64"
+       ],
+       "version_code": 10200244
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The game's folder, original or Enhanced.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-silver",
+   "name": "Silver",
+   "game": "Silver",
+   "original_platform": "pc",
+   "type": "decomp",
+   "own": true,
+   "upstream": "https://github.com/xesf/silver",
+   "description": "Silver for Android. You need your own copy of the game.",
+   "genres": [
+    "rpg"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "armeabi-v7a",
+     "x86_64"
+    ],
+    "min_sdk": 26
+   },
+   "forks": [
+    {
+     "repo": "xesf/silver",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "io.github.xesf.silver",
+     "signer_sha256": "4b60709a51a0c104bf7c245caf738862432d69e8b5018cee04d9c99b73253df9",
+     "history": [],
+     "release": {
+      "tag": "v0.1.1",
+      "name": "Silver v0.1.1",
+      "published_at": "2026-12-23T16:24:53Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/xesf/silver/releases/tag/v0.1.1",
+      "asset": {
+       "name": "silver-android-0.1.1.apk",
+       "url": "https://github.com/xesf/silver/releases/download/v0.1.1/silver-android-0.1.1.apk",
+       "size": 2496961,
+       "sha256": "3572466a84da7ad68b21e84887c7b5637ce85d4d2d733b4741aca9d7c8d82664",
+       "abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64"
+       ],
+       "version_code": 10100177
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The game's folder or its CDs.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-in-cold-blood",
+   "name": "In Cold Blood",
+   "game": "In Cold Blood",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/xesf/icb",
+   "description": "In Cold Blood for Android. You need your own copy of the game.",
+   "genres": [
+    "adventure"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "x86_64"
+    ],
+    "min_sdk": 26
+   },
+   "forks": [
+    {
+     "repo": "xesf/icb",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "io.github.xesf.icb",
+     "signer_sha256": "a1554a76e42f094d4fb577532607c8fb7a35352c3de70b44a37dfd47e591832b",
+     "history": [],
+     "release": {
+      "tag": "v0.1.0",
+      "name": "v0.1.0",
+      "published_at": "2026-12-24T08:30:23Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/xesf/icb/releases/tag/v0.1.0",
+      "asset": {
+       "name": "icb-v0.1.0-android.apk",
+       "url": "https://github.com/xesf/icb/releases/download/v0.1.0/icb-v0.1.0-android.apk",
+       "size": 1602480,
+       "sha256": "0989ab3808436d29c4a15679125b8f0d5491149e1a5dcb5e56af827e579fb0c1",
+       "abis": [
+        "arm64-v8a",
+        "x86_64"
+       ],
+       "version_code": 100
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The folder of In Cold Blood, or of Gold and Glory: The Road to El Dorado.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-dark-earth",
+   "name": "Dark Earth",
+   "game": "Dark Earth",
+   "original_platform": "pc",
+   "type": "decomp",
+   "own": true,
+   "upstream": "https://github.com/xesf/dke",
+   "description": "Dark Earth for Android. You need your own copy of the game.",
+   "genres": [
+    "adventure"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "x86_64"
+    ],
+    "min_sdk": 26
+   },
+   "forks": [
+    {
+     "repo": "xesf/dke",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "io.github.xesf.dke",
+     "signer_sha256": "ee52e118dd410a85bebce18abaf0d6956fb38fc59985c11db8475caba4fe9164",
+     "history": [],
+     "release": {
+      "tag": "v0.5.2",
+      "name": "v0.5.2",
+      "published_at": "2026-12-24T17:05:08Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/xesf/dke/releases/tag/v0.5.2",
+      "asset": {
+       "name": "dke-v0.5.2-android.apk",
+       "url": "https://github.com/xesf/dke/releases/download/v0.5.2/dke-v0.5.2-android.apk",
+       "size": 4892112,
+       "sha256": "76f6e58c89482959ccc1bbc86f4c70dc1ded8ab1746d7ee5cb2e1fea8e264605",
+       "abis": [
+        "arm64-v8a",
+        "x86_64"
+       ],
+       "version_code": 502
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The folder that has `DATAS` in it.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-bermuda-syndrome",
+   "name": "Bermuda Syndrome",
+   "game": "Bermuda Syndrome",
+   "original_platform": "pc",
+   "type": "decomp",
+   "own": true,
+   "upstream": "https://github.com/RealTommyGreen/Bermuda-Reborn",
+   "description": "Bermuda Syndrome for Android. You need your own copy of the game.",
+   "genres": [
+    "adventure"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "armeabi-v7a",
+     "x86_64"
+    ],
+    "min_sdk": 24
+   },
+   "forks": [
+    {
+     "repo": "RealTommyGreen/Bermuda-Reborn",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.bermuda.reborn",
+     "signer_sha256": "5125008218b96006df07982d4c65de7b65c9fe0f72bc2895befd7299cbb8d9de",
+     "history": [],
+     "release": {
+      "tag": "v1.0.4",
+      "name": "Bermuda Reborn 1.0.4",
+      "published_at": "2026-06-22T08:50:34Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/RealTommyGreen/Bermuda-Reborn/releases/tag/v1.0.4",
+      "asset": {
+       "name": "BermudaRebornRelease1.0.4.apk",
+       "url": "https://github.com/RealTommyGreen/Bermuda-Reborn/releases/download/v1.0.4/BermudaRebornRelease1.0.4.apk",
+       "size": 19067837,
+       "sha256": "6840eccbe6e708330d7c7b66aaa9db80b395bb7dafda8b6226ad3ea9fa8d5ff0",
+       "abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64"
+       ],
+       "version_code": 4
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The game's folder, with `BERMUDA.SPR`.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-heart-of-darkness",
+   "name": "Heart of Darkness",
+   "game": "Heart of Darkness",
+   "original_platform": "pc",
+   "type": "decomp",
+   "own": true,
+   "upstream": "https://github.com/RealTommyGreen/HoD-Reborn",
+   "description": "Heart of Darkness for Android. You need your own copy of the game.",
+   "genres": [
+    "platform"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "armeabi-v7a",
+     "x86_64"
+    ],
+    "min_sdk": 24
+   },
+   "forks": [
+    {
+     "repo": "RealTommyGreen/HoD-Reborn",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.hod.reborn",
+     "signer_sha256": "a36892cde0ed9577708f13e6dffa43527c35fdc3800c4ea6d1b022dffe8771ab",
+     "history": [],
+     "release": {
+      "tag": "v1.0.0",
+      "name": "HoD Reborn v1.0.0",
+      "published_at": "2026-06-14T19:12:29Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/RealTommyGreen/HoD-Reborn/releases/tag/v1.0.0",
+      "asset": {
+       "name": "HoDRebornRelease1.0.apk",
+       "url": "https://github.com/RealTommyGreen/HoD-Reborn/releases/download/v1.0.0/HoDRebornRelease1.0.apk",
+       "size": 13211271,
+       "sha256": "951705d56b504f0eed3cf53a2c28007bc19db309157b9bc0577a310ff001c208",
+       "abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64"
+       ],
+       "version_code": 2
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The PC or PlayStation game's files.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-f-15-strike-eagle-2",
+   "name": "F-15 Strike Eagle II",
+   "game": "F-15 Strike Eagle II",
+   "original_platform": "dos",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/xor2003/f1x",
+   "description": "F-15 Strike Eagle II for Android. You need your own copy of the game. A test build.",
+   "genres": [
+    "simulation"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "armeabi-v7a"
+    ],
+    "min_sdk": 21
+   },
+   "forks": [
+    {
+     "repo": "xor2003/f1x",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "org.f15se2.ex",
+     "signer_sha256": "ab175868bb2a094baa6af81374f9c68f8aa860c1446367c6b4c299d1b0e91910",
+     "history": [],
+     "release": {
+      "tag": "svn-preview-20260913",
+      "name": "SVN preview: Android, TV, Linux and browser",
+      "published_at": "2026-09-13T08:37:26Z",
+      "prerelease": true,
+      "notes_url": "https://github.com/xor2003/f1x/releases/tag/svn-preview-20260913",
+      "asset": {
+       "name": "f15se2-ex-android-phone-tv.apk",
+       "url": "https://github.com/xor2003/f1x/releases/download/svn-preview-20260913/f15se2-ex-android-phone-tv.apk",
+       "size": 40678240,
+       "sha256": "f6ab36472308369483b032c812a420a7eed7ef5ac2188d8741c3716b5d9608d9",
+       "abis": [
+        "arm64-v8a",
+        "armeabi-v7a"
+       ],
+       "version_code": 1
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The DOS game's folder, version 451.03 (Desert Storm).\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-f-22-lightning-2",
+   "name": "F-22 Lightning II",
+   "game": "F-22 Lightning II",
+   "original_platform": "pc",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/ewing002/f22-native",
+   "description": "F-22 Lightning II for Android. You need your own copy of the game.",
+   "genres": [
+    "simulation"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 26
+   },
+   "forks": [
+    {
+     "repo": "ewing002/f22-native",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "io.github.ewing002.f22native",
+     "signer_sha256": "29937ca87380a2936d924ba37936ae253920193aa899c7b14f85874da6dc758c",
+     "history": [],
+     "release": {
+      "tag": "v1.5",
+      "name": "v1.5 — launcher for PC and Android",
+      "published_at": "2026-12-18T14:20:54Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/ewing002/f22-native/releases/tag/v1.5",
+      "asset": {
+       "name": "F22Native-android.apk",
+       "url": "https://github.com/ewing002/f22-native/releases/download/v1.5/F22Native-android.apk",
+       "size": 3778433,
+       "sha256": "ea859f8ae47d7bf32a27733b2e694b3741ee6a9c8636b5da2e49c76c85681b9b",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 3
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The game's folder, with `F22.EXE` and `RESOURCE.RES`.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-fx-fighter-turbo",
+   "name": "FX Fighter Turbo",
+   "game": "FX Fighter Turbo",
+   "original_platform": "pc",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/ewing002/fxfighter-turbo",
+   "description": "FX Fighter Turbo for Android. You need your own copy of the game.",
+   "genres": [
+    "fighting"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "armeabi-v7a"
+    ],
+    "min_sdk": 24
+   },
+   "forks": [
+    {
+     "repo": "ewing002/fxfighter-turbo",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "org.fxfighterport.turbo",
+     "signer_sha256": "97ce3183572a60b90eb3327a4ade93afa57adcdc069986513447f75e155b0bf3",
+     "history": [],
+     "release": {
+      "tag": "v1.6",
+      "name": "v1.6: Open Fighter Turbo, the unified launcher (Windows and Android)",
+      "published_at": "2026-12-18T14:24:06Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/ewing002/fxfighter-turbo/releases/tag/v1.6",
+      "asset": {
+       "name": "FXFighterTurbo-nodata.apk",
+       "url": "https://github.com/ewing002/fxfighter-turbo/releases/download/v1.6/FXFighterTurbo-nodata.apk",
+       "size": 2427177,
+       "sha256": "f70b6efc5771779f40db9d3a185c298d97a980a643a7467f09bc3c750b281e60",
+       "abis": [
+        "arm64-v8a",
+        "armeabi-v7a"
+       ],
+       "version_code": 2
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "`FIGHT.PAC`, or an image of the CD.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-fx-fighter",
+   "name": "FX Fighter",
+   "game": "FX Fighter",
+   "original_platform": "dos",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/ewing002/fxfighter-dos",
+   "description": "FX Fighter for Android. You need your own copy of the game.",
+   "genres": [
+    "fighting"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "armeabi-v7a"
+    ],
+    "min_sdk": 24
+   },
+   "forks": [
+    {
+     "repo": "ewing002/fxfighter-dos",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "org.fxfighterport.dos",
+     "signer_sha256": "97ce3183572a60b90eb3327a4ade93afa57adcdc069986513447f75e155b0bf3",
+     "history": [],
+     "release": {
+      "tag": "v0.6.0",
+      "name": "v0.6.0 - Open Fighter: unified launcher",
+      "published_at": "2026-12-18T14:09:11Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/ewing002/fxfighter-dos/releases/tag/v0.6.0",
+      "asset": {
+       "name": "fxfighter-dos-v0.6.0-android.apk",
+       "url": "https://github.com/ewing002/fxfighter-dos/releases/download/v0.6.0/fxfighter-dos-v0.6.0-android.apk",
+       "size": 2123485,
+       "sha256": "4bc0548cda3dc6da797c8bf72510541e18eaf08aeb1050244007320168aa2fee",
+       "abis": [
+        "arm64-v8a",
+        "armeabi-v7a"
+       ],
+       "version_code": 6
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "An image of the CD, or a zip of it.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-extreme-assault",
+   "name": "Extreme Assault",
+   "game": "Extreme Assault",
+   "original_platform": "dos",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/ewing002/openassault",
+   "description": "Extreme Assault for Android. You need your own copy of the game.",
+   "genres": [
+    "shooter"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 26
+   },
+   "forks": [
+    {
+     "repo": "ewing002/openassault",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "hu.openassault.android",
+     "signer_sha256": "97ce3183572a60b90eb3327a4ade93afa57adcdc069986513447f75e155b0bf3",
+     "history": [],
+     "release": {
+      "tag": "v1.6",
+      "name": "OpenAssault 1.6",
+      "published_at": "2026-12-18T13:19:02Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/ewing002/openassault/releases/tag/v1.6",
+      "asset": {
+       "name": "OpenAssault-android.apk",
+       "url": "https://github.com/ewing002/openassault/releases/download/v1.6/OpenAssault-android.apk",
+       "size": 2025335,
+       "sha256": "5679529de3f7d6ab64dbec0c024d321a6fc48caaa5afd662b1dba3f89deeeb87",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 2
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The game's `DATA` folder and `DATA.SFX`.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-outwars",
+   "name": "Outwars",
+   "game": "Outwars",
+   "original_platform": "pc",
+   "type": "decomp",
+   "own": true,
+   "upstream": "https://github.com/CodaLilitari/OpenOutwars",
+   "description": "Outwars for Android. You need your own copy of the game. An early preview.",
+   "genres": [
+    "shooter"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "armeabi-v7a"
+    ],
+    "min_sdk": 26
+   },
+   "forks": [
+    {
+     "repo": "CodaLilitari/OpenOutwars",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "org.openoutwars.app",
+     "signer_sha256": "64aea570beb580d905f0c6abd35ab5907d1ee731777108c7d65b39c824c9eed2",
+     "history": [],
+     "release": {
+      "tag": "v0.1.0",
+      "name": "OpenOutwars v0.1.0",
+      "published_at": "2026-12-14T16:59:31Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/CodaLilitari/OpenOutwars/releases/tag/v0.1.0",
+      "asset": {
+       "name": "OpenOutwars-v0.1.0-android-universal.apk",
+       "url": "https://github.com/CodaLilitari/OpenOutwars/releases/download/v0.1.0/OpenOutwars-v0.1.0-android-universal.apk",
+       "size": 5062404,
+       "sha256": "b12742d31f4da7d23c851d9926cd58203db84dd8a5ccb0db74a78a8b0b414e4e",
+       "abis": [
+        "arm64-v8a",
+        "armeabi-v7a"
+       ],
+       "version_code": 1
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The game's folder, an image of the CD or the GOG installer.\n\nThe port asks for it when you open it.\n"
+    }
+   ],
+   "steam": {
+    "appid": 1431940
+   },
+   "art": {
+    "cover": "https://shared.steamstatic.com/store_item_assets/steam/apps/1431940/library_600x900.jpg",
+    "hero": "https://shared.steamstatic.com/store_item_assets/steam/apps/1431940/library_hero.jpg"
+   }
+  },
+  {
+   "id": "pk-theme-park-world",
+   "name": "Theme Park World",
+   "game": "Theme Park World",
+   "original_platform": "pc",
+   "type": "decomp",
+   "own": true,
+   "upstream": "https://github.com/mario910/tpw-port",
+   "description": "Theme Park World for Android. You need your own copy of the game. A prototype.",
+   "genres": [
+    "simulation"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 33
+   },
+   "forks": [
+    {
+     "repo": "mario910/tpw-port",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "org.tpwport.android",
+     "signer_sha256": "450fe66b80847d65fb7ded8809fd909e717a918c6aa0678e6555bc914be33b55",
+     "history": [],
+     "release": {
+      "tag": "android-v0.5.6-prototype.19",
+      "name": "Android preview 0.5.6-prototype.19",
+      "published_at": "2026-11-19T12:45:29Z",
+      "prerelease": true,
+      "notes_url": "https://github.com/mario910/tpw-port/releases/tag/android-v0.5.6-prototype.19",
+      "asset": {
+       "name": "Theme-Park-World-0.5.6-prototype.19-android-arm64.apk",
+       "url": "https://github.com/mario910/tpw-port/releases/download/android-v0.5.6-prototype.19/Theme-Park-World-0.5.6-prototype.19-android-arm64.apk",
+       "size": 17209359,
+       "sha256": "20cb483256ce0584780f3309612479e7381932572a05ba618b4c89a5ee9de1ef",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 19
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The files of the PC or Mac CD.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-supreme-commander-forged-alliance",
+   "name": "Supreme Commander: Forged Alliance",
+   "game": "Supreme Commander: Forged Alliance",
+   "original_platform": "pc",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/Draiget/scfa-re",
+   "description": "Supreme Commander: Forged Alliance for Android. You need your own copy of the game.",
+   "genres": [
+    "strategy"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 33
+   },
+   "forks": [
+    {
+     "repo": "Draiget/scfa-re",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "dev.draiget.scfare",
+     "signer_sha256": "9c005d874227140d83f9941cf2862c330d92bed9a301fab259fc7ad3680a2436",
+     "history": [],
+     "release": {
+      "tag": "2026.12.005",
+      "name": "2026.12.005 x64\\x86\\Linux\\Android\\macOS",
+      "published_at": "2026-12-25T14:39:02Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/Draiget/scfa-re/releases/tag/2026.12.005",
+      "asset": {
+       "name": "scfa-engine-2026.12.005-android-arm64.apk",
+       "url": "https://github.com/Draiget/scfa-re/releases/download/2026.12.005/scfa-engine-2026.12.005-android-arm64.apk",
+       "size": 88497691,
+       "sha256": "abf7e9bff0c16b599190476c6e353fa027129175b1cbbb6c467999803a8a62ae",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 7259
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The game's folder, a free FAF account and about 700 MB that the port downloads.\n\nThe port asks for it when you open it.\n"
+    }
+   ],
+   "steam": {
+    "appid": 9420
+   },
+   "art": {
+    "cover": "https://shared.steamstatic.com/store_item_assets/steam/apps/9420/library_600x900.jpg",
+    "hero": "https://shared.steamstatic.com/store_item_assets/steam/apps/9420/library_hero.jpg"
+   }
+  },
+  {
+   "id": "pk-kknd2-krossfire",
+   "name": "KKND2: Krossfire",
+   "game": "KKND2: Krossfire",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/harmssi/thor-kknd2",
+   "description": "KKND2: Krossfire for Android. You need your own copy of the game. Made for the AYN Thor's two screens.",
+   "genres": [
+    "strategy"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 26
+   },
+   "forks": [
+    {
+     "repo": "harmssi/thor-kknd2",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "de.harmssi.thorkknd2",
+     "signer_sha256": "326372a8925a1d9fde2c43b355ee2f033d3142f4a36eb0c7665173d8295c673c",
+     "history": [],
+     "release": {
+      "tag": "v0.2.0",
+      "name": "KKND2 Thor v0.2.0 – the deck in your faction's look",
+      "published_at": "2026-11-11T18:00:39Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/harmssi/thor-kknd2/releases/tag/v0.2.0",
+      "asset": {
+       "name": "KKND2-Thor-v0.2.0.apk",
+       "url": "https://github.com/harmssi/thor-kknd2/releases/download/v0.2.0/KKND2-Thor-v0.2.0.apk",
+       "size": 15482087,
+       "sha256": "ae2c2f44d23c3214e68c2a0b3b60728737aab75f3b6b473995b5432394fa4680",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 3
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The game's folder.\n\nThe port asks for it when you open it.\n"
+    }
+   ],
+   "steam": {
+    "appid": 1292180
+   },
+   "art": {
+    "cover": "https://shared.steamstatic.com/store_item_assets/steam/apps/1292180/library_600x900.jpg",
+    "hero": "https://shared.steamstatic.com/store_item_assets/steam/apps/1292180/library_hero.jpg"
+   }
+  },
+  {
+   "id": "pk-red-alert",
+   "name": "Command & Conquer: Red Alert",
+   "game": "Command & Conquer: Red Alert",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/Psychoghost/Vanillara_android_port",
+   "description": "Command & Conquer: Red Alert for Android. You need your own copy of the game. A test build.",
+   "genres": [
+    "strategy"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 23
+   },
+   "forks": [
+    {
+     "repo": "Psychoghost/Vanillara_android_port",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.vanillara.redalert",
+     "signer_sha256": "359473cb557b359382e11e83c92c74667251c0cc11d11c5265befba95cd0ca41",
+     "history": [],
+     "release": {
+      "tag": "v0.3.3",
+      "name": "Vanillara v0.3.3",
+      "published_at": "2026-11-23T20:40:44Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/Psychoghost/Vanillara_android_port/releases/tag/v0.3.3",
+      "asset": {
+       "name": "Vanillara-main-0.3.3.apk",
+       "url": "https://github.com/Psychoghost/Vanillara_android_port/releases/download/v0.3.3/Vanillara-main-0.3.3.apk",
+       "size": 3307518,
+       "sha256": "adfb1d201164a631e1065b4ee225a847fe8f2195faa5e620b9be0e0492d3cbf0",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 6
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The Allied and Soviet CDs, or the installed game's folder.\n\nThe port asks for it when you open it.\n"
+    }
+   ],
+   "steam": {
+    "appid": 2229840
+   },
+   "art": {
+    "cover": "https://shared.steamstatic.com/store_item_assets/steam/apps/2229840/library_600x900.jpg",
+    "hero": "https://shared.steamstatic.com/store_item_assets/steam/apps/2229840/library_hero.jpg"
+   }
+  },
+  {
+   "id": "pk-serious-sam-2",
+   "name": "Serious Sam 2",
+   "game": "Serious Sam 2",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/Ihor-Ihorevych/SS2RS",
+   "description": "Serious Sam 2 for Android. You need your own copy of the game. A nightly build, tried on one phone by its author.",
+   "genres": [
+    "shooter"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "x86_64"
+    ],
+    "min_sdk": 26
+   },
+   "forks": [
+    {
+     "repo": "Ihor-Ihorevych/SS2RS",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "io.github.ihorihorevych.ss2rs",
+     "signer_sha256": "7230cfd443259c4397578017fa6d652fec2929b2d6e4ff8814a9c2d9bfb79ff1",
+     "history": [],
+     "release": {
+      "tag": "nightly",
+      "name": "SS2RS nightly (fc25286)",
+      "published_at": "2026-12-25T03:44:22Z",
+      "prerelease": true,
+      "notes_url": "https://github.com/Ihor-Ihorevych/SS2RS/releases/tag/nightly",
+      "asset": {
+       "name": "ss2rs-0.1.0-dev.fc25286-android.apk",
+       "url": "https://github.com/Ihor-Ihorevych/SS2RS/releases/download/nightly/ss2rs-0.1.0-dev.fc25286-android.apk",
+       "size": 33571661,
+       "sha256": "7e9dc35d8b3d9304e65fa3d3c9aa2032081c2c79d0ed8fe42a4d39c4525a3516",
+       "abis": [
+        "arm64-v8a",
+        "x86_64"
+       ],
+       "version_code": 16777472
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The game's folder.\n\nThe port asks for it when you open it.\n"
+    }
+   ],
+   "steam": {
+    "appid": 204340
+   },
+   "art": {
+    "cover": "https://shared.steamstatic.com/store_item_assets/steam/apps/204340/library_600x900.jpg",
+    "hero": "https://shared.steamstatic.com/store_item_assets/steam/apps/204340/library_hero.jpg"
+   }
+  },
+  {
+   "id": "pk-duke-nukem-manhattan-project",
+   "name": "Duke Nukem: Manhattan Project",
+   "game": "Duke Nukem: Manhattan Project",
+   "original_platform": "pc",
+   "type": "decomp",
+   "own": true,
+   "upstream": "https://github.com/missingno7/dukemp_recon",
+   "description": "Duke Nukem: Manhattan Project for Android. You need your own copy of the game.",
+   "genres": [
+    "platform"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "x86_64"
+    ],
+    "min_sdk": 29
+   },
+   "forks": [
+    {
+     "repo": "missingno7/dukemp_recon",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "org.dukemp.port",
+     "signer_sha256": "311cce52c491c09a4e8ea0e526ac44e9be2a9ff859c7ea0390e51c0c83dfcdf6",
+     "history": [],
+     "release": {
+      "tag": "v0.12",
+      "name": "v0.12",
+      "published_at": "2026-12-24T12:26:40Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/missingno7/dukemp_recon/releases/tag/v0.12",
+      "asset": {
+       "name": "dukemp-0.12-android.apk",
+       "url": "https://github.com/missingno7/dukemp_recon/releases/download/v0.12/dukemp-0.12-android.apk",
+       "size": 18703338,
+       "sha256": "c691911e38a8d9587e6336c026ba1a1b762075361db8542d27336c801afa9f6e",
+       "abis": [
+        "arm64-v8a",
+        "x86_64"
+       ],
+       "version_code": 4
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The game's folder, version 1.0.1.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-shadow-warrior-1997",
+   "name": "Shadow Warrior (1997)",
+   "game": "Shadow Warrior (1997)",
+   "original_platform": "dos",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/AdrianPol-projects/ShadowWarrior-Chosen",
+   "description": "Shadow Warrior (1997) for Android. You need your own copy of the game.",
+   "genres": [
+    "shooter"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "armeabi-v7a",
+     "x86_64"
+    ],
+    "min_sdk": 21
+   },
+   "forks": [
+    {
+     "repo": "AdrianPol-projects/ShadowWarrior-Chosen",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.adrianpol.swchosen",
+     "signer_sha256": "59cfb0b1f1a1392589959af27036ace096a45f26af5a3d8ec291cdc0882edd8d",
+     "history": [],
+     "release": {
+      "tag": "v1.4",
+      "name": "SW Chosen 1.4 (build 11)",
+      "published_at": "2026-12-02T20:38:38Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/AdrianPol-projects/ShadowWarrior-Chosen/releases/tag/v1.4",
+      "asset": {
+       "name": "ShadowWarrior-Chosen-1.4-android.apk",
+       "url": "https://github.com/AdrianPol-projects/ShadowWarrior-Chosen/releases/download/v1.4/ShadowWarrior-Chosen-1.4-android.apk",
+       "size": 9789632,
+       "sha256": "61055d940fd9ec79676bfdb740d83436d6ccd08f3c4cb02869dac74bef3d1659",
+       "abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64"
+       ],
+       "version_code": 111
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "`SW.GRP`, from the full game or the shareware.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-fable-the-lost-chapters",
+   "name": "Fable: The Lost Chapters",
+   "game": "Fable: The Lost Chapters",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/SlopPort/fable-tlc-android",
+   "description": "Fable: The Lost Chapters for Android. You need your own copy of the game. Its author says nobody has finished the story on it.",
+   "genres": [
+    "rpg"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "armeabi-v7a"
+    ],
+    "min_sdk": 23
+   },
+   "forks": [
+    {
+     "repo": "SlopPort/fable-tlc-android",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "org.slopport.fable",
+     "signer_sha256": "75d4d565a0c1ba5266582dd82e10a28dc7261451c92225665e935535f1d4256a",
+     "history": [],
+     "release": {
+      "tag": "v0.1.0",
+      "name": "SlopPort Fable 0.1.0 (test)",
+      "published_at": "2026-12-22T17:42:47Z",
+      "prerelease": true,
+      "notes_url": "https://github.com/SlopPort/fable-tlc-android/releases/tag/v0.1.0",
+      "asset": {
+       "name": "SlopPort-Fable-0.1.0.apk",
+       "url": "https://github.com/SlopPort/fable-tlc-android/releases/download/v0.1.0/SlopPort-Fable-0.1.0.apk",
+       "size": 2241078,
+       "sha256": "58c92ec9fa1ec83b21b802a398784b325abc73c14777ef18d41cbea18e116a1d",
+       "abis": [
+        "arm64-v8a",
+        "armeabi-v7a"
+       ],
+       "version_code": 1
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The game's folder.\n\nThe port asks for it when you open it.\n"
+    }
+   ],
+   "steam": {
+    "appid": 204030
+   },
+   "art": {
+    "cover": "https://shared.steamstatic.com/store_item_assets/steam/apps/204030/library_600x900.jpg",
+    "hero": "https://shared.steamstatic.com/store_item_assets/steam/apps/204030/library_hero.jpg"
+   }
+  },
+  {
+   "id": "pk-return-to-castle-wolfenstein-sp",
+   "name": "Return to Castle Wolfenstein (single player)",
+   "game": "Return to Castle Wolfenstein (single player)",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/Noneawe/3DsbsRTCW",
+   "description": "Return to Castle Wolfenstein (single player) for Android. You need your own copy of the game.",
+   "genres": [
+    "shooter"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 24
+   },
+   "forks": [
+    {
+     "repo": "Noneawe/3DsbsRTCW",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "io.github.noneawe.threedrtcw",
+     "signer_sha256": "409f447370ed400b04d4ba28d89447d7d2e9614d43cb651a56b1fc377d2442ce",
+     "history": [],
+     "release": {
+      "tag": "v0.1",
+      "name": "3DRTCW 0.1",
+      "published_at": "2026-10-29T14:34:05Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/Noneawe/3DsbsRTCW/releases/tag/v0.1",
+      "asset": {
+       "name": "3DRTCW-0.1.apk",
+       "url": "https://github.com/Noneawe/3DsbsRTCW/releases/download/v0.1/3DRTCW-0.1.apk",
+       "size": 6849333,
+       "sha256": "a2992234bd2f8f2b938bd0c6ab68193c3c8166263c4a1cfd3426b6f9af9ffaa0",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 1
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "`pak0.pk3` and the `sp_pak` files.\n\nThe port asks for it when you open it.\n"
+    }
+   ],
+   "steam": {
+    "appid": 9010
+   },
+   "art": {
+    "cover": "https://shared.steamstatic.com/store_item_assets/steam/apps/9010/library_600x900.jpg",
+    "hero": "https://shared.steamstatic.com/store_item_assets/steam/apps/9010/library_hero.jpg"
+   }
+  },
+  {
+   "id": "pk-heretic-eretik",
+   "name": "Heretic",
+   "game": "Heretic",
+   "original_platform": "dos",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/akarakuts/eretik",
+   "description": "Heretic for Android. You need your own copy of the game.",
+   "genres": [
+    "shooter"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "armeabi-v7a"
+    ],
+    "min_sdk": 21
+   },
+   "forks": [
+    {
+     "repo": "akarakuts/eretik",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.eretik.heretic",
+     "signer_sha256": "3792a0b284e71bb33596b154bba24c35b0fe663a3eec87294a86cbe85eaf0e81",
+     "history": [],
+     "release": {
+      "tag": "v1.1.0",
+      "name": "v1.1.0",
+      "published_at": "2026-08-03T02:01:14Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/akarakuts/eretik/releases/tag/v1.1.0",
+      "asset": {
+       "name": "eretik-v1.1.0.apk",
+       "url": "https://github.com/akarakuts/eretik/releases/download/v1.1.0/eretik-v1.1.0.apk",
+       "size": 2777902,
+       "sha256": "8db8713acd31452ae31aed8575c300b70425a3598a960c4c3ce8bcabb66f9150",
+       "abis": [
+        "arm64-v8a",
+        "armeabi-v7a"
+       ],
+       "version_code": 2
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "`heretic.wad`, from the full game or the shareware.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-captain-claw",
+   "name": "Captain Claw",
+   "game": "Captain Claw",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/eHerbaciarz/reclaw-engine",
+   "description": "Captain Claw for Android. You need your own copy of the game. An early version.",
+   "genres": [
+    "platform"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "armeabi-v7a",
+     "x86_64"
+    ],
+    "min_sdk": 21
+   },
+   "forks": [
+    {
+     "repo": "eHerbaciarz/reclaw-engine",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "org.reclaw.game",
+     "signer_sha256": "0e9690e91c76a0934d9e228e9b1d6726da0e8fd6c88791e8f3092ea84942b08e",
+     "history": [],
+     "release": {
+      "tag": "v0.4-alpha",
+      "name": "ReClaw 0.4 alpha",
+      "published_at": "2026-12-24T13:26:06Z",
+      "prerelease": true,
+      "notes_url": "https://github.com/eHerbaciarz/reclaw-engine/releases/tag/v0.4-alpha",
+      "asset": {
+       "name": "reclaw-android.apk",
+       "url": "https://github.com/eHerbaciarz/reclaw-engine/releases/download/v0.4-alpha/reclaw-android.apk",
+       "size": 23680444,
+       "sha256": "c25b5a63ca9e780bc1239c6afdb89ae2d610c5f24961ab9452688eb92a9d8ac5",
+       "abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64"
+       ],
+       "version_code": 5
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "`CLAW.REZ`.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-pinball-dreams",
+   "name": "Pinball Dreams",
+   "game": "Pinball Dreams",
+   "original_platform": "dos",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/voobrazimoe/pinball-dreams-native",
+   "description": "Pinball Dreams for Android. You need your own copy of the game.",
+   "genres": [
+    "arcade"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "x86_64"
+    ],
+    "min_sdk": 27
+   },
+   "forks": [
+    {
+     "repo": "voobrazimoe/pinball-dreams-native",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "io.github.voobrazimoe.pinballdreams",
+     "signer_sha256": "3e9b8f1d971984db891adf74b498bd4cf11a3c4b4e4a801c1ca3311df1b9714d",
+     "history": [],
+     "release": {
+      "tag": "v0.1.1",
+      "name": "Pinball Dreams v0.1.1",
+      "published_at": "2026-12-25T09:11:24Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/voobrazimoe/pinball-dreams-native/releases/tag/v0.1.1",
+      "asset": {
+       "name": "PinballDreams-android.apk",
+       "url": "https://github.com/voobrazimoe/pinball-dreams-native/releases/download/v0.1.1/PinballDreams-android.apk",
+       "size": 15828361,
+       "sha256": "0c7f77190249e9bc37feda406d663f857b2325a8a6039a1a1b8e6e1dbfd1feb7",
+       "abis": [
+        "arm64-v8a",
+        "x86_64"
+       ],
+       "version_code": 1
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The DOS version's files or the GOG installer.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-pinball-illusions",
+   "name": "Pinball Illusions",
+   "game": "Pinball Illusions",
+   "original_platform": "dos",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/voobrazimoe/pinball-illusions-native",
+   "description": "Pinball Illusions for Android. You need your own copy of the game.",
+   "genres": [
+    "arcade"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "x86_64"
+    ],
+    "min_sdk": 27
+   },
+   "forks": [
+    {
+     "repo": "voobrazimoe/pinball-illusions-native",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "io.github.voobrazimoe.pinballillusions",
+     "signer_sha256": "3e9b8f1d971984db891adf74b498bd4cf11a3c4b4e4a801c1ca3311df1b9714d",
+     "history": [],
+     "release": {
+      "tag": "v0.1.0",
+      "name": "Pinball Illusions v0.1.0",
+      "published_at": "2026-12-25T09:08:47Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/voobrazimoe/pinball-illusions-native/releases/tag/v0.1.0",
+      "asset": {
+       "name": "PinballIllusions-android.apk",
+       "url": "https://github.com/voobrazimoe/pinball-illusions-native/releases/download/v0.1.0/PinballIllusions-android.apk",
+       "size": 15817353,
+       "sha256": "7ce30f3e000656240d65069ed8b3cee8ddece4ca101803fcd5c2f07ebb2324dc",
+       "abis": [
+        "arm64-v8a",
+        "x86_64"
+       ],
+       "version_code": 1
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The DOS CD's files or the GOG installer.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-star-wars-galactic-battlegrounds",
+   "name": "Star Wars: Galactic Battlegrounds",
+   "game": "Star Wars: Galactic Battlegrounds",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/codepdbh/opengenie-galactic",
+   "description": "Star Wars: Galactic Battlegrounds for Android. You need your own copy of the game. A development version.",
+   "genres": [
+    "strategy"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 29
+   },
+   "forks": [
+    {
+     "repo": "codepdbh/opengenie-galactic",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "org.opengenie.galactic",
+     "signer_sha256": "53f31cba4e09e3d22206639f9705f78bc8aa887f649e465d3590fe70db12b4cf",
+     "history": [],
+     "release": {
+      "tag": "v0.9.0-dev",
+      "name": "OpenGenie Galactic 0.9.0-dev",
+      "published_at": "2026-12-23T22:06:57Z",
+      "prerelease": true,
+      "notes_url": "https://github.com/codepdbh/opengenie-galactic/releases/tag/v0.9.0-dev",
+      "asset": {
+       "name": "OpenGenie-Galactic.apk",
+       "url": "https://github.com/codepdbh/opengenie-galactic/releases/download/v0.9.0-dev/OpenGenie-Galactic.apk",
+       "size": 9059003,
+       "sha256": "32e6bbab7120192925b99741dfc6a0d726f890ea4017da4c2ce47a337eecd702",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 29967750
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The game's folder, with Clone Campaigns.\n\nThe port asks for it when you open it.\n"
+    }
+   ],
+   "steam": {
+    "appid": 356500
+   },
+   "art": {
+    "cover": "https://shared.steamstatic.com/store_item_assets/steam/apps/356500/library_600x900.jpg",
+    "hero": "https://shared.steamstatic.com/store_item_assets/steam/apps/356500/library_hero.jpg"
+   }
+  },
+  {
+   "id": "pk-you-can-fly-with-tinker-bell",
+   "name": "You Can Fly! with Tinker Bell",
+   "game": "You Can Fly! with Tinker Bell",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/sirbilliams/Tinkerbell-Android",
+   "description": "You Can Fly! with Tinker Bell for Android. You need your own copy of the game. Still being made.",
+   "genres": [
+    "adventure"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 24
+   },
+   "forks": [
+    {
+     "repo": "sirbilliams/Tinkerbell-Android",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.sirbilliams.tinkerbell",
+     "signer_sha256": "fbd0ae5175ff2b7878f1bb9cea25e474cbd7abf77a1cd1a1bc3765861bf0636d",
+     "history": [],
+     "release": {
+      "tag": "latest",
+      "name": "Latest build (2026-11-14 14a764f)",
+      "published_at": "2026-11-14T17:14:39Z",
+      "prerelease": true,
+      "notes_url": "https://github.com/sirbilliams/Tinkerbell-Android/releases/tag/latest",
+      "asset": {
+       "name": "TinkerBell.apk",
+       "url": "https://github.com/sirbilliams/Tinkerbell-Android/releases/download/latest/TinkerBell.apk",
+       "size": 7650767,
+       "sha256": "d749b06431abf53b8f44438677aa1e84411562c7abb083af7ec26e44f826ec58",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 100
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "An image of the CD.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-spaceengine",
+   "name": "SpaceEngine",
+   "game": "SpaceEngine",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/sindufha/Space-engine-android",
+   "description": "SpaceEngine for Android. You need your own copy of the game. A test build.",
+   "genres": [
+    "simulation"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 29
+   },
+   "forks": [
+    {
+     "repo": "sindufha/Space-engine-android",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "org.spaceengine.port",
+     "signer_sha256": "6816d58bc1a7af64e79691601a77fdbde3420acc8f57441a0031599cad56ba89",
+     "history": [],
+     "release": {
+      "tag": "v0.1.0",
+      "name": "Space Engine v0.1.0",
+      "published_at": "2026-11-20T00:37:39Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/sindufha/Space-engine-android/releases/tag/v0.1.0",
+      "asset": {
+       "name": "SpaceEngine-v0.1.0.apk",
+       "url": "https://github.com/sindufha/Space-engine-android/releases/download/v0.1.0/SpaceEngine-v0.1.0.apk",
+       "size": 28165720,
+       "sha256": "2ce24b30da7a29093d56ab9b5e41bfd9941887cb5002a590ccd41883e7ec3fbe",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 8
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The game's folder, exactly version 0.991.49.2095.\n\nThe port asks for it when you open it.\n"
+    }
+   ],
+   "steam": {
+    "appid": 314650
+   },
+   "art": {
+    "cover": "https://shared.steamstatic.com/store_item_assets/steam/apps/314650/library_600x900.jpg",
+    "hero": "https://shared.steamstatic.com/store_item_assets/steam/apps/314650/library_hero.jpg"
+   }
+  },
+  {
+   "id": "pk-the-oregon-trail-1985",
+   "name": "The Oregon Trail (1985)",
+   "game": "The Oregon Trail (1985)",
+   "original_platform": "dos",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/dannyheskett/opentrail",
+   "description": "The Oregon Trail (1985) for Android. Free: no other files needed.",
+   "genres": [
+    "adventure"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 24
+   },
+   "forks": [
+    {
+     "repo": "dannyheskett/opentrail",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.danheskett.opentrail",
+     "signer_sha256": "268cde785af2486a36841935eb79022b7ef1a4df82667f4725b1e67bedf5e995",
+     "history": [],
+     "release": {
+      "tag": "release-11",
+      "name": "release-11",
+      "published_at": "2026-10-27T15:17:24Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/dannyheskett/opentrail/releases/tag/release-11",
+      "asset": {
+       "name": "opentrail-build-11-android-arm64.apk",
+       "url": "https://github.com/dannyheskett/opentrail/releases/download/release-11/opentrail-build-11-android-arm64.apk",
+       "size": 1884721,
+       "sha256": "8f317e93fdcabb2d6e1f2c23a96ac5c44e41fb89b2407a3c77a40f57cf96893f",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 11
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "pk-maniadrive",
+   "name": "ManiaDrive",
+   "game": "ManiaDrive",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/richardyusan/maniadrive-android",
+   "description": "ManiaDrive for Android. Free: no other files needed.",
+   "genres": [
+    "racing"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "armeabi-v7a",
+     "x86_64"
+    ],
+    "min_sdk": 26
+   },
+   "forks": [
+    {
+     "repo": "richardyusan/maniadrive-android",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "org.maniadrive.android",
+     "signer_sha256": "fbb2628b4b9dbca88f74c572e83aa5ae9741117b94196ec13165b63ffb2bd61f",
+     "history": [],
+     "release": {
+      "tag": "v1.2-android2",
+      "name": "v1.2-android2",
+      "published_at": "2026-10-25T03:28:00Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/richardyusan/maniadrive-android/releases/tag/v1.2-android2",
+      "asset": {
+       "name": "ManiaDrive.apk",
+       "url": "https://github.com/richardyusan/maniadrive-android/releases/download/v1.2-android2/ManiaDrive.apk",
+       "size": 48449926,
+       "sha256": "1c5f48bc01f8e0153f426d6671c7b2a29b975300631b5e6fd891af347c65481c",
+       "abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64"
+       ],
+       "version_code": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "pk-infra-arcana",
+   "name": "Infra Arcana",
+   "game": "Infra Arcana",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/tyrannotorus/cpp-infra-arcana-android",
+   "description": "Infra Arcana for Android. Free: no other files needed.",
+   "genres": [
+    "rpg"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "armeabi-v7a",
+     "x86_64"
+    ],
+    "min_sdk": 24
+   },
+   "forks": [
+    {
+     "repo": "tyrannotorus/cpp-infra-arcana-android",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "camp.werewolf.infraarcana",
+     "signer_sha256": "5d79afbc171dd61dfbd60ddb2a4d6b58b154692a35d41e0fedaf01c7d4e4762d",
+     "history": [],
+     "release": {
+      "tag": "v24.0.0.3",
+      "name": "v24.0.0.3",
+      "published_at": "2026-12-19T16:18:54Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/tyrannotorus/cpp-infra-arcana-android/releases/tag/v24.0.0.3",
+      "asset": {
+       "name": "infra-arcana-v24.0.0.3.apk",
+       "url": "https://github.com/tyrannotorus/cpp-infra-arcana-android/releases/download/v24.0.0.3/infra-arcana-v24.0.0.3.apk",
+       "size": 38733681,
+       "sha256": "6691adf62442925bf7bee8d3b7d79cc7c37bb3b97802e8298f9cfd8d53f6ee34",
+       "abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64"
+       ],
+       "version_code": 24000003
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "pk-sil-q",
+   "name": "Sil-Q",
+   "game": "Sil-Q",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/pineyellow/Sil-Q-Android",
+   "description": "Sil-Q for Android. Free: no other files needed.",
+   "genres": [
+    "rpg"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "armeabi-v7a",
+     "x86_64"
+    ],
+    "min_sdk": 24
+   },
+   "forks": [
+    {
+     "repo": "pineyellow/Sil-Q-Android",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.pineyellow.silq",
+     "signer_sha256": "62cd59c45235a060c4d33a35163dff1d0074d98dae9612cf991da18775f0fe21",
+     "history": [],
+     "release": {
+      "tag": "v1.5.1b2.11",
+      "name": "Sil-Q Android 1.5.1b2.11",
+      "published_at": "2026-10-02T15:50:55Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/pineyellow/Sil-Q-Android/releases/tag/v1.5.1b2.11",
+      "asset": {
+       "name": "sil-q-v11.apk",
+       "url": "https://github.com/pineyellow/Sil-Q-Android/releases/download/v1.5.1b2.11/sil-q-v11.apk",
+       "size": 7333842,
+       "sha256": "be7ff884b85660b6392ec46a88e4c7bf1cad9fa3e2dd3516942a294e0dc89f89",
+       "abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64"
+       ],
+       "version_code": 11
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "pk-supertuxkart",
+   "name": "SuperTuxKart",
+   "game": "SuperTuxKart",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/supertuxkart/stk-code",
+   "description": "SuperTuxKart for Android. Free: no other files needed.",
+   "genres": [
+    "racing"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "armeabi-v7a",
+     "x86",
+     "x86_64"
+    ],
+    "min_sdk": 21
+   },
+   "forks": [
+    {
+     "repo": "supertuxkart/stk-code",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "org.supertuxkart.stk",
+     "signer_sha256": "326b6dc20bfee3eda6bf25624e164a2a266e3f7a094d6fded99dda29da92f8bb",
+     "history": [],
+     "release": {
+      "tag": "1.5",
+      "name": "1.5",
+      "published_at": "2025-10-20T16:48:01Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/supertuxkart/stk-code/releases/tag/1.5",
+      "asset": {
+       "name": "SuperTuxKart-1.5.apk",
+       "url": "https://github.com/supertuxkart/stk-code/releases/download/1.5/SuperTuxKart-1.5.apk",
+       "size": 183727403,
+       "sha256": "e1f2f49152abfb8f3ed0ced47981e84096758bff9758563aa3b917111a2a3cbd",
+       "abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+       ],
+       "version_code": 328
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "pk-supertux",
+   "name": "SuperTux",
+   "game": "SuperTux",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/SuperTux/supertux",
+   "description": "SuperTux for Android. Free: no other files needed.",
+   "genres": [
+    "platform"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 21
+   },
+   "forks": [
+    {
+     "repo": "SuperTux/supertux",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "org.supertux.supertux2",
+     "signer_sha256": "bc1ac64e45435b9d69beaf4a77cb02c3e9e36bb6dc0d85ceb33665b9f85e1b94",
+     "history": [],
+     "release": {
+      "tag": "v0.7.0.1",
+      "name": "v0.7.0.1",
+      "published_at": "2026-11-22T05:23:49Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/SuperTux/supertux/releases/tag/v0.7.0.1",
+      "asset": {
+       "name": "SuperTux-0.7.0.1-arm64-v8a.apk",
+       "url": "https://github.com/SuperTux/supertux/releases/download/v0.7.0.1/SuperTux-0.7.0.1-arm64-v8a.apk",
+       "size": 295749589,
+       "sha256": "7a1d87b8796bfa046f6040c5d47075748d906cf54772be2ae9186b87412cb6f0",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 7
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "pk-extreme-tux-racer",
+   "name": "Extreme Tux Racer",
+   "game": "Extreme Tux Racer",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/eugene373/extremetuxracer",
+   "description": "Extreme Tux Racer for Android. Free: no other files needed.",
+   "genres": [
+    "racing"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "armeabi-v7a",
+     "x86",
+     "x86_64"
+    ],
+    "min_sdk": 23
+   },
+   "forks": [
+    {
+     "repo": "eugene373/extremetuxracer",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.eugene373.extremetuxracer",
+     "signer_sha256": "2b6f64d3c264eb62651c593234c0c2ed0a9c53925c2aa3175d026761c29bcf82",
+     "history": [],
+     "release": {
+      "tag": "ETR-1",
+      "name": "Extreme Tux Racer",
+      "published_at": "2026-08-12T18:27:08Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/eugene373/extremetuxracer/releases/tag/ETR-1",
+      "asset": {
+       "name": "app-release.apk",
+       "url": "https://github.com/eugene373/extremetuxracer/releases/download/ETR-1/app-release.apk",
+       "size": 94238369,
+       "sha256": "a8d8e63ff9e0522e09a812e4782396460c79bd2fb733f896e479d9229b23f100",
+       "abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+       ],
+       "version_code": 8
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "pk-mortal-kombat-komplete",
+   "name": "Mortal Kombat: Komplete Edition",
+   "game": "Mortal Kombat: Komplete Edition",
+   "original_platform": "xbox360",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/machinebreak/mk9-lauta",
+   "description": "Mortal Kombat: Komplete Edition for Android. You need your own copy of the game.",
+   "genres": [
+    "fighting"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 29
+   },
+   "forks": [
+    {
+     "repo": "machinebreak/mk9-lauta",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "site.lauta.mk9",
+     "signer_sha256": "416fb89536bfe13e1e8ad415bc40e0aaaae26783dd939ecb7d7e956d19d9d5c4",
+     "history": [],
+     "release": {
+      "tag": "v1.4.8-android.3",
+      "name": "MK9 by Lauta para Android: beta 3 (1.4.8-android.3)",
+      "published_at": "2026-12-16T13:12:32Z",
+      "prerelease": true,
+      "notes_url": "https://github.com/machinebreak/mk9-lauta/releases/tag/v1.4.8-android.3",
+      "asset": {
+       "name": "mk9-lauta-v1.4.8-android.3-android-arm64.apk",
+       "url": "https://github.com/machinebreak/mk9-lauta/releases/download/v1.4.8-android.3/mk9-lauta-v1.4.8-android.3-android-arm64.apk",
+       "size": 61272692,
+       "sha256": "679ed8cc1b71fc22c22976b89c090bb4d17e7edabdfeec9fc46a41c14d267427",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 1040803
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "An ISO of your disc.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-blur",
+   "name": "Blur",
+   "game": "Blur",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/codepdbh/blur-android-evolved",
+   "description": "Blur for Android. You need your own copy of the game.",
+   "genres": [
+    "racing"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 29
+   },
+   "forks": [
+    {
+     "repo": "codepdbh/blur-android-evolved",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.androidevolved.blur",
+     "signer_sha256": "e1092cde24dac3e15ebb0cafb70378157de13d5c8dfc696b12f4fed0479fc573",
+     "history": [],
+     "release": {
+      "tag": "BlurAndroidEvolved",
+      "name": "BlurAndroidEvolved",
+      "published_at": "2026-12-22T03:25:13Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/codepdbh/blur-android-evolved/releases/tag/BlurAndroidEvolved",
+      "asset": {
+       "name": "BlurAndroidEvolved-77c1649.apk",
+       "url": "https://github.com/codepdbh/blur-android-evolved/releases/download/BlurAndroidEvolved/BlurAndroidEvolved-77c1649.apk",
+       "size": 78751041,
+       "sha256": "9f5acb02dc7334877120b27a9bd632dac7bff550152994a8266128311df5c18d",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 1
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The PC game's folder.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-neo-geo-games",
+   "name": "Neo Geo games (neogecomp)",
+   "game": "Neo Geo games (neogecomp)",
+   "original_platform": "arcade",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/tmcleroy/neogecomp",
+   "description": "Neo Geo games (neogecomp) for Android. You need your own copy of the game. A big download, over 700 MB.",
+   "genres": [
+    "arcade"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 28
+   },
+   "forks": [
+    {
+     "repo": "tmcleroy/neogecomp",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "io.github.tmcleroy.neogecomp",
+     "signer_sha256": "54630fd84a7dbdb190071b08d999876ab364e149e4785a03281259b9b33b0ccc",
+     "history": [],
+     "release": {
+      "tag": "v1.0.0",
+      "name": "Neogecomp 1.0.0",
+      "published_at": "2026-12-24T18:39:42Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/tmcleroy/neogecomp/releases/tag/v1.0.0",
+      "asset": {
+       "name": "Neogecomp-android.apk",
+       "url": "https://github.com/tmcleroy/neogecomp/releases/download/v1.0.0/Neogecomp-android.apk",
+       "size": 777010175,
+       "sha256": "d8b94fd3d9353b17283e80757f2a2e0c5cdbc47249a2adda9c9143c6afe08fab",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 1
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "Your own ROMs and the BIOS.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-cave-shooters",
+   "name": "Cave shooters (spelunkomp)",
+   "game": "Cave shooters (spelunkomp)",
+   "original_platform": "arcade",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/tmcleroy/spelunkomp",
+   "description": "Cave shooters (spelunkomp) for Android. You need your own copy of the game.",
+   "genres": [
+    "arcade"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 28
+   },
+   "forks": [
+    {
+     "repo": "tmcleroy/spelunkomp",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "io.github.tmcleroy.spelunkomp",
+     "signer_sha256": "54630fd84a7dbdb190071b08d999876ab364e149e4785a03281259b9b33b0ccc",
+     "history": [],
+     "release": {
+      "tag": "v0.14.0-beta.1",
+      "name": "Spelunkomp 0.14.0-beta.1",
+      "published_at": "2026-12-23T08:47:50Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/tmcleroy/spelunkomp/releases/tag/v0.14.0-beta.1",
+      "asset": {
+       "name": "Spelunkomp-android.apk",
+       "url": "https://github.com/tmcleroy/spelunkomp/releases/download/v0.14.0-beta.1/Spelunkomp-android.apk",
+       "size": 266415970,
+       "sha256": "bf41ddca694d6a5e0571ece020ade8b196491b979ae4eba5123fd54aa6fea02c",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 1
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "Your own arcade ROMs.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-cps-2-games",
+   "name": "CPS-2 games (cps2recomp)",
+   "game": "CPS-2 games (cps2recomp)",
+   "original_platform": "arcade",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/tmcleroy/cps2recomp",
+   "description": "CPS-2 games (cps2recomp) for Android. You need your own copy of the game. A big download, over 300 MB.",
+   "genres": [
+    "arcade"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 28
+   },
+   "forks": [
+    {
+     "repo": "tmcleroy/cps2recomp",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "io.github.tmcleroy.cps2recomp",
+     "signer_sha256": "ef7e1b49f07a47308e60b0ec1b2bec23027d287c78b59a2aea545ee4868fa667",
+     "history": [],
+     "release": {
+      "tag": "v2.7.0",
+      "name": "v2.7.0",
+      "published_at": "2026-12-18T00:22:22Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v2.7.0",
+      "asset": {
+       "name": "CPS2Recomp-android.apk",
+       "url": "https://github.com/tmcleroy/cps2recomp/releases/download/v2.7.0/CPS2Recomp-android.apk",
+       "size": 363040974,
+       "sha256": "36ef20710a33535b78d7174413c2ac787cbd816f5319f0709dcc509a3b54175b",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 1
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "Your own arcade ROMs.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-wwe-here-comes-the-pain",
+   "name": "WWE SmackDown! Here Comes the Pain",
+   "game": "WWE SmackDown! Here Comes the Pain",
+   "original_platform": "ps2",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/PotatoRecomp/HCTP-PS2Recomp",
+   "description": "WWE SmackDown! Here Comes the Pain for Android. You need your own copy of the game.",
+   "genres": [
+    "sports"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 29
+   },
+   "forks": [
+    {
+     "repo": "PotatoRecomp/HCTP-PS2Recomp",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "org.potatorecomp.hctp",
+     "signer_sha256": "d0417d7c227af06cac1ad27a1d5841fa65c69dba7a1507c0c182bc2349d46d4c",
+     "history": [],
+     "release": {
+      "tag": "v0.2.5",
+      "name": "WWE SmackDown! Here Comes the Pain v0.2.5",
+      "published_at": "2026-12-24T16:02:36Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/PotatoRecomp/HCTP-PS2Recomp/releases/tag/v0.2.5",
+      "asset": {
+       "name": "HCTP-Android.apk",
+       "url": "https://github.com/PotatoRecomp/HCTP-PS2Recomp/releases/download/v0.2.5/HCTP-Android.apk",
+       "size": 17925463,
+       "sha256": "aee50a6b454c4406a9568f0d9bb99dc09a144b7c67c4c2d2562f12a58ca439e4",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 7
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "An ISO or CHD of your disc.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-motogp-08",
+   "name": "MotoGP 08",
+   "game": "MotoGP 08",
+   "original_platform": "ps2",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/PotatoRecomp/MotoGP08-PS2Recomp",
+   "description": "MotoGP 08 for Android. You need your own copy of the game.",
+   "genres": [
+    "racing"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 29
+   },
+   "forks": [
+    {
+     "repo": "PotatoRecomp/MotoGP08-PS2Recomp",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "org.potatorecomp.motogp08",
+     "signer_sha256": "d0417d7c227af06cac1ad27a1d5841fa65c69dba7a1507c0c182bc2349d46d4c",
+     "history": [],
+     "release": {
+      "tag": "v0.1.0",
+      "name": "MotoGP 08 v0.1.0",
+      "published_at": "2026-12-24T10:37:39Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/PotatoRecomp/MotoGP08-PS2Recomp/releases/tag/v0.1.0",
+      "asset": {
+       "name": "MotoGP08-Android.apk",
+       "url": "https://github.com/PotatoRecomp/MotoGP08-PS2Recomp/releases/download/v0.1.0/MotoGP08-Android.apk",
+       "size": 21131436,
+       "sha256": "3bd2b6f6192abfd30ed82044b627439f1adcd9f39dcb4b00c0573983671322c3",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 1
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "An ISO or CHD of your disc.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-need-for-speed-porsche-unleashed",
+   "name": "Need for Speed: Porsche Unleashed",
+   "game": "Need for Speed: Porsche Unleashed",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/Second-Boot/Open-Unleashed",
+   "description": "Need for Speed: Porsche Unleashed for Android. You need your own copy of the game.",
+   "genres": [
+    "racing"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a",
+     "armeabi-v7a"
+    ],
+    "min_sdk": 26
+   },
+   "forks": [
+    {
+     "repo": "Second-Boot/Open-Unleashed",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.fussraider.openunleashed",
+     "signer_sha256": "b49b7cf38f6dd179841c72947ffcbefba4c2923ca473b5ffe96e2417918a04ee",
+     "history": [],
+     "release": {
+      "tag": "v0.4.0",
+      "name": "OpenUnleashed v0.4.0",
+      "published_at": "2026-12-20T14:14:12Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/Second-Boot/Open-Unleashed/releases/tag/v0.4.0",
+      "asset": {
+       "name": "OpenUnleashed-android-v0.4.0.apk",
+       "url": "https://github.com/Second-Boot/Open-Unleashed/releases/download/v0.4.0/OpenUnleashed-android-v0.4.0.apk",
+       "size": 40498772,
+       "sha256": "4710257a4e87295369dfdfc2698be80dd8f1abd0292ae5f3911c537a79879a46",
+       "abis": [
+        "arm64-v8a",
+        "armeabi-v7a"
+       ],
+       "version_code": 962902
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The PC game's folder.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-mad-dash-racing",
+   "name": "Mad Dash Racing",
+   "game": "Mad Dash Racing",
+   "original_platform": "xbox",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/wootbeer/maddashrecomp",
+   "description": "Mad Dash Racing for Android. You need your own copy of the game.",
+   "genres": [
+    "racing"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 30
+   },
+   "forks": [
+    {
+     "repo": "wootbeer/maddashrecomp",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "io.github.wootbeer.maddashrecomp",
+     "signer_sha256": "e1b376019bf9e8c103651482eef2547afff09f55bf85f73cb41912e5f1d7b619",
+     "history": [],
+     "release": {
+      "tag": "v0.2.0",
+      "name": "Mad Dash Recomp v0.2.0 (alpha)",
+      "published_at": "2026-12-21T01:24:54Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/wootbeer/maddashrecomp/releases/tag/v0.2.0",
+      "asset": {
+       "name": "MadDashRecomp-v0.2.0-android.apk",
+       "url": "https://github.com/wootbeer/maddashrecomp/releases/download/v0.2.0/MadDashRecomp-v0.2.0-android.apk",
+       "size": 12368220,
+       "sha256": "ac066bec230ab084c84315b7e4ca339f7a29f7a71cd65d2a1cee6d850300a9d5",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 200
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "An image of your disc.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-kid-icarus-uprising",
+   "name": "Kid Icarus: Uprising",
+   "game": "Kid Icarus: Uprising",
+   "original_platform": "3ds",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/Angle-Brackets/UprisingRecompiled",
+   "description": "Kid Icarus: Uprising for Android. You need your own copy of the game.",
+   "genres": [
+    "shooter"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 30
+   },
+   "forks": [
+    {
+     "repo": "Angle-Brackets/UprisingRecompiled",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "io.github.anglebrackets.uprisingrecompiled",
+     "signer_sha256": "d58662a28b26fe86bb9c65ed74f915717d6a382a9758f95444d093177518a917",
+     "history": [],
+     "release": {
+      "tag": "v0.4.3",
+      "name": "Kid Icarus: Uprising Recompiled v0.4.3 — Tirelessness",
+      "published_at": "2026-12-24T12:11:02Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/Angle-Brackets/UprisingRecompiled/releases/tag/v0.4.3",
+      "asset": {
+       "name": "uprising-recompiled-android-arm64-v8a.apk",
+       "url": "https://github.com/Angle-Brackets/UprisingRecompiled/releases/download/v0.4.3/uprising-recompiled-android-arm64-v8a.apk",
+       "size": 42445461,
+       "sha256": "95befdf3aa4e66dac749a708757f982424606520589b44c7396985c4bc99c3d8",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 9811438
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "Your own decrypted 3DS copy.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-ace-combat-5",
+   "name": "Ace Combat 5: The Unsung War",
+   "game": "Ace Combat 5: The Unsung War",
+   "original_platform": "ps2",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/ChunMargin/ac5recomp-android",
+   "description": "Ace Combat 5: The Unsung War for Android. You need your own copy of the game. An early test build.",
+   "genres": [
+    "simulation"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 29
+   },
+   "forks": [
+    {
+     "repo": "ChunMargin/ac5recomp-android",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.ac5recomp.android",
+     "signer_sha256": "922594d0c8bf2014c7dfd8961b107367bb6f0bba31a962fbdc7968d854725361",
+     "history": [],
+     "release": {
+      "tag": "v0.2.0-alpha",
+      "name": "v0.2.0-alpha — Very Early Development Preview (Android arm64-v8a)",
+      "published_at": "2026-12-20T06:02:44Z",
+      "prerelease": true,
+      "notes_url": "https://github.com/ChunMargin/ac5recomp-android/releases/tag/v0.2.0-alpha",
+      "asset": {
+       "name": "ac5-android-v0.2.0-alpha-arm64-v8a.apk",
+       "url": "https://github.com/ChunMargin/ac5recomp-android/releases/download/v0.2.0-alpha/ac5-android-v0.2.0-alpha-arm64-v8a.apk",
+       "size": 6076919,
+       "sha256": "e3d534719ffbe269b2904341ba8ee9c88f8a5e009f866b00195a428916ec0704",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 2
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "An ISO or CHD of the North American disc.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-chuchu-rocket",
+   "name": "ChuChu Rocket!",
+   "game": "ChuChu Rocket!",
+   "original_platform": "dreamcast",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/TideGear/ChuChu-Rocket-Re-Nyastered",
+   "description": "ChuChu Rocket! for Android. You need your own copy of the game.",
+   "genres": [
+    "puzzle"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 24
+   },
+   "forks": [
+    {
+     "repo": "TideGear/ChuChu-Rocket-Re-Nyastered",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.renyastered.ccr",
+     "signer_sha256": "9d1eaaa798b2a81377954d975a8666e3f074e24d494a59d9ba4445c81accda51",
+     "history": [],
+     "release": {
+      "tag": "v2026.12.24",
+      "name": "ChuChu Rocket! Re-Nyastered v2026.12.24",
+      "published_at": "2026-12-24T22:50:07Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/TideGear/ChuChu-Rocket-Re-Nyastered/releases/tag/v2026.12.24",
+      "asset": {
+       "name": "ChuChuRocketReNyastered-v2026.12.24-android-arm64.apk",
+       "url": "https://github.com/TideGear/ChuChu-Rocket-Re-Nyastered/releases/download/v2026.12.24/ChuChuRocketReNyastered-v2026.12.24-android-arm64.apk",
+       "size": 28983603,
+       "sha256": "053d58d54c50878120018ff7715215d129939c464d93d2ff8c456ad6f2c5e448",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 202612240
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "An image of your disc.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-seven-kingdoms",
+   "name": "Seven Kingdoms: Ancient Adversaries",
+   "game": "Seven Kingdoms: Ancient Adversaries",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/Kaos599/seven-kingdoms-android",
+   "description": "Seven Kingdoms: Ancient Adversaries for Android. Free: no other files needed.",
+   "genres": [
+    "strategy"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 24
+   },
+   "forks": [
+    {
+     "repo": "Kaos599/seven-kingdoms-android",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.sevenkfans.sevenkingdoms",
+     "signer_sha256": "56712e0173a87aae3bbc3788e58ae91474c94241e077dc931f35065e0a445e1f",
+     "history": [],
+     "release": {
+      "tag": "v2.15.7-android.2",
+      "name": "Seven Kingdoms for Android v2.15.7-android.2",
+      "published_at": "2026-10-12T17:08:50Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/Kaos599/seven-kingdoms-android/releases/tag/v2.15.7-android.2",
+      "asset": {
+       "name": "SevenKingdoms-2.15.7-android.2-arm64.apk",
+       "url": "https://github.com/Kaos599/seven-kingdoms-android/releases/download/v2.15.7-android.2/SevenKingdoms-2.15.7-android.2-arm64.apk",
+       "size": 96861316,
+       "sha256": "448a8e475c6b94e64ee746b540abaffbec351e6210b374d13d9ae3d281f4a4a5",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "pk-hired-guns",
+   "name": "Hired Guns",
+   "game": "Hired Guns",
+   "original_platform": "amiga",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/olivergrosche/superhiredguns-port",
+   "description": "Hired Guns for Android. You need your own copy of the game.",
+   "genres": [
+    "shooter"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 26
+   },
+   "forks": [
+    {
+     "repo": "olivergrosche/superhiredguns-port",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "io.github.olivergrosche.superhiredguns",
+     "signer_sha256": "fc85547431c212d8f320cd19c66f129070664a822867ab6b89aaf61b53dda08a",
+     "history": [],
+     "release": {
+      "tag": "v0.16.1",
+      "name": "SuperHiredGuns 0.16.1: kinder falls",
+      "published_at": "2026-12-25T13:40:22Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/olivergrosche/superhiredguns-port/releases/tag/v0.16.1",
+      "asset": {
+       "name": "SuperHiredGuns-0.16.1-android-arm64.apk",
+       "url": "https://github.com/olivergrosche/superhiredguns-port/releases/download/v0.16.1/SuperHiredGuns-0.16.1-android-arm64.apk",
+       "size": 1544909,
+       "sha256": "bcc4e6b6183ab2bd02a7b1a84c161710e5ecb742a47b72d8fe3d470a884e82ff",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 13
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "Your own Amiga copy.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-the-suffering",
+   "name": "The Suffering",
+   "game": "The Suffering",
+   "original_platform": "xbox",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/alexandercorp287/The-Suffering-Android",
+   "description": "The Suffering for Android. You need your own copy of the game.",
+   "genres": [
+    "horror"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 26
+   },
+   "forks": [
+    {
+     "repo": "alexandercorp287/The-Suffering-Android",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.suffering.recomp",
+     "signer_sha256": "1eec79d2ef2c9438d6086e082038ea7c99f7941fe2b36243d951956cf70c2e02",
+     "history": [],
+     "release": {
+      "tag": "v1.6.4-ru",
+      "name": "The Suffering Android 1.6.4 — Русская версия",
+      "published_at": "2026-12-19T00:19:46Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/alexandercorp287/The-Suffering-Android/releases/tag/v1.6.4-ru",
+      "asset": {
+       "name": "TheSuffering-Android-1.6.4-RU.apk",
+       "url": "https://github.com/alexandercorp287/The-Suffering-Android/releases/download/v1.6.4-ru/TheSuffering-Android-1.6.4-RU.apk",
+       "size": 9085658,
+       "sha256": "ce953f45bfe82e897f73497f3866ecb19a9353bb46cc846e95b2b8a2b4855a9e",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 3
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "An ISO of the North American disc.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-nox",
+   "name": "Nox",
+   "game": "Nox",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/Thanos1991/nox-android",
+   "description": "Nox for Android. You need your own copy of the game. Only for devices that still run 32-bit apps.",
+   "genres": [
+    "rpg"
+   ],
+   "requirements": {
+    "abi": [
+     "armeabi-v7a"
+    ],
+    "min_sdk": 28
+   },
+   "forks": [
+    {
+     "repo": "Thanos1991/nox-android",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "org.opennox.android",
+     "signer_sha256": "9c7833e15ad58e74f946b80c1f0973dcfc0ff06eec9c7f1159a5ad2948208bb8",
+     "history": [],
+     "release": {
+      "tag": "v1.0-clean-port",
+      "name": "OpenNox for Android — clean port v1.0",
+      "published_at": "2026-09-10T20:51:01Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/Thanos1991/nox-android/releases/tag/v1.0-clean-port",
+      "asset": {
+       "name": "opennox-android-clean-v1.apk",
+       "url": "https://github.com/Thanos1991/nox-android/releases/download/v1.0-clean-port/opennox-android-clean-v1.apk",
+       "size": 49674865,
+       "sha256": "92894d4f78e3631c9df03fea26dee4dcac06ec50d63b600e464f8dce45739d16",
+       "abis": [
+        "armeabi-v7a"
+       ],
+       "version_code": 1
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The game's folder, from GOG for example.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-until-then",
+   "name": "Until Then",
+   "game": "Until Then",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/willyouallow/until-then-android",
+   "description": "Until Then for Android. You need your own copy of the game.",
+   "genres": [
+    "adventure"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 24
+   },
+   "forks": [
+    {
+     "repo": "willyouallow/until-then-android",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.polychroma.untilport",
+     "signer_sha256": "b00dae0748575a14b15ea9d4002ae0733356607abe06cb2ee20e0b839a356a1f",
+     "history": [],
+     "release": {
+      "tag": "v1.7.0",
+      "name": "Until Then Android Loader v1.7.0",
+      "published_at": "2026-12-12T23:27:04Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/willyouallow/until-then-android/releases/tag/v1.7.0",
+      "asset": {
+       "name": "UntilThen-Loader.apk",
+       "url": "https://github.com/willyouallow/until-then-android/releases/download/v1.7.0/UntilThen-Loader.apk",
+       "size": 20971023,
+       "sha256": "7dafaa00cd524c746d1046c59299b5748857e16c12b4741a1b29b43fad87cd67",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 13
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The PC game's `.pck` file.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-ufc-undisputed-3",
+   "name": "UFC Undisputed 3",
+   "game": "UFC Undisputed 3",
+   "original_platform": "xbox360",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/RayluanSilva/ufc3-recomp",
+   "description": "UFC Undisputed 3 for Android. You need your own copy of the game. A test build.",
+   "genres": [
+    "sports"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 29
+   },
+   "forks": [
+    {
+     "repo": "RayluanSilva/ufc3-recomp",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.recomp.ufc3",
+     "signer_sha256": "3c7c52b7402e218f49f1d6db08626942a6693b8f09a521000abdd74fffc24acb",
+     "history": [],
+     "release": {
+      "tag": "v1.0.3",
+      "name": "UFC Undisputed 3 Recomp v1.0.3",
+      "published_at": "2026-12-24T19:28:01Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/RayluanSilva/ufc3-recomp/releases/tag/v1.0.3",
+      "asset": {
+       "name": "ufc3-v1.0.3.apk",
+       "url": "https://github.com/RayluanSilva/ufc3-recomp/releases/download/v1.0.3/ufc3-v1.0.3.apk",
+       "size": 80996130,
+       "sha256": "e7dd45dbda56587e2c4212cc8ccacf75d3aa1336b423f6e51a1dfdae66fbdab5",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 515067
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "An image of your disc.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-taito-type-x-games",
+   "name": "Taito Type X and X2 games",
+   "game": "Taito Type X and X2 games",
+   "original_platform": "arcade",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/PabloVSouza/typex2-recomp",
+   "description": "Taito Type X and X2 games for Android. You need your own copy of the game.",
+   "genres": [
+    "arcade"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 33
+   },
+   "forks": [
+    {
+     "repo": "PabloVSouza/typex2-recomp",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.typex2.recomp",
+     "signer_sha256": "c3ad53305cd75d80b555cc6a467d808d2cd1327b79d944a6920d58af5fc049e1",
+     "history": [],
+     "release": {
+      "tag": "v0.10.7",
+      "name": "typex2-recomp 0.10.7",
+      "published_at": "2026-12-24T12:21:48Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/PabloVSouza/typex2-recomp/releases/tag/v0.10.7",
+      "asset": {
+       "name": "typex2-android.apk",
+       "url": "https://github.com/PabloVSouza/typex2-recomp/releases/download/v0.10.7/typex2-android.apk",
+       "size": 14964705,
+       "sha256": "fc23a7936182f26fbf24b7ea1670e06fec5f106432aad84b3a7975e1e4058369",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 10007
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "Your own copy of each game.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-metroid-prime-trilogy",
+   "name": "Metroid Prime Trilogy",
+   "game": "Metroid Prime Trilogy",
+   "original_platform": "wii",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/linkfromhyrule/prime-recomp",
+   "description": "Metroid Prime Trilogy for Android. You need your own copy of the game. An early version.",
+   "genres": [
+    "shooter"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 29
+   },
+   "forks": [
+    {
+     "repo": "linkfromhyrule/prime-recomp",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "org.primerecomp.android",
+     "signer_sha256": "245ce29a37397a0ba0fbe9c664acf01c35b4c245b6fb66a648dc99041bde3fa0",
+     "history": [],
+     "release": {
+      "tag": "v0.1.0",
+      "name": "Prime Recomp 0.1.0 (early test version)",
+      "published_at": "2026-12-24T20:32:55Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/linkfromhyrule/prime-recomp/releases/tag/v0.1.0",
+      "asset": {
+       "name": "prime-recomp-0.1.0.apk",
+       "url": "https://github.com/linkfromhyrule/prime-recomp/releases/download/v0.1.0/prime-recomp-0.1.0.apk",
+       "size": 126901509,
+       "sha256": "418271d587effe53a58327d1d596d84dffd47452e2bf4666987d7ab6fcbe5a3a",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 1
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "An image of the North American disc.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-ford-racing-3",
+   "name": "Ford Racing 3",
+   "game": "Ford Racing 3",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/DonTejon/FR3",
+   "description": "Ford Racing 3 for Android. You need your own copy of the game. An early version.",
+   "genres": [
+    "racing"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 26
+   },
+   "forks": [
+    {
+     "repo": "DonTejon/FR3",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.fr3.bringup",
+     "signer_sha256": "830c0b9a1a8ee38761b13f86ca3bc4a360ee2da7d4c15ed0a2270009e6355661",
+     "history": [],
+     "release": {
+      "tag": "v0.1.10-hotfix.1",
+      "name": "FR3 0.1.10 - Split-screen and controller prompts hotfix",
+      "published_at": "2026-12-23T13:24:11Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/DonTejon/FR3/releases/tag/v0.1.10-hotfix.1",
+      "asset": {
+       "name": "FR3-Android-0.1.10.apk",
+       "url": "https://github.com/DonTejon/FR3/releases/download/v0.1.10-hotfix.1/FR3-Android-0.1.10.apk",
+       "size": 27181433,
+       "sha256": "25595ffed192bfb0f14c4c96a9f370cfe27954cbf2dfdac57068e74b9a65594b",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 27
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "The PC game's folder.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-battalion-wars",
+   "name": "Battalion Wars",
+   "game": "Battalion Wars",
+   "original_platform": "gamecube",
+   "type": "recomp",
+   "own": true,
+   "upstream": "https://github.com/thebabyhippo303/Batallion-Wars-recomp",
+   "description": "Battalion Wars for Android. You need your own copy of the game.",
+   "genres": [
+    "strategy"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 30
+   },
+   "forks": [
+    {
+     "repo": "thebabyhippo303/Batallion-Wars-recomp",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "org.nimbusrecomp.battalionwars",
+     "signer_sha256": "8c506896e29161326bd5f62cdf0bb0fc16d7331d08536de641822a5033b0942b",
+     "history": [],
+     "release": {
+      "tag": "v0.1.2",
+      "name": "Batallion Wars Recomp v0.1.2",
+      "published_at": "2026-12-24T18:52:07Z",
+      "prerelease": false,
+      "notes_url": "https://github.com/thebabyhippo303/Batallion-Wars-recomp/releases/tag/v0.1.2",
+      "asset": {
+       "name": "battalion-wars-g8we01-android-arm64.apk",
+       "url": "https://github.com/thebabyhippo303/Batallion-Wars-recomp/releases/download/v0.1.2/battalion-wars-g8we01-android-arm64.apk",
+       "size": 135120227,
+       "sha256": "4e9eca42e065e08442e3b294dd2102129173700d0e575160baa781a85855f991",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 102
+      }
+     }
+    }
+   ],
+   "assets": [
+    {
+     "id": "files",
+     "label": "Your copy of the game",
+     "manual": true,
+     "delivery": {
+      "mode": "in_app_picker"
+     },
+     "instructions_md": "An image of the North American disc.\n\nThe port asks for it when you open it.\n"
+    }
+   ]
+  },
+  {
+   "id": "pk-cataclysm-dda",
+   "name": "Cataclysm: Dark Days Ahead",
+   "game": "Cataclysm: Dark Days Ahead",
+   "original_platform": "pc",
+   "type": "source-port",
+   "own": true,
+   "upstream": "https://github.com/CleverRaven/Cataclysm-DDA",
+   "description": "Cataclysm: Dark Days Ahead for Android. Free: no other files needed.",
+   "genres": [
+    "rpg"
+   ],
+   "requirements": {
+    "abi": [
+     "arm64-v8a"
+    ],
+    "min_sdk": 24
+   },
+   "forks": [
+    {
+     "repo": "CleverRaven/Cataclysm-DDA",
+     "asset_pattern": "(?i)\\.apk$",
+     "package": "com.cleverraven.cataclysmdda.experimental",
+     "signer_sha256": "6568fce80add6c9e59662816ba164c1cebab351ab6c7271af1c8514a6b3fe48c",
+     "history": [],
+     "release": {
+      "tag": "cdda-experimental-2026-12-25-1843",
+      "name": "Cataclysm-DDA experimental build 2026-12-25-1843",
+      "published_at": "2026-12-25T18:43:20Z",
+      "prerelease": true,
+      "notes_url": "https://github.com/CleverRaven/Cataclysm-DDA/releases/tag/cdda-experimental-2026-12-25-1843",
+      "asset": {
+       "name": "cdda-android-x64-2026-12-25-1843.apk",
+       "url": "https://github.com/CleverRaven/Cataclysm-DDA/releases/download/cdda-experimental-2026-12-25-1843/cdda-android-x64-2026-12-25-1843.apk",
+       "size": 384672206,
+       "sha256": "a6b6cc0d897b9057870c5f6db58d4352c4b632040037511fcfc7a8ee49c041b1",
+       "abis": [
+        "arm64-v8a"
+       ],
+       "version_code": 34446
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -54,7 +54,8 @@ data class PcFilter(
 
     private fun order(): Comparator<PcEntry> {
         fun by(down: Boolean, value: (GameInfo) -> Long): Comparator<PcEntry> = Comparator { a, b ->
-            val x = a.info?.let(value) ?: 0; val y = b.info?.let(value) ?: 0
+            // Below 0: the store was asked and doesn't say, so it isn't known either.
+            val x = a.info?.let(value)?.coerceAtLeast(0) ?: 0; val y = b.info?.let(value)?.coerceAtLeast(0) ?: 0
             when {
                 x == y -> 0
                 x == 0L -> 1

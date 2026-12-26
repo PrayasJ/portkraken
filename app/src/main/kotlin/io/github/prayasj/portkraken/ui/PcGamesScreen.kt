@@ -34,6 +34,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -89,6 +91,7 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
     }
     val infos by app.gameInfos.infos.collectAsStateWithLifecycle()
     val looking by app.gameInfos.work.collectAsStateWithLifecycle()
+    val sizing by app.gameInfos.sizing.collectAsStateWithLifecycle()
     LaunchedEffect(games.map { it.key }.hashCode()) {
         // Once the names kept of Steam's and GOG's games are read, so that all stores are asked together.
         if (games.isNotEmpty() && (known.isNotEmpty() || steam.isEmpty() && gog.isEmpty())) app.gameInfos.refresh(games)
@@ -96,11 +99,19 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
     LaunchedEffect(epic.size) { if (epic.isNotEmpty()) runCatching { app.epic.completeCovers() }.onFailure { if (it is CancellationException) throw it } }
     var filterText by rememberSaveable { mutableStateOf("") }
     val filter = remember(filterText) { PcFilter.decode(filterText) }
-    fun change(next: PcFilter) { filterText = next.encode() }
+    val grid = rememberLazyGridState()
+    val scope = rememberCoroutineScope()
+    // Another order or choice starts from its top, not where the first game shown before went.
+    fun change(next: PcFilter) { filterText = next.encode(); scope.launch { grid.scrollToItem(0) } }
     var filtering by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
-    val here by app.windowsGames.games.collectAsStateWithLifecycle()
+    val begun by app.windowsGames.games.collectAsStateWithLifecycle()
+    val downloads by app.gameDownloads.items.collectAsStateWithLifecycle()
+    // Whole ones only, as on a game's own page: not one still downloading, or whose download was cancelled.
+    val here = remember(begun, games, downloads.mapValues { it.value.status == GameDownloads.Status.Done }) {
+        games.filter { it.key in begun && downloads[app.windowsGames.jobKey(it)]?.status == GameDownloads.Status.Done }.map { it.key }.toSet()
+    }
     val entries = remember(games, infos, here) { games.map { PcEntry(it.key, it.title, it.source.id, it.key in here, infos[it.key]) } }
     val byKey = remember(games) { games.associateBy { it.key } }
     val shown = remember(entries, filter, query, byKey) {
@@ -108,7 +119,6 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
         // By name, what is on the device comes first.
         (if (filter.sort == PcSort.NAME) found.sortedByDescending { it.installed } else found).mapNotNull { byKey[it.key] }
     }
-    val grid = rememberLazyGridState()
     var openKey by rememberSaveable { mutableStateOf<String?>(null) }
     openKey?.let(byKey::get)?.let { game ->
         PcGamePage(game, infos[game.key], onTag = { tag -> openKey = null; query = ""; change(PcFilter(with = setOf(tag), sort = PcSort.POPULAR)) }) { openKey = null }
@@ -166,6 +176,8 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium, color = p.muted,
                 )
                 looking?.let { w -> if (work == null) ShortWait(stringResource(R.string.pcf_reading, w.done, w.total)) }
+                if (sizing > 0 && looking == null && work == null && (filter.sizes.isNotEmpty() || filter.sort == PcSort.SMALLEST || filter.sort == PcSort.BIGGEST))
+                    ShortWait(stringResource(R.string.pcf_sizing))
                 work?.let { w ->
                     if (w.failed) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(stringResource(R.string.pc_failed), style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.weight(1f))

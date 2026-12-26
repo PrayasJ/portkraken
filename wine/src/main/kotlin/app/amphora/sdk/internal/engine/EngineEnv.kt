@@ -18,6 +18,7 @@ internal fun engineEnv(
     prefixDir: File,
     cacheDir: File? = null,
     recordShaders: Boolean = false,
+    adreno: Int? = null,
 ): Map<String, String> = linkedMapOf<String, String>(
     "WINEPREFIX" to prefixDir.path,
     "LD_LIBRARY_PATH" to runtime.libraryPath.joinToString(":") { it.path },
@@ -39,6 +40,9 @@ internal fun engineEnv(
         // Turnip, the one GPU driver (D4): Wine's display driver opens it instead of the
         // system's Vulkan driver.
         put("WINE_ANDROID_VULKAN_HAL", File(runtime.dir, it.vulkanDriver).path)
+        // Without it this Mesa and the screen disagree on where a compressed image keeps its flags on
+        // an Adreno 735: many frames show as black with scattered blocks. Newer Mesa sets it itself.
+        if (adreno == 735) put("FD_DEV_FEATURES", "enable_tp_ubwc_flag_hint=1")
         if (it.wgl != null) {
             // Force Zink over Vulkan rather than allowing a silent fallback to softpipe.
             put("GALLIUM_DRIVER", "zink")

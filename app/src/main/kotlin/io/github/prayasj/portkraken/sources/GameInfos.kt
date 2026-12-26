@@ -18,6 +18,7 @@ import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.CoroutineExceptionHandler
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import okhttp3.Dispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,11 +46,18 @@ class GameInfos(private val app: PortKrakenApplication) {
     @Volatile private var tags: Map<Int, String> = emptyMap()
     @Volatile private var loaded = false
     private var running = false
+    /** What Steam said a game takes, by its id there; and those asked, so that none is asked twice. */
+    private val told = ConcurrentHashMap<Int, Long>()
+    private val asked: MutableSet<Int> = ConcurrentHashMap.newKeySet()
+    private val sizeSlots = Semaphore(4)
+    private val _sizing = MutableStateFlow(0)
     private var next: List<PcGame>? = null
 
     /** By [PcGame.key]; an empty one for a game no store page was found of. */
     val infos: StateFlow<Map<String, GameInfo>> = _infos.asStateFlow()
     val work: StateFlow<PcLibrary.Work?> = _work.asStateFlow()
+    /** Above 0 while sizes are being asked. */
+    val sizing: StateFlow<Int> = _sizing.asStateFlow()
 
     /** Looks up those of [games] not known yet. Can be called again at any time. */
     fun refresh(games: List<PcGame>) {
@@ -83,25 +91,34 @@ class GameInfos(private val app: PortKrakenApplication) {
         if (missing.isNotEmpty() && tags.isEmpty()) tags = StoreInfo.tagNames(get(TAGS))
         val done = AtomicInteger()
         fun add(found: Map<String, GameInfo>, asked: Int) {
-            _infos.update { it + found }
+            _infos.update { all -> all + found.mapValues { (key, i) -> withSize(key, i) } }
             _work.value = PcLibrary.Work(done.addAndGet(asked), missing.size)
             save()
         }
         // The stores side by side; one that fails doesn't stop the others.
         supervisorScope {
+            // The sizes at the same time: a game from Steam is known by its id right away, others once found there.
+            launch(quiet) {
+                val now = _infos.value
+                sizes(games.filter { (now[it.key]?.bytes ?: 0L) == 0L }.map { if (it.source == FileSource.STEAM) it.id.toInt() else now[it.key]?.steam ?: 0 }.distinct())
+            }
             missing.groupBy { it.source }.forEach { (source, list) ->
                 launch(quiet) {
-                    list.chunked(BATCH).forEach { batch -> add(ask(source, batch), batch.size) }
+                    list.chunked(BATCH).forEach { batch ->
+                        val found = ask(source, batch)
+                        add(found, batch.size)
+                        if (source != FileSource.STEAM) this@supervisorScope.launch(quiet) { sizes(found.values.map { it.steam }.distinct()) }
+                    }
                 }
             }
         }
-        sizes(games)
+        save()
     }
 
     /** Looks up a game whose page was opened before its turn came. */
     fun first(game: PcGame) {
         if (!loaded || tags.isEmpty() || game.key in _infos.value) return
-        scope.launch(quiet) { val found = ask(game.source, listOf(game)); _infos.update { found + it } }
+        scope.launch(quiet) { val found = ask(game.source, listOf(game)); _infos.update { all -> found.mapValues { (key, i) -> withSize(key, i) } + all }; sizes(found.values.map { it.steam }) }
     }
 
     private val quiet = CoroutineExceptionHandler { _, e -> Log.w("GameInfos", "Stopped: ${e.javaClass.simpleName}") }
@@ -124,24 +141,35 @@ class GameInfos(private val app: PortKrakenApplication) {
     private fun search(title: String) = SEARCH.toHttpUrl().newBuilder().addQueryParameter("term", title)
         .addQueryParameter("l", "english").addQueryParameter("cc", "US").build().toString()
 
-    /** Sizes come from Steam's own service, which needs the player's sign-in. */
-    private suspend fun sizes(games: List<PcGame>) {
-        if (app.steam.login.value?.expired != false) return
-        val all = _infos.value
-        val without = games.filter { g -> all[g.key]?.let { it.steam != 0 && it.bytes == 0L } == true }
-        if (without.isEmpty()) return
-        app.steam.withSession { s ->
-            without.chunked(BATCH).forEach { batch ->
-                val found = s.sizes(batch.map { all.getValue(it.key).steam }.distinct())
-                _infos.update { now ->
-                    now + batch.mapNotNull { g ->
-                        val i = now[g.key] ?: return@mapNotNull null
-                        // -1: asked, and Steam doesn't say.
-                        if (i.bytes > 0) null else g.key to i.copy(bytes = found[i.steam]?.takeIf { it > 0 } ?: -1, roughSize = g.source != FileSource.STEAM)
+    /** [i] with its size, if Steam already told it. */
+    private fun withSize(key: String, i: GameInfo): GameInfo = if (i.bytes != 0L || i.steam == 0) i else
+        told[i.steam]?.let { i.copy(bytes = it, roughSize = !key.startsWith(FileSource.STEAM.id + ":")) } ?: i
+
+    /** Asks the sizes of [ids]. They come from Steam's own service, which needs the player's sign-in. */
+    private suspend fun sizes(ids: List<Int>) {
+        val wanted = ids.filter { it != 0 && asked.add(it) }
+        if (wanted.isEmpty()) return
+        if (app.steam.login.value?.expired != false) { asked.removeAll(wanted.toSet()); return }
+        _sizing.update { it + 1 }
+        try {
+            supervisorScope {
+                wanted.chunked(SIZES).forEach { batch ->
+                    launch(quiet) {
+                        try {
+                            val found = sizeSlots.withPermit { app.steam.withSession { it.sizes(batch) } }
+                            // -1: asked, and Steam doesn't say.
+                            batch.forEach { told[it] = found[it] ?: -1 }
+                            _infos.update { all -> all.mapValues { (key, i) -> withSize(key, i) } }
+                            save()
+                        } finally {
+                            // Asked again the next time when it didn't answer.
+                            asked.removeAll(batch.filterNot(told::containsKey).toSet())
+                        }
                     }
                 }
-                save()
             }
+        } finally {
+            _sizing.update { it - 1 }
         }
     }
 
@@ -196,11 +224,12 @@ class GameInfos(private val app: PortKrakenApplication) {
     @Synchronized
     private fun save() {
         val temp = File(file.path + ".tmp")
-        runCatching { temp.writeText(SavedInfos(tags, _infos.value).encode()); temp.renameTo(file) }
+        runCatching { temp.writeText(SavedInfos(tags, _infos.value, SavedInfos.SIZES).encode()); temp.renameTo(file) }
     }
 
     private companion object {
         const val BATCH = 40
+        const val SIZES = 100
         const val ITEMS = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/"
         const val TAGS = "https://store.steampowered.com/tagdata/populartags/english"
         const val SEARCH = "https://store.steampowered.com/api/storesearch/"

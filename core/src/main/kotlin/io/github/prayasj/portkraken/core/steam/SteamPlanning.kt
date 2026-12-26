@@ -60,6 +60,13 @@ sealed interface DepotChoice {
  * English), or exactly the catalog's `steam.depots`; on the catalog's branch (public by default).
  */
 object SteamDepots {
+    /**
+     * What a depot takes to download, of the two sizes Steam gives; 0 when it gives none. For some older
+     * games the first is nonsense (thousands of GB), and nothing is bigger packed than unpacked.
+     */
+    fun downloadSize(download: Long?, unpacked: Long?): Long =
+        listOfNotNull(download, unpacked).filter { it > 0 }.minOrNull() ?: 0
+
     fun choose(
         depots: List<SteamDepot>,
         branches: List<SteamBranch>,

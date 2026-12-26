@@ -41,12 +41,23 @@ data class GameInfo(
 
 /** What is kept on the device: the names of Steam's tags and each game's information, by its key. */
 @Serializable
-data class SavedInfos(val tags: Map<Int, String> = emptyMap(), val infos: Map<String, GameInfo> = emptyMap()) {
+data class SavedInfos(
+    val tags: Map<Int, String> = emptyMap(),
+    val infos: Map<String, GameInfo> = emptyMap(),
+    /** How the sizes were read; those read an older way are asked again. */
+    val sizesRead: Int = 0,
+) {
     fun encode(): String = json.encodeToString(serializer(), this)
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
-        fun decode(text: String): SavedInfos? = runCatching { json.decodeFromString(serializer(), text) }.getOrNull()
+        /** 1: some of Steam's download sizes are far too big, and are no longer believed. */
+        const val SIZES = 1
+
+        fun decode(text: String): SavedInfos? = runCatching { json.decodeFromString(serializer(), text) }.getOrNull()?.let { s ->
+            if (s.sizesRead >= SIZES) s
+            else s.copy(infos = s.infos.mapValues { (_, i) -> if (i.steam != 0) i.copy(bytes = 0) else i }, sizesRead = SIZES)
+        }
     }
 }
 

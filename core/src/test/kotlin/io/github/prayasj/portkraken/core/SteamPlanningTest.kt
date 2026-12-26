@@ -97,6 +97,14 @@ class SteamPlanningTest {
     }
 
     @Test
+    fun aDownloadIsNeverBiggerThanWhatItUnpacksTo() {
+        assertEquals(37_029_754_169, SteamDepots.downloadSize(35_451_106_979_112, 37_029_754_169))
+        assertEquals(10L, SteamDepots.downloadSize(10, 20))
+        assertEquals(20L, SteamDepots.downloadSize(null, 20))
+        assertEquals(0L, SteamDepots.downloadSize(null, 0))
+    }
+
+    @Test
     fun resumeAtTheFirstChunkNotFullyWritten() {
         val chunks = listOf(SteamChunkSpan(0, 100), SteamChunkSpan(200, 100), SteamChunkSpan(100, 100))
         assertEquals(0 to 0L, SteamChunks.resumeAt(chunks, 0))

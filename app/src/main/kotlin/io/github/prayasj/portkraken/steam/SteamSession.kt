@@ -30,6 +30,7 @@ import `in`.dragonbra.javasteam.types.DepotManifest
 import `in`.dragonbra.javasteam.types.KeyValue
 import io.github.prayasj.portkraken.core.steam.SteamBranch
 import io.github.prayasj.portkraken.core.steam.SteamDepot
+import io.github.prayasj.portkraken.core.steam.SteamDepots
 import io.github.prayasj.portkraken.core.steam.SteamLicense
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -233,7 +234,7 @@ class SteamSession : Closeable {
                 val language = config["language"].value.orEmpty()
                 d.name?.toIntOrNull() != null && d["dlcappid"].value == null && !d["sharedinstall"].asBoolean(false) && d["depotfromapp"].value == null &&
                     (os.isEmpty() || "windows" in os) && (language.isEmpty() || language == "english") && config["osarch"].value != "32"
-            }.sumOf { d -> d["manifests"]["public"].let { it["download"].value ?: it["size"].value }?.toLongOrNull() ?: 0L }
+            }.sumOf { d -> d["manifests"]["public"].let { SteamDepots.downloadSize(it["download"].value?.toLongOrNull(), it["size"].value?.toLongOrNull()) } }
         }.filterValues { it > 0 }
     }
 

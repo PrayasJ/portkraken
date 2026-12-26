@@ -387,10 +387,15 @@ internal object SessionHost : WindowTree.Events {
                 SessionGamepad(
                     context = app,
                     log = log::line,
-                    onPhysicalCountChanged = { count -> _ui.update { it?.copy(physicalGamepads = count) } },
+                    onPhysicalCountChanged = { count ->
+                        val before = _ui.value?.physicalGamepads ?: 0
+                        _ui.update { it?.copy(physicalGamepads = count) }
+                        if ((before == 0) != (count == 0)) followControllers()
+                    },
                 ).also { it.start() }
             // Before the game starts: many only look for controllers then.
-            restoreVirtualGamepad()
+            padFollows = true
+            followControllers()
             stage(Stage.Launch)
 
             val process =
@@ -590,10 +595,15 @@ internal object SessionHost : WindowTree.Events {
         appContext?.getSharedPreferences(UX_PREFS, Context.MODE_PRIVATE)?.edit(action = change)
     }
 
-    /** The on-screen buttons come back by themselves in a game they were used in. */
-    private fun restoreVirtualGamepad() {
+    /** Whether the on-screen buttons come and go with the controllers; not before the session is up or while it ends. */
+    private var padFollows = false
+
+    /** The on-screen buttons show while no controller is connected, unless the player turned them off in this game. */
+    private fun followControllers() {
+        if (!padFollows) return
         val prefs = appContext?.getSharedPreferences(UX_PREFS, Context.MODE_PRIVATE) ?: return
-        if (prefs.getBoolean(KEY_PAD + _ui.value?.gameId, false)) setVirtualGamepad(true)
+        val ui = _ui.value ?: return
+        showVirtualGamepad(ui.physicalGamepads == 0 && prefs.getBoolean(KEY_PAD + ui.gameId, true))
     }
 
     @MainThread
@@ -673,7 +683,14 @@ internal object SessionHost : WindowTree.Events {
     fun setVirtualGamepad(enabled: Boolean) {
         val current = _ui.value?.virtualGamepad ?: false
         if (enabled == current) return
-        keep { putBoolean(KEY_PAD + _ui.value?.gameId, enabled) }
+        // With a controller connected, turning them on or off is for now and not for the next time.
+        if (_ui.value?.physicalGamepads == 0) keep { putBoolean(KEY_PAD + _ui.value?.gameId, enabled) }
+        showVirtualGamepad(enabled)
+    }
+
+    @MainThread
+    private fun showVirtualGamepad(enabled: Boolean) {
+        if (enabled == (_ui.value?.virtualGamepad ?: false)) return
         if (enabled) {
             if (connectVirtualGamepad(OVERLAY_GAMEPAD_ID, OVERLAY_GAMEPAD_NAME, hasRumble = false)) {
                 _ui.update { it?.copy(virtualGamepad = true) }
@@ -814,6 +831,7 @@ internal object SessionHost : WindowTree.Events {
         contentSettleJob = null
         heartbeat?.cancel()
         heartbeat = null
+        padFollows = false
         gamepad?.stop()
         gamepad = null
         network?.stop()
@@ -842,6 +860,7 @@ internal object SessionHost : WindowTree.Events {
         contentSettleJob = null
         heartbeat?.cancel()
         heartbeat = null
+        padFollows = false
         gamepad?.stop()
         gamepad = null
         network?.stop()

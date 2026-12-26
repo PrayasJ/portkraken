@@ -6,6 +6,7 @@ import io.github.prayasj.portkraken.core.library.PcEntry
 import io.github.prayasj.portkraken.core.library.PcFilter
 import io.github.prayasj.portkraken.core.library.PcSize
 import io.github.prayasj.portkraken.core.library.PcSort
+import io.github.prayasj.portkraken.core.library.SavedInfos
 import io.github.prayasj.portkraken.core.library.StoreInfo
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -71,6 +72,14 @@ class GameInfoTest {
         assertEquals("A\nB [1] c", StoreInfo.plain("<h1 class=\"x\">A</h1>B [1] <a href=\"u\">c</a>").replace("\n\n", "\n"))
     }
 
+    @Test
+    fun sizesReadTheOldWayAreAskedAgain() {
+        val old = SavedInfos.decode("""{"infos":{"steam:1":{"steam":1,"bytes":35496196000000},"gog:2":{"bytes":5}}}""")!!
+        assertEquals(listOf(0L, 5L), old.infos.values.map { it.bytes })
+        val now = SavedInfos(infos = mapOf("steam:1" to GameInfo(steam = 1, bytes = 7)), sizesRead = SavedInfos.SIZES)
+        assertEquals(7L, SavedInfos.decode(now.encode())!!.infos.values.single().bytes)
+    }
+
     private fun game(key: String, store: String = "steam", installed: Boolean = false, info: GameInfo? = GameInfo()) = PcEntry(key, key, store, installed, info)
 
     @Test
@@ -94,6 +103,10 @@ class GameInfoTest {
         assertEquals("abc", keys(PcFilter(sort = PcSort.SCORE)))
         assertEquals("bac", keys(PcFilter(sort = PcSort.SMALLEST)))
         assertEquals("abc", keys(PcFilter(sort = PcSort.BIGGEST)))
+        // A store that was asked and doesn't say (-1) is no small size.
+        val unknown = game("0", info = GameInfo(bytes = -1))
+        assertEquals("ba0c", PcFilter(sort = PcSort.SMALLEST).apply(all + unknown).joinToString("") { it.key })
+        assertEquals("ab0c", PcFilter(sort = PcSort.BIGGEST).apply(all + unknown).joinToString("") { it.key })
         assertEquals("RPG" to 2, PcFilter.genres(all).first())
         assertTrue(PcFilter.tags(all).none { it.first == "RPG" })
     }

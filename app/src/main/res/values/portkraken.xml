@@ -267,6 +267,7 @@
         <item quantity="one">%1$d game \u2022 %2$s</item>
         <item quantity="other">%1$d games \u2022 %2$s</item>
     </plurals>
+    <string name="pcf_sizing">Asking for the sizes of your games\u2026</string>
     <string name="pcf_reading">Reading about your games\u2026 %1$d of %2$d</string>
     <string name="pc_get_engine">Get the Windows engine (%1$s)</string>
     <string name="pc_no_title">PC games can\u2019t run on this device</string>

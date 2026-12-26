@@ -4,6 +4,7 @@ import android.content.Context
 import app.amphora.sdk.R
 import app.amphora.sdk.container.PrefixStore
 import app.amphora.sdk.engine.Component
+import app.amphora.sdk.engine.DeviceProbe
 import app.amphora.sdk.engine.InstalledRuntime
 import app.amphora.sdk.engine.Recipe
 import app.amphora.sdk.internal.AmphoraPaths
@@ -17,6 +18,8 @@ import app.amphora.sdk.session.LaunchTarget
 import app.amphora.sdk.settings.EffectiveConfig
 import app.amphora.sdk.settings.Resolution
 import app.amphora.sdk.settings.SettingsRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -44,6 +47,9 @@ internal class SessionPlanner(
     private val drives: () -> List<DriveMount> = { PrefixDrives.discover(context) },
     private val screen: () -> ScreenSize,
 ) {
+    /** The graphics chip's number, asked once. */
+    private val adreno: Int? by lazy { context?.let { DeviceProbe.probe(it, paths.root).adreno } }
+
     suspend fun plan(target: LaunchTarget, runtime: InstalledRuntime, now: Long = System.currentTimeMillis()): Plan {
         val game = (target as? LaunchTarget.Play)?.game
         val resolved = settings.resolve(game)
@@ -54,7 +60,7 @@ internal class SessionPlanner(
         val config =
             EffectiveConfig.build(
                 resolved,
-                engineEnv(paths, runtime, prefixDir, cacheDir, recordShaders = game != null),
+                engineEnv(paths, runtime, prefixDir, cacheDir, recordShaders = game != null, adreno = withContext(Dispatchers.IO) { adreno }),
                 game?.detectedAppId,
                 engineDllOverrides(runtime),
             )

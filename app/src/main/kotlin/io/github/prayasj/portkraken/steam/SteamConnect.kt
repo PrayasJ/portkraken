@@ -218,7 +218,15 @@ class SteamConnect(private val account: SteamAccount, private val scope: Corouti
         val everyMs = (auth.pollingInterval * 1000).toLong().coerceIn(1_000L, 10_000L)
         val until = System.currentTimeMillis() + APPROVAL_MS
         while (true) {
-            auth.pollAuthSessionStatus().await()?.let { return it }
+            try {
+                // While the player is in the Steam app, Android may close PortKraken's connection. The sign-in outlives it.
+                session?.takeIf { !it.isConnected }?.connect()
+                auth.pollAuthSessionStatus().await()?.let { return it }
+            } catch (e: AsyncJobFailedException) {
+                if (System.currentTimeMillis() > until) throw e
+            } catch (e: SteamException) {
+                if (e.reason != SteamException.Reason.UNREACHABLE || System.currentTimeMillis() > until) throw e
+            }
             if (System.currentTimeMillis() > until) throw AuthenticationException("No approval", EResult.Expired)
             // Wake early when a code is typed, so it's sent right away.
             val code = pendingCode

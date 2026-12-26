@@ -91,6 +91,8 @@ class SteamSession : Closeable {
     private var cdn: Client? = null
     private var servers: List<Server> = emptyList()
 
+    val isConnected: Boolean get() = client.isConnected
+
     /** The account's id (the low 32 bits of its steamid), once signed in. */
     var accountId: Long = 0
         private set

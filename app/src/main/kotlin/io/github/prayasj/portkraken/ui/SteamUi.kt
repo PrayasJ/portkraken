@@ -1,5 +1,8 @@
 package io.github.prayasj.portkraken.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.compose.foundation.background
@@ -56,6 +59,15 @@ fun SteamSection() {
     val detail by connect.detail.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var note by remember { mutableStateOf<String?>(null) }
+    val steamHere = remember(step) { SteamApp.canApprove(context) }
+    // The sign-in goes on to the Steam app by itself once its link is there.
+    var handOver by remember { mutableStateOf(false) }
+    LaunchedEffect(step) {
+        val qr = step as? SteamConnect.Step.Qr
+        if (handOver && qr != null) { handOver = false; SteamApp.approve(context, qr.url) }
+        else if (step is SteamConnect.Step.Idle || step is SteamConnect.Step.Credentials) handOver = false
+    }
+    fun start(inApp: Boolean) { note = null; connect.startQr(); handOver = inApp }
     var name by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
@@ -81,7 +93,7 @@ fun SteamSection() {
         val signedOut = stringResource(R.string.steam_signed_out)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (current.expired) {
-                Button(onClick = { note = null; connect.startQr() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_reconnect)) }
+                Button(onClick = { start(steamHere) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_reconnect)) }
             } else {
                 OutlinedButton(onClick = {
                     scope.launch {
@@ -113,7 +125,10 @@ fun SteamSection() {
         SteamConnect.Step.Idle, is SteamConnect.Step.Done -> {
             Text(stringResource(R.string.steam_help), style = MaterialTheme.typography.bodyLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { note = null; connect.startQr() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_qr)) }
+                if (steamHere) {
+                    Button(onClick = { start(true) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_app)) }
+                    OutlinedButton(onClick = { start(false) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_qr)) }
+                } else Button(onClick = { start(false) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_qr)) }
                 OutlinedButton(onClick = { connect.showCredentials() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_password)) }
             }
         }
@@ -125,7 +140,10 @@ fun SteamSection() {
                 listOf(stringResource(R.string.steam_qr_step1), stringResource(R.string.steam_qr_step2), stringResource(R.string.steam_qr_step3)),
             ) {
                 SearchWait(stringResource(R.string.steam_qr_waiting))
-                Text(stringResource(R.string.steam_qr_same_device), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (steamHere) {
+                    Text(stringResource(R.string.steam_qr_app_here), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Button(onClick = { SteamApp.approve(context, s.url) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_open_app)) }
+                } else Text(stringResource(R.string.steam_qr_same_device), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = { connect.showCredentials() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_password)) }
@@ -165,6 +183,22 @@ fun SteamSection() {
                 TextButton(onClick = { connect.cancel() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
             }
         }
+    }
+}
+
+/** The Steam app on this device. The code it would scan is a link it also opens. */
+private object SteamApp {
+    private const val PACKAGE = "com.valvesoftware.android.steam.community"
+    private const val LINKS = "https://s.team/q/"
+
+    private fun intent(link: String) = Intent(Intent.ACTION_VIEW, link.toUri()).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(PACKAGE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    fun canApprove(context: Context): Boolean = intent(LINKS + "1/1").resolveActivity(context.packageManager) != null
+
+    fun approve(context: Context, link: String) {
+        if (!link.startsWith(LINKS)) return
+        // Without it, the code is still on the screen.
+        try { context.startActivity(intent(link)) } catch (_: ActivityNotFoundException) {}
     }
 }
 

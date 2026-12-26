@@ -20,6 +20,8 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- To hand a Steam sign-in to the Steam app on this device. -->
+        <package android:name="com.valvesoftware.android.steam.community" />
     </queries>
 
     <!-- PortKraken works with touch or a gamepad; neither is required. -->

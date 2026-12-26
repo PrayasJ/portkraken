@@ -166,6 +166,9 @@
     <string name="steam_qr_step2">Tap the Steam Guard shield, then Scan a QR code.</string>
     <string name="steam_qr_step3">Point it at this code and approve the sign-in.</string>
     <string name="steam_qr_waiting">Waiting for your phone…</string>
+    <string name="steam_sign_in_app">Sign in with the Steam app</string>
+    <string name="steam_open_app">Open the Steam app</string>
+    <string name="steam_qr_app_here">The Steam app is on this device: approve the sign-in there, then come back. No scanning needed.</string>
     <string name="steam_qr_same_device">Is the Steam app on this same device? Use your name and password instead.</string>
     <string name="romm_qr_description">QR code to connect to your RomM server</string>
     <string name="romm_qr_step1">Scan this code with a device where you are signed in to RomM.</string>

@@ -344,7 +344,7 @@ class GameDownloads(
             is DownloadJob.Outcome.Failed, is DownloadJob.Outcome.BadHash -> if (_items.value.containsKey(key)) {
                 val bytes = job.doneBytes()
                 val wait = retry.after(outcome, bytes)
-                Log.i("GameDownloads", "stopped by ${(outcome as? DownloadJob.Outcome.Failed)?.reason ?: "a damaged file"}, again in $wait ms")
+                Log.i("GameDownloads", "stopped by ${(outcome as? DownloadJob.Outcome.Failed)?.reason ?: "a damaged file, ${(outcome as? DownloadJob.Outcome.BadHash)?.path?.substringAfterLast('/')}"}, again in $wait ms")
                 if (wait != null) {
                     set(key, Status.Waiting(DownloadRules.Wait.NETWORK, bytes, item.plan.totalBytes))
                     return wait

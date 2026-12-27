@@ -161,7 +161,8 @@ class DownloadJob(
             var left = size
             while (left > 0) {
                 if (stopping()) return false
-                val n = input.read(buffer)
+                // Never past [size]: the file may hold the start of a chunk that will be fetched anew.
+                val n = input.read(buffer, 0, minOf(left, buffer.size.toLong()).toInt())
                 if (n < 0) break
                 block(buffer, n)
                 left -= n

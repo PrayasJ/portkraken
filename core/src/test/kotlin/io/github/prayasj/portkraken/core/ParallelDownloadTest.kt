@@ -71,6 +71,20 @@ class ParallelDownloadTest {
         assertFalse(File(dir, "dir/file1.bin.part").exists())
     }
 
+    /** Stopped in the middle of a chunk: what is there of it must not count in the file's SHA-1. */
+    @Test
+    fun resumedInsideAChunkTheHashStillMatches() {
+        val dir = Files.createTempDirectory("mid").toFile()
+        val hashed = plan.copy(files = plan.files.map { f ->
+            f.copy(sha1 = java.security.MessageDigest.getInstance("SHA-1").digest(content.getValue(f.path)).joinToString("") { "%02x".format(it) })
+        })
+        val have = content.mapValues { 2_300L }
+        content.forEach { (path, bytes) -> File(dir, "$path.part").apply { parentFile.mkdirs() }.writeBytes(bytes.copyOf(2_300)) }
+        val outcome = ParallelChunkSource(Fake()).use { DownloadJob(hashed, LocalFileWriter(dir), it, DownloadState(partial = have), {}, {}, { false }, parallelFiles = 4).run() }
+        assertEquals(DownloadJob.Outcome.Done, outcome)
+        content.forEach { (path, bytes) -> assertTrue(File(dir, path).readBytes().contentEquals(bytes), path) }
+    }
+
     @Test
     fun aPieceThatFailsForAWhileStopsNothing() {
         val dir = Files.createTempDirectory("hiccup").toFile()

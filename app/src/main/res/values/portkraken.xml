@@ -87,6 +87,8 @@
     <string name="wait_wifi">Waiting for Wi-Fi</string>
     <string name="wait_charger">Waiting for the charger</string>
     <string name="wait_night">Waiting for 23:00</string>
+    <string name="wait_network">Waiting for the connection. It goes on by itself</string>
+    <string name="wait_try">Try now</string>
     <string name="wait_now">Download now</string>
     <string name="backup_save">Save a backup</string>
     <string name="backup_save_help">One file with your favorites, collections, controls, settings and list of games. No sign-ins and no saves</string>

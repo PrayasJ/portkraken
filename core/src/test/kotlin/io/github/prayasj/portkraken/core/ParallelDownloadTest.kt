@@ -5,10 +5,12 @@ import io.github.prayasj.portkraken.core.download.ChunkedFiles
 import io.github.prayasj.portkraken.core.download.DownloadDiff
 import io.github.prayasj.portkraken.core.download.DownloadJob
 import io.github.prayasj.portkraken.core.download.DownloadPlan
+import io.github.prayasj.portkraken.core.download.DownloadRetry
 import io.github.prayasj.portkraken.core.download.DownloadState
 import io.github.prayasj.portkraken.core.download.LocalFileWriter
 import io.github.prayasj.portkraken.core.download.ParallelChunkSource
 import io.github.prayasj.portkraken.core.download.PlannedFile
+import io.github.prayasj.portkraken.core.download.SourceException
 import io.github.prayasj.portkraken.core.download.ZipPack
 import java.io.File
 import java.nio.file.Files
@@ -67,6 +69,45 @@ class ParallelDownloadTest {
         assertTrue(fake.fetched.get() < content.values.sumOf { (it.size + 999) / 1000 }, "resumed, not started over")
         assertEquals(content.keys, state.done)
         assertFalse(File(dir, "dir/file1.bin.part").exists())
+    }
+
+    @Test
+    fun aPieceThatFailsForAWhileStopsNothing() {
+        val dir = Files.createTempDirectory("hiccup").toFile()
+        val good = Fake()
+        val failed = java.util.concurrent.ConcurrentHashMap<String, AtomicInteger>()
+        // Each piece fails three times, in the ways that a closed session or a lost network does.
+        val shaky = object : ChunkedFiles by good {
+            override fun fetch(file: PlannedFile, index: Int, received: (Long) -> Unit): ByteArray =
+                when (failed.getOrPut("${file.path}/$index") { AtomicInteger() }.incrementAndGet()) {
+                    1 -> throw kotlin.coroutines.cancellation.CancellationException("closed")
+                    2 -> throw SourceException(SourceException.Reason.UNREACHABLE)
+                    3 -> throw java.io.IOException("reset")
+                    else -> good.fetch(file, index, received)
+                }
+        }
+        assertEquals(DownloadJob.Outcome.Done, ParallelChunkSource(shaky, retryMs = 1).use { job(dir, it, DownloadState()) {}.run() })
+        content.forEach { (path, bytes) -> assertTrue(File(dir, path).readBytes().contentEquals(bytes), path) }
+        // One that isn't the player's is not asked for again.
+        val asked = AtomicInteger()
+        val none = object : ChunkedFiles by good {
+            override fun fetch(file: PlannedFile, index: Int, received: (Long) -> Unit): ByteArray { asked.incrementAndGet(); throw SourceException(SourceException.Reason.UNAUTHORIZED) }
+        }
+        val refused = ParallelChunkSource(none, parallel = 1, retryMs = 1).use { DownloadJob(plan, LocalFileWriter(Files.createTempDirectory("none").toFile()), it, DownloadState(), {}, {}, { false }).run() }
+        assertEquals(DownloadJob.Outcome.Failed(SourceException.Reason.UNAUTHORIZED), refused)
+        assertTrue(asked.get() <= 2)
+    }
+
+    @Test
+    fun itGoesOnByItself() {
+        val lost = DownloadJob.Outcome.Failed(SourceException.Reason.UNREACHABLE)
+        val retry = DownloadRetry()
+        assertEquals(listOf(2_000L, 5_000L, 10_000L, 20_000L, 40_000L, 60_000L, 60_000L), (1..7).map { retry.after(lost, 100) })
+        // Got further in between.
+        assertEquals(2_000L, retry.after(lost, 200))
+        assertEquals(listOf<Long?>(2_000L, 5_000L, 10_000L, 20_000L, null), DownloadRetry().let { r -> (1..5).map { r.after(DownloadJob.Outcome.BadHash("a"), 100) } })
+        assertEquals(null, DownloadRetry().after(DownloadJob.Outcome.Failed(SourceException.Reason.UNAUTHORIZED), 0))
+        assertEquals(null, DownloadRetry().after(DownloadJob.Outcome.Stopped, 0))
     }
 
     @Test

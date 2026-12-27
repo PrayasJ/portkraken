@@ -109,7 +109,7 @@ class SteamDownloads(private val account: SteamAccount) {
             return try {
                 runBlocking { account.withSession { it.chunk(ref.appId, ref.depotId, list[index]) } }.also { received(list[index].compressedLength.toLong()) }
             } catch (e: SteamException) {
-                throw java.io.IOException(e.reason.name)
+                throw SourceException(reason(e))
             }
         }
     }

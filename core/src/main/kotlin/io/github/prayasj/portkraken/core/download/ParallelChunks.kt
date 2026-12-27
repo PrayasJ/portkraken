@@ -51,6 +51,8 @@ class ParallelChunkSource(
     /** Tells whether a file already written is whole, for a store without SHA-1s ([FileCheck]). */
     val check: ((PlannedFile, InputStream) -> Boolean)? = null,
     private val memory: Long = DownloadTuning.memory(),
+    /** Before the second try of a piece; twice as long before each further one. */
+    private val retryMs: Long = 1_000,
 ) : ByteSource, Closeable {
     private val pool: ExecutorService = Executors.newFixedThreadPool(parallel) { r -> Thread(r, "chunks").apply { isDaemon = true } }
 
@@ -77,22 +79,25 @@ class ParallelChunkSource(
         pool.shutdownNow()
     }
 
-    /** A chunk, tried again a couple of times when the network drops for a moment. */
+    /** A chunk, tried again for a while when the network drops for a moment. */
     private fun fetchWithRetries(file: PlannedFile, index: Int, received: Opened.Received): ByteArray {
         var attempt = 0
         while (true) {
             try {
                 return files.fetch(file, index) { received.tell(it) }
-            } catch (e: IOException) {
+            } catch (e: InterruptedException) {
+                throw e
+            } catch (e: Exception) {
+                // Whatever it was, a piece that failed is worth another try; but not one that isn't there or isn't ours.
+                if (e is SourceException && e.reason != SourceException.Reason.UNREACHABLE) throw e
                 if (++attempt >= RETRIES || Thread.currentThread().isInterrupted) throw e
-                Thread.sleep(RETRY_MS * attempt)
+                Thread.sleep(retryMs shl (attempt - 1))
             }
         }
     }
 
     private companion object {
-        const val RETRIES = 3
-        const val RETRY_MS = 1_000L
+        const val RETRIES = 5
         val EMPTY = ByteArray(0)
     }
 

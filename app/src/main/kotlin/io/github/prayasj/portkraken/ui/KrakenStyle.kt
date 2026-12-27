@@ -933,7 +933,7 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
                             is GameDownloads.Status.Paused, is GameDownloads.Status.Failed, is GameDownloads.Status.NoSpace ->
                                 Button(onClick = { app.gameDownloads.resume(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_resume)) }
                             is GameDownloads.Status.Waiting ->
-                                OutlinedButton(onClick = { app.gameDownloads.resume(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.wait_now)) }
+                                OutlinedButton(onClick = { app.gameDownloads.resume(key) }, modifier = Modifier.focusRing()) { Text(stringResource(waitNow(status.reason))) }
                             is GameDownloads.Status.Running, is GameDownloads.Status.Checking ->
                                 OutlinedButton(onClick = { app.gameDownloads.pause(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_pause)) }
                             else -> Unit

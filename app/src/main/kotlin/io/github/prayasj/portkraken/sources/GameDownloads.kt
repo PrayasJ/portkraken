@@ -2,7 +2,9 @@ package io.github.prayasj.portkraken.sources
 
 import io.github.prayasj.portkraken.core.library.DownloadRules
 import android.content.Context
+import android.net.ConnectivityManager
 import android.os.SystemClock
+import android.util.Log
 import androidx.core.net.toUri
 import io.github.prayasj.portkraken.core.download.ByteSource
 import io.github.prayasj.portkraken.core.download.DownloadCodec
@@ -10,6 +12,7 @@ import io.github.prayasj.portkraken.core.download.DownloadJob
 import io.github.prayasj.portkraken.core.download.DownloadMeter
 import io.github.prayasj.portkraken.core.download.DownloadPace
 import io.github.prayasj.portkraken.core.download.DownloadPlan
+import io.github.prayasj.portkraken.core.download.DownloadRetry
 import io.github.prayasj.portkraken.core.download.DownloadSpace
 import io.github.prayasj.portkraken.core.download.DownloadState
 import io.github.prayasj.portkraken.core.download.DownloadTuning
@@ -89,10 +92,17 @@ class GameDownloads(
     private val stopping = HashSet<String>()
     /** Jobs the player said to download now, whatever the rules. */
     private val hurried = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    /** Jobs that wait for the network, and that the player said to try now. */
+    private val nudged = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val root = File(context.applicationContext.noBackupFilesDir, "downloads")
     private val _items = MutableStateFlow(restore())
 
     val items: StateFlow<Map<String, Item>> = _items.asStateFlow()
+
+    init {
+        // PortKraken was closed in the middle of them.
+        if (_items.value.values.any { (it.status as? Status.Waiting)?.reason == DownloadRules.Wait.NETWORK }) runCatching { WaitingDownloadsWorker.schedule(context, gate.rules.value) }
+    }
 
     private val _repairs = MutableStateFlow<Map<String, Repair>>(emptyMap())
     /** How the last [repair] of each job went, since PortKraken was opened. */
@@ -133,8 +143,10 @@ class GameDownloads(
 
     fun resume(key: String) {
         val item = _items.value[key] ?: return
+        val waits = (item.status as? Status.Waiting)?.reason
+        if (waits == DownloadRules.Wait.NETWORK) nudged += key
         // Asked for while it waits: the player knows better than the rules.
-        if (item.status is Status.Waiting) hurried += key
+        else if (waits != null) hurried += key
         start(item.plan, item.target, item.spaceFactor, item.zipFile)
     }
 
@@ -260,15 +272,49 @@ class GameDownloads(
         dir(key).deleteRecursively()
     }
 
+    /** Downloads until it is done, stopped by the player, or can't go on; what is only a bad moment is waited out. */
     private fun run(key: String) {
-        val item = _items.value[key] ?: return
-        val source = sources(item.plan.source) ?: return set(key, Status.Failed(SourceException.Reason.UNAUTHORIZED))
-        val writer = runCatching { writer(item.target) }.getOrNull() ?: return set(key, Status.Failed(SourceException.Reason.SERVER))
+        val retry = DownloadRetry()
+        while (true) {
+            val rest = attempt(key, retry) ?: return
+            if (!rest(key, rest)) return
+        }
+    }
+
+    /** Waits [ms], or until the connection is back or the player asks for it. False when the player stopped it. */
+    private fun rest(key: String, ms: Long): Boolean {
+        nudged -= key
+        val until = SystemClock.elapsedRealtime() + ms
+        var gone = !online()
+        while (true) {
+            val waiting = _items.value[key]?.status as? Status.Waiting ?: return false
+            if (synchronized(jobs) { key in stopping }) {
+                set(key, Status.Paused(waiting.bytes, waiting.total))
+                return false
+            }
+            if (nudged.remove(key)) return true
+            val online = online()
+            // Back again: a moment for it to settle.
+            if (online && gone) { Thread.sleep(1_000); return true }
+            gone = !online
+            if (online && SystemClock.elapsedRealtime() >= until) return true
+            Thread.sleep(500)
+        }
+    }
+
+    private fun online(): Boolean = context.getSystemService(ConnectivityManager::class.java)?.activeNetwork != null
+
+    /** One go at it. How long to wait before the next one; null when there is none, and its status says why. */
+    private fun attempt(key: String, retry: DownloadRetry): Long? {
+        fun end(status: Status): Long? { set(key, status); return null }
+        val item = _items.value[key] ?: return null
+        val source = sources(item.plan.source) ?: return end(Status.Failed(SourceException.Reason.UNAUTHORIZED))
+        val writer = runCatching { writer(item.target) }.getOrNull() ?: return end(Status.Failed(SourceException.Reason.SERVER))
         var state = readState(key)
         val has = item.plan.files.filter { it.path in state.done }.sumOf { it.size ?: 0 } + state.partial.values.sum()
-        rule(key)?.let { return waitFor(key, it, has, item.plan.totalBytes) }
+        rule(key)?.let { waitFor(key, it, has, item.plan.totalBytes); return null }
         val missing = DownloadSpace.missing(item.plan, state, writer.freeBytes(), item.spaceFactor)
-        if (missing > 0) return set(key, Status.NoSpace(missing + (writer.freeBytes() ?: 0) - DownloadSpace.MARGIN))
+        if (missing > 0) return end(Status.NoSpace(missing + (writer.freeBytes() ?: 0) - DownloadSpace.MARGIN))
         val done = AtomicLong(has)
         val network = AtomicLong()
         // By the clock and not by what arrives, so that a download that hangs shows it.
@@ -295,12 +341,18 @@ class GameDownloads(
                 val rule = if (synchronized(jobs) { key in stopping }) null else rule(key)
                 if (rule != null) waitFor(key, rule, job.doneBytes(), item.plan.totalBytes) else set(key, Status.Paused(job.doneBytes(), item.plan.totalBytes))
             }
-            // A dropped network keeps what it got, to resume.
-            is DownloadJob.Outcome.Failed -> set(key,
-                if (outcome.reason == SourceException.Reason.UNREACHABLE) Status.Paused(job.doneBytes(), item.plan.totalBytes)
-                else Status.Failed(outcome.reason))
-            is DownloadJob.Outcome.BadHash -> set(key, Status.Failed(null, badHash = true))
+            is DownloadJob.Outcome.Failed, is DownloadJob.Outcome.BadHash -> if (_items.value.containsKey(key)) {
+                val bytes = job.doneBytes()
+                val wait = retry.after(outcome, bytes)
+                Log.i("GameDownloads", "stopped by ${(outcome as? DownloadJob.Outcome.Failed)?.reason ?: "a damaged file"}, again in $wait ms")
+                if (wait != null) {
+                    set(key, Status.Waiting(DownloadRules.Wait.NETWORK, bytes, item.plan.totalBytes))
+                    return wait
+                }
+                set(key, if (outcome is DownloadJob.Outcome.Failed) Status.Failed(outcome.reason) else Status.Failed(null, badHash = true))
+            }
         }
+        return null
     }
 
     private fun rule(key: String): DownloadRules.Wait? = if (key in hurried) null else gate.waitsFor()
@@ -317,9 +369,12 @@ class GameDownloads(
         return waiting.isNotEmpty()
     }
 
+    /** Whether any is under way, or about to be. */
+    fun busy(): Boolean = _items.value.values.any { it.status is Status.Running || it.status == Status.Queued }
+
     /** The time Android gave ran out: what still runs waits for the next turn. */
     fun backToWaiting() {
-        if (_items.value.values.any { it.status is Status.Running || it.status is Status.Waiting }) WaitingDownloadsWorker.schedule(context, gate.rules.value)
+        if (busy() || _items.value.values.any { it.status is Status.Waiting }) WaitingDownloadsWorker.schedule(context, gate.rules.value)
     }
 
     /** The files of a finished job are somewhere else now (see [GameMover]). */
@@ -378,7 +433,9 @@ class GameDownloads(
             is Target.Tree -> JSONObject().put("tree", t.uri).put("base", t.base)
         }
         if (item.zip != null) target.put("zip", item.zip)
-        File(d, "job.json").writeText(target.put("factor", item.spaceFactor).put("done", item.status == Status.Done).put("waits", (item.status as? Status.Waiting)?.reason?.name).toString())
+        // Under way, it goes on by itself after PortKraken was closed; only the player pauses it.
+        val waits = (item.status as? Status.Waiting)?.reason ?: DownloadRules.Wait.NETWORK.takeIf { item.status == Status.Queued }
+        File(d, "job.json").writeText(target.put("factor", item.spaceFactor).put("done", item.status == Status.Done).put("waits", waits?.name).toString())
     }
 
     private fun readState(key: String): DownloadState =

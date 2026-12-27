@@ -238,12 +238,17 @@ fun StoreTake(source: FileSource, port: Port, asset: Asset, onZipReady: (File, S
     if (showingSettings) GameSourcesDialog(onDismiss = { showingSettings = false })
 }
 
+/** The button that ends the wait. */
+internal fun waitNow(reason: io.github.prayasj.portkraken.core.library.DownloadRules.Wait): Int =
+    if (reason == io.github.prayasj.portkraken.core.library.DownloadRules.Wait.NETWORK) R.string.wait_try else R.string.wait_now
+
 /** What a download waits for, by the player's own rules. */
 @Composable
 internal fun waitText(reason: io.github.prayasj.portkraken.core.library.DownloadRules.Wait): String = stringResource(when (reason) {
     io.github.prayasj.portkraken.core.library.DownloadRules.Wait.WIFI -> R.string.wait_wifi
     io.github.prayasj.portkraken.core.library.DownloadRules.Wait.CHARGER -> R.string.wait_charger
     io.github.prayasj.portkraken.core.library.DownloadRules.Wait.NIGHT -> R.string.wait_night
+    io.github.prayasj.portkraken.core.library.DownloadRules.Wait.NETWORK -> R.string.wait_network
 })
 
 /** A download under way, paused or stopped: its progress, Pause / Resume and Cancel. */
@@ -282,7 +287,7 @@ internal fun DownloadProgress(context: Context, item: GameDownloads.Item, runnin
         is GameDownloads.Status.Waiting -> {
             Text(waitText(st.reason), style = MaterialTheme.typography.bodySmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedButton(onClick = { downloads.resume(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.wait_now)) }
+                OutlinedButton(onClick = { downloads.resume(key) }, modifier = Modifier.focusRing()) { Text(stringResource(waitNow(st.reason))) }
                 if (!repairing) TextButton(onClick = { downloads.cancel(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
             }
         }

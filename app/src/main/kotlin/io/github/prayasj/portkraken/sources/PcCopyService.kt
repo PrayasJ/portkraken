@@ -11,8 +11,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import android.text.format.Formatter
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -23,6 +25,7 @@ import io.github.prayasj.portkraken.ui.speedText
 import io.github.prayasj.portkraken.MainActivity
 import io.github.prayasj.portkraken.R
 import io.github.prayasj.portkraken.PortKrakenApplication
+import io.github.prayasj.portkraken.core.library.DownloadRules
 import io.github.prayasj.portkraken.data.AppLanguage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +64,7 @@ class PcCopyService : Service() {
             started = true
             scope.launch {
                 combine(copier.copies, downloads.items, ::lines).collect { active ->
+                    stayAwake(active.any { !it.waits })
                     if (active.isEmpty()) {
                         ServiceCompat.stopForeground(this@PcCopyService, ServiceCompat.STOP_FOREGROUND_REMOVE)
                         stopSelf()
@@ -74,11 +78,29 @@ class PcCopyService : Service() {
         return START_NOT_STICKY
     }
 
+    private val awake by lazy { getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "portkraken:downloads").apply { setReferenceCounted(false) } }
+    @Suppress("DEPRECATION") // What replaces it only counts while the screen is on.
+    private val wifi by lazy { applicationContext.getSystemService(WifiManager::class.java)?.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "portkraken:downloads")?.apply { setReferenceCounted(false) } }
+
+    /** With the screen off, the processor and the Wi-Fi would sleep in the middle of a download. */
+    private fun stayAwake(yes: Boolean) {
+        if (yes) {
+            // Asked for again with every step of the progress; it ends by itself should this service not get to it.
+            awake.acquire(AWAKE_MS)
+            if (wifi?.isHeld == false) wifi?.acquire()
+        } else {
+            if (awake.isHeld) awake.release()
+            if (wifi?.isHeld == true) wifi?.release()
+        }
+    }
+
     override fun onTimeout(startId: Int, fgsType: Int) {
+        (application as PortKrakenApplication).gameDownloads.backToWaiting()
         stopSelf()
     }
 
     override fun onDestroy() {
+        stayAwake(false)
         scope.cancel()
         super.onDestroy()
     }
@@ -99,7 +121,7 @@ class PcCopyService : Service() {
     }
 
     /** One running copy or download, as the notification shows it. */
-    private data class Line(val key: String, val title: String, val text: String, val fraction: Float?, val rom: Boolean)
+    private data class Line(val key: String, val title: String, val text: String, val fraction: Float?, val rom: Boolean, val waits: Boolean = false)
 
     private fun lines(copies: Map<String, PcCopier.Copy>, roms: Map<String, GameDownloads.Item>): List<Line> =
         copies.values.filter { it.status == PcCopier.Status.Running }.map { copy ->
@@ -120,6 +142,8 @@ class PcCopyService : Service() {
                     st.total?.takeIf { it > 0 }?.let { getString(R.string.romm_dl_percent, (st.bytes * 100 / it).toInt()) }
                         ?: Formatter.formatShortFileSize(this, st.bytes),
                     st.total?.takeIf { it > 0 }?.let { st.bytes.toFloat() / it }, rom = true)
+                is GameDownloads.Status.Waiting -> if (st.reason != DownloadRules.Wait.NETWORK) null else Line(item.key, getString(R.string.romm_dl_title, item.label),
+                    getString(R.string.wait_network), st.total?.takeIf { it > 0 }?.let { st.bytes.toFloat() / it }, rom = true, waits = true)
                 GameDownloads.Status.Queued -> Line(item.key, getString(R.string.romm_dl_title, item.label),
                     getString(R.string.romm_dl_queued), null, rom = true)
                 else -> null
@@ -165,6 +189,7 @@ class PcCopyService : Service() {
     companion object {
         private const val CHANNEL_ID = "copies"
         private const val NOTIFICATION_ID = 4
+        private const val AWAKE_MS = 5 * 60_000L
         private const val UPDATE_INTERVAL_MS = 500L
         private const val ACTION_CANCEL = "io.github.prayasj.portkraken.COPY_CANCEL"
         private const val ACTION_PAUSE = "io.github.prayasj.portkraken.ROMM_PAUSE"

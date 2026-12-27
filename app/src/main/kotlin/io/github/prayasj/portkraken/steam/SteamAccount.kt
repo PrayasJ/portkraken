@@ -11,7 +11,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -88,6 +90,13 @@ class SteamAccount(val context: Context) {
             if (e.reason == SteamException.Reason.SIGNED_OUT) markExpired()
             if (e.reason == SteamException.Reason.UNREACHABLE) dropSession(s)
             throw e
+        } catch (e: java.io.IOException) {
+            throw e
+        } catch (e: Exception) {
+            // Steam's answers end like this when the connection to it is gone.
+            currentCoroutineContext().ensureActive()
+            dropSession(s)
+            throw SteamException(SteamException.Reason.UNREACHABLE, e.javaClass.simpleName)
         } finally {
             release()
         }
@@ -135,7 +144,11 @@ class SteamAccount(val context: Context) {
     }
 
     private suspend fun dropSession(s: SteamSession) = mutex.withLock {
-        if (session === s) { s.close(); session = null }
+        if (session === s) {
+            session = null
+            // Others may be in the middle of something with it.
+            scope.launch { delay(IDLE_MS); s.close() }
+        }
     }
 
     private fun markExpired() {

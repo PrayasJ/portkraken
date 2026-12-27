@@ -107,7 +107,10 @@ class DownloadJob(
         val digest = if (file.sha1 != null && file.sha1.any { it != '0' }) MessageDigest.getInstance("SHA-1") else null
         opened.received?.tell = received
         opened.use { o ->
-            if (digest != null && o.start > 0) readAll(part, o.start) { bytes, n -> digest.update(bytes, 0, n) }
+            if (digest != null && o.start > 0 && !readAll(part, o.start) { bytes, n -> digest.update(bytes, 0, n) }) {
+                note(file, o.start, true)
+                return Outcome.Stopped
+            }
             writer.open(part).use { out ->
                 out.truncate(o.start)
                 var position = o.start
@@ -150,18 +153,21 @@ class DownloadJob(
         return null
     }
 
-    private fun readAll(path: String, size: Long, block: (ByteArray, Int) -> Unit) {
+    /** False when it was stopped on the way. */
+    private fun readAll(path: String, size: Long, block: (ByteArray, Int) -> Unit): Boolean {
         val reader = writer as? ReadableWriter ?: error("this writer can't read files back to check them")
         reader.read(path).use { input ->
             val buffer = ByteArray(1 shl 16)
             var left = size
             while (left > 0) {
+                if (stopping()) return false
                 val n = input.read(buffer)
                 if (n < 0) break
                 block(buffer, n)
                 left -= n
             }
         }
+        return true
     }
 
     companion object {

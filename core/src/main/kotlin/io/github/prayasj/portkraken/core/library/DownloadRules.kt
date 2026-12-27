@@ -8,7 +8,8 @@ data class DownloadRules(val wifiOnly: Boolean = false, val charging: Boolean = 
     /** The device as it is now. */
     data class Now(val unmetered: Boolean, val charging: Boolean, val time: LocalDateTime)
 
-    enum class Wait { WIFI, CHARGER, NIGHT }
+    /** [NETWORK] is no rule of the player's: the connection is gone, or the store doesn't answer. */
+    enum class Wait { WIFI, CHARGER, NIGHT, NETWORK }
 
     /** What a download has to wait for; null when it can go. */
     fun waitsFor(now: Now): Wait? = when {

@@ -311,7 +311,7 @@ class SteamSession : Closeable {
 
     suspend fun depotKey(appId: Int, depotId: Int): ByteArray = depotKeys[depotId] ?: run {
         val cb = apps.getDepotDecryptionKey(depotId, appId).await()
-        if (cb.result != EResult.OK) throw SteamException(SteamException.Reason.NOT_OWNED)
+        if (cb.result != EResult.OK) throw SteamException(if (cb.result == EResult.AccessDenied) SteamException.Reason.NOT_OWNED else SteamException.Reason.UNREACHABLE)
         cb.depotKey.also { depotKeys[depotId] = it }
     }
 
@@ -366,7 +366,6 @@ class SteamSession : Closeable {
                 c.downloadDepotChunk(depotId, chunk, server, compressed, key)
             } catch (e: Exception) {
                 picker.failed(server)
-                if (e is kotlinx.coroutines.CancellationException) throw e
                 last = e
                 continue
             }
@@ -379,7 +378,8 @@ class SteamSession : Closeable {
                 last = e
             }
         }
-        throw SteamException(SteamException.Reason.UNREACHABLE, last?.javaClass?.simpleName)
+        // Only this piece failed: the session is fine, and others are using it.
+        throw java.io.IOException("piece: " + last?.javaClass?.simpleName)
     }
 
     override fun close() {

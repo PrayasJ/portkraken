@@ -66,9 +66,10 @@ class DownloadGate(private val context: Context) {
 class WaitingDownloadsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val downloads = (applicationContext as PortKrakenApplication).gameDownloads
-        if (!downloads.resumeWaiting()) return Result.success()
+        // Those under way too: without its notification, Android lets PortKraken work only while this runs.
+        if (!downloads.resumeWaiting() && !downloads.busy()) return Result.success()
         return try {
-            downloads.items.first { all -> all.values.none { it.status is GameDownloads.Status.Running || it.status == GameDownloads.Status.Queued } }
+            downloads.items.first { all -> all.isEmpty() || !downloads.busy() && all.values.none { (it.status as? GameDownloads.Status.Waiting)?.reason == DownloadRules.Wait.NETWORK } }
             // The rules may have stopped them again: then the next worker is already in the queue.
             Result.success()
         } catch (e: CancellationException) {

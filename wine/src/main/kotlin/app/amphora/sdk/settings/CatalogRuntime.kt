@@ -88,6 +88,26 @@ internal fun MutableList<SettingSpec>.addTranslationSettings() {
             ),
         ),
     )
+    add(
+        fexToggle(
+            "fex.monoHacks",
+            "MonoHacks",
+            SettingLevel.Advanced,
+            ON,
+            SettingScope.Game,
+            SettingDoc(
+                title = "Mono Hacks",
+                titleRes = R.string.amphora_set_fex_monohacks_title,
+                summary = "Lets FEX take shortcuts for code a Mono runtime generates at run time.",
+                summaryRes = R.string.amphora_set_fex_monohacks_summary,
+                rationale =
+                "Matches Valve's default and is faster for most Mono/Unity games. Disable per game if it " +
+                    "never leaves a loading or title screen: the shortcuts can miss a Mono game reusing " +
+                    "freed native code, so FEX keeps running a stale translation.",
+                rationaleRes = R.string.amphora_set_fex_monohacks_rationale,
+            ),
+        ),
+    )
     for ((key, default) in listOf(
         "VectorTSOEnabled" to OFF,
         "MemcpySetTSOEnabled" to OFF,

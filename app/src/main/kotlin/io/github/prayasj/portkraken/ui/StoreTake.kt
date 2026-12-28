@@ -54,6 +54,7 @@ internal fun storeName(source: FileSource) = when (source) {
     FileSource.STEAM -> "Steam"
     FileSource.EPIC -> "Epic Games"
     FileSource.ROMM -> "RomM"
+    FileSource.OWN -> "Your own"
     else -> "GOG"
 }
 

@@ -10,6 +10,13 @@ import `in`.dragonbra.javasteam.steam.authentication.QrAuthSession
 import `in`.dragonbra.javasteam.steam.cdn.Client
 import `in`.dragonbra.javasteam.steam.cdn.DepotChunk
 import `in`.dragonbra.javasteam.steam.cdn.Server
+import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesPlayerSteamclient as Player
+import `in`.dragonbra.javasteam.enums.EOSType
+import `in`.dragonbra.javasteam.steam.handlers.steamapps.GamePlayedInfo
+import `in`.dragonbra.javasteam.steam.handlers.steamuserstats.SteamUserStats
+import `in`.dragonbra.javasteam.steam.handlers.steamcloud.AppFileChangeList
+import `in`.dragonbra.javasteam.steam.handlers.steamcloud.SteamCloud
+import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesCloudSteamclient as Cloud
 import `in`.dragonbra.javasteam.steam.handlers.steamapps.License
 import `in`.dragonbra.javasteam.steam.handlers.steamapps.PICSRequest
 import `in`.dragonbra.javasteam.steam.handlers.steamapps.SteamApps
@@ -30,20 +37,36 @@ import `in`.dragonbra.javasteam.steam.steamclient.callbacks.DisconnectedCallback
 import `in`.dragonbra.javasteam.types.ChunkData
 import `in`.dragonbra.javasteam.types.DepotManifest
 import `in`.dragonbra.javasteam.types.KeyValue
+import io.github.prayasj.portkraken.core.cloud.CloudFile
+import io.github.prayasj.portkraken.core.cloud.CloudPlan
+import io.github.prayasj.portkraken.core.cloud.CloudRule
 import io.github.prayasj.portkraken.core.steam.SteamBranch
 import io.github.prayasj.portkraken.core.steam.SteamDepot
 import io.github.prayasj.portkraken.core.steam.SteamDepots
 import io.github.prayasj.portkraken.core.steam.SteamLicense
+import io.github.prayasj.portkraken.core.steam.SteamAchievement
+import io.github.prayasj.portkraken.core.steam.SteamProgress
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.future.await
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okio.buffer
+import okio.source
 import java.io.Closeable
+import java.io.File
+import java.io.IOException
+import java.util.zip.ZipInputStream
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -58,6 +81,10 @@ class SteamException(val reason: Reason, message: String? = null) : Exception(me
 data class WorkshopItem(val id: Long, val title: String, val appId: Int, val size: Long, val manifest: Long)
 
 private const val WORKSHOP_PAGES = 10
+/** The biggest save taken along. */
+private const val CLOUD_MOST = 64 shl 20
+/** Steam's number for it. */
+private const val POST = 3
 
 /**
  * One connection to Steam with JavaSteam: connect, sign in (with the saved refresh token, or by
@@ -83,6 +110,10 @@ class SteamSession : Closeable {
     private val user = requireNotNull(client.getHandler<SteamUser>())
     private val apps = requireNotNull(client.getHandler<SteamApps>())
     private val content = requireNotNull(client.getHandler<SteamContent>())
+    private val cloud = requireNotNull(client.getHandler<SteamCloud>())
+    /** Steam tells the devices of an account apart by it. */
+    private val cloudClient = java.security.SecureRandom().nextLong() ushr 1
+    private val userStats = requireNotNull(client.getHandler<SteamUserStats>())
     @Volatile private var connected = CompletableDeferred<Boolean>()
     /** The connection PortKraken closed between two attempts is gone. */
     @Volatile private var gone = CompletableDeferred<Unit>()
@@ -210,6 +241,13 @@ class SteamSession : Closeable {
      * The names and covers of [appIds]: with no name for what isn't a game (a DLC, a tool, a demo), or
      * that Steam says nothing about.
      */
+    /** The names of [appIds], DLC and all; what Steam doesn't say is left out. */
+    suspend fun appNames(appIds: List<Int>): Map<Int, String> {
+        val (tokens, _) = accessTokens(appIds, emptyList())
+        val result = apps.picsGetProductInfo(appIds.map { PICSRequest(it, tokens[it] ?: 0L) }, emptyList()).await()
+        return result.results.flatMap { it.apps.entries }.mapNotNull { (id, info) -> info.keyValues["common"]["name"].value?.takeIf(String::isNotBlank)?.let { id to it } }.toMap()
+    }
+
     suspend fun gameNames(appIds: List<Int>): List<io.github.prayasj.portkraken.sources.PcGame> {
         val (tokens, _) = accessTokens(appIds, emptyList())
         val result = apps.picsGetProductInfo(appIds.map { PICSRequest(it, tokens[it] ?: 0L) }, emptyList()).await()
@@ -243,6 +281,96 @@ class SteamSession : Closeable {
         }.filterValues { it > 0 }
     }
 
+    /** The folders whose files Steam Cloud takes along on Windows. */
+    suspend fun cloudRules(appId: Int): List<CloudRule> {
+        val (tokens, _) = accessTokens(listOf(appId), emptyList())
+        val result = apps.picsGetProductInfo(listOf(PICSRequest(appId, tokens[appId] ?: 0L)), emptyList()).await()
+        val kv = result.results.firstNotNullOfOrNull { it.apps[appId] }?.keyValues ?: return emptyList()
+        return kv["ufs"]["savefiles"].children.mapNotNull { one ->
+            val on = one["platforms"].children.mapNotNull { it.value?.lowercase() }
+            if (on.isNotEmpty() && "windows" !in on && "all" !in on) return@mapNotNull null
+            CloudRule(one["root"].value ?: return@mapNotNull null, one["path"].value.orEmpty(), one["pattern"].value ?: "*", one["recursive"].asBoolean(false))
+        }
+    }
+
+    /** What the player's Steam Cloud has of [appId]. */
+    suspend fun cloudFiles(appId: Int): List<CloudFile> {
+        // Asked directly: JavaSteam's own call takes an error for an empty cloud, and a full one could be written over.
+        val answer = cloudService.getAppFileChangelist(Cloud.CCloud_GetAppFileChangelist_Request.newBuilder().setAppid(appId).setSyncedChangeNumber(0).build()).await()
+        if (answer.result != EResult.OK) throw SteamException(SteamException.Reason.FAILED, "cloud ${answer.result}")
+        val list = AppFileChangeList(answer.body)
+        // Everything is asked for, so a part of it only is not to be trusted.
+        if (list.isOnlyDelta) throw SteamException(SteamException.Reason.FAILED, "cloud list")
+        return list.files.filter { it.persistState.number == 0 }.map { one ->
+            // Without a shared start the place is none in the list.
+            val start = list.pathPrefixes.getOrNull(one.pathPrefixIndex).orEmpty()
+            CloudFile(CloudPlan.name(start, one.filename), CloudPlan.hex(one.shaFile), one.rawFileSize.toLong(), one.timestamp.time)
+        }
+    }
+
+    /** The bytes of [file], checked against what Steam said of it. */
+    suspend fun cloudGet(appId: Int, file: CloudFile): ByteArray {
+        val at = cloud.clientFileDownload(appId, file.name).await()
+        if (at.urlHost.isEmpty() || at.encrypted || at.rawFileSize !in 0..CLOUD_MOST) throw IOException("cloud file")
+        val request = Request.Builder().url("https://${at.urlHost}${at.urlPath}").apply { at.requestHeaders.forEach { header(it.name, it.value) } }.build()
+        val body = downloadClient().newCall(request).execute().use { r ->
+            if (!r.isSuccessful) throw IOException("cloud: HTTP ${r.code}")
+            r.body.source().run {
+                if (request(CLOUD_MOST + 1L)) throw IOException("cloud file")
+                readByteArray()
+            }
+        }
+        fun right(bytes: ByteArray) = CloudPlan.sha1(bytes) == file.sha1
+        // Steam packs what gets smaller by it.
+        val raw = if (right(body)) body else ZipInputStream(body.inputStream()).use { zip ->
+            if (zip.nextEntry == null) body else zip.source().buffer().run {
+                if (request(CLOUD_MOST + 1L)) throw IOException("cloud file")
+                readByteArray()
+            }
+        }
+        if (!right(raw)) throw IOException("cloud file")
+        return raw
+    }
+
+    /** Puts [files] in the player's Steam Cloud, by Steam's names. All of them are told as done, or none. */
+    suspend fun cloudSend(appId: Int, files: Map<String, File>) {
+        val batch = cloud.beginAppUploadBatch(appId = appId, machineName = "PortKraken", filesToUpload = files.keys.toList(), filesToDelete = emptyList(), clientId = cloudClient, appBuildId = 0).await()
+        if (batch.batchID == 0L) throw SteamException(SteamException.Reason.FAILED, "cloud batch")
+        var well = false
+        try {
+            for ((name, file) in files) {
+                val bytes = file.readBytes()
+                if (bytes.size > CLOUD_MOST) throw IOException("too big for the cloud")
+                val sha = java.security.MessageDigest.getInstance("SHA-1").digest(bytes)
+                val upload = cloud.beginFileUpload(
+                    appId = appId, fileSize = bytes.size, rawFileSize = bytes.size, fileSha = sha, timestamp = java.util.Date(file.lastModified()), filename = name,
+                    canEncrypt = false, uploadBatchId = batch.batchID,
+                ).await()
+                if (upload.encryptFile) throw IOException("cloud wants it encrypted")
+                var sent = false
+                try {
+                    for (block in upload.blockRequests) {
+                        val part = block.explicitBodyData.takeIf { it.isNotEmpty() } ?: bytes.copyOfRange(block.blockOffset.toInt(), block.blockOffset.toInt() + block.blockLength)
+                        val headers = block.requestHeaders.filterNot { it.name.equals("Content-Length", true) }
+                        val type = headers.firstOrNull { it.name.equals("Content-Type", true) }?.value?.toMediaTypeOrNull()
+                        val request = Request.Builder().url("https://${block.urlHost}${block.urlPath}").apply { headers.forEach { header(it.name, it.value) } }
+                            .method(if (block.httpMethod == POST) "POST" else "PUT", part.toRequestBody(type)).build()
+                        downloadClient().newCall(request).execute().use { r -> if (!r.isSuccessful) throw IOException("cloud: HTTP ${r.code}") }
+                    }
+                    sent = true
+                } finally {
+                    withContext(NonCancellable) {
+                        val kept = cloud.commitFileUpload(transferSucceeded = sent, appId = appId, fileSha = sha, filename = name).await()
+                        if (sent && !kept) throw IOException("cloud didn't keep it")
+                    }
+                }
+            }
+            well = true
+        } finally {
+            withContext(NonCancellable) { cloud.completeAppUploadBatch(appId, batch.batchID, if (well) EResult.OK else EResult.Fail).await() }
+        }
+    }
+
     data class AppInfo(val depots: List<SteamDepot>, val branches: List<SteamBranch>, val installdir: String?, val buildId: Long?, val launchExe: String)
 
     private fun parseAppInfo(kv: KeyValue): AppInfo {
@@ -259,6 +387,7 @@ class SteamSession : Closeable {
                 osarch = config["osarch"].value?.takeIf { it.isNotBlank() },
                 sharedInstall = d["sharedinstall"].asBoolean(false) || d["depotfromapp"].value != null,
                 dlcAppId = d["dlcappid"].value?.toIntOrNull(),
+                bytes = d["manifests"]["public"]["size"].value?.toLongOrNull() ?: 0,
             )
         }
         val installdir = kv["config"]["installdir"].value
@@ -274,6 +403,55 @@ class SteamSession : Closeable {
     private val workshop by lazy {
         requireNotNull(client.getHandler<`in`.dragonbra.javasteam.steam.handlers.steamunifiedmessages.SteamUnifiedMessages>())
             .createService(`in`.dragonbra.javasteam.rpc.service.PublishedFile::class.java)
+    }
+
+    private val cloudService by lazy {
+        requireNotNull(client.getHandler<`in`.dragonbra.javasteam.steam.handlers.steamunifiedmessages.SteamUnifiedMessages>())
+            .createService(`in`.dragonbra.javasteam.rpc.service.Cloud::class.java)
+    }
+
+    private val player by lazy {
+        requireNotNull(client.getHandler<`in`.dragonbra.javasteam.steam.handlers.steamunifiedmessages.SteamUnifiedMessages>())
+            .createService(`in`.dragonbra.javasteam.rpc.service.Player::class.java)
+    }
+
+    /** Tells Steam that [appId] is being played now, or that nothing is. Steam counts the time in between. */
+    fun playing(appId: Int?, build: Int = 0) = apps.notifyGamesPlayed(
+        listOfNotNull(appId?.let { GamePlayedInfo(gameId = it.toLong(), processId = android.os.Process.myPid(), ownerId = accountId.toInt(), launchSource = FROM_LIBRARY, gameBuildId = build) }),
+        EOSType.WinUnknown,
+    )
+
+    /** How long [appId] was played and its achievements. */
+    suspend fun progress(appId: Int): SteamProgress {
+        // Gone when the connection is; that says nothing about the sign-in.
+        val me = client.steamID ?: throw SteamException(SteamException.Reason.UNREACHABLE)
+        val asked = Player.CPlayer_GetOwnedGames_Request.newBuilder()
+            .setSteamid(me.convertToUInt64()).setIncludePlayedFreeGames(true).addAppidsFilter(appId).build()
+        val games = player.getOwnedGames(asked).await()
+        val minutes = if (games.result == EResult.OK) games.body.gamesList.firstOrNull { it.appid == appId }?.playtimeForever else null
+        val stats = userStats.getUserStats(appId, me).await()
+        // A game without any answers "Fail" too.
+        if (stats.result != EResult.OK) return SteamProgress(minutes, emptyList())
+        val times = stats.achievementBlocks.associate { it.achievementId to it.unlockTime }
+        // What is unlocked now. The times also keep what was reset since.
+        val now = stats.stats.associate { it.statId to it.statValue }
+        // From the game's whole list: Steam leaves out the blocks in which nothing is unlocked yet.
+        val all = stats.schemaKeyValues["stats"].children.flatMap { block ->
+            block["bits"].children.map { bit ->
+                val number = block.name?.toIntOrNull()
+                // Many lists have no "bit" of its own: the entry's name is it then.
+                val at = SteamProgress.unlockedAt(now[number], times[number], bit["bit"].asInteger(bit.name?.toIntOrNull() ?: -1))
+                val shown = bit["display"]
+                fun text(key: String) = (shown[key]["english"].value ?: shown[key].value).orEmpty()
+                val id = bit["name"].value.orEmpty()
+                SteamAchievement(
+                    id, text("name").ifEmpty { id }, text("desc"),
+                    SteamProgress.icon(appId, shown[if (at > 0) "icon" else "icon_gray"].value ?: shown["icon"].value),
+                    shown["hidden"].value == "1", at,
+                )
+            }
+        }
+        return SteamProgress(minutes, all)
     }
 
     /** The Workshop items of [appId] the account is subscribed to. */
@@ -372,7 +550,7 @@ class SteamSession : Closeable {
             picker.done(server, chunk.compressedLength.toLong(), (System.nanoTime() - from) / 1_000_000)
             try {
                 val out = ByteArray(chunk.uncompressedLength)
-                val n = DepotChunk.process(chunk, compressed, out, key)
+                val n = withContext(UNPACKING) { DepotChunk.process(chunk, compressed, out, key) }
                 return if (n == out.size) out else out.copyOf(n)
             } catch (e: Exception) {
                 last = e
@@ -395,7 +573,16 @@ class SteamSession : Closeable {
     }
 
     private companion object {
+        /** What Steam's own library says it starts a game from. */
+        const val FROM_LIBRARY = 100
         const val SPREAD = 6
+        /**
+         * JavaSteam keeps 8 MB for good on every thread that ever unpacked a piece, and the usual threads are up to
+         * 64: more than Android gives the app. So it is always these few, which end when there is nothing to do.
+         */
+        val UNPACKING = java.util.concurrent.ThreadPoolExecutor(4, 4, 20, java.util.concurrent.TimeUnit.SECONDS, java.util.concurrent.LinkedBlockingQueue()) { r ->
+            Thread(r, "steam-unpack").apply { isDaemon = true }
+        }.apply { allowCoreThreadTimeOut(true) }.asCoroutineDispatcher()
         const val CONNECT_MS = 30_000L
         const val TRY_MS = 15_000L
         const val CLOSE_MS = 3_000L

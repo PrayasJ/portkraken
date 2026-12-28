@@ -164,6 +164,10 @@ public class SessionController internal constructor(
         awaitReadyToPresent: (suspend () -> Unit)? = null,
         /** When the user asked for the launch (wall clock); the session's timer counts from it. */
         launchStartedAt: Long? = null,
+        /** The class name of a service of the app to hold on to while the game is on the screen. */
+        companion: String? = null,
+        /** The class name of a [SessionPage] for the menu. */
+        page: String? = null,
     ): LaunchResult {
         val installed = runtime.current ?: return LaunchResult.RuntimeNotReady
         observe()?.let { return LaunchResult.Busy(it) }
@@ -201,11 +205,11 @@ public class SessionController internal constructor(
             }
             val plan = planner.plan(target, installed)
             logs.prune(LogStore.KEEP - 1)
-            val finalSpec = prepare(plan, target)
+            val finalSpec = prepare(plan, target).copy(companion = companion, page = page)
             step(LaunchStep.Starting)
             awaitReadyToPresent?.invoke()
             start(finalSpec, floodColor, hostActivity, launchStartedAt)
-            AmphoraLog.i("session ${finalSpec.id}: ${finalSpec.argv()}")
+            AmphoraLog.i("session ${finalSpec.id}: ${finalSpec.told()}")
             // Stay "launching" until the session process reports in, so the UI does not flash idle.
             awaitRecord(finalSpec.id)
             LaunchResult.Started(finalSpec.id, plan.warnings)

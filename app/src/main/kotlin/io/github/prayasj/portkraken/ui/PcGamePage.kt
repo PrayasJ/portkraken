@@ -1,5 +1,8 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import io.github.prayasj.portkraken.core.sources.FileSource
+import app.amphora.sdk.pad.PadProfile
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.PaddingValues
 import io.github.prayasj.portkraken.core.library.PcOutlook
@@ -109,7 +112,16 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
                 Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(p.night.copy(alpha = if (p.light) 0.72f else 0.55f), p.night.copy(alpha = if (p.light) 0.88f else 0.8f), p.night))))
             }
             Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = side, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                IconButton(onClick = onBack, modifier = Modifier.focusRing()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    IconButton(onClick = onBack, modifier = Modifier.focusRing()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
+                    Spacer(Modifier.weight(1f))
+                    val favorites by app.prefs.favorites.collectAsStateWithLifecycle()
+                    var choosing by rememberSaveable { mutableStateOf(false) }
+                    if (portrait) IconButton(onClick = { choosing = true }, modifier = Modifier.focusRing(KeyShape)) { Icon(ShelfIcon, contentDescription = stringResource(R.string.action_collections)) }
+                    else OutlinedButton(onClick = { choosing = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_collections)) }
+                    if (choosing) CollectionsDialog(game.key) { choosing = false }
+                    IconButton(onClick = { app.prefs.toggleFavorite(game.key) }, modifier = Modifier.focusRing(KeyShape)) { Heart(game.key in favorites) }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(if (portrait) 16.dp else 28.dp)) {
                     PcCover(game, info, Modifier.width(if (portrait) 112.dp else 190.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -125,6 +137,14 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
             }
         }
         Column(Modifier.padding(horizontal = side).padding(bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
+            SteamProgressCard(game)
+            StorePlayedCard(game)
+            PlayReportCard(game)
+            CloudCard(game)
+            PcSavesCard(game)
+            WandCheatsCard(game)
+            OwnCheatsCard(game)
+            PcModsCard(game)
             if (info == null) KrakenBusy(stringResource(R.string.one_moment)) else {
                 val reads by app.windowsGames.read.collectAsStateWithLifecycle()
                 Facts(info, reads[game.key]?.uses.orEmpty())
@@ -254,15 +274,23 @@ private fun Actions(game: PcGame) {
     val engine by windows.engine.collectAsStateWithLifecycle()
     val downloads by app.gameDownloads.items.collectAsStateWithLifecycle()
     val job = downloads[windows.jobKey(game)]
-    val here = game.key in installed && job?.status == GameDownloads.Status.Done
+    val own = app.ownGames.games.collectAsStateWithLifecycle().value.takeIf { game.source == FileSource.OWN }?.firstOrNull { it.id == game.id }
+    val here = game.key in installed && windows.whole(game.key, downloads)
     val getting = game.key in installed && job != null && !here
     val plan = plans[game.key]
-    LaunchedEffect(game.key, here, getting) { if (!here && !getting) windows.ask(game) }
+    LaunchedEffect(game.key, here, getting) { if (!here && !getting && game.source != FileSource.OWN) windows.ask(game) }
     var programs by remember(game.key) { mutableStateOf<List<String>?>(null) }
-    LaunchedEffect(here) { if (here) programs = windows.programs(game) }
+    // An own game has other files once its installer is done.
+    LaunchedEffect(here, own?.installer, own?.prefix) { if (here) programs = windows.programs(game) }
     var picking by remember { mutableStateOf(false) }
     var starting by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf(false) }
+    var sorting by remember { mutableStateOf<io.github.prayasj.portkraken.core.download.DownloadOptions?>(null) }
+    sorting?.let { options -> DownloadPickDialog(game, options, windows.pick(game), { windows.pick(game, it) }) { sorting = null } }
+    if (renaming) RenameOwnGameDialog(game) { renaming = false }
+    var giving by remember { mutableStateOf(false) }
+    var taking by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val support by windows.support.collectAsStateWithLifecycle()
     val no = support == WindowsGames.Support.OLD_ANDROID || support == WindowsGames.Support.OTHER_CHIP
@@ -289,6 +317,20 @@ private fun Actions(game: PcGame) {
             if (!started) Toast.makeText(context, R.string.pc_cant_start, Toast.LENGTH_LONG).show()
         }
     }
+    val asked by DeepLinks.pcGame.collectAsStateWithLifecycle()
+    LaunchedEffect(asked, programs, engine, job?.status) {
+        if (asked != game.key) return@LaunchedEffect
+        // Known to be gone or not whole: the page says the rest.
+        if (!here && (game.key !in installed || job != null)) {
+            DeepLinks.consumePc()
+            if (game.key !in installed) Toast.makeText(context, R.string.pcg_shortcut_gone, Toast.LENGTH_LONG).show()
+            return@LaunchedEffect
+        }
+        val program = programs?.firstOrNull() ?: return@LaunchedEffect
+        if (engine != WindowsGames.Engine.READY) return@LaunchedEffect
+        DeepLinks.consumePc()
+        if (!starting) play(program)
+    }
     fun set(new: PcChoices) {
         val fix = new.fix != choices.fix
         choices = new
@@ -304,6 +346,16 @@ private fun Actions(game: PcGame) {
     Column(Modifier.widthIn(max = 620.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when {
             no && !here && !getting -> EngineCard()
+            here && own != null && own.installer.isNotEmpty() -> {
+                Text(stringResource(R.string.own_installer), style = MaterialTheme.typography.bodyLarge, color = p.text)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(onClick = { play(own.installer) }, enabled = !starting && engine == WindowsGames.Engine.READY, modifier = Modifier.focusRing()) { Text(stringResource(R.string.own_installer_start)) }
+                    OutlinedButton(onClick = { windows.choose(game, own.installer); app.ownGames.isInstaller(game, "") }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.own_installer_not)) }
+                    OutlinedButton(onClick = { deleting = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_delete)) }
+                }
+                if (starting) ShortWait(stringResource(R.string.pc_starting))
+                EngineCard()
+            }
             here -> {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (engine != WindowsGames.Engine.READY && engine != WindowsGames.Engine.GETTING && engine != WindowsGames.Engine.UNPACKING && windows.canGetEngine) {
@@ -312,9 +364,15 @@ private fun Actions(game: PcGame) {
                         onClick = { programs?.firstOrNull()?.let(::play) },
                         enabled = !starting && !programs.isNullOrEmpty() && engine == WindowsGames.Engine.READY, modifier = Modifier.focusRing(),
                     ) { Text(stringResource(R.string.pc_play)) }
+                    if (own != null) OutlinedButton(onClick = { renaming = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.own_rename)) }
                     OutlinedButton(onClick = { settings = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pcs_open)) }
+                    if (remember { canPinShortcuts(context) }) OutlinedButton(onClick = { scope.launch { pinShortcut(context, game, coversOf(game, infos[game.key])) } }, modifier = Modifier.focusRing()) {
+                        Text(stringResource(R.string.action_shortcut))
+                    }
+                    if (app.nearby.canGive(game)) OutlinedButton(onClick = { giving = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.near_send)) }
                     OutlinedButton(onClick = { deleting = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_delete)) }
                 }
+                if (remember(programs) { installed[game.key]?.let { app.pcMover.gone(it.dir) } == true }) Text(stringResource(R.string.storage_card_gone), style = MaterialTheme.typography.bodyMedium, color = p.alert)
                 val fetched by windows.fetched.collectAsStateWithLifecycle()
                 if (starting) ShortWait(fetched?.let { stringResource(R.string.pcp_getting, (it * 100).toInt()) } ?: stringResource(R.string.pc_starting))
                 else troubles[game.key]?.let { trouble ->
@@ -352,7 +410,21 @@ private fun Actions(game: PcGame) {
                     style = MaterialTheme.typography.bodyMedium, color = p.muted)
                 EngineCard()
             }
-            getting -> DownloadProgress(context, job!!, stringResource(R.string.pc_getting, storeName(game.source)), stringResource(R.string.phase_paused), app.gameDownloads, job.key)
+            getting -> {
+                val near by app.nearby.from.collectAsStateWithLifecycle()
+                val from = near[job!!.key]
+                DownloadProgress(context, job, stringResource(R.string.pc_getting, from ?: storeName(game.source)), stringResource(R.string.phase_paused), app.gameDownloads, job.key)
+                val lost by app.nearby.lost.collectAsStateWithLifecycle()
+                if (from != null && job.key in lost) {
+                    Text(stringResource(R.string.near_lost, from), style = MaterialTheme.typography.bodyMedium, color = p.text)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Button(onClick = { taking = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.near_again)) }
+                        OutlinedButton(onClick = { app.nearby.forget(job.key); app.gameDownloads.resume(job.key) }, modifier = Modifier.focusRing()) {
+                            Text(stringResource(R.string.near_rest, storeName(game.source)))
+                        }
+                    }
+                }
+            }
             plan is WindowsGames.Plan.Error -> {
                 Text(stringResource(plan.message), color = p.text)
                 val openAccounts = LocalOpenAccounts.current
@@ -360,7 +432,12 @@ private fun Actions(game: PcGame) {
                 else OutlinedButton(onClick = { windows.ask(game) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.retry)) }
             }
             plan is WindowsGames.Plan.Ready -> {
-                Button(onClick = { windows.install(game) }, enabled = engine == WindowsGames.Engine.READY || windows.canGetEngine, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_install)) }
+                val can = engine == WindowsGames.Engine.READY || windows.canGetEngine
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(onClick = { windows.install(game) }, enabled = can, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_install)) }
+                    OutlinedButton(onClick = { taking = true }, enabled = can, modifier = Modifier.focusRing()) { Text(stringResource(R.string.near_get)) }
+                    if (plan.options.any) OutlinedButton(onClick = { sorting = plan.options }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pick_open)) }
+                }
                 Text(stringResource(R.string.pc_size, sizeText(plan.bytes), storeName(game.source)), style = MaterialTheme.typography.bodyMedium, color = p.text)
                 if (engine != WindowsGames.Engine.READY) Text(
                     if (windows.canGetEngine) stringResource(R.string.pc_engine_with, sizeText(windows.engineBytes)) else stringResource(R.string.pc_engine_none),
@@ -381,6 +458,11 @@ private fun Actions(game: PcGame) {
         },
         onClose = { settings = false },
     )
+    if (giving) NearGiveDialog(game) { giving = false }
+    if (taking) NearTakeDialog(game, onYes = {
+        taking = false
+        if (job == null) windows.install(game) else app.gameDownloads.resume(job.key)
+    }) { taking = false }
     if (picking) AlertDialog(
         onDismissRequest = { picking = false },
         title = { Text(stringResource(R.string.pc_pick_program)) },
@@ -400,7 +482,7 @@ private fun Actions(game: PcGame) {
     if (deleting) AlertDialog(
         onDismissRequest = { deleting = false },
         title = { Text(game.title) },
-        text = { Text(stringResource(R.string.pc_delete_sure)) },
+        text = { Text(stringResource(if (own != null) R.string.own_delete_sure else R.string.pc_delete_sure)) },
         confirmButton = { Button(onClick = { deleting = false; windows.delete(game) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_delete)) } },
         dismissButton = { TextButton(onClick = { deleting = false }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_close)) } },
     )
@@ -506,6 +588,7 @@ private fun GameSettings(
         title = { Text(game.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+                SharedSettingsPart(game, choices)
                 Setting(R.string.pcs_size, R.string.pcs_size_help) {
                     if (sizes != null) {
                         PickChip(stringResource(R.string.pcs_size_auto, sizes.second.shown()), choices.size.isEmpty(), reveal = false) { onChange(choices.copy(size = "")) }
@@ -535,9 +618,21 @@ private fun GameSettings(
                     PickChip(programs.first().substringAfterLast('/'), true, reveal = false) { if (programs.size > 1) onProgram() }
                     if (programs.size > 1) PickChip(stringResource(R.string.pc_other_program), false, reveal = false, onClick = onProgram)
                 }
+                var arranging by remember { mutableStateOf(false) }
+                val pad = remember(choices.pad) { PadProfile.read(choices.pad) }
+                Setting(R.string.pcs_pad, R.string.pcs_pad_help) {
+                    PickChip(stringResource(R.string.pcs_pad_plain), pad == PadProfile(), reveal = false) { onChange(choices.copy(pad = "")) }
+                    PickChip(stringResource(R.string.pcs_pad_keyboard), pad == PadProfile.KEYBOARD, reveal = false) { onChange(choices.copy(pad = PadProfile.KEYBOARD.write())) }
+                    PickChip(stringResource(R.string.pcs_pad_own), pad != PadProfile() && pad != PadProfile.KEYBOARD, reveal = false) { arranging = true }
+                }
+                if (arranging) PadProfileScreen(game.title, pad, { onChange(choices.copy(pad = it.write())) }) { arranging = false }
                 if (app.windowsGames.canHaveSteam(game)) Setting(R.string.pcs_steam, R.string.pcs_steam_help) {
                     listOf(PcChoices.STEAM_AUTO to R.string.pcs_details_auto, PcChoices.STEAM_ON to R.string.pcs_on, PcChoices.STEAM_OFF to R.string.pcs_off)
                         .forEach { (steam, name) -> PickChip(stringResource(name), choices.steam == steam, reveal = false) { onChange(choices.copy(steam = steam)) } }
+                }
+                if (app.windowsGames.canSignInToEpic(game)) Setting(R.string.pcs_epic, R.string.pcs_epic_help) {
+                    PickChip(stringResource(R.string.pcs_on), choices.epic, reveal = false) { onChange(choices.copy(epic = true)) }
+                    PickChip(stringResource(R.string.pcs_off), !choices.epic, reveal = false) { onChange(choices.copy(epic = false)) }
                 }
                 if (hasFix) Setting(R.string.pcs_fix, R.string.pcs_fix_help) {
                     PickChip(stringResource(R.string.pcs_fix_on), choices.fix, reveal = false) { onChange(choices.copy(fix = true)) }

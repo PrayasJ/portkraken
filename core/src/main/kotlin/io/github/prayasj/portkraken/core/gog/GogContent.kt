@@ -99,6 +99,15 @@ object GogContent {
         return mine.filter { d -> d.languages.isEmpty() || "*" in d.languages || speaks(d, wanted) }
     }
 
+    /** The languages the game comes in, by their code, and the bytes of each owned DLC, by its number. */
+    fun options(manifest: GogBuildManifest, owned: Set<String>): Pair<List<String>, Map<String, Long>> {
+        val mine = manifest.depots.filter { it.bitness.isEmpty() || "64" in it.bitness }
+        val languages = mine.filter { it.productId == manifest.baseProductId }.flatMap { it.languages }.filter { it != "*" }
+            .map { NAMES[it] ?: it.substringBefore('-') }.filter { it.length == 2 }.distinct().sorted()
+        val dlc = mine.filter { it.productId != manifest.baseProductId && it.productId in owned }.groupBy { it.productId }.mapValues { (_, all) -> all.filter { it.languages.isEmpty() || "*" in it.languages }.sumOf { it.size } }
+        return languages to dlc
+    }
+
     /** Whether a depot is in [code] ("es"), whatever form its languages take ("es-ES", "spanish"). */
     private fun speaks(d: GogDepot, code: String): Boolean =
         d.languages.any { it.substringBefore('-') == code || NAMES[it] == code }

@@ -54,6 +54,8 @@ class EpicManifest(
     chunks: List<EpicChunk>,
     /** The program that starts the game, from its folder; "" when the manifest hides or lacks it. */
     val launchExe: String = "",
+    /** The options it is started with. */
+    val launchCommand: String = "",
 ) {
     val chunks: Map<String, EpicChunk> = chunks.associateBy { it.guid }
 
@@ -117,6 +119,7 @@ class EpicManifest(
             r.string() // app name
             val buildVersion = r.string()
             val launchExe = r.string()
+            val launchCommand = r.string()
             r.position = end
 
             // The chunks, a column at a time.
@@ -162,7 +165,7 @@ class EpicManifest(
                 names = both.map { it.first }
                 links = both.map { it.second }
             }
-            return EpicManifest(version, buildVersion, List(count) { EpicFile(clean(names[it]), known(fileShas[it]), parts[it], tags[it], links[it]) }, chunks, clean(launchExe))
+            return EpicManifest(version, buildVersion, List(count) { EpicFile(clean(names[it]), known(fileShas[it]), parts[it], tags[it], links[it]) }, chunks, clean(launchExe), launchCommand)
         }
 
         /** Newer builds can hide the files' names: the block with them, opened. */
@@ -200,7 +203,7 @@ class EpicManifest(
                     tags = f["InstallTags"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty(),
                 )
             }
-            return EpicManifest(version, o.text("BuildVersionString").orEmpty(), files, chunks, clean(o.text("LaunchExeString").orEmpty()))
+            return EpicManifest(version, o.text("BuildVersionString").orEmpty(), files, chunks, clean(o.text("LaunchExeString").orEmpty()), o.text("LaunchCommand").orEmpty())
         }
 
         /** The JSON form's numbers: each byte as three decimal digits, the lowest first. */

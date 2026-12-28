@@ -30,6 +30,16 @@
       },
       "reason": "GravityMark 1.89 D3D12 fails adapter creation under vkd3d-proton auto feature level; forcing 12_2 resolves it.",
       "source": "Y700 verified (2026.11-m3.4)"
+    },
+    {
+      "match": {
+        "exeName": "Blasphemous.exe"
+      },
+      "values": {
+        "fex.monoHacks": "0"
+      },
+      "reason": "Blasphemous never leaves its title screen: Rewired frees a Mono-built window-hook wrapper there, Mono reuses the code for an unrelated setter, and FEX Mono Hacks keeps running the stale wrapper, which calls the hook with no object and throws, aborting LevelManager.AllPreInitialized.",
+      "source": "Droid-Deck/DroidDeck #4079 (FEX_MONOHACKS=0 for Steam app 774361); PortKraken device test 2026-12-29"
     }
   ]
 }

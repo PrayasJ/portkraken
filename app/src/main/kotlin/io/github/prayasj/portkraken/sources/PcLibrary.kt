@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 
@@ -42,6 +43,9 @@ class PcLibrary(private val app: PortKrakenApplication) {
     /** Looking up names: [done] of [total]; [failed] when a store didn't answer. Null when there is nothing to do. */
     data class Work(val done: Int, val total: Int, val failed: Boolean = false)
     val work: StateFlow<Work?> = _work.asStateFlow()
+
+    /** What was kept of earlier, without asking anyone. */
+    suspend fun kept(): List<PcGame> = withContext(Dispatchers.IO) { withoutPort(emptyList(), _known.value.ifEmpty { read() }) }
 
     /** Asks the stores for what isn't known yet. Can be called again at any time. */
     fun refresh() {
@@ -105,7 +109,7 @@ class PcLibrary(private val app: PortKrakenApplication) {
         val gog = app.gog.library.value.filter { it !in gogPorts }.mapNotNull { known["${FileSource.GOG.id}:$it"] }
         val epic = app.epic.library.value.filter { !it.dlc && it.title.isNotEmpty() && plain(it.title) !in epicPorts }
             .map { PcGame(FileSource.EPIC, it.appName, it.title, listOfNotNull(it.cover?.ifEmpty { null }), waiting = it.cover == null) }
-        return (steam + gog + epic).filter { it.title.isNotEmpty() }.sortedBy { it.title.lowercase() }
+        return (steam + gog + epic + app.ownGames.listed()).filter { it.title.isNotEmpty() }.sortedBy { it.title.lowercase() }
     }
 
     private fun plain(title: String) = title.lowercase().filter { it.isLetterOrDigit() }

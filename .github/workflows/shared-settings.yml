@@ -1,0 +1,39 @@
+name: Shared settings
+
+# A player sends how a PC game runs for them as an issue. Once the maintainer has looked at it and gives it the label
+# "settings-ok", it goes into pc-shared.json, which the app reads. Only someone with write access can give labels.
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: shared-settings
+  cancel-in-progress: false
+
+jobs:
+  add:
+    if: github.event.label.name == 'settings-ok'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: portkraken
+      - name: Add the settings
+        env:
+          BODY: ${{ github.event.issue.body }}
+        run: python3 tools/shared-settings.py pc-shared.json
+      - name: Keep them
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pc-shared.json
+          git diff --cached --quiet || git commit -m "Add shared settings from #$NUMBER"
+          git push origin HEAD:portkraken
+          gh issue close "$NUMBER" --comment "Added, thank you. The app picks it up within a day."

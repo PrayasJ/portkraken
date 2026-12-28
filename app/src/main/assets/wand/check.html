@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="margin:0;background:transparent">
+<!-- Wand's own page with its human check. It tells the page around it how it went; WandUi.kt reads that here. -->
+<iframe id="check" src="https://www.wemod.com/webview/turnstile?host=app&amp;lang=en&amp;interaction_only=1" width="320" height="80" style="border:none"></iframe>
+<script>
+addEventListener('message', ({ source, data }) => {
+  if (source === document.getElementById('check').contentWindow && typeof data?.type === 'string' && data.type.startsWith('TURNSTILE_'))
+    window.said = data.type + ' ' + (data.token || '');
+});
+</script>
+</body>
+</html>

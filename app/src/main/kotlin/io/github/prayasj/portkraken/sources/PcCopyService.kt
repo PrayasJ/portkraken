@@ -56,14 +56,14 @@ class PcCopyService : Service() {
         val copier = app.pcCopier
         val downloads = app.gameDownloads
         when (intent?.action) {
-            ACTION_CANCEL -> intent.getStringExtra(EXTRA_KEY)?.let(copier::cancel)
+            ACTION_CANCEL -> intent.getStringExtra(EXTRA_KEY)?.let { when (it) { GIVING -> app.nearby.stop(); ADDING -> app.ownGames.cancel(); else -> copier.cancel(it) } }
             ACTION_PAUSE -> intent.getStringExtra(EXTRA_KEY)?.let(downloads::pause)
         }
-        startInForeground(notification(lines(copier.copies.value, downloads.items.value)))
+        startInForeground(notification(lines(copier.copies.value, downloads.items.value, app.nearby.giving.value, app.ownGames.adding.value)))
         if (!started) {
             started = true
             scope.launch {
-                combine(copier.copies, downloads.items, ::lines).collect { active ->
+                combine(copier.copies, downloads.items, app.nearby.giving, app.ownGames.adding, ::lines).collect { active ->
                     stayAwake(active.any { !it.waits })
                     if (active.isEmpty()) {
                         ServiceCompat.stopForeground(this@PcCopyService, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -123,8 +123,14 @@ class PcCopyService : Service() {
     /** One running copy or download, as the notification shows it. */
     private data class Line(val key: String, val title: String, val text: String, val fraction: Float?, val rom: Boolean, val waits: Boolean = false)
 
-    private fun lines(copies: Map<String, PcCopier.Copy>, roms: Map<String, GameDownloads.Item>): List<Line> =
-        copies.values.filter { it.status == PcCopier.Status.Running }.map { copy ->
+    private fun lines(copies: Map<String, PcCopier.Copy>, roms: Map<String, GameDownloads.Item>, giving: Nearby.Giving?, adding: OwnLibrary.Adding?): List<Line> =
+        listOfNotNull(adding?.let { a ->
+            Line(ADDING, getString(R.string.own_adding, a.title), if (a.total > 0) getString(R.string.own_adding_of, Formatter.formatShortFileSize(this, a.bytes), Formatter.formatShortFileSize(this, a.total))
+                else Formatter.formatShortFileSize(this, a.bytes), if (a.total > 0) a.bytes.toFloat() / a.total else null, rom = false)
+        }, giving?.let { g ->
+            Line(GIVING, getString(R.string.near_giving, g.title), g.question?.let { getString(R.string.near_asks, it.name) }
+                ?: g.to?.let { getString(R.string.near_sent, it, Formatter.formatShortFileSize(this, g.bytes)) } ?: getString(R.string.near_nobody), null, rom = false)
+        }) + copies.values.filter { it.status == PcCopier.Status.Running }.map { copy ->
             val p = copy.progress
             Line(copy.key, copy.label, getString(R.string.copy_progress, p.files, p.totalFiles,
                 Formatter.formatShortFileSize(this, p.bytes), Formatter.formatShortFileSize(this, p.totalBytes)), p.fraction, rom = false)
@@ -194,6 +200,8 @@ class PcCopyService : Service() {
         private const val ACTION_CANCEL = "io.github.prayasj.portkraken.COPY_CANCEL"
         private const val ACTION_PAUSE = "io.github.prayasj.portkraken.ROMM_PAUSE"
         private const val EXTRA_KEY = "key"
+        private const val GIVING = "nearby"
+        private const val ADDING = "own"
 
         /** When a copy starts. If Android refuses (PortKraken in the background), it still runs while the app lives. */
         fun start(context: Context) {

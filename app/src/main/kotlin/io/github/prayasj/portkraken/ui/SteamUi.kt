@@ -27,7 +27,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -111,6 +118,12 @@ fun SteamSection() {
                 }
             }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_out)) }
         }
+        val tells by app.steam.tellsPlaying.collectAsStateWithLifecycle()
+        val state = stringResource(if (tells) R.string.settings_on else R.string.settings_off)
+        GroupLine(
+            stringResource(R.string.steam_playtime), stringResource(R.string.steam_playtime_help), { LineIcon(Icons.Filled.DateRange) },
+            Modifier.semantics(mergeDescendants = true) { toggleableState = ToggleableState(tells); stateDescription = state }, Role.Switch, { app.steam.setTellsPlaying(!tells) },
+        ) { KrakenSwitch(tells) }
         return
     }
 

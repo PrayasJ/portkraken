@@ -84,7 +84,7 @@ public class GameLibrary internal constructor(
      * game is its file, however the path to it is spelled: `/sdcard/…` and
      * `/storage/emulated/0/…` are the same game.
      */
-    public suspend fun add(exe: File, rootDir: File? = null): AddResult {
+    public suspend fun add(exe: File, rootDir: File? = null, prefix: String? = null): AddResult {
         load()
         val path = withContext(io) { canonicalPath(exe) }
         _games.value?.firstOrNull { it.exePath == path }?.let { return AddResult.AlreadyAdded(it) }
@@ -126,7 +126,7 @@ public class GameLibrary internal constructor(
                         detectedAppId = detectAppId(File(path).parentFile, root),
                         addedAt = System.currentTimeMillis(),
                         // A prefix of its own (12 §3.3): thin prefixes make that cheap.
-                        prefixId = id,
+                        prefixId = prefix ?: id,
                         rootPath = resolvedRoot,
                     )
                 }
@@ -151,6 +151,12 @@ public class GameLibrary internal constructor(
             val detail = e.message ?: e.javaClass.simpleName
             AddResult.Rejected(context.sdkString(R.string.amphora_err_io, "I/O error: $detail", detail))
         }
+    }
+
+    /** The folder [from] is now [to]: the games in it stay the same ones, with their Windows folder and settings. */
+    public suspend fun moved(from: File, to: File) {
+        fun new(path: String): String = if (path == from.path || path.startsWith(from.path + "/")) to.path + path.removePrefix(from.path) else path
+        mutate { games -> games.map { it.copy(exePath = new(it.exePath), rootPath = it.rootPath?.let(::new)) } }
     }
 
     /** Returns why it failed, or null. A blank title is ignored. */

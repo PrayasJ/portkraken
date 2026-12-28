@@ -58,6 +58,10 @@ class UserPrefs(private val context: Context) {
     /** Whether the background check tells, at most once a day, that the catalog gained ports. */
     val newPortsNotifications: StateFlow<Boolean> = _newPortsNotifications.asStateFlow()
 
+    private val _freeGameNotifications = MutableStateFlow(prefs.getBoolean(NOTIFY_FREE, true))
+    /** Whether the background check tells of games that a store the player uses gives away. */
+    val freeGameNotifications: StateFlow<Boolean> = _freeGameNotifications.asStateFlow()
+
     private val _downloadStorage = MutableStateFlow(StorageChoice.fromId(prefs.getString(STORAGE, null)) ?: StorageChoice.INTERNAL)
 
     /** Where downloads go unless a port has its own choice. */
@@ -130,6 +134,11 @@ class UserPrefs(private val context: Context) {
     fun setUpdateNotifications(enabled: Boolean) {
         prefs.edit().putBoolean(NOTIFY, enabled).apply()
         _updateNotifications.value = enabled
+    }
+
+    fun setFreeGameNotifications(enabled: Boolean) {
+        prefs.edit { putBoolean(NOTIFY_FREE, enabled) }
+        _freeGameNotifications.value = enabled
     }
 
     fun setNewPortsNotifications(enabled: Boolean) {
@@ -246,6 +255,7 @@ class UserPrefs(private val context: Context) {
 
     private companion object {
         const val FAVORITES = "favorites"
+        const val NOTIFY_FREE = "notify_free_games"
         const val FRONTEND = "frontend_mode"
         const val NOTIFY = "update_notifications"
         const val NOTIFY_NEW = "new_ports_notifications"

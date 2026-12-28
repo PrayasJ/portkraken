@@ -24,4 +24,8 @@ app/src/main/assets/pc-anticheat.json is taken from Are We Anti-Cheat Yet
 (https://github.com/AreWeAntiCheatYet/AreWeAntiCheatYet), MIT
 (licenses/areweanticheatyet/LICENSE).
 
+app/src/main/assets/pc-saves.tsv is made from the Ludusavi manifest
+(https://github.com/mtkennerly/ludusavi-manifest), MIT
+(licenses/ludusavi-manifest/LICENSE).
+
 Licences of the other parts are in licenses/.

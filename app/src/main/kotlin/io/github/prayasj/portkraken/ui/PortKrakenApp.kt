@@ -81,6 +81,16 @@ fun PortKrakenApp(
         }
         DeepLinks.consume()
     }
+    // A PC game's shortcut: its page starts it.
+    val pc by DeepLinks.pcGame.collectAsStateWithLifecycle()
+    val pcPage by DeepLinks.pcPage.collectAsStateWithLifecycle()
+    LaunchedEffect(pc, pcPage) {
+        if (pc == null && pcPage == null) return@LaunchedEffect
+        route = null
+        back = null
+        settings = false
+        section = AppSection.PC
+    }
     val installs = rememberInstallManager()
     val secondScreen = rememberSecondScreen()
     LaunchedEffect(ready?.items) { secondScreen.setItems(ready?.items.orEmpty()) }

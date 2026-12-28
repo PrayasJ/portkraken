@@ -380,6 +380,7 @@ private fun ThisDevice() {
     val prefs = rememberUserPrefs()
     val updates by prefs.updateNotifications.collectAsStateWithLifecycle()
     val news by prefs.newPortsNotifications.collectAsStateWithLifecycle()
+    val free by prefs.freeGameNotifications.collectAsStateWithLifecycle()
     val home by prefs.frontendMode.collectAsStateWithLifecycle()
     val second by prefs.secondScreen.collectAsStateWithLifecycle()
     // Only where there is another screen to use.
@@ -388,6 +389,7 @@ private fun ThisDevice() {
         LineGroup { Switches(buildList {
             add(Switch(BellIcon, R.string.settings_notify_short, R.string.settings_notify_tile, updates, prefs::setUpdateNotifications))
             add(Switch(StarIcon, R.string.settings_new_short, R.string.settings_new_tile, news, prefs::setNewPortsNotifications))
+            add(Switch(StarIcon, R.string.free_setting, R.string.free_setting_help, free, prefs::setFreeGameNotifications))
             add(Switch(HouseIcon, R.string.settings_home_short, R.string.settings_home_tile, home) {
                 prefs.setFrontendMode(it)
                 // Android asks which app is the home screen, both ways.

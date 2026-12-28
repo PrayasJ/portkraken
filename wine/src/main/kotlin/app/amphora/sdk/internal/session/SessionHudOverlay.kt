@@ -94,7 +94,7 @@ internal fun SessionHudLayer(ui: SessionUi, transform: SurfaceTransform?, cursor
     if (ui.stage != Stage.Running) return
 
     Box(Modifier.fillMaxSize()) {
-        if (ui.touchMode == TouchMode.Trackpad && transform != null) {
+        if ((ui.touchMode == TouchMode.Trackpad || ui.padPointer) && transform != null) {
             TrackpadCursorIndicator(cursor = cursor, transform = transform)
         }
 

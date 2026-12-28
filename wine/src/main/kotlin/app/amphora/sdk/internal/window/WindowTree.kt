@@ -56,8 +56,17 @@ internal class WindowTree(
         /** A real application window or 3D swapchain surface became ready on top of the desktop. */
         fun onAppContentReady() = Unit
 
+        /** Every window that once made [onAppContentReady] fire is gone, after it had fired at least once. */
+        fun onAppContentLost() = Unit
+
+        /** A real application window is on top of the desktop again, after [onAppContentLost]. */
+        fun onAppContentRestored() = Unit
+
         /** Wine asked to capture or release the hardware pointer (hidden + clipped cursor). */
         fun onPointerCapture(capture: Boolean) = Unit
+
+        /** A mouse moves while the game hides the pointer, or the pointer shows again. */
+        fun onMouseHidden(hidden: Boolean) = Unit
 
         /** Wine requested haptic feedback for a gamepad connected through [WineDriver]. */
         fun onGamepadRumble(id: Int, lowFreq: Int, highFreq: Int, durationMs: Int) = Unit
@@ -75,6 +84,8 @@ internal class WindowTree(
     private val windows = HashMap<Int, WineWindow>()
     private val activeClientSurfaces = HashSet<Int>()
     private var appContentNotified = false
+    private val contentWindows = HashSet<Int>()
+    private var contentPresent = false
     private var messageWindow: WineWindow? = null
     private val density = context.resources.displayMetrics.density.coerceAtLeast(1f)
     private val touchIds = IntArray(MAX_TRACKPAD_POINTERS)
@@ -115,6 +126,9 @@ internal class WindowTree(
         private set
     var cursor: PointerIcon? = null
         private set
+
+    /** The game shows no pointer: it wants how far the mouse goes, not where it is. */
+    private var cursorHidden = false
 
     /**
      * The desktop is a text editor only while the soft keyboard is asked for.
@@ -165,6 +179,7 @@ internal class WindowTree(
     }
 
     override fun onDestroyWindow(hwnd: Int) {
+        updateContent(hwnd, meets = false)
         windows[hwnd]?.destroy()
     }
 
@@ -183,14 +198,34 @@ internal class WindowTree(
         // A virtual desktop takes the size of the display mode a program sets; the view follows.
         if (win === desktop) {
             top?.resize(visible.width(), visible.height())
-        } else if (
-            !appContentNotified &&
-            win.parent === desktop &&
-            win.visible &&
-            visible.width() >= MIN_APP_WINDOW_PX &&
-            visible.height() >= MIN_APP_WINDOW_PX
-        ) {
-            notifyAppContentReady()
+        } else {
+            updateContent(
+                hwnd,
+                meets =
+                    win.parent === desktop &&
+                        win.visible &&
+                        visible.width() >= MIN_APP_WINDOW_PX &&
+                        visible.height() >= MIN_APP_WINDOW_PX,
+            )
+        }
+    }
+
+    /**
+     * Tracks which windows count as the game's own content, on top of the desktop. The first time
+     * one appears, [Events.onAppContentReady] fires as before; later, if they all disappear and then
+     * one comes back (a game can legitimately tear a window down and rebuild it), [Events.onAppContentLost]
+     * and [Events.onAppContentRestored] bracket the gap, so the host can tell a normal rebuild from one
+     * that never happens.
+     */
+    private fun updateContent(hwnd: Int, meets: Boolean) {
+        if (meets) contentWindows.add(hwnd) else contentWindows.remove(hwnd)
+        val now = contentWindows.isNotEmpty()
+        if (now == contentPresent) return
+        contentPresent = now
+        when {
+            now && !appContentNotified -> notifyAppContentReady()
+            now -> events.onAppContentRestored()
+            else -> events.onAppContentLost()
         }
     }
 
@@ -202,6 +237,8 @@ internal class WindowTree(
     }
 
     override fun onSetCursor(id: Int, width: Int, height: Int, hotspotX: Int, hotspotY: Int, bits: IntArray?) {
+        cursorHidden = bits == null && id == PointerIcon.TYPE_NULL
+        if (!cursorHidden) events.onMouseHidden(false)
         cursor =
             if (bits != null && width > 0 && height > 0 && bits.size.toLong() >= width.toLong() * height.toLong()) {
                 PointerIcon.create(
@@ -212,6 +249,22 @@ internal class WindowTree(
             } else {
                 PointerIcon.getSystemIcon(context, id)
             }
+    }
+
+    /**
+     * Wine asks for the mouse only when a game keeps the pointer inside a part of the screen. Keeping it inside the
+     * whole of it, as games that fill the screen do, doesn't count, and the mouse would stop at the screen's edge.
+     */
+    /** A controller's mouse: with a pointer it goes to a place, without one it only turns the view. False when it has a pointer. */
+    internal fun padMouse(dx: Int, dy: Int, action: Int, buttons: Int, vscroll: Int): Boolean {
+        val hwnd = desktop?.hwnd ?: return cursorHidden
+        if (cursorHidden) port.relativeMotion(hwnd, action, dx, dy, buttons, vscroll)
+        else trackpad.nudge(dx, dy, action, buttons, vscroll, System.currentTimeMillis())
+        return cursorHidden
+    }
+
+    internal fun mouseMoved() {
+        if (cursorHidden) events.onMouseHidden(true)
     }
 
     override fun onSetPointerCapture(capture: Boolean) {
@@ -622,6 +675,16 @@ internal class WineView(context: Context, val window: WineWindow) :
     private val tree: WindowTree get() = window.tree
     private var relAccumX = 0f
     private var relAccumY = 0f
+    private var scrollAccum = 0f
+    private val held = LinkedHashSet<Int>()
+
+    /** Whole steps of the wheel; touchpads and fine wheels send parts of one, which add up. */
+    private fun scrolled(event: MotionEvent): Int {
+        scrollAccum += event.getAxisValue(MotionEvent.AXIS_VSCROLL)
+        val steps = scrollAccum.toInt()
+        scrollAccum -= steps
+        return steps
+    }
 
     init {
         surfaceTextureListener = this
@@ -663,13 +726,14 @@ internal class WineView(context: Context, val window: WineWindow) :
         ) {
             return true
         }
+        if (event.isFromSource(InputDevice.SOURCE_MOUSE)) tree.mouseMoved()
         return tree.motion(
             window.hwnd,
             event.action,
             window.eventX(event),
             window.eventY(event),
             event.buttonState,
-            event.getAxisValue(MotionEvent.AXIS_VSCROLL).toInt(),
+            scrolled(event),
         )
     }
 
@@ -688,16 +752,18 @@ internal class WineView(context: Context, val window: WineWindow) :
         ) {
             return true
         }
-        val rawDx = event.x
-        val rawDy = event.y
-        relAccumX += rawDx
-        relAccumY += rawDy
+        // Android hands over several movements at once, and each says only how far that one went.
+        for (i in 0 until event.historySize) {
+            relAccumX += event.getHistoricalX(i)
+            relAccumY += event.getHistoricalY(i)
+        }
+        relAccumX += event.x
+        relAccumY += event.y
         val dx = Math.round(relAccumX)
         val dy = Math.round(relAccumY)
         relAccumX -= dx
         relAccumY -= dy
-        val vscroll = event.getAxisValue(MotionEvent.AXIS_VSCROLL).toInt()
-        return tree.relativeMotion(window.hwnd, event.action, dx, dy, event.buttonState, vscroll)
+        return tree.relativeMotion(window.hwnd, event.action, dx, dy, event.buttonState, scrolled(event))
     }
 
     override fun onPointerCaptureChange(hasCapture: Boolean) {
@@ -707,8 +773,27 @@ internal class WineView(context: Context, val window: WineWindow) :
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // A mouse's side button comes as this too, and the game gets it as a button already.
+        if (event.keyCode == KeyEvent.KEYCODE_BACK && event.isFromSource(InputDevice.SOURCE_MOUSE)) return true
         if (event.keyCode in SYSTEM_KEYS) return super.dispatchKeyEvent(event)
+        if (event.action == KeyEvent.ACTION_DOWN) held += event.keyCode else held -= event.keyCode
         return tree.key(window.hwnd, event) || super.dispatchKeyEvent(event)
+    }
+
+    override fun onFocusChanged(gainFocus: Boolean, direction: Int, previouslyFocusedRect: Rect?) {
+        super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
+        if (!gainFocus) letGo()
+    }
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        if (!hasWindowFocus) letGo()
+    }
+
+    /** Keys held down when something else takes the keyboard would stay down for the game. */
+    private fun letGo() {
+        held.toList().forEach { tree.key(window.hwnd, KeyEvent(KeyEvent.ACTION_UP, it)) }
+        held.clear()
     }
 
     /** The desktop's view is where the soft keyboard types, while it is asked for. */

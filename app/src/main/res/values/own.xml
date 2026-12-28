@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Own games -->
+    <string name="own_add">Add a game</string>
+    <string name="own_add_title">Add your own PC game</string>
+    <string name="own_add_text">For games that came without a launcher: from itch.io, a DRM-free shop or an old disc. The files are copied into PortKraken, and yours stay as they are.</string>
+    <string name="own_add_folder">A folder with the game</string>
+    <string name="own_add_folder_help">Pick the folder that has the game\u2019s .exe in it.</string>
+    <string name="own_add_file">A program, an installer or a .zip</string>
+    <string name="own_add_file_help">Does the installer have .bin files beside it? Pick them all together.</string>
+    <string name="own_adding">Adding %1$s</string>
+    <string name="own_adding_of">%1$s of %2$s</string>
+    <string name="own_problem_nothing">There is no Windows program in there. PortKraken needs a .exe, or a .zip or folder with one.</string>
+    <string name="own_problem_space">There isn\u2019t enough free space for this game.</string>
+    <string name="own_problem_archive">This .zip can\u2019t be unpacked. It may be damaged or have a password.</string>
+    <string name="own_problem_failed">The files couldn\u2019t be copied. Try again.</string>
+    <string name="own_installer">This is an installer. Start it, go through its steps and leave the folder it suggests. When it is done, close it: PortKraken then finds the game.</string>
+    <string name="own_installer_start">Start the installer</string>
+    <string name="own_installer_not">It is the game itself</string>
+    <string name="own_rename">Rename</string>
+    <string name="own_rename_help">With the name it has in the stores, PortKraken finds its cover and description.</string>
+    <string name="own_save">Save</string>
+    <string name="own_delete_sure">Delete the game\u2019s files from PortKraken? The files you added it from aren\u2019t touched. Saves in the game\u2019s own folder are deleted with it.</string>
+    <!-- Collections of PC games -->
+    <string name="pcl_favorites">Favorites</string>
+    <string name="pcl_continue">Continue playing</string>
+    <!-- Save copies of PC games -->
+    <string name="psv_title">Save copies</string>
+    <string name="psv_none">PortKraken copies this game\u2019s saves each time you have played it, so you can go back to an earlier one.</string>
+    <plurals name="psv_have">
+        <item quantity="one">%1$d copy of your saves. The newest is from %2$s.</item>
+        <item quantity="other">%1$d copies of your saves. The newest is from %2$s.</item>
+    </plurals>
+    <string name="psv_saving">Copying your saves\u2026</string>
+    <string name="psv_restoring">Putting the saves back\u2026</string>
+    <string name="psv_saved">A copy of your saves is made.</string>
+    <string name="psv_same">Nothing changed since the last copy.</string>
+    <string name="psv_nothing">This game has no saves yet.</string>
+    <string name="psv_restored">The saves are in place. What was there before is kept as a copy too.</string>
+    <string name="psv_written">The copy is written.</string>
+    <string name="psv_too_big">This game keeps more than 1 GB there, too much for a copy.</string>
+    <string name="psv_bad">This file isn\u2019t a copy of saves, or it is damaged.</string>
+    <string name="psv_other">These saves are of another game.</string>
+    <string name="psv_failed">That didn\u2019t work. Check that there is free space and try again.</string>
+    <string name="psv_save">Copy now</string>
+    <string name="psv_restore">Go back to a copy</string>
+    <string name="psv_restore_sure">Your saves will be as they were in this copy. What is there now is copied first.</string>
+    <string name="psv_pick">Which copy?</string>
+    <string name="psv_send">Send to another device</string>
+    <string name="psv_take">Get from another device</string>
+    <string name="psv_write">Save as a file</string>
+    <string name="psv_bring">Open a file</string>
+    <string name="psv_cant_send">There are no saves to send, or the game is still running.</string>
+    <string name="psv_send_help">On your other device, open %1$s and choose \u201cGet from another device\u201d under Save copies. Both need to be in the same Wi-Fi.</string>
+    <string name="psv_take_help">On the device with your saves, open %1$s and choose \u201cSend to another device\u201d under Save copies. Then pick it here.</string>
+    <!-- Giveaways -->
+    <string name="free_title">Free right now</string>
+    <string name="free_help">Opens the game\u2019s page in the store: press Get there and it stays yours. It shows up here when you come back.</string>
+    <string name="free_until">%1$s, until %2$s</string>
+    <string name="free_add">Add to library</string>
+    <string name="free_owned">Already in your library</string>
+    <string name="free_hide">Not interested</string>
+    <string name="free_setting">Free game alerts</string>
+    <string name="free_setting_help">When Epic or GOG give a game away</string>
+    <string name="free_channel">Free games</string>
+    <plurals name="free_notification">
+        <item quantity="one">A game is free right now</item>
+        <item quantity="other">%1$d games are free right now</item>
+    </plurals>
+    <!-- What to download -->
+    <string name="pick_open">Choose what to download</string>
+    <string name="pick_language">Language</string>
+    <string name="pick_language_help">Only this one is downloaded. The game may still ask for its language in its own settings.</string>
+    <string name="pick_parts">DLC and extras</string>
+    <string name="pick_parts_help">What you leave out saves space. To get it later, delete the game and install it again.</string>
+    <string name="pick_done">Done</string>
+    <!-- Storage -->
+    <string name="storage_pc_card">PC game, on the SD card</string>
+    <string name="storage_pc_out">Move to the SD card</string>
+    <string name="storage_pc_back">Move back to the device</string>
+    <string name="storage_pc_moved">Moved. It starts from there now.</string>
+    <string name="storage_card_help">The SD card has %s free. PC games load slower from it than from the device.</string>
+    <string name="storage_rest">Besides the games</string>
+    <string name="storage_windows">Windows folders of your PC games, with their saves</string>
+    <string name="storage_engine">PC engine</string>
+    <string name="storage_saves">Copies of saves</string>
+    <string name="storage_temp">Pictures and other temporary files</string>
+    <string name="storage_card_gone">This game is on an SD card that isn\u2019t in the device.</string>
+    <!-- Play report -->
+    <string name="rep_title">How it ran</string>
+    <string name="rep_last">Last time</string>
+    <string name="rep_fps">%d FPS</string>
+    <string name="rep_slow">%d at its slowest</string>
+    <string name="rep_heat">Warmest</string>
+    <string name="rep_battery">Battery used</string>
+    <string name="rep_full">A full battery lasts</string>
+    <string name="rep_hours">about %.1f h</string>
+    <string name="rep_time">Played</string>
+    <string name="rep_charging">Charging</string>
+    <string name="rep_unknown">Not known</string>
+    <string name="rep_more">Earlier times</string>
+    <string name="rep_less">Hide earlier times</string>
+    <!-- Mods of PC games -->
+    <string name="pmd_title">Mods</string>
+    <string name="pmd_help">Add a mod as a .zip, a .7z or loose files. With all of them off, the game is as it was.</string>
+    <string name="pmd_order">Lower ones go over the ones above, where they change the same files.</string>
+    <string name="pmd_add">Add a mod</string>
+    <string name="pmd_on">%1$d on, of %2$d</string>
+    <string name="pmd_shared">Some change the same files: %s</string>
+    <string name="pmd_place">Where it goes</string>
+    <string name="pmd_place_help">The mod\u2019s own page says where its files belong. PortKraken suggests what looks right.</string>
+    <string name="pmd_root">The game\u2019s own folder</string>
+    <string name="pmd_other">Folder inside the game</string>
+    <string name="pmd_use">Use it here</string>
+    <string name="pmd_up">Move up</string>
+    <string name="pmd_down">Move down</string>
+    <string name="pmd_all_off">Turn all off</string>
+    <string name="pmd_first">Turn it on to choose where it goes</string>
+    <string name="pmd_error_archive">This can\u2019t be opened. Use a .zip, a .7z or the unpacked files</string>
+    <string name="pmd_error_running">Close the running game first</string>
+    <string name="pmd_error_folder">The game\u2019s files couldn\u2019t be changed</string>
+    <string name="pmd_own_risk">Mods are made by other people. Get them from places you trust.</string>
+    <!-- Settings from other players -->
+    <string name="shs_title">From other players</string>
+    <string name="shs_used">Used now: %1$s, sent by a player with an Adreno %2$d. Anything you choose below goes first.</string>
+    <string name="shs_not_used">A player with an Adreno %2$d sent: %1$s. It isn\u2019t used.</string>
+    <string name="shs_auto_size">automatic size</string>
+    <string name="shs_rows">%d rows</string>
+    <string name="shs_stop">Don\u2019t use them</string>
+    <string name="shs_use">Use them</string>
+    <string name="shs_send">Send what works here</string>
+    <string name="shs_send_help">Opens a page on GitHub with your picture settings, the game\u2019s speed and your graphics chip, and nothing else. You look at it and send it yourself, with your GitHub account.</string>
+    <!-- The player's own cheats -->
+    <string name="och_title">Your own cheats</string>
+    <string name="och_help">For playing alone. Changing a game while you play with others can get your account banned.</string>
+    <string name="och_finder">Value finder</string>
+    <string name="och_finder_help">Finds where the game keeps a number, such as your money, so you can change it. It is under Cheats in the menu while you play.</string>
+    <string name="och_table">Cheat Engine table</string>
+    <string name="och_table_help">A .CT file for this game. Its values and pointers work here, its scripts don\u2019t.</string>
+    <string name="och_trainer">Trainer</string>
+    <string name="och_trainer_help">A Windows program that changes the game, as .exe, .zip or .7z. It opens a few seconds after the game; its keys are in the menu under Quick keys.</string>
+    <string name="och_trainer_warn">A trainer is a program someone else made, and PortKraken can\u2019t check it. It runs in the same Windows as the game and can read what PortKraken can read, so only use one from someone you trust.</string>
+    <string name="och_pick">Choose a file</string>
+    <string name="och_error_table">This isn\u2019t a Cheat Engine table that can be read.</string>
+    <string name="och_error_trainer">There is no Windows program in this file, or it can\u2019t be opened.</string>
+    <plurals name="och_values"><item quantity="one">%d value</item><item quantity="other">%d values</item></plurals>
+    <plurals name="och_scripts"><item quantity="one">%d script only works in Cheat Engine itself</item><item quantity="other">%d scripts only work in Cheat Engine itself</item></plurals>
+    <string name="och_search">Search</string>
+    <string name="och_more">Show more</string>
+    <string name="och_not_there">Not in the game yet</string>
+    <string name="och_hold">Hold</string>
+    <string name="och_looking">Looking through the game\u2019s memory (%d%%)</string>
+    <string name="och_failed">That didn\u2019t work. Wait until the game is running, then try again.</string>
+    <string name="och_finder_first">Type the number the game shows now. Most are 4 bytes; health bars are often Float.</string>
+    <string name="och_finder_next">Go back and let the number change, then say what happened to it. Repeat until few places are left.</string>
+    <string name="och_find">Find</string>
+    <string name="och_cut">There were more than can be kept, so a less common number works better.</string>
+    <string name="och_is_now">It is now</string>
+    <string name="och_grew">It went up</string>
+    <string name="och_shrank">It went down</string>
+    <string name="och_changed">It changed</string>
+    <string name="och_same">It stayed the same</string>
+    <string name="och_again">Start again</string>
+    <plurals name="och_places"><item quantity="one">%d place has it.</item><item quantity="other">%d places have it.</item></plurals>
+    <string name="a_moment_ago">a moment ago</string>
+    <string name="pcp_steam_expired">Steam wants you to sign in again, under Accounts. Without it some games close by themselves.</string>
+    <string name="wand_err_not_us">Wand doesn\'t let PortKraken sign in yet. Your name and password weren\'t checked.</string>
+</resources>

@@ -3,6 +3,9 @@
   "games": [
     {"ids": ["steam:2567870"], "game": "Chained Together", "ini": [
       {"path": "${user}/AppData/Local/ChainedTogether/Saved/Config/Windows/Engine.ini", "section": "SystemSettings", "values": {"r.PostProcessing.DisableMaterials": "1"}, "create": true}
+    ]},
+    {"ids": ["steam:1426210"], "game": "It Takes Two", "ini": [
+      {"path": "${user}/AppData/Local/ItTakesTwo/Saved/Config/WindowsNoEditor/Engine.ini", "section": "SystemSettings", "values": {"r.ShadowQuality": "2", "r.Shadow.CSM.MaxCascades": "1", "r.Shadow.MaxResolution": "1024", "r.Shadow.MaxCSMResolution": "1024"}, "create": true}
     ]}
   ]
 }

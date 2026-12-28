@@ -54,9 +54,8 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
     @SuppressLint("MissingPermission") // canNotify() checks it; lint can't see through the helper.
     override suspend fun doWork(): Result {
         val app = applicationContext as PortKrakenApplication
-        val result = checkUpdates(app)
-        // Never delays the checks and never shows anything: a failed ping is just skipped.
-        return result
+        FreeGamesNotifier.check(app)
+        return checkUpdates(app)
     }
 
     private suspend fun checkUpdates(app: PortKrakenApplication): Result {

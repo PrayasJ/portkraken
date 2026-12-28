@@ -1,5 +1,8 @@
 package io.github.prayasj.portkraken.gog
 
+import io.github.prayasj.portkraken.core.download.DownloadPick
+import io.github.prayasj.portkraken.core.download.DownloadPart
+import io.github.prayasj.portkraken.core.download.DownloadOptions
 import io.github.prayasj.portkraken.core.catalog.Asset
 import io.github.prayasj.portkraken.core.catalog.Fork
 import io.github.prayasj.portkraken.core.catalog.Port
@@ -11,7 +14,10 @@ import io.github.prayasj.portkraken.core.download.ParallelChunkSource
 import io.github.prayasj.portkraken.core.download.PlannedFile
 import io.github.prayasj.portkraken.core.download.SourceException
 import io.github.prayasj.portkraken.core.gog.GogBuildChoice
+import io.github.prayasj.portkraken.core.gog.GogClient
+import io.github.prayasj.portkraken.core.near.Pieces
 import io.github.prayasj.portkraken.core.gog.GogContent
+import io.github.prayasj.portkraken.core.gog.GogFolder
 import io.github.prayasj.portkraken.core.gog.GogFile
 import kotlinx.coroutines.runBlocking
 import io.github.prayasj.portkraken.core.gog.GogEndpoint
@@ -27,7 +33,7 @@ class GogDownloads(private val account: GogAccount) {
     private val depotFiles = ConcurrentHashMap<String, List<GogFile>>()
     private val links = ConcurrentHashMap<String, Pair<Long, List<GogEndpoint>>>()
 
-    data class Planned(val plan: DownloadPlan, val installDirectory: String, val buildId: String)
+    data class Planned(val plan: DownloadPlan, val installDirectory: String, val buildId: String, val options: DownloadOptions = DownloadOptions())
 
     suspend fun plan(port: Port, fork: Fork?, asset: Asset, language: String): Planned {
         val productId = port.gogIdFor(fork) ?: throw GogException(GogException.Reason.NOT_OWNED)
@@ -35,12 +41,12 @@ class GogDownloads(private val account: GogAccount) {
     }
 
     /** All of a game, to run it as the Windows game it is. */
-    suspend fun planGame(key: String, title: String, productId: String, language: String): Planned =
-        plan(key, title, title, productId, null, null, language)
+    suspend fun planGame(key: String, title: String, productId: String, pick: DownloadPick): Planned =
+        plan(key, title, title, productId, null, null, pick.language, pick.without, choose = true)
 
     private suspend fun plan(
         key: String, label: String, folder: String, productId: String, fixedBuild: String?,
-        pcFiles: io.github.prayasj.portkraken.core.catalog.PcFiles?, language: String,
+        pcFiles: io.github.prayasj.portkraken.core.catalog.PcFiles?, language: String, skip: Set<String> = emptySet(), choose: Boolean = false,
     ): Planned {
         if (productId !in account.library.value) throw GogException(GogException.Reason.NOT_OWNED)
         val os = if (pcFiles?.build == "linux") "linux" else "windows"
@@ -51,15 +57,25 @@ class GogDownloads(private val account: GogAccount) {
             GogBuildChoice.None -> throw GogException(GogException.Reason.NO_BUILD)
         }
         val manifest = GogContent.parseBuildManifest(GogContent.manifestText(account.getBytes(build.link, auth = false)))
-        val depots = GogContent.chooseDepots(manifest, GogContent.gogLanguage(language), account.library.value)
+        val depots = GogContent.chooseDepots(manifest, GogContent.gogLanguage(language), account.library.value - (skip - productId))
         val files = depots.associate { d -> d.manifest to depotFilesOf(d.manifest) }
         val plan = GogContent.plan(key, label, productId, files, pcFiles)
-        return Planned(plan, manifest.installDirectory.ifEmpty { folder }, build.id)
+        val options = if (!choose) DownloadOptions() else {
+            val (languages, dlc) = GogContent.options(manifest, account.library.value)
+            DownloadOptions(languages, dlc.map { (id, bytes) -> DownloadPart(id, account.productName(id) ?: "DLC $id", bytes) }.sortedBy { it.name })
+        }
+        return Planned(plan, manifest.installDirectory.ifEmpty { folder }, build.id, options)
     }
 
     /** GOG's newest public build of [productId] for [os], or null when it has none (to tell an update). */
     suspend fun latestBuild(productId: String, os: String): String? =
         (GogContent.chooseBuild(account.get("$CONTENT/products/$productId/os/$os/builds?generation=2"), null) as? GogBuildChoice.Ok)?.build?.id
+
+    /** [GogAccount.saveFolders] of [productId]'s newest build. */
+    suspend fun saveFolders(productId: String): Pair<GogClient, List<GogFolder>>? {
+        val build = (GogContent.chooseBuild(account.get("$CONTENT/products/$productId/os/windows/builds?generation=2"), null) as? GogBuildChoice.Ok)?.build ?: return null
+        return account.saveFolders(build.link)
+    }
 
     private suspend fun depotFilesOf(depotManifest: String): List<GogFile> = depotFiles[depotManifest]
         ?: GogContent.parseDepotManifest(GogContent.manifestText(account.getBytes("$META/${GogContent.galaxyPath(depotManifest)}", auth = false)))
@@ -100,6 +116,9 @@ class GogDownloads(private val account: GogAccount) {
     val byteSource = ParallelChunkSource(chunked, check = { file, input ->
         FileCheck.matchesChunks(input, chunked.fileOf(file).second.chunks.map { it.size to it.md5 })
     })
+
+    /** How to tell that a file, or a part of it, is whole. */
+    val pieces = Pieces { file -> chunked.fileOf(file).second.chunks.map { it.size to it.md5 } }
 
     private suspend fun fetch(productId: String, chunk: io.github.prayasj.portkraken.core.gog.GogChunk, received: (Long) -> Unit): ByteArray {
         var last: Exception? = null

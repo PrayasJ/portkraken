@@ -1,5 +1,6 @@
 /* Snapdragon Game Super Resolution 1 (github.com/SnapdragonGameStudios/snapdragon-gsr), as it is there
- * but with UseEdgeDirection on. Copyright (c) 2025, Qualcomm Innovation Center, Inc. BSD-3-Clause,
+ * but with UseEdgeDirection on, and std in highp: with less it overflows at faint edges, which leaves broken
+ * pixels there. Copyright (c) 2025, Qualcomm Innovation Center, Inc. BSD-3-Clause,
  * see wine/NOTICE.md. */
 static const char sgsr1[] =
     "#version 300 es\n"
@@ -66,13 +67,13 @@ static const char sgsr1[] =
     "}\n"
     "\n"
     "#if defined(UseEdgeDirection)\n"
-    "vec2 weightY(float dx, float dy, float c, vec3 data)\n"
+    "vec2 weightY(float dx, float dy, float c, highp vec3 data)\n"
     "#else\n"
     "vec2 weightY(float dx, float dy, float c, float data)\n"
     "#endif\n"
     "{\n"
     "#if defined(UseEdgeDirection)\n"
-    "  float std = data.x;\n"
+    "  highp float std = data.x;\n"
     "  vec2 dir = data.yz;\n"
     "\n"
     "  float edgeDis = ((dx*dir.y)+(dy*dir.x));\n"
@@ -128,10 +129,10 @@ static const char sgsr1[] =
     "    {\n"
     "      coord.x += ViewportInfo[0].x;\n"
     "\n"
-    "      vec4 right = textureGather(ps0,coord + highp vec2(ViewportInfo[0].x, 0.0), OperationMode);\n"
+    "      vec4 right = textureGather(ps0,coord + vec2(ViewportInfo[0].x, 0.0), OperationMode);\n"
     "      vec4 upDown;\n"
-    "      upDown.xy = textureGather(ps0,coord + highp vec2(0.0, -ViewportInfo[0].y),OperationMode).wz;\n"
-    "      upDown.zw  = textureGather(ps0,coord+ highp vec2(0.0, ViewportInfo[0].y), OperationMode).yx;\n"
+    "      upDown.xy = textureGather(ps0,coord + vec2(0.0, -ViewportInfo[0].y),OperationMode).wz;\n"
+    "      upDown.zw  = textureGather(ps0,coord+ vec2(0.0, ViewportInfo[0].y), OperationMode).yx;\n"
     "\n"
     "      float mean = (left.y+left.z+right.x+right.w)*0.25;\n"
     "      left = left - vec4(mean);\n"
@@ -140,11 +141,11 @@ static const char sgsr1[] =
     "      color.w =color[OperationMode] - mean;\n"
     "\n"
     "      float sum = (((((abs(left.x)+abs(left.y))+abs(left.z))+abs(left.w))+(((abs(right.x)+abs(right.y))+abs(right.z))+abs(right.w)))+(((abs(upDown.x)+abs(upDown.y))+abs(upDown.z))+abs(upDown.w)));        \n"
-    "      float sumMean = 1.014185e+01/sum;\n"
-    "      float std = (sumMean*sumMean);  \n"
+    "      highp float sumMean = 1.014185e+01/max(sum, 0.001);\n"
+    "      highp float std = (sumMean*sumMean);  \n"
     "\n"
     "#if defined(UseEdgeDirection)\n"
-    "      vec3 data = vec3(std, edgeDirection(left, right));\n"
+    "      highp vec3 data = vec3(std, edgeDirection(left, right));\n"
     "#else\n"
     "      float data = std;\n"
     "#endif\n"

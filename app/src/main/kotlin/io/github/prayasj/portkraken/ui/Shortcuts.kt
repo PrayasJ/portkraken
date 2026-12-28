@@ -16,6 +16,7 @@ import coil3.toBitmap
 import io.github.prayasj.portkraken.PlayActivity
 import io.github.prayasj.portkraken.R
 import io.github.prayasj.portkraken.core.catalog.Port
+import io.github.prayasj.portkraken.sources.PcGame
 
 private fun manager(context: Context) = context.getSystemService(ShortcutManager::class.java)
 
@@ -24,15 +25,22 @@ internal fun canPinShortcuts(context: Context): Boolean = runCatching { manager(
 
 /** Asks Android to put [port] on the home screen, with its cover as the icon. */
 internal suspend fun pinShortcut(context: Context, port: Port, packageName: String) {
-    val icon = cover(context, port)?.let(Icon::createWithAdaptiveBitmap) ?: Icon.createWithResource(context, R.mipmap.ic_launcher)
+    val icon = cover(context, port.art?.covers.orEmpty())?.let(Icon::createWithAdaptiveBitmap) ?: Icon.createWithResource(context, R.mipmap.ic_launcher)
     val info = ShortcutInfo.Builder(context, "play-${port.id}")
         .setShortLabel(port.name).setIcon(icon)
         .setIntent(PlayActivity.intent(context, port.id, packageName)).build()
     runCatching { manager(context)?.requestPinShortcut(info, null) }
 }
 
-private suspend fun cover(context: Context, port: Port): Bitmap? {
-    for (url in port.art?.covers.orEmpty()) {
+/** Asks Android to put a PC game on the home screen: its shortcut starts it. */
+internal suspend fun pinShortcut(context: Context, game: PcGame, covers: List<String>) {
+    val icon = cover(context, covers)?.let(Icon::createWithAdaptiveBitmap) ?: Icon.createWithResource(context, R.mipmap.ic_launcher)
+    val info = ShortcutInfo.Builder(context, "pc-${game.key}").setShortLabel(game.title.ifBlank { "PC" }).setIcon(icon).setIntent(PlayActivity.pcIntent(context, game.key)).build()
+    runCatching { manager(context)?.requestPinShortcut(info, null) }
+}
+
+private suspend fun cover(context: Context, urls: List<String>): Bitmap? {
+    for (url in urls) {
         val result = SingletonImageLoader.get(context).execute(ImageRequest.Builder(context).data(url).allowHardware(false).build())
         val art = (result as? SuccessResult)?.image?.toBitmap() ?: continue
         // The top square of the cover, where most have their title, filling the icon.

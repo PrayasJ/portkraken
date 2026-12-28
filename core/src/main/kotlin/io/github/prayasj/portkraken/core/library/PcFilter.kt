@@ -14,7 +14,8 @@ enum class PcSize(val from: Int, val until: Int) { TINY(0, 1), SMALL(1, 5), MEDI
 enum class PcAge(val from: Int, val until: Int) { OLD(0, 2000), Y2000(2000, 2010), Y2010(2010, 2015), Y2015(2015, 2020), Y2020(2020, 9999) }
 
 /** A game as the filters see it. */
-data class PcEntry(val key: String, val title: String, val store: String, val installed: Boolean, val info: GameInfo?)
+data class PcEntry(val key: String, val title: String, val store: String, val installed: Boolean, val info: GameInfo?,
+    val favorite: Boolean = false, /** The ids of the player's collections it is in. */ val lists: Set<String> = emptySet())
 
 /**
  * What the player asked of their PC games. Several stores, sizes or years add up; every genre, tag
@@ -28,6 +29,9 @@ data class PcFilter(
     val modes: Set<String> = emptySet(),
     val controller: Boolean = false,
     val installed: Boolean = false,
+    val favorites: Boolean = false,
+    /** One of the player's collections, by its id. */
+    val list: String = "",
     val sizes: Set<PcSize> = emptySet(),
     val ages: Set<PcAge> = emptySet(),
     /** Lowest percentage of good reviews. */
@@ -36,10 +40,11 @@ data class PcFilter(
 ) {
     /** How many conditions are on. */
     val count: Int get() = stores.size + with.size + without.size + modes.size + sizes.size + ages.size +
-        listOf(controller, installed, score > 0).count { it }
+        listOf(controller, installed, favorites, list.isNotEmpty(), score > 0).count { it }
 
     fun accepts(g: PcEntry): Boolean {
         if (stores.isNotEmpty() && g.store !in stores || installed && !g.installed) return false
+        if (favorites && !g.favorite || list.isNotEmpty() && list !in g.lists) return false
         if (with.isEmpty() && without.isEmpty() && modes.isEmpty() && !controller && sizes.isEmpty() && ages.isEmpty() && score == 0) return true
         val i = g.info ?: return false
         val named = i.genres.toSet() + i.tags

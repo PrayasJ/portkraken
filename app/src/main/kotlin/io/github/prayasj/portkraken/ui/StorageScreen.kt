@@ -57,11 +57,24 @@ import kotlinx.coroutines.withContext
 internal val LocalOpenStorage = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
 
 /** One game's room on the device: its app and the files downloaded for it. */
-private class Taken(val id: String, val name: String, val item: PortItem?, val app: Long, val files: List<GameDownloads.Item>) {
-    val filesSize = files.sumOf { it.plan.totalBytes ?: 0 }
+private class Taken(val id: String, val name: String, val item: PortItem?, val app: Long, val files: List<GameDownloads.Item>, pcSize: Long? = null, val onCard: Boolean = false) {
+    val filesSize = pcSize ?: files.sumOf { it.plan.totalBytes ?: 0 }
     val total = app + filesSize
+    val key get() = id.removePrefix(WindowsGames.PREFIX)
     /** A game for Windows: its files are the game itself. */
     val pc = id.startsWith(WindowsGames.PREFIX)
+}
+
+/** What is under [dir], each file once: a link isn't followed. */
+private fun sizeOf(dir: java.io.File): Long {
+    var all = 0L
+    val waiting = ArrayDeque(listOf(dir))
+    while (waiting.isNotEmpty()) for (file in waiting.removeLast().listFiles().orEmpty()) when {
+        java.nio.file.Files.isSymbolicLink(file.toPath()) -> Unit
+        file.isDirectory -> waiting += file
+        else -> all += file.length()
+    }
+    return all
 }
 
 /** What each game takes up, the largest first, with a way to delete its files or uninstall it. */
@@ -81,11 +94,19 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
         manager.refresh()
         onPauseOrDispose { }
     }
-    val rows by produceState<List<Taken>?>(null, items, revision, done.map { it.key }) {
+    val pcMoves by app.pcMover.states.collectAsStateWithLifecycle()
+    val pcHere by app.windowsGames.games.collectAsStateWithLifecycle()
+    val moved = pcMoves.filterValues { it == GameMover.State.Done }.keys
+    val card = remember(pcMoves) { app.pcMover.card() }
+    val rows by produceState<List<Taken>?>(null, items, revision, done.map { it.key }, pcHere.keys, moved) {
         value = withContext(Dispatchers.IO) {
-            val files = done.filter { !it.key.startsWith(io.github.prayasj.portkraken.mods.SteamWorkshop.PREFIX) }
-                // A port may have several downloads; a PC game is one of its own.
-                .groupBy { if (it.key.startsWith(WindowsGames.PREFIX)) it.key else it.key.substringBefore('/') }
+            val files = done.filter { !it.key.startsWith(io.github.prayasj.portkraken.mods.SteamWorkshop.PREFIX) && !it.key.startsWith(WindowsGames.PREFIX) }
+                .groupBy { it.key.substringBefore('/') }
+            // What a PC game really takes, with what it wrote and what was added to it.
+            val pc = pcHere.filterKeys { app.windowsGames.whole(it) }.map { (key, here) ->
+                val job = done.firstOrNull { it.key == WindowsGames.PREFIX + key }
+                Taken(WindowsGames.PREFIX + key, job?.label ?: app.ownGames.games.value.firstOrNull { key == "own:${it.id}" }?.title ?: here.dir.name, null, 0, listOfNotNull(job), sizeOf(here.dir), app.pcMover.onCard(here.dir))
+            }
             val known = items.map { it.port.id }.toSet()
             val installed = items.mapNotNull { item ->
                 val size = manager.installedFork(item.port)?.let { manager.installedSize(item.port, it) } ?: 0
@@ -93,10 +114,21 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
                 if (size == 0L && own.isEmpty()) null else Taken(item.port.id, item.port.name, item, size, own)
             }
             // Files of a port that left the catalog still take room.
-            (installed + files.filterKeys { it !in known }.map { (id, own) -> Taken(id, own.first().label, null, 0, own) }).sortedByDescending { it.total }
+            (installed + files.filterKeys { it !in known }.map { (id, own) -> Taken(id, own.first().label, null, 0, own) } + pc).sortedByDescending { it.total }
         }
     }
     val pcGames = rememberPcGames()
+    val rest by produceState<List<Pair<Int, Long>>>(emptyList(), rows) {
+        value = withContext(Dispatchers.IO) {
+            fun at(path: String) = sizeOf(java.io.File(context.filesDir, path))
+            listOf(
+                R.string.storage_windows to at("amphora/prefixes") + at("amphora/userdata") + at("amphora/templates"),
+                R.string.storage_engine to at("amphora/runtimes") + at("amphora/driver") + at("pc-parts"),
+                R.string.storage_saves to at("pc-saves"),
+                R.string.storage_temp to sizeOf(context.cacheDir),
+            ).filter { it.second > 0 }
+        }
+    }
     val free = remember(rows) { app.storage.freeInternalBytes() }
     val moves by app.gameMover.states.collectAsStateWithLifecycle()
     var moving by rememberSaveable { mutableStateOf<String?>(null) }
@@ -146,13 +178,25 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
             Modifier.weight(1f).fillMaxWidth().padding(horizontal = side),
             verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 6.dp, bottom = 26.dp),
         ) {
+            if (rest.isNotEmpty()) item(key = "rest") {
+                KrakenPanel(Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.storage_rest), style = MaterialTheme.typography.titleMedium, color = p.text)
+                    rest.forEach { (name, bytes) ->
+                        Row {
+                            Text(stringResource(name), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                            Text(Formatter.formatShortFileSize(context, bytes), style = MaterialTheme.typography.bodyMedium, color = p.text)
+                        }
+                    }
+                    if (card != null) Text(stringResource(R.string.storage_card_help, Formatter.formatShortFileSize(context, card.parentFile?.usableSpace ?: 0)), style = MaterialTheme.typography.bodySmall, color = p.muted)
+                }
+            }
             items(list, key = { it.id }) { row ->
                 KrakenPanel(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                         row.item?.let { PortCover(it.port, Modifier.width(48.dp)) } ?: pcGames[row.id.removePrefix(WindowsGames.PREFIX)]?.let { PcCover(it, null, Modifier.width(48.dp)) }
                         Column(Modifier.weight(1f)) {
                             Text(row.name, style = MaterialTheme.typography.titleMedium, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            val parts = if (row.pc) listOf(stringResource(R.string.storage_pc)) else listOfNotNull(
+                            val parts = if (row.pc) listOf(stringResource(if (row.onCard) R.string.storage_pc_card else R.string.storage_pc)) else listOfNotNull(
                                 if (row.app > 0) stringResource(R.string.storage_app, Formatter.formatShortFileSize(context, row.app)) else stringResource(R.string.storage_not_installed),
                                 if (row.files.isNotEmpty()) stringResource(R.string.storage_files, Formatter.formatShortFileSize(context, row.filesSize)) else null,
                             )
@@ -160,11 +204,11 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
                         }
                         Text(Formatter.formatShortFileSize(context, row.total), style = MaterialTheme.typography.titleLarge, color = p.text)
                     }
-                    row.files.forEach { file ->
-                        val move = moves[file.key] ?: return@forEach
+                    listOfNotNull(row.id.takeIf { row.pc }?.let { it to pcMoves[row.key] }).plus(row.files.filter { !row.pc }.map { it.key to moves[it.key] }).forEach { (key, state) ->
+                        val move = state ?: return@forEach
                         val text = when (move) {
                             is GameMover.State.Moving -> stringResource(R.string.storage_moving, Formatter.formatShortFileSize(context, move.bytes), Formatter.formatShortFileSize(context, move.total))
-                            GameMover.State.Done -> stringResource(R.string.storage_moved)
+                            GameMover.State.Done -> stringResource(if (row.pc) R.string.storage_pc_moved else R.string.storage_moved)
                             GameMover.State.Taken -> stringResource(R.string.storage_move_taken)
                             is GameMover.State.NoSpace -> stringResource(R.string.storage_move_space, Formatter.formatShortFileSize(context, move.missing))
                             GameMover.State.Failed -> stringResource(R.string.storage_move_failed)
@@ -172,7 +216,7 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
                         val fine = move is GameMover.State.Moving || move == GameMover.State.Done
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (fine) p.text else p.alert)
-                            if (move is GameMover.State.Moving) TextButton(onClick = { app.gameMover.cancel(file.key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
+                            if (move is GameMover.State.Moving) TextButton(onClick = { if (row.pc) app.pcMover.cancel(row.key) else app.gameMover.cancel(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
                         }
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -182,11 +226,14 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
                                 manager.installedFork(item.port)?.let { manager.uninstallIntent(item.port, it) }?.let(context::startSafely)
                             }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_uninstall)) }
                         }
-                        row.files.filter { app.gameMover.canMove(it) && moves[it.key] !is GameMover.State.Moving }.forEach { file ->
+                        if (row.pc && (row.onCard || card != null) && pcMoves[row.key] !is GameMover.State.Moving) {
+                            OutlinedButton(onClick = { app.pcMover.move(row.key) }, modifier = Modifier.focusRing()) { Text(stringResource(if (row.onCard) R.string.storage_pc_back else R.string.storage_pc_out)) }
+                        }
+                        row.files.filter { !row.pc && app.gameMover.canMove(it) && moves[it.key] !is GameMover.State.Moving }.forEach { file ->
                             OutlinedButton(onClick = { asking = file }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.storage_move)) }
                         }
-                        if (row.files.isNotEmpty() && row.files.none { moves[it.key] is GameMover.State.Moving }) DeleteFilesButton {
-                            if (row.pc) row.filesSize.also { app.windowsGames.delete(row.id) } else row.files.sumOf { file ->
+                        if (row.pc && pcMoves[row.key] !is GameMover.State.Moving || row.files.isNotEmpty() && row.files.none { moves[it.key] is GameMover.State.Moving }) DeleteFilesButton {
+                            if (row.pc) row.filesSize.also { pcGames[row.key]?.let(app.windowsGames::delete) ?: app.windowsGames.delete(row.id) } else row.files.sumOf { file ->
                                 // The port's own folder stays: it may hold its settings and saves.
                                 val assets = row.item?.port?.let { port -> port.assets + port.forks.flatMap { it.assets } }.orEmpty()
                                 val asset = assets.firstOrNull { it.id == file.key.substringAfter('/') }

@@ -23,7 +23,7 @@ import io.github.prayasj.portkraken.MainActivity
 import io.github.prayasj.portkraken.PlayActivity
 import io.github.prayasj.portkraken.R
 import io.github.prayasj.portkraken.PortKrakenApplication
-import io.github.prayasj.portkraken.core.catalog.Port
+import io.github.prayasj.portkraken.ui.coversOf
 import io.github.prayasj.portkraken.core.library.Shelves
 import io.github.prayasj.portkraken.sources.cachedCatalog
 import kotlinx.coroutines.Dispatchers
@@ -61,25 +61,28 @@ internal suspend fun draw(app: PortKrakenApplication): RemoteViews {
     val played = app.playLog.last.value
     val ports = cachedCatalog(app)?.ports.orEmpty().filter { it.id in played }.associateBy { it.id }
     val installed = ports.values.mapNotNull { p -> app.installManager.installedFork(p)?.let { app.installManager.packageName(p, it) }?.let { p.id to it } }.toMap()
-    val shown = Shelves.recent(played, installed.keys, SLOTS.size).map(ports::getValue)
+    val pc = app.pcLibrary.kept().filter { it.key in played && app.windowsGames.whole(it.key) }.associateBy { it.key }
+    val shown = Shelves.recent(played, installed.keys + pc.keys, SLOTS.size)
     val views = RemoteViews(app.packageName, R.layout.widget_recent)
     val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     views.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(app, 0, Intent(app, MainActivity::class.java), flags))
     views.setViewVisibility(R.id.widget_empty, if (shown.isEmpty()) View.VISIBLE else View.GONE)
     SLOTS.forEachIndexed { i, slot ->
-        val port = shown.getOrNull(i)
-        views.setViewVisibility(slot, if (port == null) View.GONE else View.VISIBLE)
-        if (port == null) return@forEachIndexed
-        val art = cover(app, port)
+        val key = shown.getOrNull(i)
+        views.setViewVisibility(slot, if (key == null) View.GONE else View.VISIBLE)
+        if (key == null) return@forEachIndexed
+        val port = ports[key]
+        val game = pc[key]
+        val art = cover(app, port?.art?.covers ?: game?.let { coversOf(it, app.gameInfos.infos.value[key]) }.orEmpty())
         if (art != null) views.setImageViewBitmap(slot, art) else views.setImageViewResource(slot, R.mipmap.ic_launcher)
-        views.setContentDescription(slot, port.name)
-        views.setOnClickPendingIntent(slot, PendingIntent.getActivity(app, i + 1, PlayActivity.intent(app, port.id, installed.getValue(port.id)), flags))
+        views.setContentDescription(slot, port?.name ?: game?.title.orEmpty())
+        views.setOnClickPendingIntent(slot, PendingIntent.getActivity(app, i + 1, if (port != null) PlayActivity.intent(app, key, installed.getValue(key)) else PlayActivity.pcIntent(app, key), flags))
     }
     return views
 }
 
 /** A small copy of the cover: what a widget may hold is limited. */
-private suspend fun cover(context: Context, port: Port): Bitmap? = port.art?.covers.orEmpty().firstNotNullOfOrNull { url ->
+private suspend fun cover(context: Context, covers: List<String>): Bitmap? = covers.firstNotNullOfOrNull { url ->
     val result = SingletonImageLoader.get(context).execute(ImageRequest.Builder(context).data(url).size(300, 450).allowHardware(false).build())
     (result as? SuccessResult)?.image?.toBitmap()?.let { art ->
         val scale = minOf(300f / art.width, 450f / art.height, 1f)

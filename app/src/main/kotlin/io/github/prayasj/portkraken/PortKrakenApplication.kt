@@ -25,6 +25,8 @@ import io.github.prayasj.portkraken.epic.EpicAccount
 import io.github.prayasj.portkraken.epic.EpicDownloads
 import io.github.prayasj.portkraken.gog.GogAccount
 import io.github.prayasj.portkraken.gog.GogDownloads
+import io.github.prayasj.portkraken.wand.WandAccount
+import io.github.prayasj.portkraken.wand.WandTrainers
 import io.github.prayasj.portkraken.steam.SteamConnect
 import io.github.prayasj.portkraken.steam.SteamDownloads
 import io.github.prayasj.portkraken.sources.RommSource
@@ -55,11 +57,23 @@ open class PortKrakenApplication : Application(), SingletonImageLoader.Factory {
     val steamDownloads: SteamDownloads by lazy { SteamDownloads(steam) }
     val steamConnect: SteamConnect by lazy { SteamConnect(steam, CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
     val gog: GogAccount by lazy { GogAccount(this) }
+    val wand: WandAccount by lazy { WandAccount(this) }
+    val cloudSaves: io.github.prayasj.portkraken.sources.CloudSaves by lazy { io.github.prayasj.portkraken.sources.CloudSaves(this) }
+    val wandTrainers: WandTrainers by lazy { WandTrainers(this) }
     val gogDownloads: GogDownloads by lazy { GogDownloads(gog) }
     val epic: EpicAccount by lazy { EpicAccount(this) }
+    val epicPlayed by lazy { io.github.prayasj.portkraken.sources.PlayedTime(this, "epic", io.github.prayasj.portkraken.sources.EpicPlayed(epic)) }
+    val gogPlayed by lazy { io.github.prayasj.portkraken.sources.PlayedTime(this, "gog", io.github.prayasj.portkraken.sources.GogPlayed(gog)) }
+
+    /** The count of a store that isn't Steam, which counts by itself. */
+    fun played(source: io.github.prayasj.portkraken.core.sources.FileSource) = when (source) {
+        io.github.prayasj.portkraken.core.sources.FileSource.EPIC -> epicPlayed
+        io.github.prayasj.portkraken.core.sources.FileSource.GOG -> gogPlayed
+        else -> null
+    }
     val epicDownloads: EpicDownloads by lazy { EpicDownloads(epic) }
     val gameDownloads: GameDownloads by lazy {
-        GameDownloads(this, downloadGate) { source ->
+        GameDownloads(this, downloadGate, nearer = { plan, source -> nearby.source(plan, source) }, sources = { source ->
             when (source) {
                 io.github.prayasj.portkraken.core.gog.GogContent.SOURCE ->
                     gog.login.value?.takeIf { !it.expired }?.let { gogDownloads.byteSource }
@@ -72,8 +86,9 @@ open class PortKrakenApplication : Application(), SingletonImageLoader.Factory {
                 }
                 else -> null
             }
-        }
+        })
     }
+    val nearby by lazy { io.github.prayasj.portkraken.sources.Nearby(this) }
     val rommDownloads: RommDownloads by lazy { RommDownloads(romm, gameDownloads) }
     val rommSuggester: RommSuggester by lazy { RommSuggester(this, romm, rommSource, rommChoices, sourceMatches) }
     val portFolders by lazy { io.github.prayasj.portkraken.sources.PortFolders(this) }
@@ -91,6 +106,13 @@ open class PortKrakenApplication : Application(), SingletonImageLoader.Factory {
     val mods by lazy { io.github.prayasj.portkraken.mods.ModManager(this) }
     val workshop by lazy { io.github.prayasj.portkraken.mods.SteamWorkshop(this) }
     val oneTapSetup by lazy { io.github.prayasj.portkraken.sources.OneTapSetup(this) }
+    val ownGames by lazy { io.github.prayasj.portkraken.sources.OwnLibrary(this) }
+    val pcSaves by lazy { io.github.prayasj.portkraken.sources.PcSaveCopies(this) }
+    val pcMover by lazy { io.github.prayasj.portkraken.sources.PcMover(this) }
+    val pcMods by lazy { io.github.prayasj.portkraken.mods.PcModShelf(this) }
+    val sharedSettings by lazy { io.github.prayasj.portkraken.sources.SharedSettings(this) }
+    val ownCheats by lazy { io.github.prayasj.portkraken.cheats.OwnCheats(this) }
+    val freeGames by lazy { io.github.prayasj.portkraken.sources.FreeGames(this) }
     val pcLibrary by lazy { io.github.prayasj.portkraken.sources.PcLibrary(this) }
     val gameInfos by lazy { io.github.prayasj.portkraken.sources.GameInfos(this) }
     val windowsGames by lazy { io.github.prayasj.portkraken.sources.WindowsGames(this) }
@@ -120,6 +142,8 @@ open class PortKrakenApplication : Application(), SingletonImageLoader.Factory {
         installManager.onUpdate = saveBackups::beforeUpdate
         // Workshop items that finished downloading while the app was closed become mods.
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { workshop }
+        // A move to the SD card that was cut off.
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { pcMover.tidy() }
         // The daily RomM sweep by hash runs only while connected.
         CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
             romm.connection.collect { c ->

@@ -1,5 +1,8 @@
 package app.amphora.sdk.internal.session
 
+import app.amphora.sdk.pad.GyroUse
+import app.amphora.sdk.pad.PadProfile
+import app.amphora.sdk.pad.StickUse
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -74,6 +77,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -176,6 +180,8 @@ internal interface OverlayActions {
     fun setScale(mode: ScaleMode)
 
     fun setPicture(choice: PictureChoice)
+
+    fun setPadProfile(profile: PadProfile)
 
     fun setHud(mode: HudMode)
 
@@ -1216,7 +1222,7 @@ private fun EndingScreen(ui: SessionUi, gameRect: Rect?, onCovered: () -> Unit) 
         }
     }
 }
-private enum class SessionMenuTab { Quick, Session }
+private enum class SessionMenuTab { Quick, App, Session }
 
 private data class MenuTelemetry(val rssMiB: Long? = null, val batteryTempC: Float? = null)
 
@@ -1265,14 +1271,16 @@ private fun SessionMenu(ui: SessionUi, actions: OverlayActions) {
         Spacer(Modifier.height(8.dp))
         TelemetryStrip(ui = ui, telemetry = telemetry)
         Spacer(Modifier.height(12.dp))
+        val page = SessionHost.page
+        val pageTitle = page?.title?.collectAsState()?.value
         Segmented(
-            options = SessionMenuTab.entries,
+            options = SessionMenuTab.entries.filter { it != SessionMenuTab.App || pageTitle != null },
             selected = activeTab,
             onSelect = {
                 activeTab = it
                 confirmEnd = false
             },
-            label = { tabLabel(context, it) },
+            label = { if (it == SessionMenuTab.App) pageTitle.orEmpty() else tabLabel(context, it) },
         )
         Spacer(Modifier.height(12.dp))
         Hairline()
@@ -1289,6 +1297,7 @@ private fun SessionMenu(ui: SessionUi, actions: OverlayActions) {
         ) {
             when (activeTab) {
                 SessionMenuTab.Quick -> QuickTab(ui = ui, actions = actions)
+                SessionMenuTab.App -> page?.Content()
                 SessionMenuTab.Session -> SessionTab(ui = ui)
             }
         }
@@ -1387,6 +1396,56 @@ private fun SwitchRow(title: Int, hint: Int, checked: Boolean, enabled: Boolean 
         AmphoraSwitch(checked = checked, onCheckedChange = { if (enabled) onChange(it) })
     }
 }
+
+/** What controllers do in this game: as a controller or as keyboard and mouse, and aiming by turning. */
+@Composable
+private fun ControllerUse(profile: PadProfile, onChange: (PadProfile) -> Unit) {
+    val context = LocalContext.current
+    // The player's own buttons, to come back to after a look at the others.
+    var own by remember { mutableStateOf(profile.takeIf { !it.isPad && !it.isKeyboard }) }
+    fun with(use: PadUse): PadProfile = when (use) {
+        PadUse.PAD -> PadProfile()
+        PadUse.KEYBOARD -> PadProfile.KEYBOARD
+        PadUse.OWN -> own ?: profile
+    }.copy(speed = profile.speed, gyro = profile.gyro, gyroAims = profile.gyroAims, gyroSpeed = profile.gyroSpeed, gyroFlipped = profile.gyroFlipped)
+    val use = when { profile.isPad -> PadUse.PAD; profile.isKeyboard -> PadUse.KEYBOARD; else -> PadUse.OWN }
+    Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        QuickControlBlock(stringResource(R.string.amphora_menu_pad_use)) {
+            Segmented(
+                options = PadUse.entries.filter { it != PadUse.OWN || own != null || use == PadUse.OWN }, selected = use,
+                onSelect = { if (it != use) { if (use == PadUse.OWN) own = profile; onChange(with(it)) } },
+                label = { context.getString(it.label) }, modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (profile.right == StickUse.MOUSE || profile.left == StickUse.MOUSE) InlineControlRow(stringResource(R.string.amphora_menu_pad_mouse)) {
+            Segmented(options = SPEEDS.nearest(profile.speed), selected = profile.speed, onSelect = { onChange(profile.copy(speed = it)) }, label = { "$it%" })
+        }
+        QuickControlBlock(stringResource(R.string.amphora_menu_gyro)) {
+            Segmented(
+                options = GyroUse.entries, selected = profile.gyro, onSelect = { onChange(profile.copy(gyro = it)) },
+                label = { context.getString(when (it) { GyroUse.OFF -> R.string.amphora_menu_gyro_off; GyroUse.STICK -> R.string.amphora_menu_gyro_stick; GyroUse.MOUSE -> R.string.amphora_menu_gyro_mouse }) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (profile.gyro != GyroUse.OFF) {
+            InlineControlRow(stringResource(R.string.amphora_menu_gyro_speed)) {
+                Segmented(options = SPEEDS.nearest(profile.gyroSpeed), selected = profile.gyroSpeed, onSelect = { onChange(profile.copy(gyroSpeed = it)) }, label = { "$it%" })
+            }
+            SwitchRow(R.string.amphora_menu_gyro_aims, R.string.amphora_menu_gyro_aims_hint, profile.gyroAims) { onChange(profile.copy(gyroAims = it)) }
+            SwitchRow(R.string.amphora_menu_gyro_flip, R.string.amphora_menu_gyro_flip_hint, profile.gyroFlipped) { onChange(profile.copy(gyroFlipped = it)) }
+        }
+    }
+}
+
+private enum class PadUse(val label: Int) { PAD(R.string.amphora_menu_pad_pad), KEYBOARD(R.string.amphora_menu_pad_keyboard), OWN(R.string.amphora_menu_pad_own) }
+
+private val PadProfile.isPad: Boolean get() = buttons.isEmpty() && left == StickUse.STICK && right == StickUse.STICK
+private val PadProfile.isKeyboard: Boolean get() = PadProfile.KEYBOARD.let { it.buttons == buttons && it.left == left && it.right == right }
+
+private val SPEEDS = listOf(50, 100, 150, 200)
+
+/** With the one chosen elsewhere in the place of the closest. */
+private fun List<Int>.nearest(now: Int): List<Int> = if (now in this) this else minBy { kotlin.math.abs(it - now) }.let { near -> map { if (it == near) now else it } }
 
 @Composable
 private fun QuickTab(ui: SessionUi, actions: OverlayActions) {
@@ -1550,6 +1609,7 @@ private fun QuickTab(ui: SessionUi, actions: OverlayActions) {
                 onCheckedChange = actions::setVirtualGamepad,
             )
         }
+        ControllerUse(ui.padProfile, actions::setPadProfile)
         AnimatedVisibility(visible = ui.pads.size > 1) {
             Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 ui.pads.forEachIndexed { n, pad ->
@@ -1628,6 +1688,14 @@ private fun QuickTab(ui: SessionUi, actions: OverlayActions) {
             QuickKeyCap("F11", Modifier.weight(1f)) { actions.sendShortcutKey(KeyEvent.KEYCODE_F11) }
             QuickKeyCap("Alt+Tab", Modifier.weight(1.45f)) {
                 actions.sendShortcutKey(KeyEvent.KEYCODE_TAB, KeyEvent.META_ALT_ON)
+            }
+        }
+        // What trainers are told with, and tablets have no keys for.
+        val functions = (1..12).map { "F$it" to KeyEvent.KEYCODE_F1 + it - 1 }
+        val numbers = (0..9).map { "Num $it" to KeyEvent.KEYCODE_NUMPAD_0 + it }
+        (functions.chunked(6) + numbers.chunked(5)).forEach { row ->
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { (label, code) -> QuickKeyCap(label, Modifier.weight(1f)) { actions.sendShortcutKey(code) } }
             }
         }
     }
@@ -1778,7 +1846,7 @@ private fun QuickControlBlock(label: String, content: @Composable () -> Unit) {
 private fun tabLabel(context: Context, tab: SessionMenuTab): String = context.getString(
     when (tab) {
         SessionMenuTab.Quick -> R.string.amphora_menu_tab_quick
-        SessionMenuTab.Session -> R.string.amphora_menu_tab_session
+        SessionMenuTab.App, SessionMenuTab.Session -> R.string.amphora_menu_tab_session
     },
 )
 

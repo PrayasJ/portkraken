@@ -349,7 +349,15 @@ private fun Library(
 
     val collections by app.collections.all.collectAsStateWithLifecycle()
     val inviteAccounts by prefs.accountsInvite.collectAsStateWithLifecycle()
-    val collected = remember(byPort, collections) { collections.map { c -> c to c.ports.mapNotNull(byPort::get) } }
+    // PC games are only looked at when one was played or is in a collection: their keys have the store's name in front.
+    val pcGames = if (played.keys.any { ':' in it } || collections.any { c -> c.ports.any { ':' in it } }) rememberPcGames() else emptyMap()
+    val pcInfos by app.gameInfos.infos.collectAsStateWithLifecycle()
+    val pcHere by app.windowsGames.games.collectAsStateWithLifecycle()
+    val pcJobs by app.gameDownloads.items.collectAsStateWithLifecycle()
+    val pcWhole = remember(pcHere, pcJobs.mapValues { it.value.status == io.github.prayasj.portkraken.sources.GameDownloads.Status.Done }) { pcHere.keys.filterTo(HashSet()) { app.windowsGames.whole(it, pcJobs) } }
+    fun shelved(id: String): ShelfGame? = byPort[id]?.let { ShelfGame.OfPort(it) } ?: pcGames[id]?.let { ShelfGame.OfPc(it, pcInfos[id], id in pcWhole) }
+    val goOn = remember(byPort, played, installedIds, pcGames, pcInfos, pcWhole) { Shelves.recent(played, installedIds + pcWhole.filter { it in pcGames }).mapNotNull(::shelved) }
+    val collected = remember(byPort, collections, pcGames, pcInfos, pcWhole) { collections.map { c -> c to c.ports.mapNotNull(::shelved) } }
 
     val ui = LibraryUi(
         items = visible,
@@ -401,6 +409,7 @@ private fun Library(
         onSelect = { selectedId = it.port.id },
         focusTarget = focusTarget,
         secondShowing = secondShowing,
+        goOn = if (plain) goOn else emptyList(),
         recent = if (plain) recent else emptyList(),
         owned = if (plain) ownedGames else emptyList(),
         collections = if (plain) collected else emptyList(),

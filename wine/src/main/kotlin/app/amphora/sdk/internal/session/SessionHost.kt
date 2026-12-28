@@ -13,6 +13,8 @@ import android.view.View
 import androidx.annotation.MainThread
 import androidx.annotation.StringRes
 import androidx.core.content.edit
+import app.amphora.sdk.internal.container.blackDesktop
+import app.amphora.sdk.internal.io.writeTextAtomically
 import app.amphora.sdk.R
 import app.amphora.sdk.internal.AmphoraLog
 import app.amphora.sdk.internal.LocaleWrap
@@ -27,9 +29,11 @@ import app.amphora.sdk.internal.window.TopView
 import app.amphora.sdk.internal.window.TouchMode
 import app.amphora.sdk.internal.window.TrackpadCursorState
 import app.amphora.sdk.internal.window.WindowTree
+import app.amphora.sdk.session.SessionPage
 import app.amphora.sdk.session.SessionPhase
 import app.amphora.sdk.session.SessionProgress
 import app.amphora.sdk.pad.PadBook
+import app.amphora.sdk.pad.PadProfile
 import app.amphora.sdk.pad.PadTheme
 import app.amphora.sdk.settings.Resolution
 import java.io.File
@@ -140,6 +144,10 @@ internal data class SessionUi(
     val canGenerate: Boolean = false,
     val touchMode: TouchMode = TouchMode.Direct,
     val virtualGamepad: Boolean = false,
+    /** A controller moves the mouse, and the game shows a pointer. */
+    val padPointer: Boolean = false,
+    /** How controllers work in this game. */
+    val padProfile: PadProfile = PadProfile(),
     val gamepadScale: GamepadScale = GamepadScale.Standard,
     val gamepadOpacity: GamepadOpacity = GamepadOpacity.Balanced,
     val padLayout: PadLayout = PadLayout(),
@@ -184,6 +192,8 @@ internal object SessionHost : WindowTree.Events {
 
     private val _pointerCapture = MutableStateFlow(false)
     val pointerCapture: StateFlow<Boolean> = _pointerCapture.asStateFlow()
+    private var captureAsked = false
+    private var mouseHidden = false
 
     private val _trackpadCursor = MutableStateFlow(TrackpadCursorState(0f, 0f))
     val trackpadCursor: StateFlow<TrackpadCursorState> = _trackpadCursor.asStateFlow()
@@ -224,6 +234,7 @@ internal object SessionHost : WindowTree.Events {
     private var contentFrameSeen = false
     private var bootRevealJob: Job? = null
     private var contentSettleJob: Job? = null
+    private var contentLostJob: Job? = null
     private var startedAt = 0L
     private var heartbeat: Job? = null
     private var speed: Job? = null
@@ -231,6 +242,10 @@ internal object SessionHost : WindowTree.Events {
     private var endVeil: CompletableDeferred<Unit>? = null
     private var exitStopped: CompletableDeferred<Unit>? = null
     private var activityStarted = false
+
+    /** Whether the game shares the screen with other apps. */
+    @Volatile
+    var windowed = false
     private val presentDrainBuf = LongArray(128)
 
     val active: Boolean get() = spec != null
@@ -273,6 +288,8 @@ internal object SessionHost : WindowTree.Events {
         speed = scope.launch {
             val seen = ArrayList<Float>()
             var still = 0
+            val notes = PlayNotes(startedAt, SPEED_EVERY_MS)
+            val report = appContext?.let { File(it.filesDir, "$REPORT_DIR/${file.name}") }
             while (isActive) {
                 delay(SPEED_EVERY_MS)
                 val ui = _ui.value ?: continue
@@ -282,6 +299,11 @@ internal object SessionHost : WindowTree.Events {
                 if (fps >= 1f && progress != SessionProgress.Picture) reached(SessionProgress.Picture)
                 // Loading and the first shaders say nothing about the game.
                 if (System.currentTimeMillis() - since < SPEED_AFTER_MS) continue
+                appContext?.let { context ->
+                    val now = withContext(Dispatchers.IO) { readBatteryTelemetry(context) }
+                    notes.look(fps, now.tempC, now.percent, now.onAc, now.powerWatts)
+                }
+                if (report != null && notes.seconds >= REPORT_LEAST && notes.seconds % REPORT_EVERY < SPEED_EVERY_MS / 1000) keep(report, notes.line("$desktop"))
                 if (fps < 1f) {
                     // No picture for this long: the graphics driver gave up, which big pictures make more likely.
                     // Old games that draw without 3D never have frames to count, and are fine.
@@ -295,8 +317,29 @@ internal object SessionHost : WindowTree.Events {
                 // A game held back by a limit says nothing about what a smaller picture would gain.
                 if (spec?.frameRate?.toIntOrNull() != null) continue
                 seen += fps
-                if (seen.size >= SPEED_LEAST && seen.size % 10 == 0) note(file, desktop, seen.sorted()[seen.size / 4])
+                if (seen.size >= SPEED_LEAST && seen.size % 10 == 0) {
+                    note(file, desktop, seen.sorted()[seen.size / 4])
+                    appContext?.let { context ->
+                        withContext(Dispatchers.IO) {
+                            try {
+                                // As it is now: a device takes minutes to get warm.
+                                readBatteryTempC(context)?.let { heat -> File(context.filesDir, HEAT_DIR).mkdirs(); File(context.filesDir, "$HEAT_DIR/${file.name}").writeText("$heat") }
+                            } catch (_: IOException) {
+                                // The next start goes by speed alone.
+                            }
+                        }
+                    }
+                }
             }
+        }
+    }
+
+    private suspend fun keep(report: File, line: String) = withContext(Dispatchers.IO) {
+        try {
+            report.parentFile?.mkdirs()
+            writeTextAtomically(report, PlayNotes.into(if (report.exists()) report.readLines() else emptyList(), line).joinToString("\n"))
+        } catch (e: IOException) {
+            AmphoraLog.w("play report not kept", e)
         }
     }
 
@@ -334,11 +377,13 @@ internal object SessionHost : WindowTree.Events {
     @MainThread
     fun onActivityStarted() {
         activityStarted = true
+        restPads()
     }
 
     @MainThread
     fun onActivityStopped() {
         activityStarted = false
+        restPads()
         exitStopped?.complete(Unit)
     }
 
@@ -349,6 +394,17 @@ internal object SessionHost : WindowTree.Events {
         surface.clear()
         this.surface = null
         onExit = null
+    }
+
+    /** The app's own page of the menu. */
+    var page: SessionPage? = null
+        private set
+
+    private fun makePage(context: Context, name: String, log: SessionLog): SessionPage? = try {
+        (Class.forName(name).getConstructor(Context::class.java).newInstance(context) as SessionPage).also { it.begin(log::line) }
+    } catch (e: ReflectiveOperationException) {
+        AmphoraLog.w("no page $name", e)
+        null
     }
 
     /** Starts the session described by [spec]. Once per process. */
@@ -366,10 +422,13 @@ internal object SessionHost : WindowTree.Events {
         bootRevealJob = null
         contentSettleJob?.cancel()
         contentSettleJob = null
+        contentLostJob?.cancel()
+        contentLostJob = null
         startedAt = System.currentTimeMillis()
         val log = SessionLog(File(spec.logFile)).also { this.log = it }
+        page = spec.page?.let { makePage(app, it, log) }
         SessionService.start(app)
-        audio = SessionAudio(app, log::line).also { it.acquire() }
+        audio = SessionAudio(app, log::line) { windowed }.also { it.acquire() }
         network = SessionNetwork(app, SessionNetwork.resolvFile(File(spec.prefixDir)), log::line).also { it.start() }
         val desktop = spec.desktop
         val kept = app.getSharedPreferences(UX_PREFS, Context.MODE_PRIVATE)
@@ -490,6 +549,8 @@ internal object SessionHost : WindowTree.Events {
                         _ui.update { it?.copy(physicalGamepads = count) }
                         if ((before == 0) != (count == 0)) followControllers()
                     },
+                    profile = (spec.gameId?.let { PadProfile.of(app, it) } ?: PadProfile()).also { profile -> _ui.update { it?.copy(padProfile = profile) } },
+                    deskPort = padDesk,
                 ).also { it.start() }
             // Before the game starts: many only look for controllers then.
             padFollows = true
@@ -511,6 +572,7 @@ internal object SessionHost : WindowTree.Events {
     }
 
     private fun startWine(spec: SessionSpec, ipcSocket: String?): java.lang.Process = ProcessBuilder(spec.argv())
+        .also { blackDesktop(File(spec.prefixDir, "user.reg")) }
         .directory(File(spec.workingDir))
         .redirectErrorStream(true)
         .redirectOutput(ProcessBuilder.Redirect.appendTo(File(spec.logFile)))
@@ -586,6 +648,24 @@ internal object SessionHost : WindowTree.Events {
         writeRecord()
     }
 
+    override fun onAppContentLost() {
+        if (contentLostJob != null) return
+        log?.line("app window gone; waiting to see if another opens")
+        contentLostJob =
+            scope.launch {
+                delay(APP_CONTENT_LOST_TIMEOUT_MS)
+                val strings = appContext?.let(LocaleWrap::wrap) ?: return@launch
+                log?.line("no window came back; ending the session")
+                fail(strings.getString(R.string.amphora_err_app_window_lost), null)
+            }
+    }
+
+    override fun onAppContentRestored() {
+        contentLostJob?.cancel()
+        contentLostJob = null
+        log?.line("app window back")
+    }
+
     override fun onAppContentReady() {
         if (appContentReady) return
         appContentReady = true
@@ -627,7 +707,15 @@ internal object SessionHost : WindowTree.Events {
 
     override fun onPointerCapture(capture: Boolean) {
         log?.line("pointer capture=$capture")
-        _pointerCapture.value = capture
+        captureAsked = capture
+        _pointerCapture.value = captureAsked || mouseHidden
+    }
+
+    override fun onMouseHidden(hidden: Boolean) {
+        if (mouseHidden == hidden) return
+        log?.line("mouse without a pointer=$hidden")
+        mouseHidden = hidden
+        _pointerCapture.value = captureAsked || mouseHidden
     }
 
     override fun onGamepadRumble(id: Int, lowFreq: Int, highFreq: Int, durationMs: Int) {
@@ -651,6 +739,29 @@ internal object SessionHost : WindowTree.Events {
 
     override fun onTrackpadCursor(state: TrackpadCursorState) {
         _trackpadCursor.value = state
+    }
+
+    /** The keys and the mouse that a controller's profile turns it into. */
+    private val padDesk = object : DeskPort {
+        override fun key(code: Int, down: Boolean) {
+            val tree = tree ?: return
+            val now = System.currentTimeMillis()
+            tree.key(tree.desktop?.hwnd ?: return, KeyEvent(now, now, if (down) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, code, 0))
+        }
+
+        override fun move(dx: Int, dy: Int, buttons: Int) = mouse(dx, dy, MotionEvent.ACTION_HOVER_MOVE, buttons, 0)
+        override fun press(buttons: Int, down: Boolean) = mouse(0, 0, if (down) MotionEvent.ACTION_BUTTON_PRESS else MotionEvent.ACTION_BUTTON_RELEASE, buttons, 0)
+        override fun wheel(steps: Int, buttons: Int) = mouse(0, 0, MotionEvent.ACTION_SCROLL, buttons, steps)
+
+        private fun mouse(dx: Int, dy: Int, action: Int, buttons: Int, steps: Int) {
+            val hidden = tree?.padMouse(dx, dy, action, buttons, steps) ?: return
+            if (_ui.value?.padPointer == hidden) _ui.update { it?.copy(padPointer = !hidden) }
+        }
+    }
+
+    /** With the menu open or the game out of sight, controllers hold nothing. */
+    private fun restPads() {
+        gamepad?.rest(!activityStarted || _ui.value?.menuOpen == true)
     }
 
     // Physical gamepad forwarding from SessionActivity
@@ -725,6 +836,23 @@ internal object SessionHost : WindowTree.Events {
         val app = appContext ?: return
         val id = spec?.gameId ?: return
         scope.launch(Dispatchers.IO) { PictureFilter.note(File(app.filesDir, "$PICTURE_DIR/$id"), choice) }
+    }
+
+    /** Changes how controllers work, at once, and has the app remember it for this game. */
+    @MainThread
+    fun setPadProfile(profile: PadProfile) {
+        _ui.update { it?.copy(padProfile = profile) }
+        gamepad?.change(profile)
+        val app = appContext ?: return
+        val id = spec?.gameId ?: return
+        scope.launch(padNotes) {
+            try {
+                File(app.filesDir, PAD_DIR).mkdirs()
+                File(app.filesDir, "$PAD_DIR/$id").writeText(profile.write())
+            } catch (e: IOException) {
+                AmphoraLog.w("the controller's profile isn't kept", e)
+            }
+        }
     }
 
     /** The screen's size and rate may have changed since the last time. */
@@ -829,6 +957,7 @@ internal object SessionHost : WindowTree.Events {
     @MainThread
     fun editPad(on: Boolean) {
         _ui.update { it?.copy(padEditing = on && it.virtualGamepad, padPicked = null, menuOpen = false) }
+        restPads()
     }
 
     @MainThread
@@ -910,10 +1039,12 @@ internal object SessionHost : WindowTree.Events {
                 else -> ui
             }
         }
+        restPads()
     }
 
     fun closeMenu() {
         _ui.update { it?.copy(menuOpen = false) }
+        restPads()
     }
 
     /** Ends the session: `wineserver -k`, and the driver takes the process down when the desktop goes. */
@@ -931,6 +1062,7 @@ internal object SessionHost : WindowTree.Events {
         phase = SessionPhase.Ending
         val recordJob = writeRecord()
         log?.line("end requested in the session")
+        page?.end()
         scope.launch {
             // Wine's driver `_exit`s the process as soon as the desktop goes. Cover the game
             // first, then let SessionActivity finish cleanly while :wine is still alive so
@@ -981,6 +1113,8 @@ internal object SessionHost : WindowTree.Events {
         bootRevealJob = null
         contentSettleJob?.cancel()
         contentSettleJob = null
+        contentLostJob?.cancel()
+        contentLostJob = null
         heartbeat?.cancel()
         heartbeat = null
         speed?.cancel()
@@ -1012,6 +1146,8 @@ internal object SessionHost : WindowTree.Events {
         bootRevealJob = null
         contentSettleJob?.cancel()
         contentSettleJob = null
+        contentLostJob?.cancel()
+        contentLostJob = null
         heartbeat?.cancel()
         heartbeat = null
         speed?.cancel()
@@ -1043,16 +1179,29 @@ internal object SessionHost : WindowTree.Events {
 
     private const val IPC_SOCKET_ENV = "WINE_ANDROID_SOCKET"
     private const val HEARTBEAT_MS = 5_000L
-    private const val APP_CONTENT_TIMEOUT_MS = 8_000L
+    /** Signing in to Steam beside the game alone takes about ten seconds. */
+    private const val APP_CONTENT_TIMEOUT_MS = 45_000L
+
+    /** How long to wait, after the game's window is gone mid-session, for another one before giving up. */
+    private const val APP_CONTENT_LOST_TIMEOUT_MS = 8_000L
     private const val CONTENT_SETTLE_GDI_MS = 120L
     private const val CONTENT_SETTLE_3D_MS = 420L
     private const val CONTENT_SETTLE_3D_NATIVE_MS = 3_500L
     /** Read by the app, see WindowsGames. */
     private const val SPEED_DIR = "pc-speed"
+    private const val HEAT_DIR = "pc-heat"
+    private const val REPORT_DIR = "pc-report"
+    /** Seconds played. */
+    private const val REPORT_LEAST = 60L
+    private const val REPORT_EVERY = 30L
     private const val PICTURE_DIR = "pc-picture"
+    private const val PAD_DIR = "pc-pad"
+
+    /** One after the other, so that the last choice is the one that stays. */
+    private val padNotes = Dispatchers.IO.limitedParallelism(1)
     private const val SPEED_EVERY_MS = 2_000L
     private const val SPEED_AFTER_MS = 30_000L
-    private const val SPEED_LEAST = 30
+    private const val SPEED_LEAST = 10
     private const val STILL_LIMIT = 8
     private const val UX_PREFS = "amphora_session_ux"
     private const val KEY_TRACKPAD_GUIDE_SHOWN = "trackpad_guide_shown"

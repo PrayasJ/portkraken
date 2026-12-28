@@ -97,7 +97,7 @@ class EpicAccount(val context: Context) {
         val name = mutex.withLock {
             val tokens = token("authorization_code", "code", code)
             val name = tokens.optString("displayName").ifEmpty { "Epic Games" }
-            store.write(mapOf("refresh" to tokens.getString("refresh_token"), "name" to name))
+            store.write(mapOf("refresh" to tokens.getString("refresh_token"), "name" to name, "id" to tokens.optString("account_id")))
             name
         }
         prefs.edit { putBoolean(EXPIRED, false) }
@@ -147,7 +147,8 @@ class EpicAccount(val context: Context) {
         val refresh = saved["refresh"] ?: throw EpicException(EpicException.Reason.SIGNED_OUT)
         try {
             val o = token("refresh_token", "refresh_token", refresh)
-            o.optString("refresh_token").takeIf { it.isNotEmpty() && it != refresh }?.let { store.write(saved + ("refresh" to it)) }
+            val now = saved + listOf("refresh" to o.optString("refresh_token"), "id" to o.optString("account_id")).filter { it.second.isNotEmpty() }
+            if (now != saved) store.write(now)
         } catch (e: EpicException) {
             if (e.reason == EpicException.Reason.SIGNED_OUT) {
                 prefs.edit { putBoolean(EXPIRED, true) }
@@ -159,23 +160,74 @@ class EpicAccount(val context: Context) {
     }
 
     /** GETs [url] from Epic's services with the account's access token. */
-    private suspend fun get(url: HttpUrl): String = withContext(Dispatchers.IO) {
+    private suspend fun get(url: HttpUrl): String = ask(url).decodeToString()
+
+    /** Asks Epic's services as the account; [change] makes it something else than a GET. */
+    private suspend fun ask(url: HttpUrl, change: Request.Builder.() -> Unit = {}): ByteArray = withContext(Dispatchers.IO) {
         val token = accessToken()
         try {
-            fetch(url, token)
+            fetch(url, token, change)
         } catch (e: EpicException) {
             // Epic ends sessions before their time (a sign-in elsewhere): once more with a new token.
             if (e.reason != EpicException.Reason.SIGNED_OUT) throw e
             mutex.withLock { if (access == token) access = null }
-            fetch(url, accessToken())
-        }.decodeToString()
+            fetch(url, accessToken(), change)
+        }
     }
 
     /** GETs [url] from Epic's CDNs: they take no account. */
     suspend fun getPublic(url: String): ByteArray = withContext(Dispatchers.IO) { fetch(url.toHttpUrl(), null) }
 
-    private fun fetch(url: HttpUrl, token: String?): ByteArray {
-        val request = Request.Builder().url(url).apply { if (token != null) header("Authorization", "Bearer $token") }.build()
+    /** The account's own id with Epic. A sign-in of an earlier version didn't note it, but every new token says it. */
+    suspend fun accountId(): String {
+        store.read()?.get("id")?.takeIf(ID::matches)?.let { return it }
+        mutex.withLock { access = null }
+        accessToken()
+        return store.read()?.get("id")?.takeIf(ID::matches) ?: throw EpicException(EpicException.Reason.FAILED)
+    }
+
+    /** A code with which a game signs in as the account, once and within minutes. */
+    suspend fun gameCode(): String = JSONObject(get("$ACCOUNT/oauth/exchange".toHttpUrl())).getString("code").also { if (!ID.matches(it)) throw EpicException(EpicException.Reason.FAILED) }
+
+    /** Epic's signed word that the account owns [game], which some games ask for. */
+    suspend fun proof(game: EpicGame): ByteArray =
+        ask("$COMMERCE/platforms/EPIC/identities/${accountId()}/ownershipToken".toHttpUrl()) { post(FormBody.Builder().add("nsCatalogItemId", "${game.namespace}:${game.itemId}").build()) }
+
+    /** The catalog's answer about [game]. */
+    suspend fun itemInfo(game: EpicGame): String = get(itemUrl(game))
+
+    private val typeJson = "application/json".toMediaType()
+
+    private suspend fun savesUrl(appName: String) = "$SAVES/${accountId()}".toHttpUrl().newBuilder().addPathSegment(appName).addPathSegment("").build()
+
+    /** The files of [appName] in the cloud, as Epic lists them. */
+    suspend fun saves(appName: String): String = get(savesUrl(appName))
+
+    /** Asks for addresses to put files at; [body] names them. */
+    suspend fun askSaves(appName: String, body: String): String = ask(savesUrl(appName)) { post(body.toRequestBody(typeJson)) }.decodeToString()
+
+    /** Puts [bytes] at an address Epic gave for them. */
+    suspend fun put(url: String, bytes: ByteArray) {
+        withContext(Dispatchers.IO) { fetch(https(url), null) { put(bytes.toRequestBody(null)) } }
+    }
+
+    /** Gets what is at an address Epic gave for it. */
+    suspend fun take(url: String): ByteArray = withContext(Dispatchers.IO) { fetch(https(url), null) }
+
+    private fun https(url: String) = url.toHttpUrl().also { if (!it.isHttps) throw EpicException(EpicException.Reason.FAILED) }
+
+    /** Epic's count of the time played, of all games. */
+    suspend fun playtimes(): String = get("$PLAYED/${accountId()}/all".toHttpUrl())
+
+    suspend fun tellPlaytime(body: String) { ask("$PLAYED/${accountId()}".toHttpUrl()) { put(body.toRequestBody(typeJson)) } }
+
+    /** What was noted of [appName] with its current build. */
+    fun keptItem(game: EpicGame): String? = prefs.getString("item_${game.appName}", null)?.takeIf { it.startsWith(game.build + "\n") }?.substringAfter('\n')
+
+    fun keepItem(game: EpicGame, text: String) = prefs.edit { putString("item_${game.appName}", game.build + "\n" + text) }
+
+    private fun fetch(url: HttpUrl, token: String?, change: Request.Builder.() -> Unit = {}): ByteArray {
+        val request = Request.Builder().url(url).apply { if (token != null) header("Authorization", "Bearer $token") }.apply(change).build()
         try {
             client.newCall(request).execute().use { r ->
                 when {
@@ -274,11 +326,16 @@ class EpicAccount(val context: Context) {
         private const val GAMES = "games"
         private const val EXPIRED = "expired"
         private const val CHOICE = "choice_"
+        private val ID = Regex("[0-9A-Za-z_-]{1,128}")
         // The Epic Games Launcher's public client (the one Legendary, Heroic and GameNative also use).
         private const val CLIENT_ID = "34a02cf8f4414e29b15921876da36f9a"
         private const val CLIENT_SECRET = "daafbccc737745039dffe53d94fc76cf"
         private const val TOKEN = "https://account-public-service-prod03.ol.epicgames.com/account/api/oauth/token"
         private const val CORRECTIONS = "https://account-public-service-prod03.ol.epicgames.com/account/api/public/corrections"
+        private const val ACCOUNT = "https://account-public-service-prod03.ol.epicgames.com/account/api"
+        private const val COMMERCE = "https://ecommerceintegration-public-service-ecomprod02.ol.epicgames.com/ecommerceintegration/api/public"
+        private const val SAVES = "https://datastorage-public-service-liveegs.live.use1a.on.epicgames.com/api/v1/access/egstore/savesync"
+        private const val PLAYED = "https://library-service.live.use1a.on.epicgames.com/library/api/public/playtime/account"
         private const val LAUNCHER = "https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/public"
         private const val CATALOG = "https://catalog-public-service-prod06.ol.epicgames.com/catalog/api/shared"
         const val EULA_URL = "https://legal.epicgames.com/store/eula"

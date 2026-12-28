@@ -1,5 +1,8 @@
 package io.github.prayasj.portkraken.steam
 
+import io.github.prayasj.portkraken.core.download.DownloadPick
+import io.github.prayasj.portkraken.core.download.DownloadPart
+import io.github.prayasj.portkraken.core.download.DownloadOptions
 import `in`.dragonbra.javasteam.enums.EDepotFileFlag
 import `in`.dragonbra.javasteam.types.DepotManifest
 import io.github.prayasj.portkraken.core.catalog.Asset
@@ -29,7 +32,7 @@ class SteamDownloads(private val account: SteamAccount) {
     private val manifests = ConcurrentHashMap<String, DepotManifest>()
 
     /** What [plan] found: the plan, and where it goes (Steam's own folder name). */
-    data class Planned(val plan: DownloadPlan, val installdir: String, val buildId: Long?, val manifests: Map<Int, Long>, val launchExe: String = "")
+    data class Planned(val plan: DownloadPlan, val installdir: String, val buildId: Long?, val manifests: Map<Int, Long>, val launchExe: String = "", val options: DownloadOptions = DownloadOptions())
 
     suspend fun plan(port: Port, fork: Fork?, asset: Asset, language: String): Planned {
         val steam = port.steamFor(fork) ?: throw SteamException(SteamException.Reason.NOT_OWNED)
@@ -38,17 +41,17 @@ class SteamDownloads(private val account: SteamAccount) {
     }
 
     /** All of a game, to run it as the Windows game it is. */
-    suspend fun planGame(key: String, title: String, appId: Int, language: String): Planned =
-        plan(key, title, null, title, appId, "public", null, null, language)
+    suspend fun planGame(key: String, title: String, appId: Int, pick: DownloadPick): Planned =
+        plan(key, title, null, title, appId, "public", null, null, pick.language, pick.without.mapNotNullTo(HashSet()) { it.toIntOrNull() }, choose = true)
 
     private suspend fun plan(
         key: String, label: String, dir: String?, folder: String, appId: Int, branch: String, depots: List<Int>?,
-        pcFiles: io.github.prayasj.portkraken.core.catalog.PcFiles?, language: String,
+        pcFiles: io.github.prayasj.portkraken.core.catalog.PcFiles?, language: String, skip: Set<Int> = emptySet(), choose: Boolean = false,
     ): Planned = account.withSession { s ->
         if (appId !in account.library.value) throw SteamException(SteamException.Reason.NOT_OWNED)
         val info = s.appInfo(appId)
         val chosen = when (val c = SteamDepots.choose(info.depots, info.branches, pcFiles?.build,
-            SteamDepots.steamLanguage(language), branch, depots, account.library.value)) {
+            SteamDepots.steamLanguage(language), branch, depots, account.library.value, skip)) {
             is DepotChoice.Ok -> c.depots
             is DepotChoice.PasswordBranch -> throw SteamException(SteamException.Reason.PASSWORD_BRANCH)
             is DepotChoice.NoBranch, is DepotChoice.NoDepots -> throw SteamException(SteamException.Reason.NO_DEPOTS)
@@ -63,7 +66,12 @@ class SteamDownloads(private val account: SteamAccount) {
         }
         val installdir = dir ?: info.installdir ?: folder
         val plan = SteamPlanner.plan(key, label, appId, files, pcFiles)
-        Planned(plan, installdir, info.buildId, chosen.associate { it.first.id to it.second }, info.launchExe)
+        val options = if (!choose) DownloadOptions() else {
+            val (languages, dlc) = SteamDepots.options(info.depots, account.library.value)
+            val names = if (dlc.isEmpty()) emptyMap() else s.appNames(dlc.keys.toList())
+            DownloadOptions(languages, dlc.map { (id, bytes) -> DownloadPart("$id", names[id] ?: "DLC $id", bytes) }.sortedBy { it.name })
+        }
+        Planned(plan, installdir, info.buildId, chosen.associate { it.first.id to it.second }, info.launchExe, options)
     }
 
     /** The files of a Workshop item, all of them. */

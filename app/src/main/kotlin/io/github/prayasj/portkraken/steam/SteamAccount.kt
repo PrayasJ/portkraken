@@ -6,6 +6,7 @@ import androidx.core.content.edit
 import io.github.prayasj.portkraken.core.library.SteamCore
 import io.github.prayasj.portkraken.core.sources.GameUpdates
 import io.github.prayasj.portkraken.core.steam.SteamLibrary
+import io.github.prayasj.portkraken.core.steam.SteamProgress
 import io.github.prayasj.portkraken.data.SecureStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +18,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -83,11 +85,16 @@ class SteamAccount(val context: Context) {
      */
     suspend fun <T> withSession(block: suspend (SteamSession) -> T): T = withContext(Dispatchers.IO) {
         // Off the main thread: over TCP every call to Steam writes to the socket right away.
-        val s = acquire()
+        val s = try {
+            acquire()
+        } catch (e: SteamException) {
+            // Only what Steam says to the sign-in itself counts.
+            if (e.reason == SteamException.Reason.SIGNED_OUT) markExpired()
+            throw e
+        }
         try {
             block(s)
         } catch (e: SteamException) {
-            if (e.reason == SteamException.Reason.SIGNED_OUT) markExpired()
             if (e.reason == SteamException.Reason.UNREACHABLE) dropSession(s)
             throw e
         } catch (e: java.io.IOException) {
@@ -156,6 +163,32 @@ class SteamAccount(val context: Context) {
         _login.value = _login.value?.copy(expired = true)
     }
 
+    private val _progress = MutableStateFlow<Map<Int, SteamProgress>>(emptyMap())
+
+    /** Playtime and achievements by app id, for the games looked at since the app started. */
+    val progress: StateFlow<Map<Int, SteamProgress>> = _progress.asStateFlow()
+
+    /** Asks Steam how far the player is in [appId]. What was known before stays when it can't say. */
+    suspend fun refreshProgress(appId: Int) {
+        if (_login.value?.expired != false) return
+        try {
+            val now = withSession { it.progress(appId) }
+            _progress.update { it + (appId to now) }
+        } catch (_: SteamException) {
+        } catch (_: java.io.IOException) {
+        }
+    }
+
+    private val _tellsPlaying = MutableStateFlow(prefs.getBoolean(TELLS, true))
+
+    /** Whether Steam is told what is played, so that its playtime counts. */
+    val tellsPlaying: StateFlow<Boolean> = _tellsPlaying.asStateFlow()
+
+    fun setTellsPlaying(on: Boolean) {
+        prefs.edit { putBoolean(TELLS, on) }
+        _tellsPlaying.value = on
+    }
+
     /** Looks at the account's licenses again: the games it owns. Returns how many. */
     suspend fun refreshLibrary(): Int = withSession { s ->
         val licenses = s.licenses()
@@ -180,6 +213,8 @@ class SteamAccount(val context: Context) {
         prefs.edit { clear() }
         _login.value = null
         _library.value = emptySet()
+        _progress.value = emptyMap()
+        _tellsPlaying.value = true
     }
 
     /** What was downloaded of each game: its manifests and build, to tell an update later. */
@@ -195,6 +230,7 @@ class SteamAccount(val context: Context) {
         const val APPS = "apps"
         const val CHECKED = "checked_at"
         const val EXPIRED = "expired"
+        const val TELLS = "tells_playing"
         const val IDLE_MS = 60_000L
     }
 }

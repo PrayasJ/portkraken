@@ -223,7 +223,7 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                 } else {
                     val state = rememberLazyGridState()
                     val featured = !ui.searching && !short && !ui.secondShowing
-                    val shelves = (listOf(CONTINUE to ui.recent, OWNED to ui.owned) + ui.collections.map { it.first.id to it.second }).filter { it.second.isNotEmpty() }
+                    val shelves = (listOf(CONTINUE to ui.goOn, OWNED to ui.owned.map { ShelfGame.OfPort(it) }) + ui.collections.map { it.first.id to it.second }).filter { it.second.isNotEmpty() }
                     // Until a store is connected, a line in the place of "Games you own" says what that gives.
                     val invite = ui.inviteAccounts && connectedSources().isEmpty() && !accountExpired()
                     // Over the grid, what is in it and its order; while searching, the keys above already say so.
@@ -439,7 +439,7 @@ private fun owned(item: PortItem): List<String> = listOfNotNull(
 
 /** A row of covers over the grid: what was played last (a press goes on with it), or the games the player owns. */
 @Composable
-private fun Shelf(ui: LibraryUi, id: String, ports: List<PortItem>, focused: Boolean, onFocused: () -> Unit) {
+private fun Shelf(ui: LibraryUi, id: String, games: List<ShelfGame>, focused: Boolean, onFocused: () -> Unit) {
     val p = LocalPalette.current
     val manager = rememberInstallManager()
     val playing = id == CONTINUE
@@ -447,7 +447,8 @@ private fun Shelf(ui: LibraryUi, id: String, ports: List<PortItem>, focused: Boo
     var editing by remember { mutableStateOf(false) }
     val openBatch = LocalOpenBatch.current
     if (editing && collection != null) EditCollectionDialog(collection) { editing = false }
-    val target = ports.firstOrNull { it == ui.selected } ?: ports.first()
+    val ports = games.mapNotNull { (it as? ShelfGame.OfPort)?.item }
+    val target = ports.firstOrNull { it == ui.selected } ?: ports.firstOrNull()
     val latest = rememberUpdatedState(ui)
     Column(Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) onFocused() }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -459,8 +460,13 @@ private fun Shelf(ui: LibraryUi, id: String, ports: List<PortItem>, focused: Boo
             if (id == OWNED) TextButton(onClick = { ui.onFilter(Filter.HAVE) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.shelf_all)) }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ports.forEach { item ->
+            games.forEach { shelved ->
                 Box(Modifier.width(if (isPortrait()) 108.dp else 132.dp)) {
+                    if (shelved is ShelfGame.OfPc) {
+                        PcShelfCover(shelved, start = playing, if (focused && target == null && shelved == games.first()) Modifier.focusRequester(latest.value.focusTarget) else Modifier)
+                        return@Box
+                    }
+                    val item = (shelved as ShelfGame.OfPort).item
                     val fork = if (playing) manager.installedFork(item.port) else null
                     KrakenCover(
                         latest, item, coverMark(ui, item), ui.isFavorite(item), focused && item == target, Modifier,
@@ -786,7 +792,7 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
 
 /** The heart fills and bounces once when a game becomes a favourite. */
 @Composable
-private fun Heart(favorite: Boolean) {
+internal fun Heart(favorite: Boolean) {
     val p = LocalPalette.current
     val size = remember { Animatable(1f) }
     var first by remember { mutableStateOf(true) }

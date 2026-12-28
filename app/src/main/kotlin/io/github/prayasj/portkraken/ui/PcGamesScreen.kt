@@ -1,5 +1,8 @@
 package io.github.prayasj.portkraken.ui
 
+import io.github.prayasj.portkraken.core.library.Shelves
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -87,10 +90,12 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
     val steam by app.steam.library.collectAsStateWithLifecycle()
     val gog by app.gog.library.collectAsStateWithLifecycle()
     val epic by app.epic.library.collectAsStateWithLifecycle()
-    val stores = connectedSources().filter { it in STORES }
+    val own by app.ownGames.games.collectAsStateWithLifecycle()
+    val stores = connectedSources().filter { it in STORES } + if (own.isEmpty()) emptyList() else listOf(FileSource.OWN)
     LaunchedEffect(steam, gog, stores) { app.pcLibrary.refresh() }
-    val games = remember(ready?.items, known, steam, gog, epic, stores) {
-        if (ready == null) emptyList() else app.pcLibrary.withoutPort(ready.items.map { it.port }, known).filter { it.source in stores }
+    val onDevice by app.windowsGames.games.collectAsStateWithLifecycle()
+    val games = remember(ready?.items, known, steam, gog, epic, stores, own, onDevice.keys) {
+        if (ready == null) emptyList() else app.pcLibrary.withoutPort(ready.items.map { it.port }, known).filter { it.source in stores || it.key in onDevice } // An installed game can be played whatever its store says.
     }
     val infos by app.gameInfos.infos.collectAsStateWithLifecycle()
     val looking by app.gameInfos.work.collectAsStateWithLifecycle()
@@ -113,20 +118,37 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
     val downloads by app.gameDownloads.items.collectAsStateWithLifecycle()
     // Whole ones only, as on a game's own page: not one still downloading, or whose download was cancelled.
     val here = remember(begun, games, downloads.mapValues { it.value.status == GameDownloads.Status.Done }) {
-        games.filter { it.key in begun && downloads[app.windowsGames.jobKey(it)]?.status == GameDownloads.Status.Done }.map { it.key }.toSet()
+        games.filter { app.windowsGames.whole(it.key, downloads) }.map { it.key }.toSet()
     }
-    val entries = remember(games, infos, here) { games.map { PcEntry(it.key, it.title, it.source.id, it.key in here, infos[it.key]) } }
+    val favorites by app.prefs.favorites.collectAsStateWithLifecycle()
+    val lists by app.collections.all.collectAsStateWithLifecycle()
+    val played by app.playLog.last.collectAsStateWithLifecycle()
+    val entries = remember(games, infos, here, favorites, lists) {
+        games.map { g -> PcEntry(g.key, g.title, g.source.id, g.key in here, infos[g.key], g.key in favorites, lists.filter { g.key in it.ports }.map { it.id }.toSet()) }
+    }
     val byKey = remember(games) { games.associateBy { it.key } }
     val shown = remember(entries, filter, query, byKey) {
         val found = filter.apply(if (query.isBlank()) entries else entries.filter { it.title.contains(query.trim(), ignoreCase = true) })
         found.mapNotNull { byKey[it.key] }
     }
     var openKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val asked by DeepLinks.pcGame.collectAsStateWithLifecycle()
+    val askedPage by DeepLinks.pcPage.collectAsStateWithLifecycle()
+    LaunchedEffect(askedPage, byKey) { askedPage?.takeIf { it in byKey }?.let { openKey = it; DeepLinks.consumePcPage() } }
+    val added by app.ownGames.added.collectAsStateWithLifecycle()
+    LaunchedEffect(added, byKey) { added?.takeIf { it in byKey }?.let { openKey = it; app.ownGames.seen() } }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    if (adding) AddOwnGameDialog { adding = false }
+    // Once the lists are read. The page takes it from here, and starts the game when it is whole.
+    LaunchedEffect(asked, byKey) { asked?.takeIf { it in byKey }?.let { openKey = it } }
     openKey?.let(byKey::get)?.let { game ->
-        PcGamePage(game, infos[game.key], onTag = { tag -> openKey = null; query = ""; change(PcFilter(with = setOf(tag), sort = PcSort.POPULAR)) }) { openKey = null }
+        PcGamePage(game, infos[game.key], onTag = { tag -> openKey = null; query = ""; change(PcFilter(with = setOf(tag), sort = PcSort.POPULAR)) }) { openKey = null; DeepLinks.consumePc() }
         return
     }
 
+    val free = rememberFreeGames()
+    // Its notification only wants this list.
+    LaunchedEffect(asked) { if (asked == "free") DeepLinks.consumePc() }
     val side = if (isPortrait()) 16.dp else 36.dp
     Box(Modifier.fillMaxSize()) {
     LazyVerticalGrid(
@@ -142,6 +164,8 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
                     stringResource(R.string.pc_title), subtitle = if (games.isEmpty()) stringResource(R.string.pc_intro) else pluralStringResource(R.plurals.pc_count, games.size, games.size),
                     onBack = onBack.takeIf { !isPortrait() },
                 ) {
+                    if (isPortrait()) IconButton(onClick = { adding = true }, modifier = Modifier.focusRing(KeyShape)) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.own_add)) }
+                    else OutlinedButton(onClick = { adding = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.own_add)) }
                     if (games.isNotEmpty() && !searching) IconButton(onClick = { searching = true }, modifier = Modifier.focusRing(KeyShape)) {
                         Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search))
                     }
@@ -154,6 +178,7 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
                 }
                 if (searching) SearchField(query, { query = it }, { query = ""; searching = false }, {}, Modifier.fillMaxWidth())
                 EngineCard()
+                AddingOwnGame()
                 val chips = rememberScrollState()
                 if (games.isNotEmpty()) Row(Modifier.fadeEnds(chips).horizontalScroll(chips), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (stores.size > 1) {
@@ -161,6 +186,8 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
                         stores.forEach { s -> PickChip(storeName(s), filter.stores == setOf(s.id)) { change(filter.copy(stores = setOf(s.id))) } }
                     }
                     if (here.isNotEmpty()) PickChip(stringResource(R.string.pcf_installed), filter.installed) { change(filter.copy(installed = !filter.installed)) }
+                    if (entries.any { it.favorite }) PickChip(stringResource(R.string.pcl_favorites), filter.favorites) { change(filter.copy(favorites = !filter.favorites)) }
+                    lists.filter { l -> entries.any { l.id in it.lists } }.forEach { l -> PickChip(l.name, filter.list == l.id) { change(filter.copy(list = if (filter.list == l.id) "" else l.id)) } }
                     val top = remember(entries) { PcFilter.genres(entries).take(8).map { it.first } }
                     (filter.with.toList() + top).distinct().forEach { name ->
                         PickChip(name, name in filter.with) { change(filter.copy(with = if (name in filter.with) filter.with - name else filter.with + name, without = filter.without - name)) }
@@ -185,7 +212,7 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
             Column(Modifier.fillMaxWidth().padding(top = 60.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 val w = work
                 when {
-                    stores.isEmpty() -> {
+                    stores.isEmpty() && games.isEmpty() -> {
                         Text(stringResource(R.string.pc_connect), style = MaterialTheme.typography.bodyLarge, color = p.muted)
                         Button(onClick = LocalOpenAccounts.current, modifier = Modifier.focusRing()) { Text(stringResource(R.string.accounts_title)) }
                     }
@@ -199,6 +226,17 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.pc_no_match), style = MaterialTheme.typography.bodyLarge, color = p.muted)
                 if (filter.count > 0) OutlinedButton(onClick = { change(PcFilter(sort = filter.sort)) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pcf_clear)) }
+            }
+        }
+        if (free.isNotEmpty() && filter == PcFilter(sort = filter.sort) && query.isBlank()) item(key = "free", span = { GridItemSpan(maxLineSpan) }) { FreeGamesRow(free) }
+        // Goes on with a game in one press; only over the whole list.
+        val last = if (filter == PcFilter(sort = filter.sort) && query.isBlank()) Shelves.recent(played, here).mapNotNull(byKey::get) else emptyList()
+        if (last.isNotEmpty()) item(key = "continue", span = { GridItemSpan(maxLineSpan) }) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                PartTitle(stringResource(R.string.pcl_continue), last.size)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    last.forEach { g -> PcShelfCover(ShelfGame.OfPc(g, infos[g.key], true), start = true, Modifier.width(if (isPortrait()) 104.dp else 132.dp)) }
+                }
             }
         }
         // What is on the device has its own part at the top, in the order chosen.
@@ -253,16 +291,19 @@ internal fun rememberPcGames(): Map<String, PcGame> {
     LaunchedEffect(Unit) { app.pcLibrary.refresh() }
     val known by app.pcLibrary.known.collectAsStateWithLifecycle()
     val epic by app.epic.library.collectAsStateWithLifecycle()
-    return remember(known, epic) { app.pcLibrary.withoutPort(emptyList(), known).associateBy { it.key } }
+    val own by app.ownGames.games.collectAsStateWithLifecycle()
+    return remember(known, epic, own) { app.pcLibrary.withoutPort(emptyList(), known).associateBy { it.key } }
 }
+
+/** The addresses of a game's cover; the one it has on Steam when its store has none. */
+internal fun coversOf(game: PcGame, info: GameInfo?): List<String> =
+    game.covers.ifEmpty { listOfNotNull(info?.steam?.takeIf { it != 0 && !game.waiting }?.let { "https://shared.steamstatic.com/store_item_assets/steam/apps/$it/library_600x900.jpg" }) }
 
 /** A game's cover: a light runs over it while it is asked for or loads; its name stays when there is none. */
 @Composable
 internal fun PcCover(game: PcGame, info: GameInfo?, modifier: Modifier) {
     val p = LocalPalette.current
-    val covers = remember(game.covers, info?.steam) {
-        game.covers.ifEmpty { listOfNotNull(info?.steam?.takeIf { it != 0 && !game.waiting }?.let { "https://shared.steamstatic.com/store_item_assets/steam/apps/$it/library_600x900.jpg" }) }
-    }
+    val covers = remember(game.covers, info?.steam) { coversOf(game, info) }
     var here by remember(game.key) { mutableStateOf(false) }
     Box(modifier.aspectRatio(2f / 3f).clip(CoverShape).background(p.surface)) {
         if (game.waiting && covers.isEmpty()) Box(Modifier.matchParentSize().shimmer(CoverShape))
@@ -322,5 +363,6 @@ private val STORES = listOf(FileSource.STEAM, FileSource.GOG, FileSource.EPIC)
 internal fun paneOf(source: FileSource) = when (source) {
     FileSource.STEAM -> SourcePane.STEAM
     FileSource.EPIC -> SourcePane.EPIC
+    FileSource.OWN -> SourcePane.GAMES
     else -> SourcePane.GOG
 }

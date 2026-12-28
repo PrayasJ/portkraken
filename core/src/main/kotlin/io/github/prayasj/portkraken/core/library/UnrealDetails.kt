@@ -16,6 +16,11 @@ object UnrealDetails {
     /** Slower than this and a game gets lighter by itself. */
     private const val SLOW = 45f
     private const val VERY_SLOW = 30f
+    /** Fast enough that a nicer picture may cost something. */
+    private const val ROOMY = 56f
+    /** The battery's temperature: Android slows a device down not far above the first. */
+    const val HOT = 45f
+    private const val COOL = 41f
 
     private const val SECTION = "[SystemSettings]"
 
@@ -39,7 +44,7 @@ object UnrealDetails {
         "r.DepthOfFieldQuality" to "0",
         "r.LensFlareQuality" to "0",
         "r.LightFunctionQuality" to "0",
-        "r.MaxAnisotropy" to "4",
+        "r.MaxAnisotropy" to "16",
         "foliage.DensityScale" to "0.6",
         "grass.DensityScale" to "0.6",
     )
@@ -53,14 +58,21 @@ object UnrealDetails {
         "r.VolumetricCloud" to "0",
         "r.AntiAliasingMethod" to "1",
         "r.BloomQuality" to "1",
-        "r.MaterialQualityLevel" to "0",
-        "r.DetailMode" to "0",
         "r.StaticMeshLODDistanceScale" to "2",
         "r.SkeletalMeshLODBias" to "1",
         "r.ViewDistanceScale" to "0.6",
         "foliage.DensityScale" to "0",
         "grass.DensityScale" to "0",
     )
+
+    /**
+     * What a game with version 5 needs to run here at all: how it picks what is in view by default has parts of one
+     * job wait for each other on the graphics chip, and on phones' and tablets' chips they wait forever.
+     */
+    private val needed = mapOf("r.Nanite.PersistentThreadsCulling" to "0")
+
+    /** Whether the game in [dir] brings its own part of DirectX 12, as those made with version 5 do. */
+    fun bringsDirectX12(dir: File): Boolean = dir.walkTopDown().maxDepth(6).any { it.name.equals("D3D12Core.dll", ignoreCase = true) }
 
     fun values(level: Int): Map<String, String> = when (level) {
         LIGHTER -> lighter
@@ -73,28 +85,58 @@ object UnrealDetails {
         File(inner, "Content/Paks").isDirectory && File(inner, "Binaries").listFiles().orEmpty().any { it.name.startsWith("Win") }
     }?.name
 
-    /** How light the next start should be, after one at [level] that ran at [speed] pictures a second. */
-    fun next(level: Int, speed: Float?): Int = when {
-        speed == null || speed >= SLOW -> level
-        speed < VERY_SLOW -> FASTEST
-        else -> (level + 1).coerceAtMost(FASTEST)
+    /**
+     * The names the folder with the settings of the game in [dir] may have: the engine's, and those of its programs,
+     * as some games call themselves something else there (It Takes Two is Nuts inside). Empty when it isn't Unreal's.
+     */
+    fun names(dir: File): List<String> {
+        val project = project(dir) ?: return emptyList()
+        val programs = File(dir, "$project/Binaries").listFiles().orEmpty().filter { it.name.startsWith("Win") }
+            .flatMap { it.listFiles().orEmpty().toList() }.filter { it.isFile && it.name.endsWith(".exe", ignoreCase = true) }
+            .map { it.name.dropLast(4).replace(Regex("-Win(64|32|GDK)-.*$"), "") }.filter { it.isNotEmpty() && "crash" !in it.lowercase() }.sorted()
+        return (listOf(project) + programs).distinct().take(4)
     }
 
-    /** Has [project] start with the details of [level]. [prefix] is its Windows folder, where nothing may run now. */
-    fun apply(prefix: File, project: String, level: Int) {
+    /** [apply] for each of [names]: a folder the game doesn't look in does no harm. */
+    fun apply(prefix: File, names: List<String>, level: Int, five: Boolean = false) = names.forEach { apply(prefix, it, level, five) }
+
+    /**
+     * How light the next start should be, after one at [level] that ran at [speed] pictures a second and had the
+     * device at [heat] degrees. With speed to spare on a cool device the next nicer one is tried, unless it is
+     * [known] to have been slow: the speeds of earlier starts by their level.
+     */
+    fun next(level: Int, speed: Float?, heat: Float? = null, known: Map<Int, Float> = emptyMap()): Int = when {
+        speed == null -> level
+        speed < VERY_SLOW -> FASTEST
+        speed < SLOW || heat != null && heat >= HOT -> (level + 1).coerceAtMost(FASTEST)
+        level > FULL && speed >= ROOMY && heat != null && heat < COOL && (known[level - 1] ?: ROOMY) >= SLOW -> level - 1
+        else -> level
+    }
+
+    /** Speeds by level as they are kept: "0=38.5 1=52.0". */
+    fun known(text: String?): Map<Int, Float> = text.orEmpty().split(' ').mapNotNull { one ->
+        val level = one.substringBefore('=').toIntOrNull()?.takeIf { it in FULL..FASTEST } ?: return@mapNotNull null
+        one.substringAfter('=', "").toFloatOrNull()?.let { level to it }
+    }.toMap()
+
+    fun written(known: Map<Int, Float>): String = known.entries.joinToString(" ") { "${it.key}=${it.value}" }
+
+    /** Has [project] start with the details of [level], and with what version [five] needs. [prefix] is its Windows folder, where nothing may run now. */
+    fun apply(prefix: File, project: String, level: Int, five: Boolean = false) {
+        val wanted = values(level) + if (five) needed else emptyMap()
         val config = File(prefix, "drive_c/users/steamuser/AppData/Local/$project/Saved/Config")
         val there = NAMES.map { File(config, it) }.filter { it.isDirectory }
         // Before its first start: version 4 looks in the first, 5 in the second.
-        val folders = there.ifEmpty { if (level == FULL) emptyList() else NAMES.take(2).map { File(config, it) } }
+        val folders = there.ifEmpty { if (wanted.isEmpty()) emptyList() else NAMES.take(2).map { File(config, it) } }
         for (folder in folders) {
             val file = File(folder, "Engine.ini")
             val note = File(folder, "Engine.ini.portkraken")
             val ours = if (note.isFile) note.readLines().filter { '=' in it } else emptyList()
-            if (ours.isEmpty() && level == FULL) continue
+            if (ours.isEmpty() && wanted.isEmpty()) continue
             val bytes = if (file.isFile) file.readBytes() else ByteArray(0)
             // Unreal writes two bytes a letter when it needs to: rather not than wrong.
             if (bytes.size > 1 && (bytes[0] == 0xFF.toByte() || bytes[0] == 0xFE.toByte())) continue
-            val (text, added) = change(String(bytes, Charsets.ISO_8859_1), ours, values(level))
+            val (text, added) = change(String(bytes, Charsets.ISO_8859_1), ours, wanted)
             folder.mkdirs()
             // The note first: lines it names that aren't there do no harm.
             if (added.isNotEmpty()) note.writeText((ours + added).distinct().joinToString("\n"))

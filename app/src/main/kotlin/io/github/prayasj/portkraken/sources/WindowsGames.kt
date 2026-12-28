@@ -1,6 +1,18 @@
 package io.github.prayasj.portkraken.sources
 
+import io.github.prayasj.portkraken.core.library.PlayReport
+import io.github.prayasj.portkraken.core.download.DownloadOptions
+import io.github.prayasj.portkraken.core.download.DownloadPick
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.CancellationException
+import io.github.prayasj.portkraken.epic.EpicException
+import io.github.prayasj.portkraken.core.epic.EpicStart
 import kotlin.coroutines.coroutineContext
+import io.github.prayasj.portkraken.wand.WandSession
+import io.github.prayasj.portkraken.cheats.CheatSession
+import io.github.prayasj.portkraken.wand.WandTrainers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
@@ -16,6 +28,7 @@ import io.github.prayasj.portkraken.core.library.PcParts
 import io.github.prayasj.portkraken.core.library.PcNeeds
 import io.github.prayasj.portkraken.core.library.PcOutlook
 import io.github.prayasj.portkraken.core.library.PcAntiCheat
+import io.github.prayasj.portkraken.steam.SteamPlaying
 import io.github.prayasj.portkraken.core.library.PcTrouble
 import io.github.prayasj.portkraken.core.library.SteamCore
 import io.github.prayasj.portkraken.core.library.SteamCoreList
@@ -31,6 +44,7 @@ import android.content.Context
 import android.os.Build
 import android.app.Activity
 import app.amphora.sdk.AmphoraSdk
+import app.amphora.sdk.pad.PadProfile
 import app.amphora.sdk.engine.InstallPhase
 import app.amphora.sdk.engine.RuntimeState
 import app.amphora.sdk.engine.Support as ChipSupport
@@ -87,7 +101,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
 
     sealed interface Plan {
         data object Asking : Plan
-        data class Ready(val bytes: Long, internal val plan: DownloadPlan, internal val dir: File, internal val told: String, internal val record: () -> Unit) : Plan
+        data class Ready(val bytes: Long, internal val plan: DownloadPlan, internal val dir: File, internal val told: String, internal val record: () -> Unit, val options: DownloadOptions) : Plan
         data class Error(val message: Int) : Plan
     }
 
@@ -166,6 +180,10 @@ class WindowsGames(private val app: PortKrakenApplication) {
     fun ask(game: PcGame) {
         val now = _plans.value[game.key]
         if (now is Plan.Asking || now is Plan.Ready) return
+        askAgain(game)
+    }
+
+    private fun askAgain(game: PcGame) {
         _plans.update { it + (game.key to Plan.Asking) }
         scope.launch {
             val answer = runCatching { plan(game) }.getOrElse { Plan.Error(app.storePlans.message(it)) }
@@ -174,31 +192,43 @@ class WindowsGames(private val app: PortKrakenApplication) {
         }
     }
 
+    /** What the player wants of [game]'s files. */
+    fun pick(game: PcGame): DownloadPick = DownloadPick.read(mine.getString("$PICK${game.key}", null))
+
+    /** Changes that, while the game isn't here yet: its store is asked anew. */
+    fun pick(game: PcGame, pick: DownloadPick) {
+        if (_plans.value[game.key] is Plan.Asking) return
+        mine.edit().apply { if (pick == DownloadPick()) remove("$PICK${game.key}") else putString("$PICK${game.key}", pick.write()) }.apply()
+        askAgain(game)
+    }
+
     private suspend fun plan(game: PcGame): Plan.Ready {
         val key = jobKey(game)
+        val pick = pick(game)
         return when (game.source) {
-            FileSource.STEAM -> app.steamDownloads.planGame(key, game.title, game.id.toInt(), "en")
-                .let { ready(it.plan, it.installdir, it.launchExe) }
-            FileSource.GOG -> app.gogDownloads.planGame(key, game.title, game.id, "en")
-                .let { ready(it.plan, it.installDirectory, "") }
-            else -> app.epicDownloads.planGame(key, game.id, "en").let { p ->
-                ready(p.plan, p.folderName, p.launchExe) { app.epicDownloads.keep(p, app.gameDownloads.items.value.values.map { it.plan }) }
+            FileSource.STEAM -> app.steamDownloads.planGame(key, game.title, game.id.toInt(), pick)
+                .let { ready(it.plan, it.installdir, it.launchExe, it.options) }
+            FileSource.GOG -> app.gogDownloads.planGame(key, game.title, game.id, pick)
+                .let { ready(it.plan, it.installDirectory, "", it.options) }
+            FileSource.OWN -> throw java.io.IOException("nothing to download")
+            else -> app.epicDownloads.planGame(key, game.id, pick).let { p ->
+                ready(p.plan, p.folderName, p.launchExe, p.options) { app.epicDownloads.keep(p, app.gameDownloads.items.value.values.map { it.plan }) }
             }
         }
     }
 
-    private fun ready(plan: DownloadPlan, folder: String, told: String, record: () -> Unit = {}): Plan.Ready {
+    private fun ready(plan: DownloadPlan, folder: String, told: String, options: DownloadOptions, record: () -> Unit = {}): Plan.Ready {
         // The store chose the folder's name: one plain name, whatever it says. The id keeps two games apart.
         val name = io.github.prayasj.portkraken.core.epic.EpicContent.folderName(folder.replace("..", " ")).ifEmpty { "game" }.take(60)
         val dir = File(root(), "$name (${plan.key.substringAfterLast(':').filter { it.isLetterOrDigit() }.take(12)})")
-        return Plan.Ready(plan.totalBytes ?: 0, plan, dir, told, record)
+        return Plan.Ready(plan.totalBytes ?: 0, plan, dir, told, record, options)
     }
 
     /**
      * In the app's own storage: the same disk, without Android's shared storage in between. That one
      * is slower, and its service can crash under what Windows does, closing every app that uses it.
      */
-    private fun root() = File(app.filesDir, "windows-games")
+    internal fun root() = File(app.filesDir, "windows-games")
 
     /** Installs a game [ask]ed for, and the engine when it isn't here yet. */
     fun install(game: PcGame) {
@@ -209,24 +239,52 @@ class WindowsGames(private val app: PortKrakenApplication) {
         getEngine()
     }
 
-    fun delete(game: PcGame) = delete(jobKey(game))
+    /** A game that is all here without a download. */
+    internal fun put(game: PcGame, dir: File) {
+        save(game.key, Installed(dir, "", null))
+        getEngine()
+    }
+
+    /** Whether all of the game [key] is here, going by the [jobs] of the downloads. */
+    fun whole(key: String, jobs: Map<String, GameDownloads.Item> = app.gameDownloads.items.value): Boolean =
+        key in _games.value && (key.startsWith("${FileSource.OWN.id}:") || jobs["$PREFIX$key"]?.status == GameDownloads.Status.Done)
+
+    fun delete(game: PcGame) {
+        // Its saves are kept first; the game goes in any case.
+        scope.launch {
+            withTimeoutOrNull(LAST_COPY_MS) { app.pcSaves.last(game) }
+            delete(jobKey(game))
+        }
+    }
 
     /** Deletes the game a download [job] belongs to, with everything in its folder. */
     fun delete(job: String) {
         val key = job.removePrefix(PREFIX)
         val dir = _games.value[key]?.dir
         app.gameDownloads.cancel(job)
+        app.nearby.forget(job)
+        app.pcMover.cancel(key)
+        if (app.nearby.giving.value?.key == key) app.nearby.stop()
         _games.update { it - key }
         prefs.edit().remove(key).apply()
         mine.edit().remove(key).remove("$ENTRY$key").remove("$NEEDS$key").remove("$NET_ASKED$key").remove("$BESIDE$key").apply()
         _read.update { it - key }
         _troubles.update { it - key }
+        app.pcMods.forget(key)
+        app.ownCheats.forget(key)
+        if (key.startsWith("${FileSource.OWN.id}:")) app.ownGames.forget(key.substringAfter(':'))
         scope.launch {
-            if (dir != null && dir.parentFile == root()) dir.deleteRecursively()
+            if (dir != null && dir.parentFile == root()) app.pcMover.delete(dir)
             fetching.withLock { parts.tidy(_games.value.keys.flatMapTo(HashSet()) { wanted(it, listed(it, app.gameInfos.infos.value[it]?.steam ?: 0), true) }) }
             if (_games.value.keys.none { it.startsWith("${FileSource.STEAM.id}:") }) fetching.withLock { app.steam.coreDir.deleteRecursively() }
         }
     }
+
+    /** The folder of a game is elsewhere now. */
+    internal suspend fun moved(from: File, to: File) { (_native.value ?: sdk())?.library?.moved(from, to) }
+
+    /** Whether a game is open, whose files must stay as they are. */
+    fun running(): Boolean = _native.value?.sessions?.state?.value.let { it != null && it !is SessionState.Idle }
 
     val canGetEngine: Boolean get() = _native.value != null
 
@@ -263,9 +321,16 @@ class WindowsGames(private val app: PortKrakenApplication) {
 
     private val mine = app.getSharedPreferences("pc-choices", Context.MODE_PRIVATE)
 
+    /** With the controller's profile, when that was changed in the menu while the game ran. */
+    private fun padOf(game: PcGame, kept: PcChoices): PcChoices {
+        val file = File(app.filesDir, "pc-pad/${mine.getString("$ENTRY${game.key}", null) ?: return kept}")
+        val note = try { file.takeIf(File::isFile)?.readText() } catch (_: IOException) { null } ?: return kept
+        return kept.copy(pad = note).also { choose(game, it); file.delete() }
+    }
+
     /** What the player set for [game]. */
     fun choices(game: PcGame): PcChoices {
-        val kept = PcChoices.read(mine.getString(game.key, null))
+        val kept = PcChoices.read(mine.getString(game.key, null)).let { padOf(game, it) }
         // Picked in the menu while it ran.
         val file = File(app.filesDir, "pc-picture/${mine.getString("$ENTRY${game.key}", null) ?: return kept}")
         val note = try { file.takeIf(File::isFile)?.readText() } catch (_: IOException) { null } ?: return kept
@@ -276,15 +341,24 @@ class WindowsGames(private val app: PortKrakenApplication) {
     suspend fun unreal(game: PcGame): Boolean = withContext(Dispatchers.IO) { _games.value[game.key]?.dir?.let(UnrealDetails::project) != null }
 
     /** Has a game made with Unreal Engine draw as much as chosen, or as much as it managed the last time. */
-    private suspend fun details(entry: Game, dir: File, chosen: Int, told: SharedPreferences) = withContext(Dispatchers.IO) {
-        val project = UnrealDetails.project(dir) ?: return@withContext
+    private suspend fun details(entry: Game, dir: File, chosen: Int, told: SharedPreferences, five: Boolean) = withContext(Dispatchers.IO) {
+        val names = UnrealDetails.names(dir).ifEmpty { return@withContext }
         val before = told.getInt("$DETAILS${entry.id}", UnrealDetails.FULL)
         val level = if (chosen != UnrealDetails.AUTO) chosen else {
-            val speeds = try { File(app.filesDir, "pc-speed/${entry.id}").takeIf(File::isFile)?.readText() } catch (_: IOException) { null }
-            UnrealDetails.next(before, PcResolution.parse(told.getString(entry.id, null))?.let { PcResolution.speeds(speeds)[it] })
+            val notes = File(app.filesDir, "pc-speed/${entry.id}")
+            // Each run counts once: a game that was closed right away says nothing new.
+            val noted = notes.lastModified()
+            if (noted == 0L || noted == told.getLong("$TUNED${entry.id}", 0)) before else {
+                val speeds = try { notes.readText() } catch (_: IOException) { null }
+                val heat = try { File(app.filesDir, "pc-heat/${entry.id}").takeIf { it.isFile && it.lastModified() >= noted - HEAT_MS }?.readText()?.trim()?.toFloatOrNull() } catch (_: IOException) { null }
+                val speed = PcResolution.parse(told.getString(entry.id, null))?.let { PcResolution.speeds(speeds)[it] }
+                val known = UnrealDetails.known(told.getString("$KNOWN${entry.id}", null)) + listOfNotNull(speed?.let { before to it })
+                told.edit().putLong("$TUNED${entry.id}", noted).putString("$KNOWN${entry.id}", UnrealDetails.written(known)).apply()
+                UnrealDetails.next(before, speed, heat, known)
+            }
         }
         try {
-            UnrealDetails.apply(_native.value?.sessions?.windowsFolder(entry) ?: return@withContext, project, level)
+            UnrealDetails.apply(_native.value?.sessions?.windowsFolder(entry) ?: return@withContext, names, level, five)
             told.edit().putInt("$DETAILS${entry.id}", level).apply()
         } catch (e: IOException) {
             Log.w("WindowsGames", "the game's details stay as they were", e)
@@ -298,9 +372,11 @@ class WindowsGames(private val app: PortKrakenApplication) {
     /** Back to what the app would choose, the program included, and nothing learned from earlier starts. */
     fun reset(game: PcGame) {
         mine.getString("$ENTRY${game.key}", null)?.let { id ->
-            app.getSharedPreferences("pc-size", Context.MODE_PRIVATE).edit().remove(id).remove("bars:$id").remove("$DETAILS$id").apply()
+            app.getSharedPreferences("pc-size", Context.MODE_PRIVATE).edit().remove(id).remove("bars:$id").remove("$DETAILS$id").remove("$TUNED$id").remove("$KNOWN$id").remove("$HEAT_SEEN$id").remove("$HOT_AT$id").remove("$HOT_SINCE$id").apply()
+            File(app.filesDir, "pc-heat/$id").delete()
             File(app.filesDir, "pc-speed/$id").delete()
             File(app.filesDir, "pc-picture/$id").delete()
+            File(app.filesDir, "pc-pad/$id").delete()
         }
         choose(game, PcChoices())
         _games.value[game.key]?.let { save(game.key, it.copy(chosen = null)) }
@@ -311,6 +387,12 @@ class WindowsGames(private val app: PortKrakenApplication) {
         val all = sizes(activity)
         val id = mine.getString("$ENTRY${game.key}", null) ?: return all to all.first()
         return all to withContext(Dispatchers.IO) { sizeFor(id, all, app.getSharedPreferences("pc-size", Context.MODE_PRIVATE)) }
+    }
+
+    /** How [game] ran here, each time it was played. */
+    suspend fun report(game: PcGame): PlayReport = withContext(Dispatchers.IO) {
+        val id = mine.getString("$ENTRY${game.key}", null) ?: return@withContext PlayReport(emptyList())
+        try { PlayReport.read(File(app.filesDir, "pc-report/$id").takeIf(File::isFile)?.readText().orEmpty()) } catch (_: IOException) { PlayReport(emptyList()) }
     }
 
     /** The size [game] last started at. */
@@ -332,6 +414,8 @@ class WindowsGames(private val app: PortKrakenApplication) {
             val ended = (state as? SessionState.Idle)?.last ?: return@collect
             if (ended.id == judged || ended.gameId == null || ended.gameId != mine.getString("$ENTRY${game.key}", null)) return@collect
             judged = ended.id
+            app.played(game.source)?.ended(ended.id, ended.startedAt, ended.endedAt)
+            app.pcSaves.save(game, quiet = true)
             val beside = if (mine.getBoolean("$BESIDE${game.key}", false)) withContext(Dispatchers.IO) { steam.forgetNote(); steam.said() } else null
             // Long enough to be more than a title screen.
             if (ended.progress == SessionProgress.Picture && ended.seconds >= 180) mine.edit().putBoolean("$RAN${game.key}", true).apply()
@@ -354,6 +438,8 @@ class WindowsGames(private val app: PortKrakenApplication) {
                     },
                 ),
             )
+            val installing = app.ownGames.of(game)?.installer?.isNotEmpty() == true
+            if (game.source == FileSource.OWN && settle(game) || installing) return@collect
             // Something it started is made for .NET: it is there at the next start.
             if (trouble == PcTrouble.NET) mine.edit().putBoolean("$NET_ASKED${game.key}", true).apply()
             if (trouble != null) _troubles.update { it + (game.key to trouble) }
@@ -488,6 +574,65 @@ class WindowsGames(private val app: PortKrakenApplication) {
         }
     }
 
+    /** Whether [game] can be told who plays it, as Epic's launcher does. Never one with anti-cheat, whose servers may take us for something else. */
+    fun canSignInToEpic(game: PcGame): Boolean = game.source == FileSource.EPIC && !guarded(game)
+
+    /** The start options that sign [game] in with the player's Epic account; null when it starts without. */
+    private suspend fun epicSignIn(game: PcGame, entry: Game): String? {
+        if (!canSignInToEpic(game) || app.epic.login.value?.expired != false) return null
+        val owned = app.epic.library.value.firstOrNull { it.appName == game.id } ?: return null
+        return try {
+            withTimeout(EPIC_MS) {
+                val item = app.epicDownloads.item(game.id)
+                val proof = if (!item.ownership) null else {
+                    val bytes = app.epic.proof(owned)
+                    val temp = _native.value?.sessions?.windowsFolder(entry)?.let { File(it, "drive_c/users/steamuser/Temp") } ?: return@withTimeout null
+                    withContext(Dispatchers.IO) { temp.mkdirs(); File(temp, "epic.ovt").writeBytes(bytes) }
+                    "C:\\users\\steamuser\\Temp\\epic.ovt"
+                }
+                // Last, as it is good for minutes only.
+                EpicStart.options(item, owned, app.epic.login.value?.name.orEmpty(), app.epic.accountId(), app.epic.gameCode(), proof)
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException && e !is TimeoutCancellationException) throw e
+            Log.w("WindowsGames", "starts without Epic: ${e.javaClass.simpleName} ${(e as? EpicException)?.reason ?: ""}")
+            Toast.makeText(app, R.string.epic_start_without, Toast.LENGTH_LONG).show()
+            null
+        }
+    }
+
+    /** An installed game's own folder and the player's in its Windows folder; null while a game runs or it isn't whole. */
+    suspend fun savePlaces(game: PcGame): Pair<File, File>? {
+        val dir = _games.value[game.key]?.dir ?: return null
+        val sdk = _native.value ?: return null
+        val program = programs(game).firstOrNull() ?: return null
+        val entry = when (val added = sdk.library.add(File(dir, program), dir, prefixOf(game))) {
+            is AddResult.Added -> added.game.also { sdk.library.rename(it.id, game.title) }
+            is AddResult.AlreadyAdded -> added.game
+            else -> return null
+        }
+        return sdk.sessions.windowsFolder(entry)?.let { dir to File(it, "drive_c/users/steamuser") }
+    }
+
+    /** The Windows folder a game shares with the installer that brought it. */
+    private fun prefixOf(game: PcGame): String? = app.ownGames.of(game)?.prefix?.ifEmpty { null }
+
+    /** After an own game's program ended: whether that was an installer, and the game it put there is found now. */
+    private suspend fun settle(game: PcGame): Boolean {
+        val own = app.ownGames.of(game) ?: return false
+        val dir = _games.value[game.key]?.dir ?: return false
+        // A single program may be an installer that doesn't look like one.
+        val alone = withContext(Dispatchers.IO) { dir.walkTopDown().filter { it.isFile && it.name.endsWith(".exe", true) }.take(2).count() } == 1
+        if (own.prefix.isNotEmpty() || own.installer.isEmpty() && !alone) return false
+        val sdk = _native.value ?: return false
+        val entry = mine.getString("$ENTRY${game.key}", null)?.let(sdk.library::find) ?: return false
+        val windows = sdk.sessions.windowsFolder(entry) ?: return false
+        return app.ownGames.settle(game, entry.prefixId, windows).also { if (it) forget(game) }
+    }
+
+    /** Whether [game] has an anti-cheat. */
+    fun guarded(game: PcGame): Boolean = guarded.of(steamNumber(game), game.title).isNotEmpty()
+
     private val guarded: PcAntiCheat by lazy {
         runCatching { app.assets.open("pc-anticheat.json").bufferedReader().use { PcAntiCheat.parse(it.readText()) } }.getOrDefault(PcAntiCheat())
     }
@@ -508,18 +653,21 @@ class WindowsGames(private val app: PortKrakenApplication) {
     /** Opens the game. */
     suspend fun play(activity: Activity, game: PcGame, program: String): Boolean {
         val dir = _games.value[game.key]?.dir ?: return false
+        if (app.pcMover.moving(game.key)) return false
         val sdk = _native.value ?: return false
         // One is still running, only its screen is gone: back to it, and nothing of its Windows folder is touched.
         if (sdk.sessions.resume()) return true
+        // The last one's time, when its page wasn't seen since.
+        (sdk.sessions.state.value as? SessionState.Idle)?.last?.let { last -> listOf(app.epicPlayed, app.gogPlayed).forEach { it.ended(last.id, last.startedAt, last.endedAt) } }
         val exe = File(dir, program)
-        val entry = when (val added = sdk.library.add(exe, dir)) {
+        val entry = when (val added = sdk.library.add(exe, dir, prefixOf(game))) {
             is AddResult.Added -> added.game.also { sdk.library.rename(it.id, game.title) }.copy(title = game.title)
             is AddResult.AlreadyAdded -> added.game
             else -> return false
         }
         forget(game)
         mine.edit().putString("$ENTRY${game.key}", entry.id).apply()
-        val choices = choices(game)
+        val choices = app.sharedSettings.over(game, choices(game), sizes(activity))
         val needs = needs(game)?.takeIf { choices.fix }
         look(game)
         val wanted = wanted(game.key, needs, choices.fix)
@@ -545,7 +693,21 @@ class WindowsGames(private val app: PortKrakenApplication) {
         }
         val helper = if (hasSteam(game, choices)) beside(game) else null
         mine.edit().putBoolean("$BESIDE${game.key}", helper != null).apply()
-        val dlls = PcSetting(dlls = parts.orders(here) + needs?.dlls.orEmpty()).dllLine
+        // Some games close by themselves without Steam, with nothing said.
+        if (canHaveSteam(game) && app.steam.login.value?.expired == true) Toast.makeText(app, R.string.pcp_steam_expired, Toast.LENGTH_LONG).show()
+        val trained = if (choices.cheats) app.wandTrainers.prepare(game, helper) else null
+        trained?.no?.let { no ->
+            val why = when (no) {
+                WandTrainers.No.SIGNED_OUT -> R.string.wand_start_signed_out
+                WandTrainers.No.OFFLINE -> R.string.wand_start_offline
+                WandTrainers.No.NONE -> R.string.wand_cheats_none
+                WandTrainers.No.KIND -> R.string.wand_start_kind
+                WandTrainers.No.FAILED -> R.string.wand_cheats_failed
+            }
+            Toast.makeText(app, why, Toast.LENGTH_LONG).show()
+        }
+        val own = app.ownCheats.prepare(game, exe, dir, helper, trained?.starter != null)
+        val dlls = PcSetting(dlls = parts.orders(here) + needs?.dlls.orEmpty() + app.pcMods.ready(game).associateWith { "n,b" }).dllLine
         sdk.settings.setGame(entry, "wine.sync", needs?.sync?.ifEmpty { null })
         sdk.settings.setGame(entry, SettingsCatalog.ENV, listOfNotNull(
             needs?.envLines(Runtime.getRuntime().availableProcessors())?.ifEmpty { null },
@@ -554,21 +716,40 @@ class WindowsGames(private val app: PortKrakenApplication) {
         ).joinToString("\n").ifEmpty { null })
         sdk.settings.setGame(entry, SettingsCatalog.DLL_OVERRIDES, dlls.ifEmpty { null })
         val told = app.getSharedPreferences("pc-size", Context.MODE_PRIVATE)
-        details(entry, dir, choices.details, told)
+        learnHeat(entry.id, choices.details, told)
+        val twelve = withContext(Dispatchers.IO) { UnrealDetails.bringsDirectX12(dir) }
+        // The chip can do what these games use of level 12, but not all that belongs to it, and then says it has only 11.
+        sdk.settings.setGame(entry, "d3d12.featureLevel", if (twelve) "12_1" else null)
+        details(entry, dir, choices.details, told, twelve)
         val size = PcResolution.parse(choices.size) ?: withContext(Dispatchers.IO) { sizeFor(entry.id, sizes(activity), told) }
         sdk.settings.setGame(entry, SettingsCatalog.FRAME_RATE, choices.limit.takeIf { it in PcChoices.LIMITS }?.toString())
         sdk.settings.setGame(entry, SettingsCatalog.SHARP, if (choices.sharp) "on" else null)
         sdk.settings.setGame(entry, SettingsCatalog.STEADY, if (choices.limit == PcChoices.STEADY) "on" else null)
+        withContext(Dispatchers.IO) { PadProfile.set(app, entry.id, PadProfile.read(choices.pad)) }
         sdk.settings.setGame(entry, SettingsCatalog.GENERATE, if (choices.generate) "on" else null)
         sdk.settings.setGame(entry, SettingsCatalog.RESOLUTION, "custom")
         sdk.settings.setGame(entry, SettingsCatalog.RESOLUTION_CUSTOM, size.toString())
         // Unity remembers the size of its first start. It is told a new one once, so that one picked in the game stays.
         val unity = withContext(Dispatchers.IO) { File(exe.parentFile, exe.nameWithoutExtension + "_Data").isDirectory }
+        // Translated code kept from earlier starts saved Blasphemous no time, and Viewfinder only got stuck at its start with it (2 of 10, 0 of 13 without).
+        sdk.settings.setGame(entry, "cache.fex", if (unity) "off" else null)
         val resize = if (unity && told.getString(entry.id, null) != size.toString()) "-screen-width ${size.width} -screen-height ${size.height}" else ""
-        sdk.settings.setGame(entry, SettingsCatalog.ARGS, "${needs?.args.orEmpty()} $resize ${choices.args}".trim().ifEmpty { null })
-        return when (sdk.sessions.launch(LaunchTarget.Play(entry, helper), hostActivity = activity, launchStartedAt = System.currentTimeMillis())) {
+        val options = "${needs?.args.orEmpty()} $resize ${choices.args}".trim()
+        val signIn = if (choices.epic) epicSignIn(game, entry) else null
+        sdk.settings.setGame(entry, SettingsCatalog.ARGS, listOfNotNull(signIn, options.ifEmpty { null }).joinToString(" ").ifEmpty { null })
+        // With Steam beside it, Steam tells itself.
+        val counted = if (helper == null && canHaveSteam(game) && app.steam.tellsPlaying.value && app.steam.login.value?.expired == false) game.id.toIntOrNull() else null
+        withContext(Dispatchers.IO) { SteamPlaying.next(app, counted) }
+        val companion = if (counted != null) SteamPlaying::class.java.name else null
+        val result = sdk.sessions.launch(LaunchTarget.Play(entry, trained?.starter ?: own.starter ?: helper), hostActivity = activity, launchStartedAt = System.currentTimeMillis(), companion = companion,
+            page = if (own.page) CheatSession::class.java.name else if (trained?.starter != null) WandSession::class.java.name else null)
+        // The sign-in was for this start only and isn't kept.
+        if (signIn != null) sdk.settings.setGame(entry, SettingsCatalog.ARGS, options.ifEmpty { null })
+        return when (result) {
             is LaunchResult.Started -> {
                 told.edit().putString(entry.id, size.toString()).apply()
+                app.played(game.source)?.started(result.sessionId, game.id)
+                app.playLog.opened(game.key)
                 true
             }
             is LaunchResult.Busy -> { steam.forgetNote(); true }
@@ -585,8 +766,30 @@ class WindowsGames(private val app: PortKrakenApplication) {
         } catch (_: IOException) { null }
         if (last != null && took != null && took.leavesBarsOn(last) && bars.add(last.toString())) told.edit().putStringSet("bars:$id", bars).apply()
         val speeds = try { File(app.filesDir, "pc-speed/$id").takeIf(File::isFile)?.readText() } catch (_: IOException) { null }
-        return PcResolution.pick(sizes.filter { it.toString() !in bars }.ifEmpty { sizes }, PcResolution.speeds(speeds))
+        val cooler = PcResolution.cooler(sizes, hot(id, told))
+        return PcResolution.pick(cooler.filter { it.toString() !in bars }.ifEmpty { cooler }, PcResolution.speeds(speeds))
     }
+
+    /**
+     * Notes the size at which the device got too hot in the last run of a game, each run once. An Unreal game whose
+     * details may still get lighter ([chosen] leaves them to the app) does that first and keeps its size.
+     */
+    private suspend fun learnHeat(id: String, chosen: Int, told: SharedPreferences) = withContext(Dispatchers.IO) {
+        val note = File(app.filesDir, "pc-heat/$id")
+        val noted = note.lastModified()
+        if (noted == 0L || noted == told.getLong("$HEAT_SEEN$id", 0)) return@withContext
+        val heat = try { note.readText().trim().toFloatOrNull() } catch (_: IOException) { null }
+        val lightest = chosen != UnrealDetails.AUTO || told.getInt("$DETAILS$id", UnrealDetails.FASTEST) == UnrealDetails.FASTEST
+        val last = PcResolution.parse(told.getString(id, null))
+        told.edit().apply {
+            putLong("$HEAT_SEEN$id", noted)
+            if (last != null && heat != null && heat >= UnrealDetails.HOT && lightest) putString("$HOT_AT$id", last.toString()).putLong("$HOT_SINCE$id", noted)
+        }.apply()
+    }
+
+    /** That size, for some days: a hot room or a charger may have been to blame. */
+    private fun hot(id: String, told: SharedPreferences): PcResolution? =
+        PcResolution.parse(told.getString("$HOT_AT$id", null)).takeIf { System.currentTimeMillis() - told.getLong("$HOT_SINCE$id", 0) < HOT_DAYS_MS }
 
     /** The picture sizes for this screen, its own first. */
     private fun sizes(activity: Activity): List<PcResolution> {
@@ -608,8 +811,18 @@ class WindowsGames(private val app: PortKrakenApplication) {
     companion object {
         const val PREFIX = "windows/"
         private const val ENTRY = "entry:"
+        private const val PICK = "pick:"
         private const val BESIDE = "beside:"
         private const val DETAILS = "details:"
+        private const val TUNED = "tuned:"
+        private const val KNOWN = "known:"
+        private const val HEAT_SEEN = "heat:"
+        private const val HOT_AT = "hot:"
+        private const val HOT_SINCE = "since:"
+        private const val LAST_COPY_MS = 60_000L
+        private const val EPIC_MS = 25_000L
+        private const val HOT_DAYS_MS = 3 * 24 * 60 * 60_000L
+        private const val HEAT_MS = 5 * 60_000L
         private const val RAN = "ran:"
         private const val LINKED = "linked:"
         private const val NEEDS = "needs:"

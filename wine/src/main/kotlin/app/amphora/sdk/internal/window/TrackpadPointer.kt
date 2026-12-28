@@ -313,6 +313,15 @@ internal class TrackpadPointer(
         primaryId = INVALID_POINTER_ID
     }
 
+    /** Moves the cursor on by itself, for a mouse that isn't a finger. */
+    fun nudge(dx: Int, dy: Int, action: Int, buttons: Int, vscroll: Int, timeMs: Long) {
+        cursorXF = (cursorXF + dx).coerceIn(0f, maxX)
+        cursorYF = (cursorYF + dy).coerceIn(0f, maxY)
+        lastMoveMs = timeMs
+        sink.onMotion(action, cursorX, cursorY, buttons, vscroll)
+        notifyCursor(timeMs)
+    }
+
     fun onCancel() {
         if (draggingLeft) {
             draggingLeft = false

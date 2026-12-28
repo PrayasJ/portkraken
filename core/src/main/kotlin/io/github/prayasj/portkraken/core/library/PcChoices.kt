@@ -22,6 +22,12 @@ data class PcChoices(
     val generate: Boolean = false,
     /** Whether Steam runs beside it: [STEAM_AUTO] for the games that ask for it. */
     val steam: Int = STEAM_AUTO,
+    /** Whether an Epic game is told who plays it. */
+    val epic: Boolean = true,
+    /** Whether it starts with Wand's trainer, for its cheats. */
+    val cheats: Boolean = false,
+    /** How a controller works in it, as the engine writes it; empty when it is just a controller. */
+    val pad: String = "",
 ) {
     fun write(): String = json.encodeToString(serializer(), this)
 

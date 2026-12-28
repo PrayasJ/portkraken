@@ -21,6 +21,25 @@ object DeepLinks {
         pendingSection.value = null
     }
 
+    private val pendingPc = MutableStateFlow<String?>(null)
+
+    /** The PC game to start, by its key, until [consumePc]: from its shortcut on the home screen. */
+    val pcGame: StateFlow<String?> = pendingPc.asStateFlow()
+
+    fun consumePc() {
+        pendingPc.value = null
+    }
+
+    fun startPc(key: String) { pendingPc.value = key }
+
+    private val pendingPcPage = MutableStateFlow<String?>(null)
+
+    /** The PC game whose page to open, by its key, until [consumePcPage]. */
+    val pcPage: StateFlow<String?> = pendingPcPage.asStateFlow()
+
+    fun openPc(key: String) { pendingPcPage.value = key }
+    fun consumePcPage() { pendingPcPage.value = null }
+
     fun handle(intent: Intent?) {
         if (io.github.prayasj.portkraken.BuildConfig.DEBUG) {
             intent?.getStringExtra("hub_section")?.let { name ->
@@ -30,8 +49,12 @@ object DeepLinks {
             }
         }
         val data = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data ?: return
-        if (data.scheme != "portkraken" || data.host != "port") return
+        if (data.scheme != "portkraken" || data.host != "port" && data.host != "pc") return
         val id = data.pathSegments.firstOrNull()?.takeIf { it.isNotBlank() } ?: return
+        if (data.host == "pc") {
+            pendingPc.value = id
+            return
+        }
         pending.value = id
     }
 

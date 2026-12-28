@@ -3,7 +3,11 @@ package io.github.prayasj.portkraken.core.sources
 import io.github.prayasj.portkraken.core.catalog.Port
 
 /** Where a port's file can come from, in the order its card shows them. */
-enum class FileSource(val id: String) { STEAM("steam"), GOG("gog"), EPIC("epic"), ROMM("romm"), LOCAL("gamenative") }
+enum class FileSource(val id: String) {
+    STEAM("steam"), GOG("gog"), EPIC("epic"), ROMM("romm"), LOCAL("gamenative"),
+    /** Windows games the player brought themselves. */
+    OWN("own"),
+}
 
 /** What a file's card offers: the sources that have the game, and whether to say "connect one". */
 data class CardSources(val shown: List<FileSource>, val connectHint: Boolean)

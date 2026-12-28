@@ -31,11 +31,15 @@
     <application
         android:name=".PortKrakenApplication"
         android:allowBackup="true"
+        android:appCategory="game"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.PortKraken">
+        <meta-data
+            android:name="android.game_mode_config"
+            android:resource="@xml/game_mode_config" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -51,6 +55,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="portkraken" android:host="port" />
+            </intent-filter>
+            <!-- Where Wand's page comes back to after signing in with Google (WandGoogle.kt). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="wemod" android:host="oauth" />
             </intent-filter>
         </activity>
 
@@ -134,6 +145,11 @@
             android:name=".install.DownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- Held by the game's process while a Steam game is on the screen; tells Steam that it is played. -->
+        <service
+            android:name=".steam.SteamPlaying"
+            android:exported="false" />
 
         <service
             android:name=".sources.PcCopyService"

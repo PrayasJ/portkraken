@@ -79,11 +79,13 @@ fun EpicSection() {
             TextButton(enabled = !busy, onClick = {
                 app.epic.signOut()
                 app.epicDownloads.signOut()
+                app.epicPlayed.signOut()
                 app.sourceMatches.clearEpic()
                 EpicLibraryWorker.cancel(context)
                 note = signedOut
             }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_out)) }
         }
+        PlaytimeSwitch(app.epicPlayed, storeName(FileSource.EPIC))
     }
     // Terms Epic wants accepted first: asked over its page, which stays signed in meanwhile.
     var terms by remember { mutableStateOf<EpicSignIn.ActionNeeded?>(null) }

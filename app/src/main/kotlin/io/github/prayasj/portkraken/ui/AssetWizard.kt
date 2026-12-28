@@ -258,6 +258,7 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
                             RommTake(port, asset, files.workDir(port)) { file, name -> launchStep { stepOf(files.prepareFile(port, asset, file, name)) } }
                         }
                         FileSource.LOCAL -> if (gameNativeOffered(port, asset)) GameNativeTake(port, asset, onFileReady)
+                        FileSource.OWN -> Unit
                     }
                 }
                 // A download already started from a store that no longer shows (signed out...): its progress.

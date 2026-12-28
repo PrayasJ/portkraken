@@ -36,6 +36,8 @@ data class SteamDepot(
     val sharedInstall: Boolean = false,
     /** The DLC whose license the depot needs: taken only when the account owns that DLC. */
     val dlcAppId: Int? = null,
+    /** What it takes unpacked, as far as Steam says. */
+    val bytes: Long = 0,
 )
 
 /** A branch of an app (public, betas). */
@@ -75,6 +77,8 @@ object SteamDepots {
         branch: String?,
         fixed: List<Int>?,
         ownedApps: Set<Int> = emptySet(),
+        /** DLC of the player's that stay out. */
+        skip: Set<Int> = emptySet(),
     ): DepotChoice {
         val wantedBranch = branch?.takeIf { it.isNotBlank() } ?: "public"
         val info = branches.firstOrNull { it.name.equals(wantedBranch, ignoreCase = true) }
@@ -88,7 +92,7 @@ object SteamDepots {
             if (missing.isNotEmpty()) return DepotChoice.MissingDlc(missing)
             return if (chosen.isEmpty()) DepotChoice.NoDepots(os) else DepotChoice.Ok(chosen)
         }
-        val usable = depots.filter { !it.sharedInstall && (it.dlcAppId == null || it.dlcAppId in ownedApps) && manifestOf(it) != null }
+        val usable = depots.filter { !it.sharedInstall && (it.dlcAppId == null || it.dlcAppId in ownedApps && it.dlcAppId !in skip) && manifestOf(it) != null }
             .filter { it.oslist.isEmpty() || os in it.oslist.map { o -> o.lowercase(Locale.ROOT) } }
             .filter { it.osarch == null || it.osarch == "64" }
         // The game's own depots first, then its DLC: a file in both is the DLC's (the last one wins).
@@ -100,12 +104,24 @@ object SteamDepots {
         return if (chosen.isEmpty()) DepotChoice.NoDepots(os) else DepotChoice.Ok(chosen)
     }
 
-    /** Steam's language name for an Android/Java language code. */
-    fun steamLanguage(code: String): String = when (code.lowercase(Locale.ROOT).substringBefore('-').substringBefore('_')) {
-        "es" -> "spanish"; "fr" -> "french"; "de" -> "german"; "pt" -> "portuguese"; "it" -> "italian"
-        "ru" -> "russian"; "pl" -> "polish"; "ja" -> "japanese"; "ko" -> "koreana"; "zh" -> "schinese"
-        else -> "english"
+    /** The languages of [depots] for Windows, by their code, and the bytes of each owned DLC, by its number. */
+    fun options(depots: List<SteamDepot>, ownedApps: Set<Int>): Pair<List<String>, Map<Int, Long>> {
+        val usable = depots.filter { !it.sharedInstall && it.manifests.isNotEmpty() && (it.oslist.isEmpty() || "windows" in it.oslist) }
+        val languages = usable.mapNotNull { d -> d.language?.lowercase(Locale.ROOT)?.let { name -> LANGUAGES.entries.firstOrNull { it.value == name }?.key } }.distinct().sorted()
+        val dlc = usable.filter { it.dlcAppId != null && it.dlcAppId in ownedApps }.groupBy { it.dlcAppId!! }.mapValues { (_, all) -> all.sumOf { it.bytes } }
+        return languages to dlc
     }
+
+    /** Steam's names, by the codes others use. */
+    private val LANGUAGES = mapOf(
+        "en" to "english", "es" to "spanish", "es-419" to "latam", "fr" to "french", "de" to "german", "pt" to "portuguese", "pt-br" to "brazilian", "it" to "italian",
+        "ru" to "russian", "pl" to "polish", "ja" to "japanese", "ko" to "koreana", "zh" to "schinese", "zh-tw" to "tchinese", "ar" to "arabic", "bg" to "bulgarian",
+        "cs" to "czech", "da" to "danish", "nl" to "dutch", "fi" to "finnish", "el" to "greek", "hu" to "hungarian", "id" to "indonesian", "no" to "norwegian",
+        "ro" to "romanian", "sv" to "swedish", "th" to "thai", "tr" to "turkish", "uk" to "ukrainian", "vi" to "vietnamese",
+    )
+
+    /** Steam's language name for an Android/Java language code. */
+    fun steamLanguage(code: String): String = code.lowercase(Locale.ROOT).replace('_', '-').let { LANGUAGES[it] ?: LANGUAGES[it.substringBefore('-')] ?: "english" }
 }
 
 /** A file of a depot's manifest: its path in the game's folder (with `/`), size and SHA-1. */

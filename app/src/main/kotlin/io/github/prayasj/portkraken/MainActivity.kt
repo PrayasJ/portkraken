@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
         )
         val prefs = (application as PortKrakenApplication).prefs
         if (BuildConfig.DEBUG) intent?.getStringExtra("hub_style")?.let { prefs.setStyle(AppStyle.fromId(it)) }
-        if (savedInstanceState == null) DeepLinks.handle(intent)
+        if (savedInstanceState == null) follow(intent)
         // The opening plays when the app starts afresh, not on a turn, a new language or a link to a game.
         splash = savedInstanceState == null && !opened && intent?.data == null
         opened = true
@@ -96,7 +96,12 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         if (BuildConfig.DEBUG) intent.getStringExtra("hub_style")?.let { (application as PortKrakenApplication).prefs.setStyle(AppStyle.fromId(it)) }
+        follow(intent)
+    }
+
+    private fun follow(intent: Intent?) {
         DeepLinks.handle(intent)
+        if (intent?.action == Intent.ACTION_VIEW) intent.dataString?.let { (application as PortKrakenApplication).wand.returned(it) }
     }
 
     // The second screen follows the library: up while it is on screen, closed when a port runs.

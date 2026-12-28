@@ -45,6 +45,10 @@ internal data class SessionSpec(
     val iconPath: String? = null,
     /** Host executable path (used to locate an optional offline cover/poster image). */
     val exePath: String? = null,
+    /** A service of the app that is held while the game is on the screen, by its class name. */
+    val companion: String? = null,
+    /** A [app.amphora.sdk.session.SessionPage] of the app for the menu, by its class name. */
+    val page: String? = null,
     val logFile: String,
     val recordFile: String,
     val lockFile: String,
@@ -68,6 +72,9 @@ internal data class SessionSpec(
         "/desktop=${if (gameId != null) DESKTOP_GAME else DESKTOP_TOOL},${desktopWidth}x$desktopHeight,android",
     ) + command
 
+    /** [argv] for the log, which players send with their reports: without who signs in, and with what. */
+    fun told(): List<String> = argv().map { arg -> SECRET.replace(arg) { "${it.groupValues[1]}=(hidden)" } }
+
     companion object {
         const val LINKER = "/system/bin/linker64"
         const val DESKTOP_GAME = "amphora"
@@ -88,3 +95,5 @@ internal data class SessionRecord(
     val desktop: String? = null,
     val progress: SessionProgress = SessionProgress.Starting,
 )
+
+internal val SECRET = Regex("(-(?:AUTH_PASSWORD|epicusername|epicuserid))=.*", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))

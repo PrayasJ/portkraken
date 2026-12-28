@@ -201,6 +201,17 @@ object EpicContent {
         return files.filterIndexed { i, f -> f.symlink.isEmpty() && (spoken[i].isEmpty() || spoken[i].any { it == null || it == wanted }) }
     }
 
+    /** The languages [files] are tagged with, by their code, and the bytes of those tagged only for some other part, by its tag. */
+    fun options(files: List<EpicFile>): Pair<List<String>, Map<String, Long>> {
+        val languages = files.flatMap { it.tags }.mapNotNull(::languageOf).distinct().sorted()
+        val parts = files.filter { it.symlink.isEmpty() && it.tags.isNotEmpty() && it.tags.none { t -> languageOf(t) != null } }
+            .flatMap { f -> f.tags.map { it to f.size } }.groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
+        return languages to parts
+    }
+
+    /** Without the files that only belong to parts in [without]. */
+    fun leaveOut(files: List<EpicFile>, without: Set<String>): List<EpicFile> = if (without.isEmpty()) files else files.filter { f -> f.tags.isEmpty() || f.tags.any { it !in without } }
+
     private val LANGUAGES = mapOf(
         "arabic" to "ar", "bulgarian" to "bg", "chinese" to "zh", "chinesesimplified" to "zh", "chinesetraditional" to "zh",
         "czech" to "cs", "danish" to "da", "dutch" to "nl", "english" to "en", "finnish" to "fi", "french" to "fr", "german" to "de",

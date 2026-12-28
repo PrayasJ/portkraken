@@ -59,6 +59,20 @@
     <string name="amphora_menu_generate">Frame generation</string>
     <string name="amphora_menu_generate_hint">Your Snapdragon adds a picture between every two · Smoother, but fast movement can smear</string>
     <string name="amphora_menu_touch">Touch Mode</string>
+    <string name="amphora_menu_pad_use">Controllers work as</string>
+    <string name="amphora_menu_pad_pad">Controller</string>
+    <string name="amphora_menu_pad_keyboard">Keys and mouse</string>
+    <string name="amphora_menu_pad_own">My own</string>
+    <string name="amphora_menu_pad_mouse">Mouse speed</string>
+    <string name="amphora_menu_gyro">Aim by turning</string>
+    <string name="amphora_menu_gyro_off">Off</string>
+    <string name="amphora_menu_gyro_stick">Right stick</string>
+    <string name="amphora_menu_gyro_mouse">Mouse</string>
+    <string name="amphora_menu_gyro_speed">Turning speed</string>
+    <string name="amphora_menu_gyro_aims">Only while LT is held</string>
+    <string name="amphora_menu_gyro_aims_hint">Off: turning always moves the view</string>
+    <string name="amphora_menu_gyro_flip">Swap up and down</string>
+    <string name="amphora_menu_gyro_flip_hint">Tilting back looks down</string>
     <string name="amphora_menu_virtual_gamepad">On-screen controller</string>
     <string name="amphora_menu_player">Player %1$d</string>
     <string name="amphora_menu_player_up">Move up</string>
@@ -105,6 +119,7 @@
     <string name="amphora_err_load_driver">Failed to load Wine driver: %1$s</string>
     <string name="amphora_err_start_wine">Failed to start Wine: %1$s</string>
     <string name="amphora_err_wine_exited_early">Wine exited (code %1$d) before showing a desktop. Check the log for details.</string>
+    <string name="amphora_err_app_window_lost">The game closed its window and never opened another one.</string>
     <string name="amphora_notif_channel_name">Active session</string>
     <string name="amphora_notif_channel_desc">Keeps the running game session alive when switching apps</string>
     <string name="amphora_notif_session_running">Session running</string>
@@ -392,6 +407,9 @@
     <string name="amphora_set_fex_x87_title">x87 Reduced Precision</string>
     <string name="amphora_set_fex_x87_summary">Evaluate 80-bit x87 floating-point operations in 64-bit precision.</string>
     <string name="amphora_set_fex_x87_rationale">Matches Valve\'s default and is significantly faster. Installers (setup* / unins* / Inno *.tmp) automatically disable it via FEX AppOverrides; disable manually per game for apps needing exact 80-bit x87.</string>
+    <string name="amphora_set_fex_monohacks_title">Mono Hacks</string>
+    <string name="amphora_set_fex_monohacks_summary">Lets FEX take shortcuts for code a Mono runtime generates at run time.</string>
+    <string name="amphora_set_fex_monohacks_rationale">Matches Valve\'s default and is faster for most Mono/Unity games. Disable per game if it never leaves a loading or title screen: the shortcuts can miss a Mono game reusing freed native code, so FEX keeps running a stale translation.</string>
 
     <string name="amphora_set_fex_tso_sub_summary">Fine-grained TSO toggle for diagnostics only.</string>
     <string name="amphora_set_fex_tso_sub_rationale">Matches Valve\'s global default.</string>

@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.prayasj.portkraken.R
+import io.github.prayasj.portkraken.core.sources.FileSource
 import io.github.prayasj.portkraken.PortKrakenApplication
 import io.github.prayasj.portkraken.core.catalog.Port
 import io.github.prayasj.portkraken.gog.GogAccount
@@ -55,11 +56,13 @@ fun GogSection() {
             }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_refresh)) }
             TextButton(onClick = {
                 app.gog.signOut()
+                app.gogPlayed.signOut()
                 app.sourceMatches.updateGog(emptyList(), emptySet())
                 GogLibraryWorker.cancel(context)
                 note = signedOut
             }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_out)) }
         }
+        PlaytimeSwitch(app.gogPlayed, storeName(FileSource.GOG))
     }
     if (showingLogin) {
         WebLoginDialog(

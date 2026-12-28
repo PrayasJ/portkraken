@@ -1,17 +1,28 @@
 package app.amphora.sdk.internal.session
 
 import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.hardware.display.DisplayManager
 import android.hardware.input.InputManager
 import android.os.CombinedVibration
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.VibrationEffect
+import android.view.Display
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import app.amphora.sdk.internal.driver.WineDriver
+import app.amphora.sdk.pad.GyroUse
 import app.amphora.sdk.pad.PadBook
+import app.amphora.sdk.pad.PadMixer
+import app.amphora.sdk.pad.PadProfile
 import app.amphora.sdk.pad.PadSeats
+import app.amphora.sdk.pad.PadTurn
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -89,6 +100,8 @@ internal class SessionGamepad(
     private val keepBook: (PadBook) -> Unit = {},
     private val onSeatsChanged: (List<PadSeat>) -> Unit = {},
     private val onPhysicalCountChanged: (Int) -> Unit = {},
+    private var profile: PadProfile = PadProfile(),
+    private val deskPort: DeskPort? = null,
 ) : InputManager.InputDeviceListener {
     private data class TrackedDevice(
         val id: Int,
@@ -103,11 +116,94 @@ internal class SessionGamepad(
         val hasAnalogTriggers: Boolean = false,
         val swapped: Boolean = false,
         val state: GamepadState = GamepadState(),
-    )
+        var mixer: PadMixer? = null,
+        /** It feels by itself how it is turned. */
+        var gyro: SensorEventListener? = null,
+    ) {
+        var turnX = 0f
+        var turnY = 0f
+    }
 
     private val inputManager = context.getSystemService(InputManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
     private val devices = HashMap<Int, TrackedDevice>()
+
+    /** Only for a game whose controllers do something else than they say. */
+    private var desk = deskOf(profile)
+
+    private fun deskOf(profile: PadProfile) = deskPort?.takeIf { profile != PadProfile() }?.let { PadDesk(it, MOUSE_FAST * profile.speed / 100) }
+    private var ticked = 0L
+    private val ticker = object : Runnable {
+        override fun run() {
+            val now = SystemClock.uptimeMillis()
+            desk?.tick(now - ticked)
+            ticked = now
+            if (desk?.moves == true) handler.postDelayed(this, TICK_MS) else ticked = 0
+        }
+    }
+    private val sensors = context.getSystemService(SensorManager::class.java)
+    private val display = context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)
+
+    /** The device's own gyroscope, for player 1 when their controller has none. */
+    private val ownGyro = listener(turned = true) { devices[seats.at(0)]?.takeIf { it.gyro == null } }
+
+    private fun listener(turned: Boolean, whose: () -> TrackedDevice?) = object : SensorEventListener {
+        private var before = 0L
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+        override fun onSensorChanged(event: SensorEvent) {
+            val seconds = ((event.timestamp - before) / 1e9f).takeIf { before != 0L && it in 0f..0.1f } ?: 0f
+            before = event.timestamp
+            turn(whose() ?: return, PadTurn.of(event.values[0], event.values[1], if (turned) display?.rotation ?: 0 else 0), seconds)
+        }
+    }
+
+    private fun turn(who: TrackedDevice, rate: Pair<Float, Float>, seconds: Float) {
+        val on = !resting && (!profile.gyroAims || who.mixer?.aims == true)
+        val speed = profile.gyroSpeed / 100f
+        val x = if (on) rate.first * speed else 0f
+        val y = if (on) rate.second * speed * (if (profile.gyroFlipped) -1 else 1) else 0f
+        if (profile.gyro == GyroUse.MOUSE) desk?.move(x * seconds * GYRO_PIXELS, -y * seconds * GYRO_PIXELS)
+        else if (x != 0f || y != 0f || who.turnX != 0f || who.turnY != 0f) {
+            who.turnX = x / GYRO_FULL
+            who.turnY = y / GYRO_FULL
+            pushState(who)
+        }
+    }
+
+    private var resting = false
+
+    /** The menu is open, or the game is out of sight: whatever was held is let go of, and nothing moves. */
+    fun rest(on: Boolean) {
+        if (on == resting) return
+        resting = on
+        if (desk == null) return
+        if (on) desk?.letGo()
+        gyro(!on)
+    }
+
+    /** Another profile, while the game runs: whatever the old one held is let go of. */
+    fun change(next: PadProfile) {
+        if (next == profile) return
+        gyro(false)
+        devices.values.forEach { forgetGyro(it); it.gyro = null; it.turnX = 0f; it.turnY = 0f }
+        desk?.letGo()
+        handler.removeCallbacks(ticker)
+        ticked = 0
+        profile = next
+        desk = deskOf(next)
+        devices.values.forEach { tracked ->
+            tracked.mixer = mixer()
+            if (!tracked.virtual) tracked.gyro = inputManager.getInputDevice(tracked.id)?.let(::gyroOf)
+            pushState(tracked)
+        }
+        if (started) gyro(!resting)
+    }
+
+    private fun gyro(on: Boolean) {
+        if (desk == null || profile.gyro == GyroUse.OFF) return
+        sensors?.unregisterListener(ownGyro)
+        if (on) sensors?.getDefaultSensor(Sensor.TYPE_GYROSCOPE)?.let { sensors.registerListener(ownGyro, it, SensorManager.SENSOR_DELAY_GAME, handler) }
+    }
     private val pendingRumble = HashMap<Int, Runnable>()
     private var started = false
 
@@ -126,11 +222,16 @@ internal class SessionGamepad(
         inputManager.registerInputDeviceListener(this, handler)
         val there = inputManager.inputDeviceIds.toList().mapNotNull(inputManager::getInputDevice)
         book().sort(there) { it.descriptor }.forEach(::maybeAttachPhysical)
+        gyro(true)
     }
 
     fun stop() {
         if (!started) return
         started = false
+        gyro(false)
+        devices.values.forEach(::forgetGyro)
+        desk?.letGo()
+        handler.removeCallbacks(ticker)
         inputManager.unregisterInputDeviceListener(this)
         for (r in pendingRumble.values) handler.removeCallbacks(r)
         pendingRumble.clear()
@@ -157,6 +258,8 @@ internal class SessionGamepad(
             return
         }
         pendingRumble.remove(deviceId)?.let(handler::removeCallbacks)
+        forgetGyro(tracked)
+        desk?.leave(deviceId)
         seats.leave(deviceId)?.let(::release)
         log("gamepad removed id=$deviceId")
         // The on-screen controller may go on in its place, so the game loses nobody.
@@ -249,7 +352,7 @@ internal class SessionGamepad(
             seats.leave(id)
             return false
         }
-        devices[id] = TrackedDevice(id = id, key = name, name = name, virtual = true, hasRumble = hasRumble)
+        devices[id] = TrackedDevice(id = id, key = name, name = name, virtual = true, hasRumble = hasRumble, mixer = mixer())
         notifySeats()
         log("virtual gamepad connected id=$id name=$name rumble=$hasRumble")
         return true
@@ -286,6 +389,7 @@ internal class SessionGamepad(
     fun disconnectVirtual(id: Int) {
         val tracked = devices.remove(id) ?: return
         pendingRumble.remove(id)?.let(handler::removeCallbacks)
+        desk?.leave(id)
         seats.leave(id)?.let(::release)
         unplugEmpty()
         notifySeats()
@@ -354,6 +458,8 @@ internal class SessionGamepad(
                 leftTriggerAxis = leftTrig,
                 rightTriggerAxis = rightTrig,
                 hasAnalogTriggers = leftTrig >= 0 || rightTrig >= 0,
+                mixer = mixer(),
+                gyro = gyroOf(device),
             )
         log("gamepad connected id=${device.id} player=${seat + 1} vid=${device.vendorId.toString(16)} pid=${device.productId.toString(16)} name=$name")
         notifyPhysicalCount()
@@ -402,7 +508,30 @@ internal class SessionGamepad(
     private fun pushState(tracked: TrackedDevice) {
         val st = tracked.state
         val seat = seats.seatOf(tracked.id) ?: return
-        port.update(seat + 1, st.buttons, st.lx, st.ly, st.rx, st.ry, st.lt, st.rt, st.hatX, st.hatY)
+        val mixer = tracked.mixer ?: return port.update(seat + 1, st.buttons, st.lx, st.ly, st.rx, st.ry, st.lt, st.rt, st.hatX, st.hatY)
+        val mix = mixer.mix(st, tracked.turnX, tracked.turnY)
+        mix.pad.run { port.update(seat + 1, buttons, lx, ly, rx, ry, lt, rt, hatX, hatY) }
+        if (resting) return
+        desk?.set(tracked.id, mix)
+        if (desk?.moves == true && ticked == 0L) {
+            ticked = SystemClock.uptimeMillis()
+            handler.postDelayed(ticker, TICK_MS)
+        }
+    }
+
+    private fun mixer(): PadMixer? = if (desk == null) null else PadMixer(profile)
+
+    private fun gyroOf(device: InputDevice): SensorEventListener? {
+        if (desk == null || profile.gyro == GyroUse.OFF) return null
+        val sensor = device.sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE) ?: return null
+        val id = device.id
+        return listener(turned = false) { devices[id] }.takeIf { device.sensorManager.registerListener(it, sensor, SensorManager.SENSOR_DELAY_GAME, handler) }
+    }
+
+    private fun forgetGyro(tracked: TrackedDevice) {
+        val listener = tracked.gyro ?: return
+        // It may be unplugged already, and its sensors with it.
+        inputManager.getInputDevice(tracked.id)?.sensorManager?.unregisterListener(listener)
     }
 
     private fun deviceHasRumble(device: InputDevice): Boolean = device.vibratorManager.vibratorIds.isNotEmpty()
@@ -471,6 +600,13 @@ internal class SessionGamepad(
         private const val DEFAULT_FLAT = 0.05f
         private const val HAT_THRESHOLD = 0.5f
         private const val MAX_RUMBLE_MS = 10_000
+        private const val TICK_MS = 8L
+        /** Pixels a second. */
+        private const val MOUSE_FAST = 1500f
+        /** Pixels for a turn of one radian. */
+        private const val GYRO_PIXELS = 900f
+        /** Radians a second that push a stick all the way. */
+        private const val GYRO_FULL = 3f
 
         internal fun isPhysicalGamepad(device: InputDevice): Boolean {
             val sources = device.sources

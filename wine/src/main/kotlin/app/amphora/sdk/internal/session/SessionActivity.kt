@@ -2,11 +2,15 @@ package app.amphora.sdk.internal.session
 
 import android.annotation.SuppressLint
 import android.app.ActivityManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
+import android.content.ServiceConnection
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.os.IBinder
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -21,10 +25,13 @@ import androidx.activity.addCallback
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.captionBarIgnoringVisibility
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.getValue
@@ -39,6 +46,7 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.core.graphics.drawable.toDrawable
+import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -101,6 +109,7 @@ internal class SessionActivity : ComponentActivity() {
         super.attachBaseContext(LocaleWrap.wrap(newBase))
     }
 
+    @OptIn(ExperimentalLayoutApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val spec = intent.getStringExtra(EXTRA_SPEC)?.let(::decode)
@@ -219,7 +228,7 @@ internal class SessionActivity : ComponentActivity() {
                         val colors = Amphora.colors
                         Box(
                             Modifier
-                                .windowInsetsPadding(WindowInsets.displayCutout)
+                                .windowInsetsPadding(WindowInsets.displayCutout.union(WindowInsets.captionBarIgnoringVisibility))
                                 .size(width = 80.dp, height = 40.dp)
                                 .padding(top = 14.dp),
                             contentAlignment = Alignment.TopCenter,
@@ -296,7 +305,9 @@ internal class SessionActivity : ComponentActivity() {
         }
         setContentView(root)
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, windowInsets ->
-            val safe = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout())
+            // In a window its title bar lies over the game's top edge.
+            val safe = Insets.max(windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout()),
+                windowInsets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.captionBar()))
             safeInsetLeft = safe.left
             safeInsetTop = safe.top
             safeInsetRight = safe.right
@@ -310,6 +321,7 @@ internal class SessionActivity : ComponentActivity() {
         }
 
         onBackPressedDispatcher.addCallback(this) { SessionHost.toggleMenu() }
+        SessionHost.windowed = isInMultiWindowMode
         SessionHost.attach(surface) { closeActivity() }
 
         if (!SessionHost.active && spec != null) {
@@ -370,6 +382,8 @@ internal class SessionActivity : ComponentActivity() {
 
             override fun setPicture(choice: PictureChoice) = SessionHost.setPicture(choice)
 
+            override fun setPadProfile(profile: app.amphora.sdk.pad.PadProfile) = SessionHost.setPadProfile(profile)
+
             override fun setHud(mode: HudMode) = SessionHost.setHud(mode)
 
             override fun setHudCorner(corner: HudCorner) {
@@ -428,15 +442,48 @@ internal class SessionActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         SessionHost.onActivityStarted()
+        holdCompanion()
     }
 
     override fun onResume() {
         super.onResume()
+        SessionHost.windowed = isInMultiWindowMode
         SessionHost.onForeground()
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        SessionHost.windowed = isInMultiWindowMode
+        if (!isInMultiWindowMode) SessionHost.onForeground()
+    }
+
+    private var companion: ServiceConnection? = null
+
+    /** The app's own service for this game stays awake exactly as long as the game is on the screen. */
+    private fun holdCompanion() {
+        val name = SessionHost.spec?.companion ?: return
+        if (companion != null) return
+        val held = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName?, service: IBinder?) = Unit
+
+            override fun onServiceDisconnected(name: ComponentName?) = Unit
+        }
+        companion = held
+        try {
+            bindService(Intent().setClassName(this, name), held, Context.BIND_AUTO_CREATE)
+        } catch (e: SecurityException) {
+            AmphoraLog.w("the app's service isn't held", e)
+        }
+    }
+
+    private fun letCompanionGo() {
+        companion?.let(::unbindService)
+        companion = null
     }
 
     override fun onStop() {
         SessionHost.onActivityStopped()
+        letCompanionGo()
         super.onStop()
     }
 

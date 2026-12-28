@@ -37,7 +37,7 @@ internal class SessionLog(private val file: File) {
                 config.rejectedEnv.forEach { appendLine("${PREFIX}env refused ${it.name} (engine-owned)") }
                 config.inactive.forEach { appendLine("${PREFIX}inactive ${it.spec.id}=${it.value}") }
                 warnings.forEach { appendLine("${PREFIX}warning $it") }
-                appendLine("$ ${spec.argv().joinToString(" ") { quote(it) }}")
+                appendLine("$ ${spec.told().joinToString(" ") { quote(it) }}")
             }
         write(text)
     }

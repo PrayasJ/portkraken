@@ -1,5 +1,6 @@
 package app.amphora.sdk.internal.container
 
+import app.amphora.sdk.internal.AmphoraLog
 import app.amphora.sdk.container.PrefixRecord
 import app.amphora.sdk.internal.AmphoraJson
 import app.amphora.sdk.internal.AmphoraPaths
@@ -60,11 +61,23 @@ internal class PrefixBuilder(private val paths: AmphoraPaths) {
                 File(staging, PrefixRecord.FILE),
                 AmphoraJson.encodeToString(PrefixRecord.serializer(), record),
             )
+            for (hive in listOf("user.reg", "system.reg")) keepKeys(File(dir, hive), File(staging, hive))
             moveToTrashAndDelete(dir, paths.trash)
             if (!staging.renameTo(dir)) throw IOException("cannot move prefix $id into place")
         } catch (e: Throwable) {
             runCatching { deleteTree(staging) }
             throw e
+        }
+    }
+
+    /** What games and their installers wrote in the registry: many keep their saves or settings there. */
+    private fun keepKeys(old: File, new: File) {
+        try {
+            if (!old.isFile || !new.isFile) return
+            val keys = ownKeys(old.readText(Charsets.ISO_8859_1))
+            if (keys.isNotEmpty()) new.appendText("\n$keys", Charsets.ISO_8859_1)
+        } catch (e: IOException) {
+            AmphoraLog.w("the registry of games isn't kept", e)
         }
     }
 
@@ -169,3 +182,38 @@ internal class PrefixBuilder(private val paths: AmphoraPaths) {
         const val USERS = "drive_c/users"
     }
 }
+
+private val WINDOWS_KEYS = setOf("microsoft", "wine", "classes", "policies", "khronos", "odbc", "clients", "borland")
+
+/** The sections of one of Wine's registry files that aren't Windows' own. Wine joins a key that comes twice. */
+internal fun ownKeys(text: String): String = buildString {
+    var keep = false
+    for (line in text.lineSequence()) {
+        if (line.startsWith("[")) {
+            val parts = line.substring(1, line.lastIndexOf(']').coerceAtLeast(1)).lowercase().split("\\\\")
+            val maker = if (parts.getOrNull(1) == "wow6432node") parts.getOrNull(2) else parts.getOrNull(1)
+            keep = parts[0] == "software" && maker != null && maker !in WINDOWS_KEYS
+            if (keep) append('\n')
+        }
+        if (keep && line.isNotBlank()) append(line).append('\n')
+    }
+}
+
+private val DESKTOP_COLOR = Regex("(?m)^(\\[Control Panel\\\\\\\\Colors][^\\[]*?^\"Background\"=)\"37 111 149\"$")
+
+/** Wine's own blue around small windows and before the first picture looks like a fault: black instead. Another colour is the player's. */
+internal fun blackDesktop(userReg: File) {
+    try {
+        val old = userReg.takeIf { it.isFile }?.readText(Charsets.ISO_8859_1) ?: return
+        val new = blackDesktop(old)
+        if (new == old) return
+        // Whole or not at all: it holds the game's settings too.
+        val temp = File(userReg.path + ".new")
+        temp.writeText(new, Charsets.ISO_8859_1)
+        if (!temp.renameTo(userReg)) temp.delete()
+    } catch (e: IOException) {
+        AmphoraLog.w("the desktop stays blue", e)
+    }
+}
+
+internal fun blackDesktop(text: String): String = DESKTOP_COLOR.replace(text, "$1\"0 0 0\"")

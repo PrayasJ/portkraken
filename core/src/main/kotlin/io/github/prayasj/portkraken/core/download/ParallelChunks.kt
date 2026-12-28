@@ -20,6 +20,25 @@ object DownloadTuning {
     fun memory(): Long = (Runtime.getRuntime().maxMemory() / 6).coerceIn(24L shl 20, 128L shl 20)
 }
 
+/** The memory pieces may take while they wait to be written. One for all stores: Android's limit is for the whole app. */
+class ChunkRoom(private val most: Long) {
+    private val lock = Object()
+    private var held = 0L
+
+    /** Room for [bytes] more. A file that has nothing yet [waits] for it; what the others hold is on its way out. */
+    fun hold(bytes: Long, waits: Boolean): Boolean = synchronized(lock) {
+        while (held > 0 && held + bytes > most) if (waits) lock.wait() else return false
+        held += bytes
+        true
+    }
+
+    fun letGo(bytes: Long) = synchronized(lock) { held -= bytes; lock.notifyAll() }
+
+    companion object {
+        val shared = ChunkRoom(DownloadTuning.memory())
+    }
+}
+
 /** Where a chunk goes in its file, and how long it is once unpacked. */
 data class ChunkSpan(val offset: Long, val length: Long)
 
@@ -50,7 +69,7 @@ class ParallelChunkSource(
     private val parallel: Int = DownloadTuning.CHUNKS,
     /** Tells whether a file already written is whole, for a store without SHA-1s ([FileCheck]). */
     val check: ((PlannedFile, InputStream) -> Boolean)? = null,
-    private val memory: Long = DownloadTuning.memory(),
+    private val room: ChunkRoom = ChunkRoom.shared,
     /** Before the second try of a piece; twice as long before each further one. */
     private val retryMs: Long = 1_000,
 ) : ByteSource, Closeable {
@@ -62,18 +81,6 @@ class ParallelChunkSource(
         val received = Opened.Received()
         return Opened(start, Ahead(file, first, spans, received), file.size ?: spans.sumOf { it.length }, received)
     }
-
-    private val room = Object()
-    private var held = 0L
-
-    /** Room for [bytes] more in memory. A file that has nothing yet [waits] for it; what the others hold is on its way out. */
-    private fun hold(bytes: Long, waits: Boolean): Boolean = synchronized(room) {
-        while (held > 0 && held + bytes > memory) if (waits) room.wait() else return false
-        held += bytes
-        true
-    }
-
-    private fun letGo(bytes: Long) = synchronized(room) { held -= bytes; room.notifyAll() }
 
     override fun close() {
         pool.shutdownNow()
@@ -110,7 +117,7 @@ class ParallelChunkSource(
         private fun topUp() {
             while (window.size < parallel && nextIndex < spans.size) {
                 val size = spans[nextIndex].length
-                if (!hold(size, waits = window.isEmpty())) break
+                if (!room.hold(size, waits = window.isEmpty())) break
                 val i = nextIndex++
                 window.addLast(size to pool.submit(Callable { fetchWithRetries(file, i, received) }))
             }
@@ -133,7 +140,7 @@ class ParallelChunkSource(
                 } catch (e: InterruptedException) {
                     throw IOException("interrupted")
                 } finally {
-                    letGo(size)
+                    room.letGo(size)
                 }
                 if (nextIndex < spans.size && window.isNotEmpty()) topUp()
             }
@@ -151,7 +158,7 @@ class ParallelChunkSource(
         }
 
         override fun close() {
-            window.forEach { (size, chunk) -> chunk.cancel(true); letGo(size) }
+            window.forEach { (size, chunk) -> chunk.cancel(true); room.letGo(size) }
             window.clear()
         }
     }

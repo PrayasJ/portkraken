@@ -18,6 +18,10 @@ class PcResolutionTest {
 
     @Test fun `a game starts at the screen's own size and stays there when it is smooth`() {
         assertEquals(tablet[0], PcResolution.pick(tablet, emptyMap()))
+        // One that made the device hot is left out, with those above it.
+        assertEquals(tablet.drop(2), PcResolution.cooler(tablet, tablet[1]))
+        assertEquals(tablet.takeLast(1), PcResolution.cooler(tablet, tablet.last()))
+        assertEquals(tablet, PcResolution.cooler(tablet, null))
         assertEquals(tablet[0], PcResolution.pick(tablet, mapOf(tablet[0] to 58f)))
     }
 
@@ -52,5 +56,14 @@ class PcResolutionTest {
     @Test fun `reads the notes and leaves out what makes no sense`() {
         assertEquals(mapOf(r(2880, 1840) to 41.5f), PcResolution.speeds("2880x1840 41.5\nwhat 3\n1280x720 x\n1280x720 0\n"))
         assertEquals(emptyMap(), PcResolution.speeds(null))
+    }
+
+    @Test fun `far too slow skips a size`() {
+        val sizes = PcResolution.sizes(2880, 1840)
+        assertEquals(sizes[2], PcResolution.pick(sizes, mapOf(sizes[0] to 12f)))
+        assertEquals(sizes[2], PcResolution.pick(sizes, mapOf(sizes[0] to 12f, sizes[2] to 40f)))
+        // Measured in another scene, and no faster: never back up to where it crawled.
+        assertEquals(sizes[2], PcResolution.pick(sizes, mapOf(sizes[0] to 12f, sizes[1] to 8f)))
+        assertEquals(sizes[2], PcResolution.pick(sizes, mapOf(sizes[0] to 12f, sizes[2] to 12.5f)))
     }
 }

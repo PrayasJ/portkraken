@@ -118,6 +118,8 @@ internal class LibraryUi(
     val searchBar: @Composable (Modifier) -> Unit,
     /** What to show when no port matches. */
     val emptyState: @Composable (Modifier) -> Unit,
+    /** What was played last, ports and PC games; empty while the list is filtered. */
+    val goOn: List<ShelfGame> = emptyList(),
     /** Installed ports, the last played first; empty while the list is filtered. */
     val recent: List<PortItem> = emptyList(),
     /** Games the player owns in some store and has not installed; empty while the list is filtered. */
@@ -126,13 +128,19 @@ internal class LibraryUi(
     val inviteAccounts: Boolean = false,
     val onHideAccounts: () -> Unit = {},
     /** The player's own collections and their games; empty while the list is filtered. */
-    val collections: List<Pair<io.github.prayasj.portkraken.core.library.PlayerCollection, List<PortItem>>> = emptyList(),
+    val collections: List<Pair<io.github.prayasj.portkraken.core.library.PlayerCollection, List<ShelfGame>>> = emptyList(),
 ) {
     val selectedIndex: Int get() = items.indexOfFirst { it.port.id == selected?.port?.id }
 
     fun isFavorite(item: PortItem) = item.port.id in favorites
 
     fun isInstalled(item: PortItem) = statuses[item.port.id].let { it != null && it != PortStatus.NotInstalled }
+}
+
+/** A game on a shelf: a port, or a PC game of a store or the player's own. */
+internal sealed interface ShelfGame {
+    data class OfPort(val item: PortItem) : ShelfGame
+    data class OfPc(val game: io.github.prayasj.portkraken.sources.PcGame, val info: io.github.prayasj.portkraken.core.library.GameInfo?, val installed: Boolean) : ShelfGame
 }
 
 /** The library's warning colour for a version that needs an uninstall; readable with dark text. */

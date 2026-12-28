@@ -14,13 +14,14 @@ import app.amphora.sdk.internal.AmphoraLog
  * Host-side audio integration for a running `:wine` session:
  * - requests [AudioManager.AUDIOFOCUS_GAIN] with [AudioAttributes.USAGE_GAME] so other media
  *   apps pause cleanly while a game runs;
+ *   (not in a window beside another app: a film there goes on);
  * - observes [AudioManager.ACTION_AUDIO_BECOMING_NOISY] (headphone / Bluetooth disconnect) for
  *   diagnostics while `wineaaudio.drv` handles AAudio stream reopen on its error callback.
  *
  * All operations are best-effort: on Android 15+, background focus denial or missing audio service
  * must never block or fail session startup.
  */
-internal class SessionAudio(private val context: Context, private val log: (String) -> Unit) {
+internal class SessionAudio(private val context: Context, private val log: (String) -> Unit, private val windowed: () -> Boolean = { false }) {
     private val audioManager: AudioManager? = context.getSystemService(AudioManager::class.java)
     private var focusRequest: AudioFocusRequest? = null
     private var noisyReceiver: BroadcastReceiver? = null
@@ -61,6 +62,12 @@ internal class SessionAudio(private val context: Context, private val log: (Stri
     }
 
     private fun requestFocus() {
+        if (windowed()) {
+            // Asked for once the game has the screen to itself.
+            focusLost = true
+            log("audio focus: not asked for in a window")
+            return
+        }
         val am = audioManager ?: return
         val request =
             focusRequest ?: run {

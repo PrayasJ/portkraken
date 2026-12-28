@@ -18,6 +18,9 @@ data class PcResolution(val width: Int, val height: Int) {
         /** A smaller picture has to be this much faster to be worth it: otherwise the picture isn't what slows the game. */
         const val WORTH_IT = 1.15f
 
+        /** Slower than this, the next size down won't do either: it goes straight to the one after. */
+        const val HOPELESS = 20f
+
         fun parse(text: String?): PcResolution? = Regex("""(\d{3,4})x(\d{3,4})""").matchEntire(text.orEmpty())
             ?.let { PcResolution(it.groupValues[1].toInt(), it.groupValues[2].toInt()) }
 
@@ -40,12 +43,21 @@ data class PcResolution(val width: Int, val height: Int) {
         fun pick(sizes: List<PcResolution>, speeds: Map<PcResolution, Float>): PcResolution {
             sizes.forEachIndexed { i, size ->
                 val speed = speeds[size] ?: return size
-                val next = sizes.getOrNull(i + 1)
+                val below = sizes.getOrNull(i + 1)
+                val next = sizes.getOrNull(i + 2)?.takeIf { speed < HOPELESS && speeds[below] == null } ?: below
                 if (speed >= SMOOTH || next == null) return size
                 val then = speeds[next] ?: return next
-                if (then < speed * WORTH_IT) return size
+                // Two starts seldom show the same scene. For a game that crawls, no gain is no reason to go back up.
+                if (speed >= HOPELESS && then < speed * WORTH_IT) return size
+                if (next != below) return next
             }
             return sizes.last()
+        }
+
+        /** [sizes] without those down to [hot], at which the device got too hot. The smallest always stays. */
+        fun cooler(sizes: List<PcResolution>, hot: PcResolution?): List<PcResolution> {
+            val at = sizes.indexOf(hot)
+            return if (at < 0) sizes else sizes.drop(at + 1).ifEmpty { sizes.takeLast(1) }
         }
 
         /** The size a Unity game last ran at, from the registry Wine keeps in a text file. */

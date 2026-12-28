@@ -180,6 +180,12 @@ class GameInfos(private val app: PortKrakenApplication) {
         scope.launch(quiet) { save() }
     }
 
+    /** Looks [game] up anew the next time: it has another name now. */
+    fun forget(game: PcGame) {
+        _infos.update { it - game.key }
+        scope.launch(quiet) { save() }
+    }
+
     /** The long description, asked when a game's page opens; "" when there is none. */
     suspend fun description(game: PcGame): String = withContext(Dispatchers.IO) {
         try {

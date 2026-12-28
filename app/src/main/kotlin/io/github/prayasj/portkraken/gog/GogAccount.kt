@@ -1,5 +1,11 @@
 package io.github.prayasj.portkraken.gog
 
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import io.github.prayasj.portkraken.core.gog.GogSaves
+import io.github.prayasj.portkraken.core.gog.GogFolder
+import io.github.prayasj.portkraken.core.gog.GogClient
 import io.github.prayasj.portkraken.data.downloadClient
 import android.content.Context
 import android.net.Uri
@@ -119,7 +125,64 @@ class GogAccount(val context: Context) {
         }
     }
 
+    /** The account's own number with GOG. */
+    fun userId(): String = store.read()?.get("user")?.takeIf(PLAIN::matches) ?: throw GogException(GogException.Reason.SIGNED_OUT)
+
+    /** How the game of a build is known to GOG, and where it keeps its saves; without folders it has none in the cloud. */
+    suspend fun saveFolders(manifestLink: String): Pair<GogClient, List<GogFolder>>? {
+        val client = GogClient.of(GogContent.manifestText(getBytes(manifestLink, auth = false))) ?: return null
+        return client to GogSaves.folders(get("$SETTINGS/${client.id}?component_version=2.0.45", auth = false), client.id)
+    }
+
+    /** A token for one game's saves; the account's own stays as it is. */
+    suspend fun gameToken(game: GogClient): String = withContext(Dispatchers.IO) {
+        // First, so that the one it is made from is fresh.
+        accessToken()
+        val refresh = store.read()?.get("refresh") ?: throw GogException(GogException.Reason.SIGNED_OUT)
+        val url = "$AUTH/token".toHttpUrl().newBuilder().addQueryParameter("client_id", game.id).addQueryParameter("client_secret", game.key)
+            .addQueryParameter("grant_type", "refresh_token").addQueryParameter("refresh_token", refresh).addQueryParameter("without_new_session", "1").build()
+        val answer = answer(Request.Builder().url(url).build())
+        try { JSONObject(answer.bytes.decodeToString()).getString("access_token") } catch (_: org.json.JSONException) { throw GogException(GogException.Reason.FAILED) }
+    }
+
+    class Answer(val bytes: ByteArray, val packed: Boolean)
+
+    /** Asks for the files of [game] in the cloud, or for the one called [name]. */
+    suspend fun cloud(game: GogClient, token: String, name: String? = null, change: Request.Builder.() -> Unit = {}): Answer = withContext(Dispatchers.IO) {
+        val url = "$CLOUD/${userId()}/${game.id}".toHttpUrl().newBuilder().apply { name?.split('/')?.forEach(::addPathSegment) }.build()
+        // Said by ourselves, or a packed file would be unpacked on the way without a word.
+        answer(Request.Builder().url(url).header("Authorization", "Bearer $token").header("Accept-Encoding", if (name == null) "identity" else "gzip").apply(change).build())
+    }
+
+    /** GOG's count of the time played of [productId]. */
+    suspend fun played(productId: String): String = get("$PLAYED/$productId/users/${userId()}/sessions")
+
+    suspend fun tellPlayed(productId: String, body: String) {
+        withContext(Dispatchers.IO) {
+            answer(Request.Builder().url("$PLAYED/$productId/users/${userId()}/sessions").header("Authorization", "Bearer ${accessToken()}").post(body.toRequestBody("application/json".toMediaType())).build())
+        }
+    }
+
+    private fun answer(request: Request): Answer = try {
+        client.newCall(request).execute().use { r ->
+            when {
+                r.isSuccessful -> Answer(r.body?.bytes() ?: ByteArray(0), r.header("Content-Encoding") == "gzip")
+                r.code == 401 -> throw GogException(GogException.Reason.SIGNED_OUT)
+                r.code == 404 -> throw GogException(GogException.Reason.NOT_OWNED)
+                r.code == 408 || r.code == 429 || r.code >= 500 -> throw GogException(GogException.Reason.UNREACHABLE)
+                else -> throw GogException(GogException.Reason.FAILED)
+            }
+        }
+    } catch (e: IOException) {
+        throw GogException(GogException.Reason.UNREACHABLE)
+    }
+
     /** The games the account owns, looked up again. Returns how many. */
+    /** What GOG's public catalog calls a product; null when it doesn't say. */
+    suspend fun productName(id: String): String? = try {
+        JSONObject(get("https://api.gog.com/v2/games/$id", auth = false)).getJSONObject("_embedded").getJSONObject("product").optString("title").ifBlank { null }
+    } catch (_: GogException) { null } catch (_: org.json.JSONException) { null }
+
     suspend fun refreshLibrary(): Int {
         val owned = GogContent.ownedGames(get("https://embed.gog.com/user/data/games"))
         prefs.edit { putString(GAMES, owned.joinToString(",")) }
@@ -148,6 +211,10 @@ class GogAccount(val context: Context) {
         private const val CLIENT_ID = "46899977096215655"
         private const val CLIENT_SECRET = "9d85c43b1482497dbbce61f6e4aa173a433796eeae2ca8c5f6129f2dc4de46d9"
         private const val AUTH = "https://auth.gog.com"
+        private const val SETTINGS = "https://remote-config.gog.com/components/galaxy_client/clients"
+        private const val CLOUD = "https://cloudstorage.gog.com/v1"
+        private const val PLAYED = "https://gameplay.gog.com/games"
+        private val PLAIN = Regex("[0-9A-Za-z_-]{1,64}")
         private const val REDIRECT = "https://embed.gog.com/on_login_success?origin=client"
         private const val REDIRECT_PREFIX = "https://embed.gog.com/on_login_success"
         const val LOGIN_URL = "$AUTH/auth?client_id=$CLIENT_ID&redirect_uri=https%3A%2F%2Fembed.gog.com%2Fon_login_success%3Forigin%3Dclient" +

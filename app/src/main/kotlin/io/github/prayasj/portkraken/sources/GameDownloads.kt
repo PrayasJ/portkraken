@@ -52,6 +52,8 @@ class GameDownloads(
     private val gate: DownloadGate,
     /** Gives the bytes of each source ("romm", "steam"...), or null when it isn't connected. */
     private val sources: (String) -> ByteSource?,
+    /** May have a plan's bytes come from somewhere nearer than its source. */
+    private val nearer: (DownloadPlan, ByteSource) -> ByteSource = { _, source -> source },
 ) {
     /** Where a job writes. */
     sealed interface Target {
@@ -308,7 +310,7 @@ class GameDownloads(
     private fun attempt(key: String, retry: DownloadRetry): Long? {
         fun end(status: Status): Long? { set(key, status); return null }
         val item = _items.value[key] ?: return null
-        val source = sources(item.plan.source) ?: return end(Status.Failed(SourceException.Reason.UNAUTHORIZED))
+        val source = sources(item.plan.source)?.let { nearer(item.plan, it) } ?: return end(Status.Failed(SourceException.Reason.UNAUTHORIZED))
         val writer = runCatching { writer(item.target) }.getOrNull() ?: return end(Status.Failed(SourceException.Reason.SERVER))
         var state = readState(key)
         val has = item.plan.files.filter { it.path in state.done }.sumOf { it.size ?: 0 } + state.partial.values.sum()

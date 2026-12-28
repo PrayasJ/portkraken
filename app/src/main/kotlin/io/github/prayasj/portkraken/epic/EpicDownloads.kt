@@ -1,5 +1,8 @@
 package io.github.prayasj.portkraken.epic
 
+import io.github.prayasj.portkraken.core.download.DownloadPick
+import io.github.prayasj.portkraken.core.download.DownloadPart
+import io.github.prayasj.portkraken.core.download.DownloadOptions
 import io.github.prayasj.portkraken.core.catalog.Asset
 import io.github.prayasj.portkraken.core.catalog.Port
 import io.github.prayasj.portkraken.core.download.ChunkSpan
@@ -11,6 +14,9 @@ import io.github.prayasj.portkraken.core.download.SharedChunks
 import io.github.prayasj.portkraken.core.download.SourceException
 import io.github.prayasj.portkraken.core.epic.EpicBuild
 import io.github.prayasj.portkraken.core.epic.EpicContent
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import io.github.prayasj.portkraken.core.epic.EpicItem
 import io.github.prayasj.portkraken.core.epic.EpicFile
 import io.github.prayasj.portkraken.core.epic.EpicFormatException
 import io.github.prayasj.portkraken.core.epic.EpicGame
@@ -45,7 +51,7 @@ class EpicDownloads(private val account: EpicAccount) {
     /** A build in a plan, with its manifest as downloaded. */
     class Build(val appName: String, val version: String, val hash: String, val manifest: ByteArray, val launchExe: String = "")
 
-    class Planned(val plan: DownloadPlan, val folderName: String, val builds: List<Build>, val launchExe: String = "")
+    class Planned(val plan: DownloadPlan, val folderName: String, val builds: List<Build>, val launchExe: String = "", val options: DownloadOptions = DownloadOptions())
 
     suspend fun plan(port: Port, asset: Asset, language: String): Planned {
         account.completeDlc()
@@ -56,17 +62,23 @@ class EpicDownloads(private val account: EpicAccount) {
     }
 
     /** All of [game] and its DLC, to run it as the Windows game it is. */
-    suspend fun planGame(key: String, appName: String, language: String): Planned {
+    suspend fun planGame(key: String, appName: String, pick: DownloadPick): Planned {
         account.completeDlc()
         val game = account.library.value.firstOrNull { it.appName == appName } ?: throw EpicException(EpicException.Reason.NOT_OWNED)
-        return plan(key, game.title, game, null, language)
+        return plan(key, game.title, game, null, pick.language, pick.without)
     }
 
-    private suspend fun plan(key: String, label: String, game: EpicGame, pcFiles: io.github.prayasj.portkraken.core.catalog.PcFiles?, language: String): Planned {
-        val read = mutableListOf(read(game, language))
-        for (dlc in EpicContent.dlcOf(game, account.library.value)) {
+    private suspend fun plan(key: String, label: String, game: EpicGame, pcFiles: io.github.prayasj.portkraken.core.catalog.PcFiles?, language: String, without: Set<String> = emptySet()): Planned {
+        val found = HashMap<String, Long>()
+        val languages = sortedSetOf<String>()
+        val told = { files: List<EpicFile> -> EpicContent.options(files).let { (spoken, parts) -> languages += spoken; found += parts }; Unit }
+        val read = mutableListOf(read(game, language, without, told))
+        val dlcs = EpicContent.dlcOf(game, account.library.value)
+        val sizes = HashMap<String, Long>()
+        for (dlc in dlcs) {
+            if (dlc.appName in without) { sizes[dlc.appName] = 0; continue }
             try {
-                read += read(dlc, language)
+                read += read(dlc, language).also { (part, _) -> sizes[dlc.appName] = part.files.sumOf { it.size } }
             } catch (e: EpicException) {
                 // A DLC with nothing to download (it only unlocks something): the game goes without it.
                 if (e.reason != EpicException.Reason.NO_BUILD && e.reason != EpicException.Reason.NOT_OWNED) throw e
@@ -76,16 +88,30 @@ class EpicDownloads(private val account: EpicAccount) {
             is EpicContent.Planned.Ok -> p.plan
             is EpicContent.Planned.WrongGame -> throw EpicException(EpicException.Reason.WRONG_GAME)
         }
-        return Planned(plan, EpicContent.folderName(game.title).ifEmpty { game.appName }, read.map { it.second }, read.first().second.launchExe)
+        return Planned(plan, EpicContent.folderName(game.title).ifEmpty { game.appName }, read.map { it.second }, read.first().second.launchExe, DownloadOptions(
+            languages.toList(),
+            dlcs.mapNotNull { d -> sizes[d.appName]?.let { DownloadPart(d.appName, d.title.ifEmpty { "DLC" }, it) } }.sortedBy { it.name } + found.map { (tag, bytes) -> DownloadPart(tag, tag, bytes) }.sortedBy { it.name },
+        ))
     }
 
     /** The files of [game]'s current build in [language]. */
-    private suspend fun read(game: EpicGame, language: String): Pair<EpicContent.Part, Build> {
+    private suspend fun read(game: EpicGame, language: String, without: Set<String> = emptySet(), told: (List<EpicFile>) -> Unit = {}): Pair<EpicContent.Part, Build> {
         val build = build(game.namespace, game.itemId, game.appName, fresh = true)
         val bytes = download(build)
         val manifest = EpicManifest.parse(bytes, build.secrets)
-        val files = EpicContent.chooseFiles(manifest.files, language)
+        told(manifest.files)
+        val files = EpicContent.leaveOut(EpicContent.chooseFiles(manifest.files, language), without)
         return EpicContent.Part(game, build.hash, files) to Build(game.appName, build.version, build.hash, bytes, manifest.launchExe)
+    }
+
+    /** What Epic says about running [appName], asked once for each of its builds. */
+    suspend fun item(appName: String): EpicItem {
+        val game = account.library.value.firstOrNull { it.appName == appName } ?: throw EpicException(EpicException.Reason.NOT_OWNED)
+        EpicItem.read(account.keptItem(game))?.let { return it }
+        val info = account.buildInfo(game.namespace, game.itemId, game.appName)
+        val build = EpicContent.build(info)?.takeIf { HASH.matches(it.hash) } ?: throw EpicException(EpicException.Reason.NO_BUILD)
+        val command = withContext(Dispatchers.IO) { EpicManifest.parse(file(build.hash).takeIf(File::isFile)?.readBytes() ?: download(build), build.secrets).launchCommand }
+        return EpicItem.of(game.itemId, account.itemInfo(game), info, command).also { account.keepItem(game, it.write()) }
     }
 
     /** Keeps the manifests of a download about to start, and lets go of those no job in [plans] uses. */

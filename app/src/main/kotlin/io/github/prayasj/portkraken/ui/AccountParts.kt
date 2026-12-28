@@ -69,10 +69,18 @@ private val EpicIcon: ImageVector by lazy {
         .build()
 }
 
+// Material's wand, not Wand's own mark.
+private val WandIcon: ImageVector by lazy {
+    ImageVector.Builder("Wand", 24.dp, 24.dp, 24f, 24f)
+        .addPath(addPathNodes("M7.5,5.6L10,7 8.6,4.5 10,2 7.5,3.4 5,2l1.4,2.5L5,7zM19.5,15.4L17,14l1.4,2.5L17,19l2.5,-1.4L22,19l-1.4,-2.5L22,14zM22,2l-2.5,1.4L17,2l1.4,2.5L17,7l2.5,-1.4L22,7l-1.4,-2.5zM14.37,7.29c-0.39,-0.39 -1.02,-0.39 -1.41,0L1.29,18.96c-0.39,0.39 -0.39,1.02 0,1.41l2.34,2.34c0.39,0.39 1.02,0.39 1.41,0L16.7,11.05c0.39,-0.39 0.39,-1.02 0,-1.41l-2.33,-2.35zM13.34,12.78l-2.12,-2.12 2.44,-2.44 2.12,2.12 -2.44,2.44z"), fill = SolidColor(Color.Black))
+        .build()
+}
+
 internal fun sourceColor(pane: SourcePane): Color = when (pane) {
     SourcePane.STEAM -> Color(0xFF1F4E79)
     SourcePane.GOG -> Color(0xFF7A2F86)
     SourcePane.EPIC -> Color(0xFF3A3A40)
+    SourcePane.WAND -> Color(0xFF5B3FC4)
     SourcePane.ROMM -> Color(0xFF1E6B5C)
     SourcePane.LOCAL, SourcePane.GAMES -> Color(0xFF6B4A1E)
 }
@@ -82,6 +90,7 @@ internal fun sourceIcon(pane: SourcePane): ImageVector? = when (pane) {
     SourcePane.STEAM -> SteamIcon
     SourcePane.GOG -> GogIcon
     SourcePane.EPIC -> EpicIcon
+    SourcePane.WAND -> WandIcon
     SourcePane.ROMM -> null
     SourcePane.LOCAL, SourcePane.GAMES -> FolderIcon
 }

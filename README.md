@@ -36,7 +36,7 @@ PortKraken works with touch and with a controller, on phones, tablets and handhe
 
 ### PC games
 
-- Install and play Windows games from your Steam, GOG and Epic Games libraries.
+- Install and play Windows games from your Steam, GOG and Epic Games libraries, or your own: from a folder, an archive or an installer, no store needed.
 - Games start at the screen's full resolution, and at a smaller one if they run slowly there.
 - An on-screen controller appears when no physical one is connected. Its buttons can be moved, resized and hidden for each game, and it comes in six themes.
 - Several controllers for local multiplayer. Set who is which player, test the buttons, and swap A with B.
@@ -47,16 +47,29 @@ PortKraken works with touch and with a controller, on phones, tablets and handhe
 - Games made with Unreal Engine 4 and 5 get lighter graphics by themselves when they ran slowly, and full textures stay.
 - Games from your Steam library that only start beside Steam get the part of it they need, fetched from Valve and signed in with your own account. This is new, needs the internet, and may not work for every game.
 - Each game has its own settings for picture size, frame limit, start options and the program to start. If a game doesn't start, PortKraken says why where it can, and suggests what to try.
+- Controllers that fit the game: use one as a keyboard and mouse, choose what each button does, and aim by moving it.
+- PortKraken learns how fast and how hot a game runs, and picks the size and details for its next start by itself.
+- A report of the last times a game played: its speed, heat and battery use.
 - An FPS display, scaling, touch modes and a keyboard are in the in-game menu.
 - Each game has a page with its description, screenshots, trailers, tags and size.
 - Filter by store, genre and tag, and sort by name, reviews, release date or size.
 
+### Mods and cheats
+
+- Add a mod as a .zip, a .7z or loose files, choose where it goes, reorder them, and turn any off again: the game's own files come back.
+- A finder for the numbers in a game, Cheat Engine tables and trainers, for playing alone. Games with an anti-cheat are left out.
+- Games that [Wand](https://wemod.com) has a trainer for show its cheats in the menu while you play. Sign in with your own Wand account.
+
 ### Library and storage
 
 - Downloads can be paused, resumed, verified and repaired, and limited to Wi-Fi, charging or night time. They show the network's and the disk's speed and the time left.
-- Save folders can be backed up before each update, where Android allows access to them.
+- Save folders can be backed up before each update, where Android allows access to them, with copies kept and shared between devices.
+- Cloud saves for Steam, Epic and GOG, and playtime counted on all three.
+- See what Epic and GOG give away for free right now, and add it to your library in a tap.
+- Copy a game to another device over Wi-Fi instead of downloading it twice, and choose which languages and extras to leave out of a download.
 - Collections, favorites, home screen shortcuts and a widget.
-- See how much space each game takes and free it up.
+- See how much space each game takes, move PC games to an SD card, and free up what you don't need.
+- Settings that worked on a device like yours, shared by other players.
 
 <p align="center">
   <img src="docs/screenshots/game.jpg" width="49%" alt="A game's page, with its cover, the available ports and its tabs">

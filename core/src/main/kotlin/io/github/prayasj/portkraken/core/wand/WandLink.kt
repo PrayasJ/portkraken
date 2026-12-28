@@ -25,6 +25,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.UUID
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 
@@ -280,22 +281,29 @@ class WandLink(private val listener: Listener) : Closeable {
         request("ExecuteCommand", WandWire.table(*fields.toTypedArray()), done = done)
     }
 
+    // The socket write blocks, so it never runs on the caller's thread: the menu's own button calls this.
     private fun request(kind: String, body: ByteArray, beat: Boolean = false, done: (Table?) -> Unit) {
-        val sent = synchronized(lock) {
-            val to = sink ?: return@synchronized false
-            val number = ++sequence
-            replies[number] = done
-            if (beat) beatWaits = number
-            val message = WandWire.table(0 to kind, 1 to body, 2 to number, 3 to System.currentTimeMillis(), 4 to "server", 5 to true)
-            try {
-                to.writeByte(0).writeInt(message.size).write(message).flush()
-                true
-            } catch (_: IOException) {
-                replies -= number
-                false
+        try {
+            clock.execute {
+                val sent = synchronized(lock) {
+                    val to = sink ?: return@synchronized false
+                    val number = ++sequence
+                    replies[number] = done
+                    if (beat) beatWaits = number
+                    val message = WandWire.table(0 to kind, 1 to body, 2 to number, 3 to System.currentTimeMillis(), 4 to "server", 5 to true)
+                    try {
+                        to.writeByte(0).writeInt(message.size).write(message).flush()
+                        true
+                    } catch (_: IOException) {
+                        replies -= number
+                        false
+                    }
+                }
+                if (!sent) done(null)
             }
+        } catch (_: RejectedExecutionException) {
+            done(null)
         }
-        if (!sent) done(null)
     }
 
     private fun refuse(stream: Http2Stream, code: Int) = try {

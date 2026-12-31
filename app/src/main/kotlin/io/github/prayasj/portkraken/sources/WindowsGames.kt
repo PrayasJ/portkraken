@@ -25,6 +25,8 @@ import android.net.ConnectivityManager
 import io.github.prayasj.portkraken.R
 import io.github.prayasj.portkraken.core.library.PcPartList
 import io.github.prayasj.portkraken.core.library.PcParts
+import io.github.prayasj.portkraken.core.library.Helpers
+import io.github.prayasj.portkraken.core.library.PcMods
 import io.github.prayasj.portkraken.core.library.PcNeeds
 import io.github.prayasj.portkraken.core.library.PcOutlook
 import io.github.prayasj.portkraken.core.library.PcAntiCheat
@@ -565,7 +567,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
         if (!withContext(Dispatchers.IO) { steam.ready } && !fetch(steam::get)) return null
         return withContext(Dispatchers.IO) {
             try {
-                steam.leaveNote(app.assets.open("steam/helper.exe").use { it.readBytes() }, signIn, number)
+                steam.leaveNote(app.helpers.get(Helpers.Program.STEAM).readBytes(), signIn, number)
             } catch (e: IOException) {
                 Log.w("WindowsGames", "Steam isn't ready", e)
                 steam.forgetNote()
@@ -707,7 +709,10 @@ class WindowsGames(private val app: PortKrakenApplication) {
             Toast.makeText(app, why, Toast.LENGTH_LONG).show()
         }
         val own = app.ownCheats.prepare(game, exe, dir, helper, trained?.starter != null)
-        val dlls = PcSetting(dlls = parts.orders(here) + needs?.dlls.orEmpty() + app.pcMods.ready(game).associateWith { "n,b" }).dllLine
+        if (own.missed) Toast.makeText(app, R.string.och_start_offline, Toast.LENGTH_LONG).show()
+        val brought = withContext(Dispatchers.IO) { PcMods.brought(exe.parentFile?.list().orEmpty().toList()) }
+        // A known fix comes after what the game brought, so that it can still ask for Wine's own.
+        val dlls = PcSetting(dlls = brought.associateWith { "n,b" } + parts.orders(here) + needs?.dlls.orEmpty() + app.pcMods.ready(game).associateWith { "n,b" }).dllLine
         sdk.settings.setGame(entry, "wine.sync", needs?.sync?.ifEmpty { null })
         sdk.settings.setGame(entry, SettingsCatalog.ENV, listOfNotNull(
             needs?.envLines(Runtime.getRuntime().availableProcessors())?.ifEmpty { null },

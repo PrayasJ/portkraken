@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds app/src/main/assets/wand/{starter.exe,link.dll} with the NDK's own compiler; the same source gives the same files.
+# Builds helpers/{starter.exe,link.dll} with the NDK's own compiler; the same source gives the same files.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 sdk=${ANDROID_HOME:-$HOME/Android/Sdk}
@@ -10,7 +10,7 @@ printf '%s\n' 'LIBRARY kernel32.dll' EXPORTS AssignProcessToJobObject CloseHandl
   LoadLibraryA LoadLibraryW MoveFileExW MultiByteToWideChar OpenProcess Process32First Process32Next QueryInformationJobObject ReadFile ResumeThread SetLastError Sleep VirtualAlloc VirtualAllocEx \
   VirtualProtect WaitForSingleObject WideCharToMultiByte WriteFile WriteProcessMemory CreateFileW > "$work/kernel32.def"
 "$bin/llvm-dlltool" -m i386:x86-64 -d "$work/kernel32.def" -l "$work/kernel32.lib"
-out=$here/../../app/src/main/assets/wand
+out=$here/../../helpers
 one() { # source, result, link options
   "$bin/clang" --target=x86_64-pc-windows-msvc -O2 -ffreestanding -fno-stack-protector -mno-stack-arg-probe -Wall -Wextra -Wno-incompatible-pointer-types -c "$here/$1.c" -o "$work/$1.o"
   "$bin/lld-link" /nologo /Brepro /nodefaultlib "${@:3}" "/out:$work/$2" "$work/$1.o" "$work/kernel32.lib"

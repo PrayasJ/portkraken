@@ -6,6 +6,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
+import io.github.prayasj.portkraken.core.library.Helpers
 import io.github.prayasj.portkraken.data.DownloadStorage
 import io.github.prayasj.portkraken.data.UserPrefs
 import io.github.prayasj.portkraken.data.VoteStore
@@ -123,6 +124,9 @@ open class PortKrakenApplication : Application(), SingletonImageLoader.Factory {
     private fun processName(): String =
         if (android.os.Build.VERSION.SDK_INT >= 28) getProcessName()
         else runCatching { java.io.File("/proc/self/cmdline").readText().substringBefore('\u0000') }.getOrDefault("")
+
+    /** The Windows programs that are downloaded when they are first needed. */
+    val helpers by lazy { Helpers(java.io.File(filesDir, "helpers"), OkHttpClient()) }
 
     override fun onCreate() {
         super.onCreate()

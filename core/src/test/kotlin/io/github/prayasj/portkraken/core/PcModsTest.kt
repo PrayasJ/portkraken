@@ -109,4 +109,10 @@ class PcModsTest {
 
     @Test fun `loaders that stand in for a library of Windows`() =
         assertEquals(listOf("version", "winhttp"), PcMods.standIns(listOf("winhttp.dll", "BepInEx/core/0Harmony.dll", "bin/Version.dll")))
+
+    @Test fun `a DirectDraw wrapper stands in, as a mod or brought by the game`() {
+        assertEquals(listOf("ddraw"), PcMods.standIns(listOf("DDraw.dll")))
+        assertEquals(listOf("ddraw"), PcMods.brought(listOf("KAIN.EXE", "DDRAW.DLL", "winmm.dll")))
+        assertEquals(emptyList<String>(), PcMods.brought(listOf("KAIN.EXE", "ddraw.ini")))
+    }
 }

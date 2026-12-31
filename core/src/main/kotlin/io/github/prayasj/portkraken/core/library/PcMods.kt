@@ -171,11 +171,17 @@ class PcMods(private val game: File, private val store: File) {
             return (best.take(4) + "").distinct()
         }
 
-        private val LOADERS = setOf("winhttp", "version", "winmm", "dinput8", "dinput", "dsound", "xinput1_3", "xinput1_4", "xinput9_1_0", "wininet", "wsock32", "msimg32", "d3dcompiler_47", "bink2w64", "dbghelp", "msvfw32", "powrprof", "userenv", "iphlpapi")
+        private val LOADERS = setOf("ddraw", "winhttp", "version", "winmm", "dinput8", "dinput", "dsound", "xinput1_3", "xinput1_4", "xinput9_1_0", "wininet", "wsock32", "msimg32", "d3dcompiler_47", "bink2w64", "dbghelp", "msvfw32", "powrprof", "userenv", "iphlpapi")
 
         /** The libraries of [paths] that stand in for one of Windows' own beside the program, which Wine would use instead. */
         fun standIns(paths: Collection<String>): List<String> = paths.filter { it.endsWith(".dll", ignoreCase = true) }
             .map { it.substringAfterLast('/').lowercase().removeSuffix(".dll") }.filter { it in LOADERS }.distinct().sorted()
+
+        /**
+         * Of the files [names] beside a program, the libraries taken before Wine's own even when no mod of ours put them
+         * there: a game brings a `ddraw.dll` to draw with it, as copies with Verok's wrapper already in them do.
+         */
+        fun brought(names: Collection<String>): List<String> = standIns(names).filter { it == "ddraw" }
     }
 
     /** Those of the mods that are on. */

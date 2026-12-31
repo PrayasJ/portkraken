@@ -2,6 +2,7 @@ package io.github.prayasj.portkraken.wand
 
 import android.content.Context
 import android.util.Log
+import io.github.prayasj.portkraken.core.library.Helpers
 import io.github.prayasj.portkraken.PortKrakenApplication
 import io.github.prayasj.portkraken.core.library.ProgramBuild
 import io.github.prayasj.portkraken.core.library.ProgramSignature
@@ -78,7 +79,7 @@ class WandTrainers(private val app: PortKrakenApplication) {
             val dll = "${trainer.file!!.sha256.take(16)}.dll"
             fetch(trainer.file!!, File(to, dll))
             to.listFiles { f -> f.name.endsWith(".dll") && f.name !in setOf(dll, SERVICE, PLUGIN) }.orEmpty().forEach(File::delete)
-            for (name in listOf(STARTER, "link.dll")) app.assets.open("wand/$name").use { from -> File(to, name).outputStream().use(from::copyTo) }
+            for (program in listOf(Helpers.Program.STARTER, Helpers.Program.LINK)) app.helpers.get(program).copyTo(File(to, program.file), overwrite = true)
             File(dir, "${of.id}.json").readText().let { File(to, TRAINER).writeText(it.substringAfter('\n')) }
             File(to, START).writeText("${ProgramBuild.of(program)}\n$dll\n")
             val name = trainer.program.ifEmpty { program.name }.filter { it.code in 32..126 }

@@ -5,6 +5,7 @@ import android.provider.OpenableColumns
 import android.util.Log
 import io.github.prayasj.portkraken.PortKrakenApplication
 import io.github.prayasj.portkraken.core.cheats.CheatTable
+import io.github.prayasj.portkraken.core.library.Helpers
 import io.github.prayasj.portkraken.core.library.ModArchive
 import io.github.prayasj.portkraken.sources.PcGame
 import java.io.File
@@ -138,7 +139,7 @@ class OwnCheats(private val app: PortKrakenApplication) {
     }
 
     /** What a game starts with: [starter] opens the trainer after the game, [page] is for the menu. */
-    class Ready(val starter: File?, val page: Boolean)
+    class Ready(val starter: File?, val page: Boolean, val missed: Boolean = false)
 
     /** Before [game] starts from [program] in [dir]. [beside] is a program that starts the game in its turn; [wand] whether Wand's cheats come too. */
     suspend fun prepare(game: PcGame, program: File, dir: File, beside: File?, wand: Boolean): Ready = withContext(Dispatchers.IO) {
@@ -153,7 +154,14 @@ class OwnCheats(private val app: PortKrakenApplication) {
             val trainer = if (wand) null else trainer(here)
             if (trainer == null) return@withContext Ready(null, kept.page)
             val place = File(root, "start").apply { mkdirs() }
-            app.assets.open("wand/starter.exe").use { from -> File(place, "starter.exe").outputStream().use(from::copyTo) }
+            val starter = try {
+                app.helpers.get(Helpers.Program.STARTER)
+            } catch (e: IOException) {
+                // The table and the finder work without it.
+                Log.w("OwnCheats", "no starter for the trainer", e)
+                return@withContext Ready(null, kept.page, missed = true)
+            }
+            starter.copyTo(File(place, "starter.exe"), overwrite = true)
             fun told(f: File) = f.relativeTo(place).path.replace('/', '\\')
             val name = program.name.filter { it.code in 32..126 }
             File(place, "starter.cfg").writeText("$name\n$SECONDS\n${beside?.let(::told).orEmpty()}\n${told(trainer)}\n")

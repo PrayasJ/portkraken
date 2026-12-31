@@ -30,6 +30,16 @@ Then add four secrets in **Settings → Secrets and variables → Actions**:
 
 The workflow tests, builds and signs the app, then publishes `portkraken.apk` and `version.json`. Installed copies read that `version.json` to find the update.
 
+## Windows helpers
+
+`helpers/` holds the programs built by `tools/steam-helper` and `tools/trainer-helper`. They are not in the APK; the app downloads them from the release `helpers-1` and accepts only the files whose SHA-256 is in `Helpers.kt`. That release has to exist before a version of the app that needs it is published:
+
+```bash
+gh release create helpers-1 helpers/* --prerelease --latest=false --title "Windows helpers 1" --notes "Downloaded by PortKraken when needed."
+```
+
+After changing one, put the new files in a new release (`helpers-2`) and update `Helpers.kt`.
+
 ## Website
 
 `site/` is the whole website. It is published at <https://prayasj.github.io/portkraken/> from the `gh-pages` branch: `tools/publish-site.sh` copies it there with the pictures from `docs/screenshots`.

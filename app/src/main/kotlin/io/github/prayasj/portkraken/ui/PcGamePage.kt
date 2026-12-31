@@ -638,6 +638,10 @@ private fun GameSettings(
                     PickChip(stringResource(R.string.pcs_fix_on), choices.fix, reveal = false) { onChange(choices.copy(fix = true)) }
                     PickChip(stringResource(R.string.pcs_fix_off), !choices.fix, reveal = false) { onChange(choices.copy(fix = false)) }
                 }
+                Setting(R.string.pcs_crash, R.string.pcs_crash_help) {
+                    PickChip(stringResource(R.string.pcs_off), !choices.crashFix, reveal = false) { onChange(choices.copy(crashFix = false)) }
+                    PickChip(stringResource(R.string.pcs_on), choices.crashFix, reveal = false) { onChange(choices.copy(crashFix = true)) }
+                }
                 OutlinedTextField(
                     args,
                     onValueChange = { text ->

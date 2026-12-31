@@ -713,6 +713,8 @@ class WindowsGames(private val app: PortKrakenApplication) {
         val brought = withContext(Dispatchers.IO) { PcMods.brought(exe.parentFile?.list().orEmpty().toList()) }
         // A known fix comes after what the game brought, so that it can still ask for Wine's own.
         val dlls = PcSetting(dlls = brought.associateWith { "n,b" } + parts.orders(here) + needs?.dlls.orEmpty() + app.pcMods.ready(game).associateWith { "n,b" }).dllLine
+        // Unset leaves it to the engine's known fixes.
+        sdk.settings.setGame(entry, "fex.smcChecks", if (choices.crashFix) "off" else null)
         sdk.settings.setGame(entry, "wine.sync", needs?.sync?.ifEmpty { null })
         sdk.settings.setGame(entry, SettingsCatalog.ENV, listOfNotNull(
             needs?.envLines(Runtime.getRuntime().availableProcessors())?.ifEmpty { null },

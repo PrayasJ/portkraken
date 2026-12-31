@@ -36,10 +36,21 @@
         "exeName": "Blasphemous.exe"
       },
       "values": {
-        "fex.monoHacks": "0"
+        "fex.monoHacks": "off"
       },
       "reason": "Blasphemous never leaves its title screen: Rewired frees a Mono-built window-hook wrapper there, Mono reuses the code for an unrelated setter, and FEX Mono Hacks keeps running the stale wrapper, which calls the hook with no object and throws, aborting LevelManager.AllPreInitialized.",
       "source": "Droid-Deck/DroidDeck #4079 (FEX_MONOHACKS=0 for Steam app 774361); PortKraken device test 2026-12-29"
+    },
+    {
+      "match": {
+        "exeName": "Kain.exe",
+        "exeSha256": "3f87a8a50a442c120e9f3858e357e006c2f5433b2b0bccae9d944cdcefdd953f"
+      },
+      "values": {
+        "fex.smcChecks": "off"
+      },
+      "reason": "Blood Omen (GOG) crashes at 00480671 after Start Game: it keeps variables in the same memory page as its drawing code, and FEX's self-modifying-code tracking of that page breaks the routine. It does not rewrite that code.",
+      "source": "PortKraken device test 2027-01-01"
     }
   ]
 }

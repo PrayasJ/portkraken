@@ -28,6 +28,8 @@ data class PcChoices(
     val cheats: Boolean = false,
     /** How a controller works in it, as the engine writes it; empty when it is just a controller. */
     val pad: String = "",
+    /** Whether the emulator stops watching for a game rewriting its own code, which some old games crash with. */
+    val crashFix: Boolean = false,
 ) {
     fun write(): String = json.encodeToString(serializer(), this)
 

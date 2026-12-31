@@ -412,6 +412,8 @@
     <string name="pcs_args">Start options</string>
     <string name="pcs_args_help">For example -windowed. Most games need none.</string>
     <string name="pcs_args_quote">A quote is missing.</string>
+    <string name="pcs_crash">Memory crash fix</string>
+    <string name="pcs_crash_help">Try this if an older game closes with a memory error. Leave it off otherwise: a game that rewrites its own code can stop working with it on.</string>
     <string name="pcs_fix">Known fix</string>
     <string name="pcs_fix_help">This game is known to need some settings, and gets them when it starts. Files a fix already changed stay as they are.</string>
     <string name="pcs_fix_on">Use it</string>

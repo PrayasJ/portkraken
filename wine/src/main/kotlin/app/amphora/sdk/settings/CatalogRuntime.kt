@@ -108,6 +108,26 @@ internal fun MutableList<SettingSpec>.addTranslationSettings() {
             ),
         ),
     )
+    add(
+        fexToggle(
+            "fex.smcChecks",
+            "SMCChecks",
+            SettingLevel.Advanced,
+            ON,
+            SettingScope.Game,
+            SettingDoc(
+                title = "Self-Modifying Code Checks",
+                titleRes = R.string.amphora_set_fex_smc_title,
+                summary = "Lets FEX notice when a game rewrites its own code.",
+                summaryRes = R.string.amphora_set_fex_smc_summary,
+                rationale =
+                "Keep on unless a game crashes with a memory error that it does not have on a PC. " +
+                    "Old games that keep variables next to their code can crash with it on; games that " +
+                    "really rewrite their code need it.",
+                rationaleRes = R.string.amphora_set_fex_smc_rationale,
+            ),
+        ),
+    )
     for ((key, default) in listOf(
         "VectorTSOEnabled" to OFF,
         "MemcpySetTSOEnabled" to OFF,

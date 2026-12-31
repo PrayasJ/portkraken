@@ -1,0 +1,15 @@
+diff --git a/dlls/ntdll/unwind.h b/dlls/ntdll/unwind.h
+index 1341f4b..c376dae 100644
+--- a/dlls/ntdll/unwind.h
++++ b/dlls/ntdll/unwind.h
+@@ -192,7 +192,9 @@ static inline NTSTATUS context_x64_to_arm( ARM64_NT_CONTEXT *arm_ctx, const ARM6
+ 
+ static inline void context_arm_to_x64( ARM64EC_NT_CONTEXT *ec_ctx, const ARM64_NT_CONTEXT *arm_ctx, ULONG flags )
+ {
+-    memset( ec_ctx, 0, sizeof(*ec_ctx) );
++    /* Only the registers: the record may be a program's own, with live stack under its vector and debug fields (a Free
++     * Pascal DLL does this), which Windows leaves alone. */
++    memset( ec_ctx, 0, offsetof( ARM64EC_NT_CONTEXT, AMD64_VectorRegister ) );
+     ec_ctx->ContextFlags = flags;
+     ec_ctx->AMD64_SegCs  = 0x33;
+     ec_ctx->AMD64_SegDs  = 0x2b;

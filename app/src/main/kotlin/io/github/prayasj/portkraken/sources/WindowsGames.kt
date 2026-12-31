@@ -719,6 +719,9 @@ class WindowsGames(private val app: PortKrakenApplication) {
         sdk.settings.setGame(entry, "fex.smcChecks", if (choices.crashFix) "off" else null)
         sdk.settings.setGame(entry, "wine.sync", needs?.sync?.ifEmpty { null })
         sdk.settings.setGame(entry, SettingsCatalog.ENV, listOfNotNull(
+            // Wand's plugin kills a thread as it loads unless FEX checks all code for changes, or none, and with none the
+            // game misses what the cheats rewrite. The memory crash fix, where on, still decides it.
+            if (trained?.starter != null) "FEX_SMCCHECKS=2" else null,
             dotNet?.envLines(Runtime.getRuntime().availableProcessors()),
             needs?.envLines(Runtime.getRuntime().availableProcessors())?.ifEmpty { null },
             // The engine would put its own bridge to a Steam for Linux in the place of Valve's files.

@@ -12,8 +12,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
@@ -57,6 +59,7 @@ class DownloadService : Service() {
                 combine(manager.phases, manager.updatingAll) { phases, updatingAll -> phases.active() to updatingAll }
                     .conflate()
                     .collect { (active, updatingAll) ->
+                        stayAwake(active.isNotEmpty())
                         if (active.isEmpty() && !updatingAll) {
                             ServiceCompat.stopForeground(this@DownloadService, ServiceCompat.STOP_FOREGROUND_REMOVE)
                             stopSelf()
@@ -71,12 +74,29 @@ class DownloadService : Service() {
         return START_NOT_STICKY
     }
 
+    private val awake by lazy { getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "portkraken:ports").apply { setReferenceCounted(false) } }
+    @Suppress("DEPRECATION") // What replaces it only counts while the screen is on.
+    private val wifi by lazy { applicationContext.getSystemService(WifiManager::class.java)?.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "portkraken:ports")?.apply { setReferenceCounted(false) } }
+
+    /** With the screen off, the processor and the Wi-Fi would sleep in the middle of a download. */
+    private fun stayAwake(yes: Boolean) {
+        if (yes) {
+            // Asked for again with every step of the progress; it ends by itself should this service not get to it.
+            awake.acquire(AWAKE_MS)
+            if (wifi?.isHeld == false) wifi?.acquire()
+        } else {
+            if (awake.isHeld) awake.release()
+            if (wifi?.isHeld == true) wifi?.release()
+        }
+    }
+
     /** Android 15 limits how long a data sync service runs; the download itself goes on. */
     override fun onTimeout(startId: Int, fgsType: Int) {
         stopSelf()
     }
 
     override fun onDestroy() {
+        stayAwake(false)
         scope.cancel()
         super.onDestroy()
     }
@@ -136,6 +156,7 @@ class DownloadService : Service() {
         private const val CONFIRM_CHANNEL_ID = "install-confirm"
         private const val NOTIFICATION_ID = 2
         private const val UPDATE_INTERVAL_MS = 500L
+        private const val AWAKE_MS = 10 * 60_000L
 
         private fun Map<String, InstallPhase>.active() = entries
             .filter { (_, phase) -> phase is InstallPhase.Downloading || phase == InstallPhase.Verifying || phase == InstallPhase.Installing }

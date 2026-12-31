@@ -20,6 +20,15 @@ Fixes and features are batched; nothing is published until the maintainer says s
   - No scraping: ModDB has a bot check, and I found no documented public API.
   - Installer-style mods and full patch packages need to run inside the game's Windows setup.
 
+## Asked for on Reddit (the 1.7.2 announcement threads)
+
+- [ ] Rockstar and other launchers. Promised in a reply for the next release (asked about Red Dead Redemption 2).
+- [ ] Steam saves for native ports: see the PC copy's cloud saves in a port.
+- [x] Port downloads stalling with the screen off (fixed, not tried on a device with a real download).
+- [x] A filter or tag for games that use two screens: already in the app.
+- [ ] A VirusTotal link in the README, with the next release's APK. Promised in a reply.
+- [ ] Try Monster Hunter Rise, Final Fantasy XIII-2 and Visions of Mana.
+
 ## Open problems
 
-- Wand's cheats do not work with Blasphemous. Fixed so far: `CELib_x64.dll` (the assembler) was never fetched. Still open: (1) `TrainerLibPlugin_x64.dll` crashes as it loads unless FEX SMC checks are `none` or `full`; (2) after "Assembler loaded" the trainer's Setup() crashes the game ("Exception frame is not in stack limits"), with either SMC mode.
+- Wand's cheats with Blasphemous: the trainer now loads and the game runs on a test build. Still to do: check a cheat takes effect in play; publish an engine build with the Wine patch (docs/ENGINE.md), without which the app's runtime still crashes; find why FEX's default checking (`mtrack`) kills a thread while Wand's plugin loads, so that cheat launches need not use `full`, which is slower.

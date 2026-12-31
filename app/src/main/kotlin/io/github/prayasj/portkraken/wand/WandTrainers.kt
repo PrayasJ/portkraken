@@ -78,7 +78,7 @@ class WandTrainers(private val app: PortKrakenApplication) {
             service(to)
             val dll = "${trainer.file!!.sha256.take(16)}.dll"
             fetch(trainer.file!!, File(to, dll))
-            to.listFiles { f -> f.name.endsWith(".dll") && f.name !in setOf(dll, SERVICE, PLUGIN) }.orEmpty().forEach(File::delete)
+            to.listFiles { f -> f.name.endsWith(".dll") && f.name !in setOf(dll, SERVICE, PLUGIN, ASSEMBLER) }.orEmpty().forEach(File::delete)
             for (program in listOf(Helpers.Program.STARTER, Helpers.Program.LINK)) app.helpers.get(program).copyTo(File(to, program.file), overwrite = true)
             File(dir, "${of.id}.json").readText().let { File(to, TRAINER).writeText(it.substringAfter('\n')) }
             File(to, START).writeText("${ProgramBuild.of(program)}\n$dll\n")
@@ -93,9 +93,9 @@ class WandTrainers(private val app: PortKrakenApplication) {
 
     private class Untrusted(what: String) : IOException(what)
 
-    /** Wand's service and plugin in [to]: both of one version. */
+    /** Wand's service, plugin and assembler in [to]: all of one version. */
     private fun service(to: File) {
-        val names = listOf(SERVICE, PLUGIN)
+        val names = listOf(SERVICE, PLUGIN, ASSEMBLER)
         fun good(bytes: ByteArray) = ProgramSignature.signer(bytes) in MAKERS
         val mark = File(to, "version.txt")
         val here = names.all { File(to, it).run { isFile && good(readBytes()) } }
@@ -207,6 +207,8 @@ class WandTrainers(private val app: PortKrakenApplication) {
         internal const val START = "start.txt"
         internal const val SERVICE = "tophat_service_x64.dll"
         internal const val PLUGIN = "TrainerLibPlugin_x64.dll"
+        // Trainers that change a game's code, such as those for Unity games, write it with this.
+        internal const val ASSEMBLER = "CELib_x64.dll"
         private const val STARTER = "starter.exe"
         // Wand leaves a game alone for as long.
         private const val SECONDS = 8

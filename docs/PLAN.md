@@ -22,4 +22,4 @@ Fixes and features are batched; nothing is published until the maintainer says s
 
 ## Open problems
 
-- Wand's cheats do not connect with Blasphemous.
+- Wand's cheats do not work with Blasphemous. Fixed so far: `CELib_x64.dll` (the assembler) was never fetched. Still open: (1) `TrainerLibPlugin_x64.dll` crashes as it loads unless FEX SMC checks are `none` or `full`; (2) after "Assembler loaded" the trainer's Setup() crashes the game ("Exception frame is not in stack limits"), with either SMC mode.

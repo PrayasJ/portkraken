@@ -263,7 +263,7 @@ class WandLink(private val listener: Listener) : Closeable {
             old.values.toList()
         }
         late.forEach { it.done(Outcome.REFUSED) }
-        if (deadline in 1 until now) return end(if (stopping) State.CLOSED else State.FAILED, "no answer")
+        if (deadline in 1 until now) return end(if (stopping) State.CLOSED else State.FAILED, if (plugin == 0L) "no answer to loading the plugin" else "no answer from the trainer")
         if (beatWaits != 0L) {
             // The first one waits for the game to have loaded.
             if (now - beatSent > if (beats == 1) FIRST_BEAT else LATER_BEAT) end(State.FAILED, "no heartbeat")

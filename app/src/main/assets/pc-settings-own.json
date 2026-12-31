@@ -1,11 +1,18 @@
 {
-  "from": "PortKraken's own tests",
+  "from": "PortKraken's own tests, and DroidDeck (GPL-3.0)",
   "games": [
     {"ids": ["steam:2567870"], "game": "Chained Together", "ini": [
       {"path": "${user}/AppData/Local/ChainedTogether/Saved/Config/Windows/Engine.ini", "section": "SystemSettings", "values": {"r.PostProcessing.DisableMaterials": "1"}, "create": true}
     ]},
     {"ids": ["steam:1426210"], "game": "It Takes Two", "ini": [
       {"path": "${user}/AppData/Local/ItTakesTwo/Saved/Config/WindowsNoEditor/Engine.ini", "section": "SystemSettings", "values": {"r.ShadowQuality": "2", "r.Shadow.CSM.MaxCascades": "1", "r.Shadow.MaxResolution": "1024", "r.Shadow.MaxCSMResolution": "1024"}, "create": true}
-    ]}
+    ]},
+    {"ids": ["steam:12100"], "game": "Grand Theft Auto III", "env": {"FEX_X87REDUCEDPRECISION": "0"}},
+    {"ids": ["steam:15100"], "game": "Assassin's Creed", "env": {"FEX_X87REDUCEDPRECISION": "0"}},
+    {"ids": ["steam:48700"], "game": "Mount & Blade: Warband", "install": ["d3dx9_42", "d3dcompiler_42"]},
+    {"ids": ["steam:322330"], "game": "Don't Starve Together", "install": ["d3dcompiler_43"]},
+    {"ids": ["steam:236850"], "game": "Europa Universalis IV", "install": ["d3dx9_43", "d3dcompiler_43"]},
+    {"ids": ["steam:72850"], "game": "The Elder Scrolls V: Skyrim", "install": ["xact"]},
+    {"ids": ["steam:489830"], "game": "The Elder Scrolls V: Skyrim Special Edition", "install": ["xact_x64"]}
   ]
 }

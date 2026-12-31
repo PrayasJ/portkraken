@@ -1,5 +1,6 @@
 package io.github.prayasj.portkraken.core
 
+import io.github.prayasj.portkraken.core.library.OwnDotNet
 import io.github.prayasj.portkraken.core.library.PcSetting
 import io.github.prayasj.portkraken.core.library.PcSettings
 import org.junit.Assert.assertEquals
@@ -51,5 +52,25 @@ class PcSettingsTest {
         val silentHill = all.of(listOf("gog:1141086411"))!!
         assertEquals("d3d8=n,b;dsound=n,b", silentHill.dllLine)
         assertEquals(1, silentHill.registry.size)
+    }
+
+    @Test fun `a game that brings its own dot NET gets its settings`() {
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            assertNull(OwnDotNet.of(dir))
+            File(dir, "data_Game_windows_x86_64").mkdirs()
+            File(dir, "data_Game_windows_x86_64/coreclr.dll").writeText("")
+            assertEquals("0", OwnDotNet.of(dir)!!.env["DOTNET_EnableWriteXorExecute"])
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test fun `what our own list asks to be fetched is in the list of parts`() {
+        val parts = list("pc-parts.json")
+        val own = PcSettings.parse(list("pc-settings-own.json"))
+        for (id in listOf("steam:48700", "steam:322330", "steam:236850", "steam:72850", "steam:489830")) {
+            for (name in own.of(listOf(id))!!.install) assertTrue(name, "\"$name\": [" in parts)
+        }
     }
 }

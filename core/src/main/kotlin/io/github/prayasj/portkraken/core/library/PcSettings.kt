@@ -2,6 +2,7 @@ package io.github.prayasj.portkraken.core.library
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.io.File
 
 /** What one PC game is known to need to run. */
 @Serializable
@@ -67,6 +68,17 @@ data class PcSetting(
         }
         return null
     }
+}
+
+/**
+ * What a game that brings its own .NET (Core, or 5 and later) needs under translation: it can't use Microsoft's
+ * write protection of its code there, and asks for too much address space. Taken from DroidDeck.
+ */
+object OwnDotNet {
+    private val SETTINGS = PcSetting(env = mapOf("DOTNET_EnableWriteXorExecute" to "0", "DOTNET_GCRegionRange" to "800000000"))
+
+    // Godot keeps it two folders down.
+    fun of(game: File): PcSetting? = SETTINGS.takeIf { game.walkTopDown().maxDepth(3).any { it.name.equals("coreclr.dll", ignoreCase = true) } }
 }
 
 /** Values to set in a settings file of the game; [create] also where there is no file yet. */

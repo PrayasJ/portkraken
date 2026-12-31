@@ -27,6 +27,7 @@ import io.github.prayasj.portkraken.core.library.PcPartList
 import io.github.prayasj.portkraken.core.library.PcParts
 import io.github.prayasj.portkraken.core.library.Helpers
 import io.github.prayasj.portkraken.core.library.PcMods
+import io.github.prayasj.portkraken.core.library.OwnDotNet
 import io.github.prayasj.portkraken.core.library.PcNeeds
 import io.github.prayasj.portkraken.core.library.PcOutlook
 import io.github.prayasj.portkraken.core.library.PcAntiCheat
@@ -713,10 +714,12 @@ class WindowsGames(private val app: PortKrakenApplication) {
         val brought = withContext(Dispatchers.IO) { PcMods.brought(exe.parentFile?.list().orEmpty().toList()) }
         // A known fix comes after what the game brought, so that it can still ask for Wine's own.
         val dlls = PcSetting(dlls = brought.associateWith { "n,b" } + parts.orders(here) + needs?.dlls.orEmpty() + app.pcMods.ready(game).associateWith { "n,b" }).dllLine
+        val dotNet = if (choices.fix) withContext(Dispatchers.IO) { OwnDotNet.of(dir) } else null
         // Unset leaves it to the engine's known fixes.
         sdk.settings.setGame(entry, "fex.smcChecks", if (choices.crashFix) "off" else null)
         sdk.settings.setGame(entry, "wine.sync", needs?.sync?.ifEmpty { null })
         sdk.settings.setGame(entry, SettingsCatalog.ENV, listOfNotNull(
+            dotNet?.envLines(Runtime.getRuntime().availableProcessors()),
             needs?.envLines(Runtime.getRuntime().availableProcessors())?.ifEmpty { null },
             // The engine would put its own bridge to a Steam for Linux in the place of Valve's files.
             if (helper != null) "PROTON_DISABLE_LSTEAMCLIENT=1" else null,

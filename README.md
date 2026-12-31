@@ -33,6 +33,7 @@ PortKraken works with touch and with a controller, on phones, tablets and handhe
 - One-step setup for many ports: PortKraken installs the port and downloads its files from your store account.
 - Updates for every port in one place, and a way back to an earlier version.
 - Compatibility reports from other players' devices.
+- A filter for games that use two screens, on devices that have them.
 
 ### PC games
 
@@ -41,6 +42,8 @@ PortKraken works with touch and with a controller, on phones, tablets and handhe
 - An on-screen controller appears when no physical one is connected. Its buttons can be moved, resized and hidden for each game, and it comes in six themes.
 - Several controllers for local multiplayer. Set who is which player, test the buttons, and swap A with B.
 - Known fixes for more than 100 games are applied automatically.
+- A game's own `ddraw.dll`, or one you add as a mod, is used in place of Windows' own.
+- For older games that close with a memory error, a memory crash fix can be switched on in the game's settings.
 - PortKraken reads what an installed game needs and gets missing DirectX, Visual C++, .NET and PhysX components at its first start. They come from Microsoft, WineHQ, NVIDIA and the Internet Archive, and are checked before use.
 - Before a download, it says if a game is known not to run yet, or uses an anti-cheat that rules out online play.
 - A picture smaller than the screen is enlarged sharply, games can be held to an even speed, and on Snapdragon devices whose driver can, one more picture is made up between every two.
@@ -62,7 +65,7 @@ PortKraken works with touch and with a controller, on phones, tablets and handhe
 
 ### Library and storage
 
-- Downloads can be paused, resumed, verified and repaired, and limited to Wi-Fi, charging or night time. They show the network's and the disk's speed and the time left.
+- Downloads can be paused, resumed, verified and repaired, and limited to Wi-Fi, charging or night time. They carry on with the screen off, and show the network's and the disk's speed and the time left.
 - Save folders can be backed up before each update, where Android allows access to them, with copies kept and shared between devices.
 - Cloud saves for Steam, Epic and GOG, and playtime counted on all three.
 - See what Epic and GOG give away for free right now, and add it to your library in a tap.
@@ -92,6 +95,8 @@ PC game support is new, and not every game runs. Demanding games need a powerful
 2. Open it, and allow installs from your browser or file manager if Android asks.
 3. Open PortKraken and connect your stores under **Accounts**.
 
+To check the file first, see the [VirusTotal report for 1.7.3](https://www.virustotal.com/gui/file/6cc62264a7ee9a9c0838db6c57e7fcbc5fd3a7d3ef92b135a0b4d70f2704c55d). Its SHA-256 is `6cc62264a7ee9a9c0838db6c57e7fcbc5fd3a7d3ef92b135a0b4d70f2704c55d`.
+
 PortKraken tells you when a new version is available. Google Play Protect may show a warning, as it often does for apps that install other apps.
 
 ## Privacy and security
@@ -100,6 +105,7 @@ PortKraken tells you when a new version is available. Google Play Protect may sh
 - **Access:** the tokens the stores issue are encrypted and stay on your device.
 - **Installs:** the SHA-256 checksum and signature of each port are checked before it is installed.
 - **Tracking:** none. Ratings and compatibility reports are sent only when you submit them.
+- **Windows helpers:** the few small programs that run Steam beside a game and drive cheats are not in the app, because some virus scanners flag them. They are built from [`tools/`](tools), downloaded from this repository's releases when first needed, and only the exact expected files are used.
 
 Epic Games has no official way for third-party apps to access a library. PortKraken uses the same method as [Legendary](https://github.com/derrod/legendary) and [Heroic](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher), which Epic could change at any time.
 
@@ -124,6 +130,8 @@ The APK is written to `app/build/outputs/apk/debug/`. To run the tests:
 | `app` | The Android app |
 | `core` | Catalog, store and download logic, without Android dependencies |
 | `wine` | The Windows engine |
+| `engine` | How the engine's Wine, FEX and graphics drivers are built ([versions and changes](docs/ENGINE.md)) |
+| `tools` | The Windows helpers and maintenance scripts |
 
 [RELEASING.md](RELEASING.md) describes how versions are signed and published.
 

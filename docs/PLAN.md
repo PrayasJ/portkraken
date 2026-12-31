@@ -26,7 +26,7 @@ Fixes and features are batched; nothing is published until the maintainer says s
 - [ ] Steam saves for native ports: see the PC copy's cloud saves in a port.
 - [x] Port downloads stalling with the screen off (fixed, not tried on a device with a real download).
 - [x] A filter or tag for games that use two screens: already in the app.
-- [ ] A VirusTotal link in the README, with the next release's APK. Promised in a reply.
+- [x] A VirusTotal link in the README, with the next release's APK (1.7.3). Update it with each release.
 - [ ] Try Monster Hunter Rise, Final Fantasy XIII-2 and Visions of Mana.
 
 ## Open problems

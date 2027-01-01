@@ -30,6 +30,8 @@ data class PcChoices(
     val pad: String = "",
     /** Whether the emulator stops watching for a game rewriting its own code, which some old games crash with. */
     val crashFix: Boolean = false,
+    /** Whether the emulator stops keeping the order a PC processor reads and writes memory in: faster, and unsafe. */
+    val fastCpu: Boolean = false,
 ) {
     /** As Android's Battery game mode asks: no faster than 30 a second, and the smallest of [sizes] unless a size was picked. */
     fun saving(sizes: List<PcResolution>): PcChoices = copy(

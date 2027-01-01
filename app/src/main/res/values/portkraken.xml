@@ -423,6 +423,8 @@
     <string name="pcs_args">Start options</string>
     <string name="pcs_args_help">For example -windowed. Most games need none.</string>
     <string name="pcs_args_quote">A quote is missing.</string>
+    <string name="pcs_cpu">Faster CPU emulation</string>
+    <string name="pcs_cpu_help">Can speed up a game that is held back by the processor. It can also make one crash or behave oddly; turn it off if so.</string>
     <string name="pcs_crash">Memory crash fix</string>
     <string name="pcs_crash_help">Try this if an older game closes with a memory error. Leave it off otherwise: a game that rewrites its own code can stop working with it on.</string>
     <string name="pcs_fix">Known fix</string>

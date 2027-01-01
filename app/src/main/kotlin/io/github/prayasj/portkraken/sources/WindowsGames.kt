@@ -787,6 +787,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
         val dotNet = if (choices.fix) withContext(Dispatchers.IO) { OwnDotNet.of(dir) } else null
         // Unset leaves it to the engine's known fixes.
         sdk.settings.setGame(entry, "fex.smcChecks", if (choices.crashFix) "off" else null)
+        sdk.settings.setGame(entry, "fex.tso", if (choices.fastCpu) "off" else null)
         sdk.settings.setGame(entry, "wine.sync", needs?.sync?.ifEmpty { null })
         sdk.settings.setGame(entry, SettingsCatalog.ENV, listOfNotNull(
             // Wand's plugin kills a thread as it loads unless FEX checks all code for changes, or none, and with none the

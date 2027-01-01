@@ -656,6 +656,10 @@ private fun GameSettings(
                     PickChip(stringResource(R.string.pcs_fix_on), choices.fix, reveal = false) { onChange(choices.copy(fix = true)) }
                     PickChip(stringResource(R.string.pcs_fix_off), !choices.fix, reveal = false) { onChange(choices.copy(fix = false)) }
                 }
+                Setting(R.string.pcs_cpu, R.string.pcs_cpu_help) {
+                    PickChip(stringResource(R.string.pcs_off), !choices.fastCpu, reveal = false) { onChange(choices.copy(fastCpu = false)) }
+                    PickChip(stringResource(R.string.pcs_on), choices.fastCpu, reveal = false) { onChange(choices.copy(fastCpu = true)) }
+                }
                 Setting(R.string.pcs_crash, R.string.pcs_crash_help) {
                     PickChip(stringResource(R.string.pcs_off), !choices.crashFix, reveal = false) { onChange(choices.copy(crashFix = false)) }
                     PickChip(stringResource(R.string.pcs_on), choices.crashFix, reveal = false) { onChange(choices.copy(crashFix = true)) }

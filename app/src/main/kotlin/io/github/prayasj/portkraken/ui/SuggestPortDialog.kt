@@ -1,5 +1,8 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.material3.Button
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.Icons
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -81,81 +84,59 @@ fun SuggestPortDialog(ports: List<Port>, initialGame: String, onDismiss: () -> U
         }
     }
 
-    AlertDialog(
-        onDismissRequest = { if (!sending) onDismiss() },
-        title = { Text(stringResource(R.string.suggest_title)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.suggest_help), style = MaterialTheme.typography.bodyMedium)
-                OutlinedTextField(
-                    value = url,
-                    onValueChange = { url = it },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.suggest_url)) },
-                    placeholder = { Text("https://github.com/…") },
-                    isError = problem != null,
-                    supportingText = problem?.let { { Text(it) } },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-                    modifier = Modifier.fillMaxWidth().freesSecondScreen(),
-                )
-                OutlinedTextField(
-                    value = game,
-                    onValueChange = { game = it },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.suggest_game)) },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                    modifier = Modifier.fillMaxWidth().freesSecondScreen(),
-                )
-                OutlinedTextField(
-                    value = notes,
-                    onValueChange = { notes = it },
-                    label = { Text(stringResource(R.string.suggest_notes)) },
-                    minLines = 2,
-                    modifier = Modifier.fillMaxWidth().freesSecondScreen(),
-                )
-                if (feedbackUrls.isEmpty()) {
-                    Text(
-                        stringResource(R.string.suggest_web_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                failure?.let { message ->
-                    Text(message, color = MaterialTheme.colorScheme.error)
-                    if (repo != null) {
-                        TextButton(
-                            onClick = { send() },
-                            modifier = Modifier.focusRing(),
-                        ) { Text(stringResource(R.string.feedback_retry)) }
-                    }
-                }
+    BannerScreen(stringResource(R.string.suggest_title), Icons.Filled.Add, { if (!sending) onDismiss() }) {
+        Text(stringResource(R.string.suggest_help), style = MaterialTheme.typography.bodyMedium)
+        OutlinedTextField(
+            value = url,
+            onValueChange = { url = it },
+            singleLine = true,
+            label = { Text(stringResource(R.string.suggest_url)) },
+            placeholder = { Text("https://github.com/…") },
+            isError = problem != null,
+            supportingText = problem?.let { { Text(it) } },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+            modifier = Modifier.fillMaxWidth().freesSecondScreen(),
+        )
+        OutlinedTextField(
+            value = game,
+            onValueChange = { game = it },
+            singleLine = true,
+            label = { Text(stringResource(R.string.suggest_game)) },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            modifier = Modifier.fillMaxWidth().freesSecondScreen(),
+        )
+        OutlinedTextField(
+            value = notes,
+            onValueChange = { notes = it },
+            label = { Text(stringResource(R.string.suggest_notes)) },
+            minLines = 2,
+            modifier = Modifier.fillMaxWidth().freesSecondScreen(),
+        )
+        if (feedbackUrls.isEmpty()) {
+            Text(
+                stringResource(R.string.suggest_web_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        failure?.let { message ->
+            Text(message, color = MaterialTheme.colorScheme.error)
+            if (repo != null) {
+                TextButton(
+                    onClick = { send() },
+                    modifier = Modifier.focusRing(),
+                ) { Text(stringResource(R.string.feedback_retry)) }
             }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = !sending,
-                onClick = {
-                    tried = true
-                    send()
-                },
-                modifier = Modifier.focusRing(),
-            ) {
-                Text(
-                    stringResource(
-                        when {
-                            feedbackUrls.isEmpty() -> R.string.suggest_send
-                            sending -> R.string.feedback_sending
-                            else -> R.string.feedback_send
-                        },
-                    ),
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !sending, modifier = Modifier.focusRing()) {
-                Text(stringResource(R.string.cancel))
-            }
-        },
-    )
+        }
+        Button(
+            enabled = !sending,
+            onClick = {
+                tried = true
+                send()
+            },
+            modifier = Modifier.fillMaxWidth().focusRing(),
+        ) {
+            Text(stringResource(if (feedbackUrls.isEmpty()) R.string.suggest_send else if (sending) R.string.feedback_sending else R.string.feedback_send))
+        }
+    }
 }
-

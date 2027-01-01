@@ -115,6 +115,7 @@ fun PortKrakenApp(
             toRestore = it
             route = BATCH
         },
+        LocalBannerPorts provides ready?.items.orEmpty().map { it.port },
         LocalFeedbackUrls provides ready?.feedbackUrls.orEmpty(),
         LocalPlatformNames provides ready?.platformNames.orEmpty(),
         LocalPlatformRomm provides ready?.platformRomm.orEmpty(),

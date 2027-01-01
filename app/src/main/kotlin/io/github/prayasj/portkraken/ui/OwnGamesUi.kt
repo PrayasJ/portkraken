@@ -1,5 +1,7 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.Icons
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -57,18 +59,11 @@ internal fun AddOwnGameDialog(onDismiss: () -> Unit) {
         Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = p.text)
         Text(stringResource(help), style = MaterialTheme.typography.bodyMedium, color = p.muted)
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.own_add_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(stringResource(R.string.own_add_text))
-                Way(R.string.own_add_folder, R.string.own_add_folder_help) { runCatching { folder.launch(null) } }
-                Way(R.string.own_add_file, R.string.own_add_file_help) { runCatching { files.launch(OwnLibrary.TYPES) } }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) } },
-    )
+    BannerScreen(stringResource(R.string.own_add_title), Icons.Filled.Add, onDismiss) {
+        Text(stringResource(R.string.own_add_text), color = p.muted)
+        Way(R.string.own_add_folder, R.string.own_add_folder_help) { runCatching { folder.launch(null) } }
+        Way(R.string.own_add_file, R.string.own_add_file_help) { runCatching { files.launch(OwnLibrary.TYPES) } }
+    }
 }
 
 /** The game being copied in, or why it wasn't. */

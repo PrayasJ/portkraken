@@ -185,12 +185,10 @@ internal fun GameSourcesDialog(start: SourcePane? = null, onDismiss: () -> Unit)
                 val inside = !wide && showingDetail && start == null
                 BackHandler(enabled = inside) { showingDetail = false }
                 Column(Modifier.fillMaxSize().widthIn(max = 1120.dp).align(Alignment.TopCenter), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { if (inside) showingDetail = false else onDismiss() }, modifier = Modifier.focusRing()) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                        }
-                        // One source's page on a phone says its name in its own header.
-                        if (wide || !showingDetail) Text(stringResource(R.string.accounts_title), style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp), modifier = Modifier.padding(start = 14.dp))
+                    // One source's page on a phone says its name in its own header.
+                    if (wide || !showingDetail) ArtBanner(stringResource(R.string.accounts_title), ShelfIcon, onBack = onDismiss)
+                    else IconButton(onClick = { if (inside) showingDetail = false else onDismiss() }, modifier = Modifier.focusRing()) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                     val list: @Composable (Modifier) -> Unit = { mod ->
                         SourceList(rows, pane, wide, first, mod) { picked ->

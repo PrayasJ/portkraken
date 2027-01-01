@@ -95,7 +95,7 @@ internal fun ControllersScreen(onDismiss: () -> Unit) {
                 Modifier.widthIn(max = 752.dp).fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                ScreenHeader(stringResource(R.string.pads_title), onBack = onDismiss)
+                ArtBanner(stringResource(R.string.pads_title), TuneIcon, Modifier.bleed(16.dp), onBack = onDismiss)
                 Text(stringResource(R.string.pads_help), style = MaterialTheme.typography.bodyMedium, color = p.muted)
                 if (pads.isEmpty()) NothingHere(stringResource(R.string.pads_none))
                 pads.forEachIndexed { n, pad ->

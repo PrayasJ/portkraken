@@ -1,5 +1,7 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -62,7 +64,7 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            ScreenHeader(stringResource(R.string.diagnostics_title), Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 16.dp, vertical = 8.dp), onBack = onBack)
+            ArtBanner(stringResource(R.string.diagnostics_title), ToolsIcon, Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)), onBack = onBack)
         },
     ) { padding ->
         val list = apps

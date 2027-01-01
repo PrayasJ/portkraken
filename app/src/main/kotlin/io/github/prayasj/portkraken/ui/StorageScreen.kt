@@ -165,9 +165,10 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
     Column(Modifier.fillMaxSize().background(p.night).windowInsetsPadding(WindowInsets.safeDrawing)) {
         val used = rows?.sumOf { it.total }
-        ScreenHeader(
-            stringResource(R.string.storage_title), Modifier.padding(horizontal = side, vertical = 8.dp),
-            if (used != null && free != null) stringResource(R.string.storage_summary, Formatter.formatShortFileSize(context, used), Formatter.formatShortFileSize(context, free)) else null, onBack, first,
+        ArtBanner(
+            stringResource(R.string.storage_title), ChipIcon,
+            subtitle = if (used != null && free != null) stringResource(R.string.storage_summary, Formatter.formatShortFileSize(context, used), Formatter.formatShortFileSize(context, free)) else null,
+            onBack = onBack, focus = first,
         )
         val list = rows
         if (list == null || state !is CatalogState.Ready) {

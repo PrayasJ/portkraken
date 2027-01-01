@@ -61,18 +61,10 @@ internal fun FrontendDialog(game: PcGame, onClose: () -> Unit) {
         runCatching { pick.launch(Frontends.pickFolderIntent(frontend)) }
     }
 
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(stringResource(R.string.frontend_add)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = { choose(Frontend.ES_DE) }, modifier = Modifier.fillMaxWidth().focusRing()) { Text("ES-DE") }
-                Text(stringResource(R.string.frontend_help_esde), style = MaterialTheme.typography.bodySmall)
-                OutlinedButton(onClick = { choose(Frontend.PEGASUS) }, modifier = Modifier.fillMaxWidth().focusRing()) { Text("Pegasus") }
-                Text(stringResource(R.string.frontend_help_pegasus), style = MaterialTheme.typography.bodySmall)
-            }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onClose, modifier = Modifier.focusRing()) { Text(stringResource(android.R.string.cancel)) } },
-    )
+    BannerScreen(stringResource(R.string.frontend_add), GridIcon, onClose) {
+        LineGroup {
+            GroupLine("ES-DE", stringResource(R.string.frontend_help_esde), { LineIcon(GridIcon) }, onClick = { choose(Frontend.ES_DE) })
+            GroupLine("Pegasus", stringResource(R.string.frontend_help_pegasus), { LineIcon(GridIcon) }, onClick = { choose(Frontend.PEGASUS) })
+        }
+    }
 }

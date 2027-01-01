@@ -98,7 +98,7 @@ PC game support is new, and not every game runs. Demanding games need a powerful
 2. Open it, and allow installs from your browser or file manager if Android asks.
 3. Open PortKraken and connect your stores under **Accounts**.
 
-To check the file first, see the [VirusTotal report for 1.8.0](https://www.virustotal.com/gui/file/a52428d82caab5c64511ad8b7f6dd0add40aea1efa37d540571e28aeb01e94bc). Its SHA-256 is `a52428d82caab5c64511ad8b7f6dd0add40aea1efa37d540571e28aeb01e94bc`.
+To check the file first, see the [VirusTotal report for 1.8.1](https://www.virustotal.com/gui/file/63d6c74e2a30f0b88170e1153a84872fa55b6b9b03155249152d6f5f3a86264b). Its SHA-256 is `63d6c74e2a30f0b88170e1153a84872fa55b6b9b03155249152d6f5f3a86264b`.
 
 PortKraken tells you when a new version is available. Google Play Protect may show a warning, as it often does for apps that install other apps.
 

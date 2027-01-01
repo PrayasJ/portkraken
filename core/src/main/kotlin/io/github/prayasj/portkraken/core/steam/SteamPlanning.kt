@@ -32,7 +32,10 @@ data class SteamDepot(
     val manifests: Map<String, Long> = emptyMap(),
     /** Only for 64-bit or other architectures, when Steam says so. */
     val osarch: String? = null,
-    /** A depot of another app (shared redistributables...): skipped. */
+    /**
+     * Shared redistributables that Steam installs once for every game: skipped. A depot only borrowed
+     * from another app (Rockstar's launcher, in its games) is part of the game and isn't marked so.
+     */
     val sharedInstall: Boolean = false,
     /** The DLC whose license the depot needs: taken only when the account owns that DLC. */
     val dlcAppId: Int? = null,

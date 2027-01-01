@@ -39,7 +39,10 @@ The recipes are in `engine/`, copied from the commit above.
     cleared the whole record. A Free Pascal DLL (Wand's assembler) passes one whose end
     overlaps live stack, so it jumped to address 0 while unwinding. Only the register
     part is cleared now.
-  - Not in a published runtime yet: the app still downloads upstream's.
+  - `rockstar-launcher-window.patch`: Rockstar's launcher drew its window from a second
+    process and stayed white. `kernelbase` now starts `SocialClubHelper.exe` with the
+    GPU drawing off and in one process (switches from Bridgeplay, PR 2114).
+  - Neither is in a published runtime yet: the app still downloads upstream's.
 - FEX (MIT) changes are patch files in `engine/elements/fex/patches/`, listed in
   `engine/elements/fex/fex.bst` beside upstream's own two (none of ours yet).
 - `engine/dev-ntdll.sh`, ours: builds only Wine's `ntdll.dll` on this machine, to try a

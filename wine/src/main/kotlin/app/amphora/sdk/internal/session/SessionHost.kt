@@ -653,7 +653,8 @@ internal object SessionHost : WindowTree.Events {
         log?.line("app window gone; waiting to see if another opens")
         contentLostJob =
             scope.launch {
-                delay(APP_CONTENT_LOST_TIMEOUT_MS)
+                // A store's launcher closes a window long before the next one opens; its game says how long to wait.
+                delay(spec?.env?.get(WINDOW_WAIT)?.toLongOrNull() ?: APP_CONTENT_LOST_TIMEOUT_MS)
                 val strings = appContext?.let(LocaleWrap::wrap) ?: return@launch
                 log?.line("no window came back; ending the session")
                 fail(strings.getString(R.string.amphora_err_app_window_lost), null)
@@ -1184,6 +1185,7 @@ internal object SessionHost : WindowTree.Events {
 
     /** How long to wait, after the game's window is gone mid-session, for another one before giving up. */
     private const val APP_CONTENT_LOST_TIMEOUT_MS = 8_000L
+    private const val WINDOW_WAIT = "AMPHORA_WINDOW_WAIT_MS"
     private const val CONTENT_SETTLE_GDI_MS = 120L
     private const val CONTENT_SETTLE_3D_MS = 420L
     private const val CONTENT_SETTLE_3D_NATIVE_MS = 3_500L

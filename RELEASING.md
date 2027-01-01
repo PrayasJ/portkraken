@@ -32,13 +32,13 @@ The workflow tests, builds and signs the app, then publishes `portkraken.apk` an
 
 ## Windows helpers
 
-`helpers/` holds the programs built by `tools/steam-helper` and `tools/trainer-helper`. They are not in the APK; the app downloads them from the release `helpers-1` and accepts only the files whose SHA-256 is in `Helpers.kt`. That release has to exist before a version of the app that needs it is published:
+`helpers/` holds the programs built by `tools/steam-helper` and `tools/trainer-helper`. They are not in the APK; the app downloads them from the release `helpers-2` and accepts only the files whose SHA-256 is in `Helpers.kt`. That release has to exist before a version of the app that needs it is published:
 
 ```bash
-gh release create helpers-1 helpers/* --prerelease --latest=false --title "Windows helpers 1" --notes "Downloaded by PortKraken when needed."
+gh release create helpers-2 helpers/* --prerelease --latest=false --title "Windows helpers 2" --notes "Downloaded by PortKraken when needed."
 ```
 
-After changing one, put the new files in a new release (`helpers-2`) and update `Helpers.kt`.
+After changing one, put the new files in a new release (`helpers-3`, and so on) and update `Helpers.kt`.
 
 ## Website
 

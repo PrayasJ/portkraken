@@ -275,7 +275,7 @@ class SteamSession : Closeable {
                 val config = d["config"]
                 val os = config["oslist"].value.orEmpty()
                 val language = config["language"].value.orEmpty()
-                d.name?.toIntOrNull() != null && d["dlcappid"].value == null && !d["sharedinstall"].asBoolean(false) && d["depotfromapp"].value == null &&
+                d.name?.toIntOrNull() != null && d["dlcappid"].value == null && !d["sharedinstall"].asBoolean(false) &&
                     (os.isEmpty() || "windows" in os) && (language.isEmpty() || language == "english") && config["osarch"].value != "32"
             }.sumOf { d -> d["manifests"]["public"].let { SteamDepots.downloadSize(it["download"].value?.toLongOrNull(), it["size"].value?.toLongOrNull()) } }
         }.filterValues { it > 0 }
@@ -385,7 +385,7 @@ class SteamSession : Closeable {
                 language = config["language"].value?.takeIf { it.isNotBlank() },
                 manifests = d["manifests"].children.mapNotNull { m -> m["gid"].value?.toLongOrNull()?.let { (m.name ?: "") to it } }.toMap(),
                 osarch = config["osarch"].value?.takeIf { it.isNotBlank() },
-                sharedInstall = d["sharedinstall"].asBoolean(false) || d["depotfromapp"].value != null,
+                sharedInstall = d["sharedinstall"].asBoolean(false),
                 dlcAppId = d["dlcappid"].value?.toIntOrNull(),
                 bytes = d["manifests"]["public"]["size"].value?.toLongOrNull() ?: 0,
             )

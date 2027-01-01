@@ -30,7 +30,9 @@ import io.github.prayasj.portkraken.core.library.PcMods
 import io.github.prayasj.portkraken.core.library.OwnDotNet
 import io.github.prayasj.portkraken.core.library.PcNeeds
 import io.github.prayasj.portkraken.core.library.PcOutlook
+import io.github.prayasj.portkraken.core.library.Installer
 import io.github.prayasj.portkraken.core.library.PcAntiCheat
+import io.github.prayasj.portkraken.core.library.RockstarLauncher
 import io.github.prayasj.portkraken.steam.SteamPlaying
 import io.github.prayasj.portkraken.core.library.PcTrouble
 import io.github.prayasj.portkraken.core.library.SteamCore
@@ -562,13 +564,13 @@ class WindowsGames(private val app: PortKrakenApplication) {
     }
 
     /** Gets Steam ready to run beside [game]: the program that starts it then, or null when it has to start alone. */
-    private suspend fun beside(game: PcGame): File? {
+    private suspend fun beside(game: PcGame, first: List<Installer>): File? {
         val signIn = withContext(Dispatchers.IO) { app.steam.forGames() } ?: return null
         val number = game.id.toIntOrNull() ?: return null
         if (!withContext(Dispatchers.IO) { steam.ready } && !fetch(steam::get)) return null
         return withContext(Dispatchers.IO) {
             try {
-                steam.leaveNote(app.helpers.get(Helpers.Program.STEAM).readBytes(), signIn, number)
+                steam.leaveNote(app.helpers.get(Helpers.Program.STEAM).readBytes(), signIn, number, first)
             } catch (e: IOException) {
                 Log.w("WindowsGames", "Steam isn't ready", e)
                 steam.forgetNote()
@@ -694,7 +696,9 @@ class WindowsGames(private val app: PortKrakenApplication) {
                 emptyList()
             }
         }
-        val helper = if (hasSteam(game, choices)) beside(game) else null
+        val first = withContext(Dispatchers.IO) { RockstarLauncher.installers(dir) }
+        // The installers run in the helper, so a game that brings them gets Steam beside it unless the player says no.
+        val helper = if (hasSteam(game, choices) || first.isNotEmpty() && canHaveSteam(game) && choices.steam != PcChoices.STEAM_OFF) beside(game, first) else null
         mine.edit().putBoolean("$BESIDE${game.key}", helper != null).apply()
         // Some games close by themselves without Steam, with nothing said.
         if (canHaveSteam(game) && app.steam.login.value?.expired == true) Toast.makeText(app, R.string.pcp_steam_expired, Toast.LENGTH_LONG).show()
@@ -722,6 +726,8 @@ class WindowsGames(private val app: PortKrakenApplication) {
             // Wand's plugin kills a thread as it loads unless FEX checks all code for changes, or none, and with none the
             // game misses what the cheats rewrite. The memory crash fix, where on, still decides it.
             if (trained?.starter != null) "FEX_SMCCHECKS=2" else null,
+            // Rockstar's launcher takes its time between one window and the next.
+            if (first.isNotEmpty()) "AMPHORA_WINDOW_WAIT_MS=90000" else null,
             dotNet?.envLines(Runtime.getRuntime().availableProcessors()),
             needs?.envLines(Runtime.getRuntime().availableProcessors())?.ifEmpty { null },
             // The engine would put its own bridge to a Steam for Linux in the place of Valve's files.

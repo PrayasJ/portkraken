@@ -103,8 +103,8 @@ class SteamCore(private val list: SteamCoreList, val dir: File, private val clie
 
     /** Leaves the helper what it needs for the next start. It deletes the note once it read it; [forgetNote] does if it never got to. */
     @Throws(IOException::class)
-    fun leaveNote(helper: ByteArray, signIn: SignIn, app: Int): File {
-        val lines = listOf("Z:" + dir.path.replace('/', '\\'), signIn.account, signIn.token, "${full(signIn.steamId)}", "$app") + list.calls.map { "$it" }
+    fun leaveNote(helper: ByteArray, signIn: SignIn, app: Int, first: List<Installer> = emptyList()): File {
+        val lines = listOf("Z:" + dir.path.replace('/', '\\'), signIn.account, signIn.token, "${full(signIn.steamId)}", "$app") + list.calls.map { "$it" } + first.flatMap { listOf(it.installed, it.command) }
         if (lines.any { '\n' in it }) throw IOException("unexpected sign-in")
         val program = File(dir, PROGRAM)
         if (!program.isFile || !program.readBytes().contentEquals(helper)) program.writeBytes(helper)

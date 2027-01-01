@@ -50,6 +50,8 @@ sources:
 # PortKraken's own changes (docs/ENGINE.md).
 - kind: patch
   path: elements/wine/patches/keep-callers-context-tail.patch
+- kind: patch
+  path: elements/wine/patches/rockstar-launcher-window.patch
 
 environment:
   TARGET_TRIPLE: "%{target-triple}"

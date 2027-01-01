@@ -4,14 +4,15 @@
  *   steam.exe "Z:\game\game.exe" its options
  *
  * helper.cfg in the current folder has a line each for: this folder, the account's name, its token, its number, the
- * game's number, and the places of the calls in the core's tables (pc-steam.json). It is deleted once read.
+ * game's number, and the places of the calls in the core's tables (pc-steam.json). Two lines more for each installer
+ * the game needs first: the file that shows it is installed, and its command line. It is deleted once read.
  * What happened goes to helper.log, one line each; SteamHelper.kt reads it. */
 typedef unsigned long long u64; typedef unsigned int u32; typedef unsigned short u16; typedef unsigned char u8; typedef void *H;
 #define API __declspec(dllimport)
 API H LoadLibraryExA(const char*,H,u32); API H GetProcAddress(H,const char*); API u32 GetLastError(void); API void Sleep(u32); API void ExitProcess(u32);
 API u32 GetCurrentProcessId(void); API int SetEnvironmentVariableA(const char*,const char*); API u16 *GetCommandLineW(void);
 API H CreateFileA(const char*,u32,u32,H,u32,u32,H); API int ReadFile(H,void*,u32,u32*,H); API int WriteFile(H,const void*,u32,u32*,H); API int CloseHandle(H); API int DeleteFileA(const char*);
-API int SetDllDirectoryA(const char*); API int CreateProcessW(const u16*,u16*,H,H,int,u32,H,const u16*,H,H); API u32 WaitForSingleObject(H,u32); API int GetExitCodeProcess(H,u32*);
+API int SetDllDirectoryA(const char*); API u32 GetFileAttributesA(const char*); API int MultiByteToWideChar(u32,u32,const char*,int,u16*,int); API int CreateProcessW(const u16*,u16*,H,H,int,u32,H,const u16*,H,H); API u32 WaitForSingleObject(H,u32); API int GetExitCodeProcess(H,u32*);
 API H CreateJobObjectW(H,const u16*); API int AssignProcessToJobObject(H,H); API int QueryInformationJobObject(H,int,void*,u32,u32*); API u32 ResumeThread(H);
 API long RegCreateKeyExA(H,const char*,u32,char*,u32,u32,H,H*,u32*); API long RegSetValueExA(H,const char*,u32,u32,const void*,u32); API long RegCloseKey(H);
 int _fltused = 1;
@@ -48,6 +49,21 @@ static u16 *folder(const u16 *c) {
     return dir;
 }
 
+/* What Steam would install before the game's first start, as the game's install script says. */
+static void install(void) {
+    static u16 command[2048]; static u64 si[13];
+    for (;;) {
+        char *there = line(), *run = line(); H done[4] = {0}; u32 code = 0;
+        if (!*there || !*run) return;
+        if (GetFileAttributesA(there) != 0xffffffffu) continue;
+        *(u32*)si = 104;
+        if (!MultiByteToWideChar(65001, 0, run, -1, command, 2048) || !CreateProcessW(0, command, 0, 0, 0, 0, 0, folder(command), si, done)) { num("not installed ", GetLastError()); continue; }
+        say("installing\n");
+        WaitForSingleObject(done[0], 0xffffffffu); GetExitCodeProcess(done[0], &code); num("installer ended ", code);
+        CloseHandle(done[0]); CloseHandle(done[1]);
+    }
+}
+
 void start(void) {
     u32 n = 0;
     H cfg = CreateFileA("helper.cfg", 0x80000000u, 1, 0, 3, 0, 0);
@@ -61,6 +77,7 @@ void start(void) {
     u32 uLogOn = parse(line()), uLogged = parse(line()), uState = parse(line()), uToken = parse(line()), uOwns = parse(line()), uAsk = parse(line()), uTicket = parse(line()), tApp = parse(line());
     u16 *cmd = rest();
     if (!*cmd || !tApp) end("no settings\n", 2);
+    install();
 
     H key; u32 how;
     if (!RegCreateKeyExA((H)0xffffffff80000001ull, "Software\\Valve\\Steam\\ActiveProcess", 0, 0, 0, 0xf003f, 0, &key, &how)) {

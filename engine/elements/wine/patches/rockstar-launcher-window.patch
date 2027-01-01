@@ -1,0 +1,14 @@
+diff --git a/dlls/kernelbase/process.c b/dlls/kernelbase/process.c
+index fe337dc..e7623a6 100644
+--- a/dlls/kernelbase/process.c
++++ b/dlls/kernelbase/process.c
+@@ -601,6 +601,9 @@ static const WCHAR *hack_append_command_line( const WCHAR *cmd )
+     {
+ #if defined(__aarch64__) || defined(__arm64ec__)
+         {L"msedgewebview2.exe", L" --no-sandbox"},
++        /* Rockstar's launcher draws its window from a second process, which stays white here. */
++        {L"SocialClubHelper.exe", L" --in-process-gpu --disable-gpu --disable-gpu-compositing"
++                                  L" --disable-software-rasterizer"},
+ #endif
+         {L"8Bit Fiesta Steam\\nw.exe", L" --disable_direct_composition=1"},
+         {L"Elisa The Innkeeper - Prequel\\nw.exe", L" --disable_direct_composition=1"},

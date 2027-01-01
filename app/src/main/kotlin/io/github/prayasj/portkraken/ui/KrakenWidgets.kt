@@ -628,7 +628,9 @@ internal fun Chevron() = Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, cont
 internal fun NothingHere(text: String, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}) {
     val p = LocalPalette.current
     Column(modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)) {
-        Kraken(120.dp, p.accent, p.night)
+        // The kraken floats, so an empty place does not look stuck.
+        val clock = rememberClock(waiting = false)
+        Kraken(120.dp, p.accent, p.night, Modifier.graphicsLayer { translationY = 6.dp.toPx() * kotlin.math.sin(clock.value * 2.5f); rotationZ = 3f * kotlin.math.sin(clock.value * 1.7f) })
         Text(text, Modifier.widthIn(max = 360.dp), style = MaterialTheme.typography.bodyLarge, color = p.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         action()
     }

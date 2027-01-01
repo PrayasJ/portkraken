@@ -405,7 +405,7 @@ private fun FeaturedGame(ui: LibraryUi, item: PortItem, portrait: Boolean) {
             art(Modifier.fillMaxWidth().height(170.dp))
             Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f)) {
-                    Text(port.name, style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(port.title, style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(portFacts(item), style = MaterialTheme.typography.bodyMedium, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 keys()
@@ -415,7 +415,7 @@ private fun FeaturedGame(ui: LibraryUi, item: PortItem, portrait: Boolean) {
     }
     Row(Modifier.fillMaxWidth().height(300.dp).clip(shape).background(p.surface)) {
         Column(Modifier.weight(1f).fillMaxHeight().padding(28.dp)) {
-            Text(port.name, style = MaterialTheme.typography.displaySmall.copy(fontSize = 42.sp, lineHeight = 46.sp), color = p.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(port.title, style = MaterialTheme.typography.displaySmall.copy(fontSize = 42.sp, lineHeight = 46.sp), color = p.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(10.dp))
             Text(portFacts(item), style = MaterialTheme.typography.bodyLarge, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             owned(item).firstOrNull()?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = p.muted) }
@@ -564,7 +564,7 @@ private fun KrakenCover(latest: State<LibraryUi>, item: PortItem, mark: CoverMar
                     modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).background(p.surface, TagShape).padding(5.dp).size(16.dp))
             }
         }
-        CoverName(item.port.name, if (unavailable) p.muted else p.text)
+        CoverName(item.port.title, if (unavailable) p.muted else p.text)
     }
 }
 
@@ -698,9 +698,9 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
                 }
             }
             val title: @Composable () -> Unit = {
-                Text(port.name, style = MaterialTheme.typography.displaySmall.copy(fontSize = if (portrait || low) 30.sp else 42.sp, lineHeight = if (portrait || low) 34.sp else 46.sp),
+                Text(port.title, style = MaterialTheme.typography.displaySmall.copy(fontSize = if (portrait || low) 30.sp else 42.sp, lineHeight = if (portrait || low) 34.sp else 46.sp),
                     color = p.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                if (port.game != port.name) Text(stringResource(R.string.original_game, port.game), style = MaterialTheme.typography.bodyLarge, color = p.muted)
+                if (port.title != port.name) Text(stringResource(R.string.port_named, port.name), style = MaterialTheme.typography.bodyLarge, color = p.muted)
             }
             if (portrait) {
                 Column(settle.padding(horizontal = side, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {

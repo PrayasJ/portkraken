@@ -9,7 +9,7 @@
     <string name="not_compatible">Not compatible</string>
     <string name="no_release">No published release</string>
     <string name="back">Back</string>
-    <string name="original_game">Original game: %1$s</string>
+    <string name="port_named">Port: %1$s</string>
     <string name="section_requirements">Requirements</string>
     <string name="section_forks">Android builds</string>
     <string name="section_files">Files you need</string>

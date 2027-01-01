@@ -867,7 +867,7 @@ private fun Poster(
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            item.port.name,
+            item.port.title,
             style = MaterialTheme.typography.labelLarge,
             color = if (focused) Night else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,

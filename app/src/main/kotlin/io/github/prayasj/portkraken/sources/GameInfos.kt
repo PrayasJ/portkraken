@@ -110,6 +110,7 @@ class GameInfos(private val app: PortKrakenApplication) {
         if (id != 0) chosen[game.key] = id else chosen.remove(game.key)
         numbers.remove(game.key)
         val found = if (id != 0) steam(listOf(id))[id] ?: GameInfo(steam = id) else ask(game.source, listOf(game))[game.key] ?: GameInfo()
+        if (game.source == FileSource.OWN) app.ownGames.named(game, found.name)
         // The size is that of the player's own copy.
         _infos.update { it + (game.key to found.copy(bytes = old?.bytes ?: 0, roughSize = old?.roughSize ?: false)) }
         save()
@@ -143,10 +144,12 @@ class GameInfos(private val app: PortKrakenApplication) {
 
     /** What the folder of a game the player brought says of which it is. */
     fun clues(game: PcGame): OwnClues {
-        val dir = app.windowsGames.games.value[game.key]?.dir ?: return OwnClues(0, "", listOf(game.title, OwnClues.plain(game.title)).distinct())
+        // By the name it was brought with: the one it was given since may be a wrong match's.
+        val title = app.ownGames.of(game)?.brought?.ifEmpty { null } ?: game.title
+        val dir = app.windowsGames.games.value[game.key]?.dir ?: return OwnClues(0, "", listOf(title, OwnClues.plain(title)).distinct())
         val files = dir.walkTopDown().maxDepth(4).filter { it.isFile }.associate { it.relativeTo(dir).path to it.length() }
-        val program = WindowsPrograms.candidates(files, game.title).firstOrNull().orEmpty()
-        return OwnClues.read(files.keys.toList(), game.title, program) { path ->
+        val program = WindowsPrograms.candidates(files, title).firstOrNull().orEmpty()
+        return OwnClues.read(files.keys.toList(), title, program) { path ->
             try { File(dir, path).takeIf { it.length() < SMALL }?.readText() } catch (_: IOException) { null }
         }
     }
@@ -159,13 +162,15 @@ class GameInfos(private val app: PortKrakenApplication) {
     private suspend fun own(game: PcGame): GameInfo {
         val clues = clues(game)
         val id = chosen[game.key] ?: clues.steam.takeIf { it != 0 } ?: find(clues.titles)
-        return (if (id != 0) steam(listOf(id))[id] ?: GameInfo(steam = id) else GameInfo())
+        val found = if (id != 0) steam(listOf(id))[id] ?: GameInfo(steam = id) else GameInfo()
+        if (found.name.isNotEmpty()) app.ownGames.named(game, found.name)
+        return found
     }
 
     private suspend fun lookUp(games: List<PcGame>) {
         load()
         // A game brought in and not found then is asked for once more: its folder may say which it is.
-        val missing = games.filter { it.key !in _infos.value || it.source == FileSource.OWN && _infos.value[it.key]?.steam == 0 && tried.add(it.key) }
+        val missing = games.filter { it.key !in _infos.value || it.source == FileSource.OWN && _infos.value[it.key]?.name.isNullOrEmpty() && tried.add(it.key) }
         if (missing.isNotEmpty() && tags.isEmpty()) tags = StoreInfo.tagNames(get(TAGS))
         val done = AtomicInteger()
         fun add(found: Map<String, GameInfo>, asked: Int) {

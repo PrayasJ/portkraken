@@ -213,9 +213,20 @@ class OwnLibrary(private val app: PortKrakenApplication) {
     fun rename(game: PcGame, title: String) {
         val clean = title.trim().take(OwnGames.MAX_TITLE).ifEmpty { return }
         app.pcSaves.renamed(game, clean)
-        set(_games.value.map { if (it.id == game.id) it.copy(title = clean) else it })
+        set(_games.value.map { if (it.id == game.id) it.copy(title = clean, brought = "") else it })
         // Its store page may be another one's now.
         app.gameInfos.forget(game)
+    }
+
+    /** The game is [found] on Steam, or "" when it is known as none: see [OwnGames.named]. */
+    fun named(game: PcGame, found: String) {
+        val own = of(game) ?: return
+        // A folder is named for the title it was brought with: another title is the player's.
+        val renamed = own.folder != "${EpicContent.folderName(own.title.replace("..", " ")).ifEmpty { "game" }.take(60)} (${own.id})"
+        val now = OwnGames.named(own, found, renamed)
+        if (now == own) return
+        app.pcSaves.renamed(game, now.title)
+        set(_games.value.map { if (it.id == own.id) it.copy(title = now.title, brought = now.brought) else it })
     }
 
     fun forget(id: String) = set(_games.value.filter { it.id != id })

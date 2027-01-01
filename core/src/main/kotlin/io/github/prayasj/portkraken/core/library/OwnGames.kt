@@ -17,6 +17,8 @@ data class OwnGame(
     /** The Windows folder its installer ran in, which the game needs as well. */
     val prefix: String = "",
     val added: Long = 0,
+    /** What it was called when brought, while it has the name of the game it was found to be. */
+    val brought: String = "",
 )
 
 /** What a folder, an archive or a program the player brings is, and where its installer put the game. */
@@ -101,6 +103,19 @@ object OwnGames {
 
     fun encode(all: List<OwnGame>): String = json.encodeToString(ListSerializer(OwnGame.serializer()), all)
     fun decode(text: String): List<OwnGame> = json.decodeFromString(ListSerializer(OwnGame.serializer()), text)
+
+    /**
+     * [game] once it is known to be [found] on Steam ("" when it is known as none): called by that name, unless the player
+     * gave it one of their own.
+     */
+    fun named(game: OwnGame, found: String, renamed: Boolean): OwnGame {
+        val name = found.replace(Regex("[\u2122\u00ae\u00a9]"), "").trim().take(MAX_TITLE)
+        return when {
+            name.isEmpty() -> if (game.brought.isEmpty()) game else game.copy(title = game.brought, brought = "")
+            name == game.title || game.brought.isEmpty() && renamed -> game
+            else -> game.copy(title = name, brought = game.brought.ifEmpty { game.title })
+        }
+    }
 
     const val MAX_TITLE = 80
     private const val LOOK = 8L shl 20

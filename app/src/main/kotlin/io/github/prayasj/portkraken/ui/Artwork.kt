@@ -257,14 +257,14 @@ fun PortTitle(port: Port, logoHeight: Dp, style: TextStyle, modifier: Modifier =
     if (logo != null && !failed) {
         AsyncImage(
             model = logo,
-            contentDescription = port.name,
+            contentDescription = port.title,
             contentScale = ContentScale.Fit,
             alignment = Alignment.CenterStart,
             onError = { failed = true },
             modifier = modifier.height(logoHeight),
         )
     } else {
-        Text(port.name, style = style, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = modifier)
+        Text(port.title, style = style, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = modifier)
     }
 }
 

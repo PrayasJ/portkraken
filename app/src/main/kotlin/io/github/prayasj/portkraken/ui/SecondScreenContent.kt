@@ -165,8 +165,8 @@ private fun Info(item: PortItem, modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         PortTitle(port, logoHeight = 112.dp, style = MaterialTheme.typography.headlineMedium)
-        Text(
-            stringResource(R.string.original_game, port.game),
+        if (port.title != port.name) Text(
+            stringResource(R.string.port_named, port.name),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -478,7 +478,7 @@ private fun AppShowcase(port: Port) {
         ) {
             PortCover(port, Modifier.width(200.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(port.name, style = MaterialTheme.typography.headlineMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(port.title, style = MaterialTheme.typography.headlineMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Pill(platformName(port.originalPlatform))
                     Pill(stringResource(R.string.apps_type))

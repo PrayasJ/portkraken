@@ -124,6 +124,9 @@ data class Port(
     /** From PortKraken's own list, not the shared catalog: its server knows nothing of it. */
     val own: Boolean = false,
 ) {
+    /** What is shown as the title: the game's name, and for an emulator or a tool its own. */
+    val title: String get() = if (isEmulator || game.isBlank()) name else game
+
     /** One APK that plays several games ([games]), shown as one page with one install. */
     val isCollection: Boolean get() = !isEmulator && toolKind == COLLECTION_KIND && games.isNotEmpty()
 

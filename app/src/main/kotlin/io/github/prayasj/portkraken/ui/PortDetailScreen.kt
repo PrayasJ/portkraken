@@ -179,8 +179,8 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
                         logoHeight = if (wide) 96.dp else 64.dp,
                         style = if (wide) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall,
                     )
-                    Text(
-                        stringResource(R.string.original_game, port.game),
+                    if (port.title != port.name) Text(
+                        stringResource(R.string.port_named, port.name),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

@@ -18,6 +18,8 @@ data class Trailer(val name: String = "", val image: String = "", val video: Str
 data class GameInfo(
     /** The game on Steam: itself, or the same game bought in another store. 0 when it isn't there. */
     val steam: Int = 0,
+    /** Its name there. */
+    val name: String = "",
     val about: String = "",
     val genres: List<String> = emptyList(),
     val tags: List<String> = emptyList(),
@@ -110,6 +112,7 @@ object StoreInfo {
         val trailers = item.obj("trailers")
         return GameInfo(
             steam = id,
+            name = item.str("name").orEmpty(),
             about = plain(basic?.str("short_description").orEmpty()),
             genres = genresOf(named), tags = named,
             modes = MODES.filterKeys { it in players }.values.toList(),

@@ -1,6 +1,8 @@
 package io.github.prayasj.portkraken.core
 
 import io.github.prayasj.portkraken.core.library.OwnClues
+import io.github.prayasj.portkraken.core.library.OwnGame
+import io.github.prayasj.portkraken.core.library.OwnGames
 import io.github.prayasj.portkraken.core.library.StoreInfo
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,5 +38,15 @@ class OwnCluesTest {
     fun `a search offers only games`() {
         val body = """{"items":[{"type":"app","id":774361,"name":"Blasphemous","tiny_image":"https://x/i.jpg"},{"type":"sub","id":1,"name":"Bundle"}]}"""
         assertEquals(listOf(StoreInfo.Found(774361, "Blasphemous", "https://x/i.jpg")), StoreInfo.searched(body))
+    }
+
+    @Test
+    fun `a matched game takes its name, and gives it back`() {
+        val game = OwnGame("1", "DB.Fighter Z", "DB.Fighter Z (1)")
+        val found = OwnGames.named(game, "DRAGON BALL FighterZ™", renamed = false)
+        assertEquals("DRAGON BALL FighterZ", found.title)
+        assertEquals(game, OwnGames.named(found, "", renamed = true))
+        assertEquals("Other", OwnGames.named(found, "Other", renamed = true).title)
+        assertEquals(game, OwnGames.named(game, "Other", renamed = true))
     }
 }

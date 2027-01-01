@@ -268,7 +268,8 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                     val invite = ui.inviteAccounts && connectedSources().isEmpty() && !accountExpired()
                     // Over the grid, what is in it and its order; while searching, the keys above already say so.
                     val headed = !ui.searching
-                    val over = (if (featured) 1 else 0) + shelves.size + (if (invite) 1 else 0) + (if (portrait) 1 else 0) + if (headed) 1 else 0
+                    val updating = ui.updates > 0 || ui.updatingAll
+                    val over = (if (updating) 1 else 0) + (if (featured) 1 else 0) + shelves.size + (if (invite) 1 else 0) + (if (portrait) 1 else 0) + if (headed) 1 else 0
                     // The gamepad comes back to the row it left: a shelf, or the grid under them.
                     var onShelf by rememberSaveable { mutableStateOf<String?>(CONTINUE) }
                     val shelf = shelves.firstOrNull { it.first == onShelf } ?: shelves.firstOrNull().takeIf { onShelf != null }
@@ -285,6 +286,7 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                         verticalArrangement = Arrangement.spacedBy(if (portrait || short) 16.dp else 20.dp),
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                     ) {
+                        if (updating) item(key = "updates", span = { GridItemSpan(maxLineSpan) }) { UpdateCard(ui) }
                         if (featured) {
                             item(key = "featured", span = { GridItemSpan(maxLineSpan) }) {
                                 ui.featured?.let { FeaturedGame(ui, it, portrait) }
@@ -292,7 +294,8 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                         }
                         shelves.forEach { (id, ports) ->
                             item(key = "shelf-$id", span = { GridItemSpan(maxLineSpan) }) {
-                                Shelf(ui, id, ports, focused = shelf?.first == id) { onShelf = id }
+                                if (id == CONTINUE) ContinueCard(ui, ports.first(), focused = shelf?.first == id) { onShelf = id }
+                                else Shelf(ui, id, ports, focused = shelf?.first == id) { onShelf = id }
                             }
                         }
                         if (invite) item(key = "accounts", span = { GridItemSpan(maxLineSpan) }) { AccountsInvite(ui.onHideAccounts) }
@@ -303,7 +306,7 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                         if (headed) item(key = "ports", span = { GridItemSpan(maxLineSpan) }) {
                             Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(ui.platform?.let { platformName(it) } ?: stringResource(if (ui.filter == Filter.ALL) R.string.shelf_ports else ui.filter.label),
+                                    Text(ui.platform?.let { platformName(it) } ?: stringResource(if (ui.filter == Filter.ALL) R.string.shelf_games else ui.filter.label),
                                         style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                                     Text("${entries.size}", style = MaterialTheme.typography.titleMedium, color = p.muted, modifier = Modifier.padding(start = 10.dp))
                                 }
@@ -557,6 +560,55 @@ private fun Shelf(ui: LibraryUi, id: String, games: List<ShelfGame>, focused: Bo
                 }
             }
         }
+    }
+}
+
+/** The game last played, as one card: its art, its name and the key that goes on with it. */
+@Composable
+private fun ContinueCard(ui: LibraryUi, shelved: ShelfGame, focused: Boolean, onFocused: () -> Unit) {
+    val p = LocalPalette.current
+    val manager = rememberInstallManager()
+    val item = (shelved as? ShelfGame.OfPort)?.item
+    val pc = shelved as? ShelfGame.OfPc
+    val fork = item?.let { manager.installedFork(it.port) }
+    val name = item?.port?.title ?: pc!!.game.title
+    val open = { if (item != null) ui.onOpen(item) else DeepLinks.openPc(pc!!.game.key) }
+    val plays = fork != null || pc?.installed == true
+    val interaction = remember { MutableInteractionSource() }
+    val ringed by interaction.collectIsFocusedAsState()
+    Row(
+        Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) onFocused() }.consoleRing(ringed, p.corner).background(p.surface, CardShape)
+            .clickable(interaction, null, role = Role.Button, onClick = open).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        if (item != null) PortCover(item.port, Modifier.width(56.dp)) else PcCover(pc!!.game, pc.info, Modifier.width(56.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.shelf_continue), style = MaterialTheme.typography.labelMedium, color = p.accentText)
+            Text(name, style = MaterialTheme.typography.titleMedium, color = p.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Button(
+            onClick = { if (fork != null) manager.play(item!!.port, fork) else if (pc?.installed == true) DeepLinks.startPc(pc.game.key) else open() },
+            modifier = (if (focused) Modifier.focusRequester(ui.focusTarget) else Modifier).focusRing(),
+        ) { Text(stringResource(if (plays) R.string.continue_play else R.string.continue_open)) }
+    }
+}
+
+/** The ports with an update, and the one key that brings them all up to date. */
+@Composable
+private fun UpdateCard(ui: LibraryUi) {
+    val p = LocalPalette.current
+    val manager = rememberInstallManager()
+    val waiting = ui.items.filter { ui.statuses[it.port.id] is PortStatus.UpdateAvailable }.take(3)
+    Row(
+        Modifier.fillMaxWidth().background(p.surface, CardShape).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy((-18).dp)) { waiting.forEach { PortCover(it.port, Modifier.width(36.dp)) } }
+        Text(
+            if (ui.updatingAll) stringResource(R.string.updating_all) else pluralStringResource(R.plurals.update_card, ui.updates, ui.updates),
+            Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = p.text,
+        )
+        Button(onClick = ui.onUpdateAll, enabled = !ui.updatingAll, modifier = Modifier.focusRing()) { Text(stringResource(R.string.update_card_all)) }
     }
 }
 

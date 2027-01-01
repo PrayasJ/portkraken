@@ -428,4 +428,12 @@
     <string name="library_pc_hint">Filters, free games, add your own</string>
     <string name="library_grid">Show as covers</string>
     <string name="library_rows">Show as rows</string>
+    <string name="continue_play">Play</string>
+    <string name="continue_open">Open</string>
+    <string name="update_card_all">Update all</string>
+    <plurals name="update_card">
+        <item quantity="one">%1$d port has an update</item>
+        <item quantity="other">%1$d ports have an update</item>
+    </plurals>
+    <string name="shelf_games">All games</string>
 </resources>

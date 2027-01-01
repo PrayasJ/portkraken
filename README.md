@@ -67,7 +67,8 @@ PortKraken works with touch and with a controller, on phones, tablets and handhe
 
 - Downloads can be paused, resumed, verified and repaired, and limited to Wi-Fi, charging or night time. They carry on with the screen off, and show the network's and the disk's speed and the time left.
 - Save folders can be backed up before each update, where Android allows access to them, with copies kept and shared between devices.
-- Cloud saves for Steam, Epic and GOG, and playtime counted on all three.
+- Cloud saves for Steam, Epic and GOG, synced before a game starts and after it ends, and playtime counted on all three.
+- Add your PC games to ES-DE or Pegasus.
 - See what Epic and GOG give away for free right now, and add it to your library in a tap.
 - Copy a game to another device over Wi-Fi instead of downloading it twice, and choose which languages and extras to leave out of a download.
 - Collections, favorites, home screen shortcuts and a widget.

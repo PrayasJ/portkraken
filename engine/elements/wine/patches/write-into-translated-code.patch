@@ -1,0 +1,25 @@
+diff --git a/server/ptrace.c b/server/ptrace.c
+index 6016e21..23efee2 100644
+--- a/server/ptrace.c
++++ b/server/ptrace.c
+@@ -402,6 +402,20 @@ static int write_process_memory_vm( struct thread *thread, client_ptr_t ptr, dat
+         return -1;
+     }
+ 
++    /* A page the emulator has translated is kept read-only: /proc/pid/mem writes it all the same. */
++    if (len != size)
++    {
++        char procmem[24];
++        int fd;
++
++        snprintf( procmem, sizeof(procmem), "/proc/%u/mem", thread->unix_pid );
++        if ((fd = open( procmem, O_WRONLY )) != -1)
++        {
++            if (pwrite( fd, src, size, (unsigned long)ptr ) == size) len = size;
++            close( fd );
++        }
++    }
++
+     if (written) *written = max( len, 0 );
+     if (len != size) set_error( STATUS_PARTIAL_COPY );
+     return len == size;

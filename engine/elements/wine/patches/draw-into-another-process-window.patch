@@ -1,0 +1,52 @@
+diff --git a/dlls/wineandroid.drv/android.h b/dlls/wineandroid.drv/android.h
+index 83a16b9..38e386e 100644
+--- a/dlls/wineandroid.drv/android.h
++++ b/dlls/wineandroid.drv/android.h
+@@ -117,6 +117,7 @@ extern int ioctl_set_capture( HWND hwnd );
+ extern int ioctl_set_cursor( int id, int width, int height,
+                              int hotspotx, int hotspoty, const unsigned int *bits );
+ extern int ioctl_present_connect( HWND hwnd );
++extern int ioctl_present_connect_foreign( HWND hwnd );
+ extern int ioctl_set_pointer_capture( BOOL capture );
+ extern void device_call_gamepad_rumble( JNIEnv *env, int id, int low, int high, int duration_ms );
+ extern void device_call_frame_presented( JNIEnv *env );
+diff --git a/dlls/wineandroid.drv/device.c b/dlls/wineandroid.drv/device.c
+index df53e1e..c35eae6 100644
+--- a/dlls/wineandroid.drv/device.c
++++ b/dlls/wineandroid.drv/device.c
+@@ -1695,6 +1695,21 @@ int ioctl_present_connect( HWND hwnd )
+     return fd;
+ }
+ 
++/* The same for a window of another process, as a browser's drawing process has. This process keeps
++ * nothing about it: the host knows windows by their handle and only lacks, maybe, the client view.
++ * The view goes with the window, which its own process destroys. */
++int ioctl_present_connect_foreign( HWND hwnd )
++{
++    struct ANativeWindow *window;
++    int fd;
++
++    if ((fd = ioctl_present_connect( hwnd )) >= 0 || !NtUserIsWindow( hwnd )) return fd;
++    /* asking the host for a window it has only adds the view */
++    if (!(window = create_ioctl_window( hwnd, TRUE ))) return -1;
++    free( window );  /* no buffers yet, and releasing it would destroy the window */
++    return ioctl_present_connect( hwnd );
++}
++
+ int ioctl_set_pointer_capture( BOOL capture )
+ {
+     struct ioctl_android_set_pointer_capture req;
+diff --git a/dlls/wineandroid.drv/vulkan.c b/dlls/wineandroid.drv/vulkan.c
+index 1de595f..314ba7f 100644
+--- a/dlls/wineandroid.drv/vulkan.c
++++ b/dlls/wineandroid.drv/vulkan.c
+@@ -1368,7 +1368,8 @@ static VkResult android_vulkan_surface_create( HWND hwnd, BOOL raw, const struct
+ 
+     /* the window gets a client view in the host; its surface is where the presenter puts our images */
+     if ((surface->window = get_client_window( hwnd ))) surface->socket = ioctl_present_connect( hwnd );
+-    /* without one (a window of another process, a window that is gone) the surface exists and is lost */
++    else surface->socket = ioctl_present_connect_foreign( hwnd );
++    /* without one (a window that is gone) the surface exists and is lost */
+     if (surface->socket < 0) WARN( "no presenter for window %p\n", hwnd );
+ 
+     *handle = (UINT_PTR)surface;

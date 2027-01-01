@@ -1,0 +1,16 @@
+kernelbase: keep Ubisoft's launcher drawing
+
+Its window stopped showing new frames a while after the sign-in page loaded. The drawing
+processes get --disable-direct-composition and --disable-gpu-vsync.
+
+--- a/dlls/kernelbase/process.c
++++ b/dlls/kernelbase/process.c
+@@ -605,6 +605,8 @@
+         {L"SocialClubHelper.exe", L" --in-process-gpu --disable-gpu --disable-gpu-compositing"
+                                   L" --disable-software-rasterizer"},
+ #endif
++        /* Ubisoft's launcher stops showing new frames after a while. */
++        {L"UplayWebCore.exe", L" --disable-direct-composition --disable-gpu-vsync"},
+         {L"8Bit Fiesta Steam\\nw.exe", L" --disable_direct_composition=1"},
+         {L"Elisa The Innkeeper - Prequel\\nw.exe", L" --disable_direct_composition=1"},
+         {L"UniverseGenerator.exe", L" --disable_direct_composition=1"},

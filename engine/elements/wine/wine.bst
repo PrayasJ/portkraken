@@ -52,6 +52,14 @@ sources:
   path: elements/wine/patches/keep-callers-context-tail.patch
 - kind: patch
   path: elements/wine/patches/rockstar-launcher-window.patch
+- kind: patch
+  path: elements/wine/patches/write-into-translated-code.patch
+- kind: patch
+  path: elements/wine/patches/read-only-pages-without-forced-exec.patch
+- kind: patch
+  path: elements/wine/patches/draw-into-another-process-window.patch
+- kind: patch
+  path: elements/wine/patches/ubisoft-launcher-frames.patch
 
 environment:
   TARGET_TRIPLE: "%{target-triple}"

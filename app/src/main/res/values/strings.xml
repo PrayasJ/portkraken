@@ -422,4 +422,5 @@
     <string name="tab_play">Play</string>
     <string name="tab_game">Game</string>
     <string name="tab_more">More</string>
+    <string name="section_cheats">Cheats</string>
 </resources>

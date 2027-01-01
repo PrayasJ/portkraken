@@ -1,6 +1,7 @@
 package io.github.prayasj.portkraken.ui
 
 
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.window.DialogProperties
@@ -609,7 +610,7 @@ internal fun KrakenSkeleton() {
 
 /** A game's page: its art across the top, the cover over it, the actions beside, and tabs below. */
 /** The three tabs of a game's page. */
-private enum class PageTab(val label: Int) { PLAY(R.string.tab_play), GAME(R.string.tab_game), MORE(R.string.tab_more) }
+internal enum class PageTab(val label: Int) { PLAY(R.string.tab_play), GAME(R.string.tab_game), MORE(R.string.tab_more) }
 
 private fun groupName(group: PortGroup) = when (group) {
     PortGroup.OVERVIEW -> R.string.section_overview
@@ -673,23 +674,28 @@ private fun PortAbout(item: PortItem, portrait: Boolean) {
 
 /** One part of a game's options on its own screen, under the game's art. */
 @Composable
-private fun OptionScreen(port: Port, name: String, sections: List<PortTab>, onBack: () -> Unit) {
+private fun OptionScreen(port: Port, name: String, sections: List<PortTab>, onBack: () -> Unit) =
+    ArtScreen(port.title, name, { PortBackdrop(port, it) }, onBack) {
+        sections.forEach { SectionPanel(it, named = sections.size > 1 && it.title != name) }
+    }
+
+/** A screen of one game's options: its art on top, what it is about over the art. */
+@Composable
+internal fun ArtScreen(game: String, name: String, art: @Composable (Modifier) -> Unit, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val p = LocalPalette.current
     Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(p.night).verticalScroll(rememberScrollState())) {
             Box(Modifier.fillMaxWidth().height(170.dp)) {
-                PortBackdrop(port, Modifier.matchParentSize())
+                art(Modifier.matchParentSize())
                 IconButton(onClick = onBack, modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(12.dp).focusRing(KeyShape)) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                 }
                 Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 18.dp, vertical = 10.dp)) {
-                    Text(port.title, style = MaterialTheme.typography.bodyMedium, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(game, style = MaterialTheme.typography.bodyMedium, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(name, style = MaterialTheme.typography.headlineSmall, color = p.text)
                 }
             }
-            Column(Modifier.widthIn(max = 720.dp).align(Alignment.CenterHorizontally).padding(18.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                sections.forEach { SectionPanel(it, named = sections.size > 1 && it.title != name) }
-            }
+            Column(Modifier.widthIn(max = 720.dp).align(Alignment.CenterHorizontally).padding(18.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(18.dp), content = content)
         }
     }
 }

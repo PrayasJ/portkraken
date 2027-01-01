@@ -1,5 +1,6 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.prayasj.portkraken.core.library.SharedPcSettings
 import androidx.compose.runtime.saveable.rememberSaveable
 import io.github.prayasj.portkraken.core.sources.FileSource
@@ -138,15 +139,45 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
             }
         }
         Column(Modifier.padding(horizontal = side).padding(bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
+            val installed by app.windowsGames.games.collectAsStateWithLifecycle()
+            val jobs by app.gameDownloads.items.collectAsStateWithLifecycle()
+            val wand by app.wand.login.collectAsStateWithLifecycle()
+            // The options that work on the game's files, once those are all here.
+            val ready = game.key in installed && app.windowsGames.whole(game.key, jobs)
+            var picked by rememberSaveable(game.key) { mutableStateOf(if (ready) PageTab.PLAY else PageTab.GAME) }
+            var opened by rememberSaveable(game.key) { mutableStateOf<PcOption?>(null) }
+            KrakenTabs(PageTab.entries.map { stringResource(it.label) }, picked.ordinal, { picked = PageTab.entries[it] })
+            if (picked == PageTab.PLAY) {
+                CloudCard(game)
+                if (ready) {
+                    val own = app.ownGames.of(game)?.installer?.isNotEmpty() != true
+                    val rows = PcOption.entries.filter { if (it == PcOption.CHEATS) wand != null || app.ownCheats.allowed(game) else own }
+                    if (rows.isNotEmpty()) LineGroup {
+                        rows.forEach { option -> GroupLine(stringResource(option.title), null, { LineIcon(option.icon) }, onClick = { opened = option }) }
+                    }
+                }
+                PlayReportCard(game)
+            }
+            if (picked == PageTab.MORE) {
+                var collecting by rememberSaveable { mutableStateOf(false) }
+                if (collecting) CollectionsDialog(game.key) { collecting = false }
+                LineGroup { GroupLine(stringResource(R.string.action_collections), null, { LineIcon(ShelfIcon) }, onClick = { collecting = true }) }
+            }
+            opened?.let { option ->
+                ArtScreen(game.title, stringResource(option.title), { at ->
+                    FallbackImage(listOfNotNull(info?.hero?.ifEmpty { null }, info?.shots?.firstOrNull()), at)
+                }, { opened = null }) {
+                    when (option) {
+                        PcOption.SAVES -> PcSavesCard(game)
+                        PcOption.CHEATS -> { WandCheatsCard(game); OwnCheatsCard(game) }
+                        PcOption.MODS -> PcModsCard(game)
+                    }
+                }
+            }
+            if (picked == PageTab.GAME) {
             if (game.source != FileSource.STEAM && info != null) FindGame(game, info)
             SteamProgressCard(game)
             StorePlayedCard(game)
-            PlayReportCard(game)
-            CloudCard(game)
-            PcSavesCard(game)
-            WandCheatsCard(game)
-            OwnCheatsCard(game)
-            PcModsCard(game)
             if (info == null) KrakenBusy(stringResource(R.string.one_moment)) else {
                 val reads by app.windowsGames.read.collectAsStateWithLifecycle()
                 Facts(info, reads[game.key]?.uses.orEmpty())
@@ -167,6 +198,7 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
                 }
                 if (info.about.isEmpty() && about != null && about!!.isEmpty()) Text(stringResource(R.string.pcg_nothing), style = MaterialTheme.typography.bodyLarge, color = p.muted)
             }
+            }
         }
     }
     trailer?.let { t -> Full({ trailer = null }) { TrailerPlayer(t, Modifier.fillMaxSize()) } }
@@ -181,6 +213,11 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
             }
         }
     }
+}
+
+/** What can be done with an installed game's files, each on its own screen. */
+private enum class PcOption(val title: Int, val icon: ImageVector) {
+    SAVES(R.string.section_saves, DownloadIcon), CHEATS(R.string.section_cheats, StarIcon), MODS(R.string.section_mods, ShelfIcon)
 }
 
 /** Over the whole screen, with a way out. */

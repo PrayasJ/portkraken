@@ -278,6 +278,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
         app.pcMods.forget(key)
         app.ownCheats.forget(key)
         if (key.startsWith("${FileSource.OWN.id}:")) app.ownGames.forget(key.substringAfter(':'))
+        io.github.prayasj.portkraken.ui.disableShortcut(app, key)
         scope.launch {
             if (dir != null && dir.parentFile == root()) app.pcMover.delete(dir)
             fetching.withLock { parts.tidy(_games.value.keys.flatMapTo(HashSet()) { wanted(it, listed(it, app.gameInfos.infos.value[it]?.steam ?: 0), true) }) }

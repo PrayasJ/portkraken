@@ -133,6 +133,7 @@ open class PortKrakenApplication : Application(), SingletonImageLoader.Factory {
         // A Windows game runs in a process of its own, which needs nothing of the library.
         if (processName().endsWith(":wine")) {
             io.github.prayasj.portkraken.ui.lookOfSessions(getString(R.string.app_name))
+            app.amphora.sdk.SessionAdvice.onFailure = ::antiCheatNote
             return
         }
         UpdateCheckWorker.schedule(this)

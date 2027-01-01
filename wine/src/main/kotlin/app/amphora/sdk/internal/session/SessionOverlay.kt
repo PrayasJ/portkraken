@@ -50,6 +50,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -123,6 +125,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import app.amphora.sdk.R
+import app.amphora.sdk.SessionAdvice
 import app.amphora.sdk.internal.driver.PictureChoice
 import app.amphora.sdk.internal.window.ScaleMode
 import app.amphora.sdk.internal.window.TouchMode
@@ -424,12 +427,19 @@ private fun BootScreen(
     var showLog by rememberSaveable { mutableStateOf(false) }
     val logVisible = failed || showLog
     val artwork = rememberBootArtwork(ui)
+    // More than is shown is read, so that the driver's repeated notices don't crowd out the rest.
     val log =
         if (logVisible) {
-            rememberLogTail(ui.logFile, lines = 48, pollMs = if (failed) 1_000L else 400L)
+            rememberLogTail(ui.logFile, lines = 400, pollMs = if (failed) 1_000L else 400L)
         } else {
             emptyList()
         }
+    val context = LocalContext.current
+    val note = remember(failed, ui.title, ui.exePath) {
+        if (failed) SessionAdvice.onFailure?.invoke(context, ui.title, ui.exePath) else null
+    }
+    val failure = ui.failure
+    val explained = if (note == null) failure else "${failure ?: stringResource(R.string.amphora_stage_failed)}\n\n$note"
     val ambientGlow =
         if (failed) {
             colors.danger
@@ -558,9 +568,10 @@ private fun BootScreen(
                                         horizontalArrangement = Arrangement.spacedBy(if (logVisible) 24.dp else 36.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        BootAnchor(ui, seed, artwork, coverWidth, onAnchor)
+                                        // On a phone on its side the failure needs the cover's room.
+                                        if (!(failed && small)) BootAnchor(ui, seed, artwork, coverWidth, onAnchor)
                                         BootStatus(
-                                            ui = ui,
+                                            ui = ui.copy(failure = explained),
                                             steps = steps,
                                             logLines = log,
                                             showLog = showLog,
@@ -595,7 +606,7 @@ private fun BootScreen(
                                             lines = log,
                                             title = ui.title,
                                             runtime = ui.runtime,
-                                            failure = ui.failure,
+                                            failure = explained,
                                             failed = failed,
                                             live = !failed && !ready,
                                             modifier = Modifier.width(logWidth).fillMaxHeight(),
@@ -620,7 +631,7 @@ private fun BootScreen(
                             ) {
                                 BootAnchor(ui, seed, artwork, coverWidth, onAnchor)
                                 BootStatus(
-                                    ui = ui,
+                                    ui = ui.copy(failure = explained),
                                     steps = steps,
                                     logLines = log,
                                     showLog = showLog,
@@ -646,7 +657,7 @@ private fun BootScreen(
                                         lines = log,
                                         title = ui.title,
                                         runtime = ui.runtime,
-                                        failure = ui.failure,
+                                        failure = explained,
                                         failed = failed,
                                         live = !failed && !ready,
                                         modifier = Modifier.fillMaxSize().bootItem(motion, 4),
@@ -795,6 +806,7 @@ private fun emberPath(r: Rect, corner: Float): Path = Path().apply {
     close()
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BootStatus(
     ui: SessionUi,
@@ -858,7 +870,8 @@ private fun BootStatus(
                 ready -> steps.size
                 else -> steps.indexOf(ui.stage)
             }
-        Column(Modifier.bootItem(motion, 2)) {
+        // After a failure the steps say nothing, and a small screen needs their room for the reason.
+        if (!(failed && small)) Column(Modifier.bootItem(motion, 2)) {
             steps.forEachIndexed { index, step ->
                 val stepState =
                     when {
@@ -882,7 +895,10 @@ private fun BootStatus(
                     color = colors.danger,
                 )
                 Spacer(Modifier.height(if (small) 8.dp else 20.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     AmphoraButton(
                         stringResource(R.string.amphora_btn_close),
                         onClick = actions::close,
@@ -983,6 +999,8 @@ private fun LogPanel(
     val shape = MaterialTheme.shapes.small
     val scroll = rememberScrollState()
     var copied by remember { mutableStateOf(false) }
+    // The copied log keeps every line; only the screen leaves the notices out.
+    val shown = remember(lines) { shownLogLines(lines) }
 
     LaunchedEffect(copied) {
         if (copied) {
@@ -992,8 +1010,8 @@ private fun LogPanel(
     }
 
     // Auto-follow the tail unless the user scrolled up to read earlier lines.
-    LaunchedEffect(lines.size, lines.lastOrNull()) {
-        if (lines.isNotEmpty() && (!scroll.canScrollForward || scroll.maxValue - scroll.value < 80)) {
+    LaunchedEffect(shown.size, shown.lastOrNull()) {
+        if (shown.isNotEmpty() && (!scroll.canScrollForward || scroll.maxValue - scroll.value < 80)) {
             scroll.scrollTo(scroll.maxValue)
         }
     }
@@ -1033,7 +1051,7 @@ private fun LogPanel(
                 .border(1.dp, if (failed) colors.danger.copy(alpha = 0.28f) else colors.hairline, shape)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
         ) {
-            if (lines.isEmpty()) {
+            if (shown.isEmpty()) {
                 Text(
                     stringResource(R.string.amphora_log_waiting),
                     style = Amphora.type.monoSmall,
@@ -1049,7 +1067,7 @@ private fun LogPanel(
                             .verticalScroll(scroll),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        lines.forEach { line ->
+                        shown.forEach { line ->
                             Text(
                                 text = line,
                                 style = Amphora.type.monoSmall,
@@ -1062,6 +1080,10 @@ private fun LogPanel(
         }
     }
 }
+
+/** The log's end as the failure and boot screens show it. */
+internal fun shownLogLines(lines: List<String>): List<String> =
+    lines.filterNot { "ATTENTION: default value of option" in it && "overridden by environment" in it }.takeLast(48)
 
 @Composable
 private fun logLineColor(line: String, highlightErrors: Boolean): Color {

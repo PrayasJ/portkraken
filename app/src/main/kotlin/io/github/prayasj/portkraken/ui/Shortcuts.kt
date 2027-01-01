@@ -36,7 +36,14 @@ internal suspend fun pinShortcut(context: Context, port: Port, packageName: Stri
 internal suspend fun pinShortcut(context: Context, game: PcGame, covers: List<String>) {
     val icon = cover(context, covers)?.let(Icon::createWithAdaptiveBitmap) ?: Icon.createWithResource(context, R.mipmap.ic_launcher)
     val info = ShortcutInfo.Builder(context, "pc-${game.key}").setShortLabel(game.title.ifBlank { "PC" }).setIcon(icon).setIntent(PlayActivity.pcIntent(context, game.key)).build()
+    // One disabled when the game was deleted works again.
+    runCatching { manager(context)?.enableShortcuts(listOf(info.id)) }
     runCatching { manager(context)?.requestPinShortcut(info, null) }
+}
+
+/** A deleted PC game's shortcut: Android lets no app take it off the home screen, only disable it. */
+internal fun disableShortcut(context: Context, key: String) {
+    runCatching { manager(context)?.disableShortcuts(listOf("pc-$key"), context.getString(R.string.shortcut_game_deleted)) }
 }
 
 private suspend fun cover(context: Context, urls: List<String>): Bitmap? {

@@ -33,6 +33,11 @@ public data class DeviceInfo(
     val storageTotal: Long,
     val abis: List<String>,
 ) {
+    /** One line for a session's log, so that a shared log says what it ran on. */
+    public fun logLine(): String = "$manufacturer $model · ${soc ?: "unknown chip"} · ${gpu ?: "unknown GPU"} · " +
+        "Android $android (API $sdk) · kernel $kernel · ${pageSize / 1024} KB pages · " +
+        "${totalRam shr 20} MB RAM · ${storageFree shr 30} GB free"
+
     /** D4: Adreno 7xx/8xx only; 8xx and device-verified 7xx (730/735/740/750) are Supported. */
     val support: Support
         get() =

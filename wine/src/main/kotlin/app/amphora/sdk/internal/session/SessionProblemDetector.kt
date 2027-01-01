@@ -69,9 +69,11 @@ internal object SessionProblemDetector {
                 am.getHistoricalProcessExitReasons(context.packageName, pid, 1)
                     .firstOrNull { it.pid == pid }
                     ?: return null
-            val problem = detectFromExitReason(info.reason) ?: return null
-            log?.invoke("process exit reason: ${reasonName(info.reason)} (pid $pid)")
-            problem
+            log?.invoke(
+                "process exit reason: ${reasonName(info.reason)} (pid $pid, status ${info.status}" +
+                    info.description?.let { ", $it" }.orEmpty() + ")",
+            )
+            detectFromExitReason(info.reason)
         } catch (e: RuntimeException) {
             AmphoraLog.w("cannot read ApplicationExitInfo for pid $pid", e)
             null
@@ -82,6 +84,12 @@ internal object SessionProblemDetector {
         ApplicationExitInfo.REASON_LOW_MEMORY -> "LOW_MEMORY"
         ApplicationExitInfo.REASON_CRASH_NATIVE -> "CRASH_NATIVE"
         ApplicationExitInfo.REASON_ANR -> "ANR"
+        ApplicationExitInfo.REASON_EXIT_SELF -> "EXIT_SELF"
+        ApplicationExitInfo.REASON_SIGNALED -> "SIGNALED"
+        ApplicationExitInfo.REASON_CRASH -> "CRASH"
+        ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "EXCESSIVE_RESOURCE_USAGE"
+        ApplicationExitInfo.REASON_USER_REQUESTED -> "USER_REQUESTED"
+        ApplicationExitInfo.REASON_OTHER -> "OTHER"
         else -> reason.toString()
     }
 

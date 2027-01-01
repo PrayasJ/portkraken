@@ -604,6 +604,7 @@ private fun BootScreen(
                                         Spacer(Modifier.width(28.dp))
                                         LogPanel(
                                             lines = log,
+                                            logFile = ui.logFile,
                                             title = ui.title,
                                             runtime = ui.runtime,
                                             failure = explained,
@@ -655,6 +656,7 @@ private fun BootScreen(
                                 ) {
                                     LogPanel(
                                         lines = log,
+                                        logFile = ui.logFile,
                                         title = ui.title,
                                         runtime = ui.runtime,
                                         failure = explained,
@@ -909,7 +911,7 @@ private fun BootStatus(
                         AmphoraButton(
                             stringResource(if (copied) R.string.amphora_log_copied else R.string.amphora_btn_copy_log),
                             onClick = {
-                                copyLogPayload(context, ui.title, ui.runtime, ui.failure, logLines)
+                                copyLogPayload(context, ui.title, ui.runtime, ui.failure, logLines, ui.logFile)
                                 copied = true
                             },
                             kind = ButtonKind.Secondary,
@@ -993,6 +995,7 @@ private fun LogPanel(
     failed: Boolean,
     live: Boolean,
     modifier: Modifier,
+    logFile: File? = null,
 ) {
     val colors = Amphora.colors
     val context = LocalContext.current
@@ -1031,7 +1034,7 @@ private fun LogPanel(
                 AmphoraButton(
                     stringResource(if (copied) R.string.amphora_log_copied else R.string.amphora_btn_copy_log),
                     onClick = {
-                        copyLogPayload(context, title, runtime, failure, lines)
+                        copyLogPayload(context, title, runtime, failure, lines, logFile)
                         copied = true
                     },
                     kind = ButtonKind.Ghost,
@@ -1104,11 +1107,14 @@ private fun logLineColor(line: String, highlightErrors: Boolean): Color {
     }
 }
 
-private fun copyLogPayload(context: Context, title: String, runtime: String, failure: String?, logLines: List<String>) {
+private fun copyLogPayload(context: Context, title: String, runtime: String, failure: String?, logLines: List<String>, logFile: File?) {
+    // The boot screen only has the log's end; what the game ran on is near its start.
+    val device = runCatching { logFile?.useLines { lines -> lines.take(400).firstOrNull { it.startsWith("amphora: device ") } } }.getOrNull()
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
     val payload = buildString {
         appendLine("$title · $runtime")
         failure?.let { appendLine(it) }
+        device?.let { appendLine(it) }
         appendLine()
         logLines.forEach { appendLine(it) }
     }

@@ -1,5 +1,6 @@
 package app.amphora.sdk.session
 
+import app.amphora.sdk.engine.DeviceProbe
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.ActivityOptions
@@ -418,6 +419,7 @@ public class SessionController internal constructor(
             val log = SessionLog(File(finalSpec.logFile))
             log.start()
             log.header(finalSpec, plan.config, plan.warnings)
+            context?.let { runCatching { DeviceProbe.probe(it, paths.root).logLine() }.getOrNull() }?.let { log.line("device $it") }
             replayOutcome?.let { r ->
                 if (r.ran) {
                     log.line(

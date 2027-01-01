@@ -729,11 +729,15 @@ class WindowsGames(private val app: PortKrakenApplication) {
         }
     }
 
+    /** Whether [game] was ever started here, or ran. */
+    fun tried(game: PcGame): Boolean = mine.getBoolean("$TRIED${game.key}", false) || mine.getBoolean("$RAN${game.key}", false)
+
     /** Opens the game. */
     suspend fun play(activity: Activity, game: PcGame, program: String): Boolean {
         val dir = _games.value[game.key]?.dir ?: return false
         if (app.pcMover.moving(game.key)) return false
         val sdk = _native.value ?: return false
+        mine.edit().putBoolean("$TRIED${game.key}", true).apply()
         // One is still running, only its screen is gone: back to it, and nothing of its Windows folder is touched.
         if (sdk.sessions.resume()) return true
         // The store's saves come first: a new install starts with them.
@@ -958,6 +962,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
         private const val HOT_DAYS_MS = 3 * 24 * 60 * 60_000L
         private const val HEAT_MS = 5 * 60_000L
         private const val RAN = "ran:"
+        private const val TRIED = "tried:"
         private const val LINKED = "linked:"
         private const val NEEDS = "needs:"
         private const val NET_ASKED = "net:"

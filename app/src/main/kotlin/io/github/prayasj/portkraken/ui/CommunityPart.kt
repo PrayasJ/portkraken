@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.prayasj.portkraken.PortKrakenApplication
 import io.github.prayasj.portkraken.R
 import io.github.prayasj.portkraken.core.stats.ChipGame
@@ -35,6 +36,12 @@ internal fun CommunityPart(game: PcGame, here: Boolean) {
     val found by produceState<ChipGame?>(null, game.key) { value = app.stats.chipGame(game) }
     var said by remember(game.key) { mutableStateOf(app.stats.saidFailed(game)) }
     var telling by remember { mutableStateOf(false) }
+    // Only a game that was started can have failed; asked again on the way back from it.
+    var tried by remember(game.key) { mutableStateOf(false) }
+    LifecycleResumeEffect(game.key) {
+        tried = app.windowsGames.tried(game)
+        onPauseOrDispose { }
+    }
     Column(verticalArrangement = Arrangement.Top) {
         found?.let { others ->
             val worked = others.reports - others.failed
@@ -45,7 +52,7 @@ internal fun CommunityPart(game: PcGame, here: Boolean) {
                 Text(pluralStringResource(R.plurals.com_failed, others.failed, others.failed), style = MaterialTheme.typography.bodySmall, color = p.muted)
             }
         }
-        if (here && app.stats.known(game)) {
+        if (here && tried && app.stats.known(game)) {
             TextButton(
                 onClick = {
                     said = true

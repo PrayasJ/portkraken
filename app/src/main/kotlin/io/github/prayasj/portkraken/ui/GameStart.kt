@@ -12,6 +12,6 @@ internal fun lookOfSessions(name: String) {
     EngineLook.font = Rubik
     EngineLook.mark = { modifier ->
         val clock = rememberClock()
-        BoxWithConstraints(modifier) { Kraken(maxWidth, Color(0xFF7A55E6), Color.Black) { swimming(clock.value) } }
+        BoxWithConstraints(modifier) { Kraken(maxWidth, Color(0xFFA020FF), Color.Black) { swimming(clock.value) } }
     }
 }

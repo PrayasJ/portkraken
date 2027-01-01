@@ -426,4 +426,6 @@
     <string name="library_tab">Library</string>
     <string name="activity_tab">Activity</string>
     <string name="library_pc_hint">Filters, free games, add your own</string>
+    <string name="library_grid">Show as covers</string>
+    <string name="library_rows">Show as rows</string>
 </resources>

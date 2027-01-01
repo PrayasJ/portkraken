@@ -202,8 +202,6 @@ fun PortKrakenApp(
                         AppSection.PC -> {
                             BackHandler { section = AppSection.PORTS }
                             screens.SaveableStateProvider(section.name) {
-                                // The PC games are a part of the library now: back returns to it.
-                                BackHandler { section = AppSection.PORTS }
                                 PcGamesScreen(state, onBack = { section = AppSection.PORTS })
                             }
                         }

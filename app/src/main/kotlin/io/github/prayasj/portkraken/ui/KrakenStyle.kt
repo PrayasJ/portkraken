@@ -1,6 +1,7 @@
 package io.github.prayasj.portkraken.ui
 
 
+import androidx.compose.material.icons.automirrored.filled.List
 import io.github.prayasj.portkraken.core.library.PcSort
 import io.github.prayasj.portkraken.core.catalog.PortSort
 import androidx.compose.foundation.layout.ColumnScope
@@ -189,12 +190,17 @@ internal fun KrakenLibrary(ui: LibraryUi) {
     // What a press does is read when it happens, so a new selection redraws two covers and not all.
     val latest = rememberUpdatedState(ui)
     val gridState = rememberLazyGridState()
+    val context = LocalContext.current
+    // Covers in a grid, or one game to a row; the choice is kept.
+    val look = remember(context) { context.getSharedPreferences("library_look", android.content.Context.MODE_PRIVATE) }
+    var rows by remember { mutableStateOf(look.getBoolean("rows", false)) }
     val openPcScreen = LocalOpenPc.current
-    // A PC game's page opens over the library, which stays where it was.
+    // A PC game's page opens in a window over the library, which so keeps its place and the gamepad's.
     var openPc by rememberSaveable { mutableStateOf<String?>(null) }
     ui.pc.firstOrNull { it.key == openPc }?.let { game ->
-        PcGamePage(game, ui.pcInfos[game.key], onTag = { openPc = null; openPcScreen() }) { openPc = null }
-        return
+        Dialog(onDismissRequest = { openPc = null }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            PcGamePage(game, ui.pcInfos[game.key], onTag = { openPc = null; openPcScreen() }) { openPc = null }
+        }
     }
     // Ports and PC games in one list: by name when the ports are, after them otherwise.
     val entries: List<Any> = remember(ui.items, ui.pc, ui.sort) {
@@ -302,16 +308,52 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                                     Text("${entries.size}", style = MaterialTheme.typography.titleMedium, color = p.muted, modifier = Modifier.padding(start = 10.dp))
                                 }
                                 SortButton(ui.sort, ui.onSort, p.text)
+                                IconButton(onClick = { rows = !rows; look.edit().putBoolean("rows", rows).apply() }, modifier = Modifier.padding(start = 8.dp).focusRing(KeyShape)) {
+                                    Icon(if (rows) GridIcon else Icons.AutoMirrored.Filled.List, contentDescription = stringResource(if (rows) R.string.library_grid else R.string.library_rows))
+                                }
                             }
                         }
-                        itemsIndexed(entries, key = { _, it -> if (it is PortItem) it.port.id else (it as PcGame).key }) { index, entry ->
-                            if (entry is PortItem) KrakenCover(latest, entry, coverMark(ui, entry), ui.isFavorite(entry), shelf == null && entry == ui.selected, Modifier.onFocusChanged { if (it.hasFocus) onShelf = null }.riseIn(index, entering && index < 16))
-                            else if (entry is PcGame) GameTile(entry, ui.pcInfos[entry.key], PcSort.NAME, entry.key in ui.pcWhole, Modifier.onFocusChanged { if (it.hasFocus) onShelf = null }) { openPc = entry.key }
+                        itemsIndexed(
+                            entries,
+                            key = { _, it -> if (it is PortItem) it.port.id else (it as PcGame).key },
+                            span = { _, _ -> GridItemSpan(if (rows) maxLineSpan else 1) },
+                        ) { index, entry ->
+                            val here = Modifier.onFocusChanged { if (it.hasFocus) onShelf = null }
+                            when {
+                                entry is PortItem && rows -> GameRow(
+                                    entry.port.title, platformName(entry.port.originalPlatform), ui.statuses[entry.port.id].let { it != null && it != PortStatus.NotInstalled },
+                                    { PortCover(entry.port, Modifier.width(44.dp)) }, if (shelf == null && entry == ui.selected) here.focusRequester(ui.focusTarget) else here,
+                                ) { ui.onOpen(entry) }
+                                entry is PortItem -> KrakenCover(latest, entry, coverMark(ui, entry), ui.isFavorite(entry), shelf == null && entry == ui.selected, here.riseIn(index, entering && index < 16))
+                                entry is PcGame && rows -> GameRow(
+                                    entry.title, storeName(entry.source), entry.key in ui.pcWhole, { PcCover(entry, ui.pcInfos[entry.key], Modifier.width(44.dp)) }, here,
+                                ) { openPc = entry.key }
+                                entry is PcGame -> GameTile(entry, ui.pcInfos[entry.key], PcSort.NAME, entry.key in ui.pcWhole, here) { openPc = entry.key }
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/** One game as a row: its cover small, its name, where it is from and whether it is on the device. */
+@Composable
+private fun GameRow(name: String, from: String, installed: Boolean, cover: @Composable () -> Unit, modifier: Modifier, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    Row(
+        modifier.fillMaxWidth().consoleRing(focused, p.corner).background(p.surface, CardShape).clickable(interaction, null, role = Role.Button, onClick = onClick).padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        cover()
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.titleMedium, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(from, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1)
+        }
+        if (installed) Tag(stringResource(R.string.pcf_installed), color = p.installed, textColor = p.onInstalled)
     }
 }
 
@@ -635,7 +677,6 @@ internal fun KrakenSkeleton() {
     }
 }
 
-/** A game's page: its art across the top, the cover over it, the actions beside, and tabs below. */
 /** The three tabs of a game's page. */
 internal enum class PageTab(val label: Int) { PLAY(R.string.tab_play), GAME(R.string.tab_game), MORE(R.string.tab_more) }
 
@@ -727,6 +768,7 @@ internal fun ArtScreen(game: String, name: String, art: @Composable (Modifier) -
     }
 }
 
+/** A game's page: its art across the top, the cover over it, the actions beside, and tabs below. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Unit, onFavorite: () -> Unit, onShare: () -> Unit) {

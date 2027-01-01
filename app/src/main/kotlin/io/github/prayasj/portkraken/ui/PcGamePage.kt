@@ -1,5 +1,6 @@
 package io.github.prayasj.portkraken.ui
 
+import io.github.prayasj.portkraken.core.wand.WandGame
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.prayasj.portkraken.core.library.SharedPcSettings
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -141,20 +142,36 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
         Column(Modifier.padding(horizontal = side).padding(bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
             val installed by app.windowsGames.games.collectAsStateWithLifecycle()
             val jobs by app.gameDownloads.items.collectAsStateWithLifecycle()
-            val wand by app.wand.login.collectAsStateWithLifecycle()
             // The options that work on the game's files, once those are all here.
             val ready = game.key in installed && app.windowsGames.whole(game.key, jobs)
-            var picked by rememberSaveable(game.key) { mutableStateOf(if (ready) PageTab.PLAY else PageTab.GAME) }
+            // A row is shown only when its screen has something to draw: these are what the cards ask.
+            val plain = ready && app.ownGames.of(game)?.installer?.isNotEmpty() != true
+            val modded = plain && !remember(game.key) { app.windowsGames.guarded(game) }
+            val own = game.key in installed && remember(game.key, info) { app.ownCheats.allowed(game) }
+            // Wand's trainer is shown before the game is installed too.
+            var offer by remember(game.key) { mutableStateOf<WandGame?>(null) }
+            LaunchedEffect(game.key, game.key in installed, info?.steam) { offer = app.wandTrainers.find(game) }
+            LaunchedEffect(game.key, plain, modded, own) {
+                if (plain) app.pcSaves.look(game)
+                if (modded) app.pcMods.look(game)
+                if (own) app.ownCheats.look(game)
+            }
+            val saves by app.pcSaves.status.collectAsStateWithLifecycle()
+            val shelves by app.pcMods.shelves.collectAsStateWithLifecycle()
+            val tables by app.ownCheats.all.collectAsStateWithLifecycle()
+            val rows = listOfNotNull(
+                PcOption.SAVES.takeIf { plain && saves[game.key] != null },
+                PcOption.CHEATS.takeIf { offer != null || own && tables[game.key] != null },
+                PcOption.MODS.takeIf { modded && shelves[game.key] != null },
+            )
+            var chosen by rememberSaveable(game.key) { mutableStateOf<PageTab?>(null) }
+            val picked = chosen ?: if (ready || rows.isNotEmpty()) PageTab.PLAY else PageTab.GAME
             var opened by rememberSaveable(game.key) { mutableStateOf<PcOption?>(null) }
-            KrakenTabs(PageTab.entries.map { stringResource(it.label) }, picked.ordinal, { picked = PageTab.entries[it] })
+            KrakenTabs(PageTab.entries.map { stringResource(it.label) }, picked.ordinal, { chosen = PageTab.entries[it] })
             if (picked == PageTab.PLAY) {
                 CloudCard(game)
-                if (ready) {
-                    val own = app.ownGames.of(game)?.installer?.isNotEmpty() != true
-                    val rows = PcOption.entries.filter { if (it == PcOption.CHEATS) wand != null || app.ownCheats.allowed(game) else own }
-                    if (rows.isNotEmpty()) LineGroup {
-                        rows.forEach { option -> GroupLine(stringResource(option.title), null, { LineIcon(option.icon) }, onClick = { opened = option }) }
-                    }
+                if (rows.isNotEmpty()) LineGroup {
+                    rows.forEach { option -> GroupLine(stringResource(option.title), null, { LineIcon(option.icon) }, onClick = { opened = option }) }
                 }
                 PlayReportCard(game)
             }

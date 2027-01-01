@@ -1,5 +1,8 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import app.amphora.sdk.pad.PadThemePicture
 import app.amphora.sdk.pad.PadTheme
@@ -151,8 +154,9 @@ fun SettingsDialog(ports: List<Port> = emptyList(), onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(28.dp),
             ) {
                 ScreenHeader(stringResource(R.string.settings_title), onBack = onDismiss)
+                StoreCards()
                 if (oneColumn) {
-                    Stores()
+                    Sources()
                     Downloads(onDismiss)
                     Look()
                     Controllers()
@@ -161,7 +165,7 @@ fun SettingsDialog(ports: List<Port> = emptyList(), onDismiss: () -> Unit) {
                     About()
                 } else Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(28.dp)) {
-                        Stores()
+                        Sources()
                         Downloads(onDismiss)
                         YourData(ports)
                     }
@@ -207,10 +211,10 @@ private fun Cells(columns: Int, count: Int, gap: Dp = 14.dp, cell: @Composable (
     }
 }
 
+/** The stores' accounts, as cards across the top of the page. */
 @Composable
-private fun Stores() {
+private fun StoreCards() {
     val p = LocalPalette.current
-    val rows = sourceRows()
     var open by remember { mutableStateOf<SourcePane?>(null) }
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) {
@@ -219,21 +223,41 @@ private fun Stores() {
         runCatching { first.requestFocus() }
     }
     open?.let { GameSourcesDialog(start = it) { open = null } }
-    val stores = rows.filter { it.pane == SourcePane.STEAM || it.pane == SourcePane.GOG || it.pane == SourcePane.EPIC }
+    val stores = sourceRows().filter { it.pane in STORES }
     Part(0, stringResource(R.string.settings_section_games)) {
-        LineGroup {
-            stores.forEachIndexed { i, row ->
-                val told = if (row.expired) row.status else row.stats.lastOrNull()?.let { (n, what) -> "$n $what" } ?: row.status
-                GroupLine(row.title, told, { SourceMark(row.pane, 40.dp) }, if (i == 0) Modifier.focusRequester(first) else Modifier, onClick = { open = row.pane }) {
-                    // Only what is still to be done stands out.
-                    if (row.on && !row.expired) Chevron()
-                    else Text(stringResource(if (row.expired) R.string.settings_sign_in_again else R.string.key_connect), style = MaterialTheme.typography.labelLarge, color = p.onAccent,
-                        modifier = Modifier.background(p.accent, ChipShape).padding(horizontal = 14.dp, vertical = 9.dp))
+        Cells(stores.size, stores.size, 8.dp) { i, modifier ->
+            val row = stores[i]
+            val ready = row.on && !row.expired
+            Column(
+                modifier.then(if (i == 0) Modifier.focusRequester(first) else Modifier).pressable { open = row.pane }
+                    .background(p.surface, RoundedCornerShape(20.dp)).border(1.dp, p.raisedEdge, RoundedCornerShape(20.dp))
+                    .padding(horizontal = 6.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                SourceMark(row.pane, 36.dp)
+                Text(row.title, style = MaterialTheme.typography.titleSmall, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                row.stats.firstOrNull()?.let { (n, what) ->
+                    Text("$n $what", style = MaterialTheme.typography.bodySmall, color = p.muted, textAlign = TextAlign.Center, maxLines = 2)
                 }
+                Text(
+                    stringResource(if (ready) R.string.settings_connected else if (row.expired) R.string.settings_sign_in_again else R.string.key_connect),
+                    style = MaterialTheme.typography.labelSmall, color = p.onAccent, textAlign = TextAlign.Center,
+                    modifier = Modifier.background(if (ready) p.secondary else p.accent, CircleShape).padding(horizontal = 8.dp, vertical = 3.dp),
+                )
             }
         }
-        LineGroup { (rows - stores.toSet()).forEach { row -> GroupLine(row.title, row.status, { SourceMark(row.pane, 40.dp) }, onClick = { open = row.pane }) } }
     }
+}
+
+private val STORES = setOf(SourcePane.STEAM, SourcePane.GOG, SourcePane.EPIC)
+
+/** The other places games come from. */
+@Composable
+private fun Sources() {
+    var open by remember { mutableStateOf<SourcePane?>(null) }
+    open?.let { GameSourcesDialog(start = it) { open = null } }
+    val others = sourceRows().filter { it.pane !in STORES }
+    LineGroup { others.forEach { row -> GroupLine(row.title, row.status, { SourceMark(row.pane, 40.dp) }, onClick = { open = row.pane }) } }
 }
 
 /** An on/off setting: a line with a switch at its end. */

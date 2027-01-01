@@ -436,4 +436,5 @@
         <item quantity="other">%1$d ports have an update</item>
     </plurals>
     <string name="shelf_games">All games</string>
+    <string name="activity_storage_hint">What each game takes up</string>
 </resources>

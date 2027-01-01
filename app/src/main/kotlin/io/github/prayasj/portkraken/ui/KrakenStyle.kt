@@ -1029,6 +1029,17 @@ internal fun DoneMark(size: Dp = 40.dp) {
     }
 }
 
+/** Where else Activity leads. */
+@Composable
+private fun ActivityLinks(modifier: Modifier = Modifier) {
+    val openStorage = LocalOpenStorage.current
+    val openPc = LocalOpenPc.current
+    LineGroup(modifier) {
+        GroupLine(stringResource(R.string.storage_title), stringResource(R.string.activity_storage_hint), { LineIcon(BoxIcon) }, onClick = openStorage)
+        GroupLine(stringResource(R.string.pc_title), stringResource(R.string.library_pc_hint), { LineIcon(PcIcon) }, onClick = openPc)
+    }
+}
+
 /** What is downloading now and what has a new version, all in one place. */
 @Composable
 internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (PortItem) -> Unit) {
@@ -1059,9 +1070,7 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
     Column(Modifier.fillMaxSize().background(p.night).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        ScreenHeader(stringResource(R.string.downloads_title), Modifier.padding(horizontal = side, vertical = 8.dp), onBack = onBack.takeIf { !portrait }, focus = first) {
-            val openStorage = LocalOpenStorage.current
-            OutlinedButton(onClick = openStorage, modifier = Modifier.focusRing()) { Text(stringResource(R.string.storage_title)) }
+        ScreenHeader(stringResource(R.string.activity_tab), Modifier.padding(horizontal = side, vertical = 8.dp), onBack = onBack.takeIf { !portrait }, focus = first) {
             if (waiting.size > 1 || updatingAll) Button(onClick = { manager.updateAll(ports) }, enabled = !updatingAll, modifier = Modifier.focusRing()) {
                 if (updatingAll) {
                     CircularProgressIndicator(Modifier.size(22.dp), color = p.onAccent)
@@ -1072,6 +1081,7 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
         }
         if (installing.isEmpty() && copying.isEmpty() && finished.isEmpty() && waiting.isEmpty() && breaks.isEmpty()) {
             NothingHere(stringResource(R.string.downloads_none), Modifier.weight(1f))
+            ActivityLinks(Modifier.padding(horizontal = side).padding(bottom = 16.dp))
             return@Column
         }
         Column(
@@ -1166,6 +1176,7 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
                     }
                 }
             }
+            ActivityLinks()
         }
     }
 }

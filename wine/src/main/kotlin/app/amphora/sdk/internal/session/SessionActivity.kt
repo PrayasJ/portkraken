@@ -381,6 +381,8 @@ internal class SessionActivity : ComponentActivity() {
             override fun setScale(mode: ScaleMode) = SessionHost.setScale(mode)
 
             override fun setPicture(choice: PictureChoice) = SessionHost.setPicture(choice)
+            override fun setPauseAway(on: Boolean) = SessionHost.setPauseAway(on)
+            override fun setCoolDown(on: Boolean) = SessionHost.setCoolDown(on)
 
             override fun setPadProfile(profile: app.amphora.sdk.pad.PadProfile) = SessionHost.setPadProfile(profile)
 

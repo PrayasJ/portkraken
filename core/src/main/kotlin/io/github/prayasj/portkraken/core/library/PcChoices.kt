@@ -13,7 +13,7 @@ data class PcChoices(
     /** Whether the known fix is applied, where there is one. */
     val fix: Boolean = true,
     /** The most pictures a second, 0 for as many as the screen shows, or [STEADY]. */
-    val limit: Int = 0,
+    val limit: Int = USUAL_LIMIT,
     /** How much a game made with Unreal Engine draws, see [UnrealDetails]. */
     val details: Int = UnrealDetails.AUTO,
     /** Whether a picture smaller than the screen is enlarged sharply. */
@@ -31,6 +31,12 @@ data class PcChoices(
     /** Whether the emulator stops watching for a game rewriting its own code, which some old games crash with. */
     val crashFix: Boolean = false,
 ) {
+    /** As Android's Battery game mode asks: no faster than 30 a second, and the smallest of [sizes] unless a size was picked. */
+    fun saving(sizes: List<PcResolution>): PcChoices = copy(
+        limit = if (limit in 1..SAVING_LIMIT) limit else SAVING_LIMIT,
+        size = size.ifEmpty { sizes.lastOrNull()?.toString().orEmpty() },
+    )
+
     fun write(): String = json.encodeToString(serializer(), this)
 
     /** These choices with what was picked while the game ran, as the engine noted it: "sharp=true steady=false generate=false". */
@@ -46,6 +52,11 @@ data class PcChoices(
     companion object {
         /** The fastest rate the game holds, evenly spaced. */
         const val STEADY = -1
+
+        /** Smooth, and far less work than a screen that shows 120 or more asks for. */
+        const val USUAL_LIMIT = 60
+
+        private const val SAVING_LIMIT = 30
 
         const val STEAM_AUTO = -1
         const val STEAM_OFF = 0

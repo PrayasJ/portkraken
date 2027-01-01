@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PortKraken picks a game's size and speed itself, so Android should not shrink its picture or hold its speed. -->
+<!-- PortKraken picks a game's size and speed itself, so Android should not shrink its picture or hold its speed.
+     In Battery mode it starts PC games at 30 a second and the smallest size. -->
 <game-mode-config xmlns:android="http://schemas.android.com/apk/res/android"
-    android:supportsBatteryGameMode="false"
+    android:supportsBatteryGameMode="true"
     android:supportsPerformanceGameMode="true"
     android:allowGameDownscaling="false"
     android:allowGameFpsOverride="false" />

@@ -401,7 +401,7 @@
     <string name="pcs_size_help">Smaller is faster. Automatic starts at your screen\u2019s own size and goes smaller if the game runs slowly.</string>
     <string name="pcs_size_auto">Automatic (%1$s)</string>
     <string name="pcs_limit">Frame limit</string>
-    <string name="pcs_limit_help">A lower limit saves battery and keeps the device cooler. Steady finds the fastest even speed the game can hold.</string>
+    <string name="pcs_limit_help">A lower limit saves battery and keeps the device cooler; 60 is the usual one. Steady finds the fastest even speed the game can hold.</string>
     <string name="pcs_limit_none">As fast as the screen</string>
     <string name="pcs_limit_fps">%1$d FPS</string>
     <string name="pcs_limit_steady">Steady</string>

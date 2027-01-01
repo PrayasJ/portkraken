@@ -30,7 +30,7 @@ class SharedPcSettingsTest {
     @Test fun `only over what the player left alone, and only the picture`() {
         val mine = PcChoices(args = "-x", cheats = true)
         assertTrue(SharedPcSettings.untouched(mine))
-        assertFalse(SharedPcSettings.untouched(mine.copy(limit = 60)))
+        assertFalse(SharedPcSettings.untouched(mine.copy(limit = 0)))
         val now = one.over(mine, listOf(PcResolution(2880, 1840), PcResolution(1688, 1080), PcResolution(1252, 800)))
         assertEquals(mine.copy(size = "1688x1080", limit = PcChoices.STEADY, details = 2, generate = true), now)
     }

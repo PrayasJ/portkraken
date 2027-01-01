@@ -184,6 +184,10 @@ internal interface OverlayActions {
 
     fun setPicture(choice: PictureChoice)
 
+    fun setPauseAway(on: Boolean)
+
+    fun setCoolDown(on: Boolean)
+
     fun setPadProfile(profile: PadProfile)
 
     fun setHud(mode: HudMode)
@@ -1563,6 +1567,11 @@ private fun QuickTab(ui: SessionUi, actions: OverlayActions) {
         if (ui.canGenerate) {
             SwitchRow(R.string.amphora_menu_generate, R.string.amphora_menu_generate_hint, picture.generate) { actions.setPicture(picture.copy(generate = it)) }
         }
+    }
+
+    SwitchRow(R.string.amphora_menu_pause, R.string.amphora_menu_pause_hint, ui.pauseAway) { actions.setPauseAway(it) }
+    if (ui.pictureFilter) {
+        SwitchRow(R.string.amphora_menu_cool, R.string.amphora_menu_cool_hint, ui.coolDown) { actions.setCoolDown(it) }
     }
 
     Row(

@@ -37,9 +37,9 @@ internal object PictureFilter {
         }
     }
 
-    /** Counts at once, also while a game runs. [width] and [height] are the screen's, [refreshRate] the one it is at. */
-    fun set(choice: PictureChoice, width: Int, height: Int, refreshRate: Float) {
-        if (ready) configure(choice.sharp, choice.steady, choice.generate, width, height, refreshRate)
+    /** Counts at once, also while a game runs. [width] and [height] are the screen's, [refreshRate] the one it is at; [most] limits the pictures a second, 0 for no limit. */
+    fun set(choice: PictureChoice, width: Int, height: Int, refreshRate: Float, most: Int = 0) {
+        if (ready) configure(choice.sharp, choice.steady, choice.generate, width, height, refreshRate, most)
     }
 
     val generates: Boolean get() = ready && canGenerate()
@@ -59,7 +59,7 @@ internal object PictureFilter {
 
     private external fun hook(path: String): Boolean
 
-    private external fun configure(sharp: Boolean, steady: Boolean, generate: Boolean, width: Int, height: Int, hz: Float)
+    private external fun configure(sharp: Boolean, steady: Boolean, generate: Boolean, width: Int, height: Int, hz: Float, most: Int)
 
     private external fun canGenerate(): Boolean
 

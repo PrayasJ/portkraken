@@ -70,6 +70,7 @@ static int (*p_present_fence)( ASurfaceTransactionStats * );
 static atomic_bool sharp, steady, generate;
 static atomic_int screen_width, screen_height;
 static _Atomic float screen_hz;
+static atomic_int limit;  /* the most pictures a second, 0 for no such limit */
 static atomic_int made, held;  /* for the session: pictures made up so far, and the steady rate */
 
 /* One of our own pictures. */
@@ -617,10 +618,12 @@ static void my_ASurfaceTransaction_setBuffer( ASurfaceTransaction *transaction, 
 
     AHardwareBuffer_describe( buffer, &desc );
     middle = generate && !(gl_state > 0 && !extrapolate);
-    even = (steady || middle) && screen_hz > 0 && p_set_time;
+    even = (steady || middle || limit > 0) && screen_hz > 0 && p_set_time;
     if (even)
     {
-        int least = middle ? 2 : 1;
+        int least = middle ? 2 : 1, most = limit;
+        /* the fewest refreshes that keep under the limit */
+        if (most > 0 && (int)(screen_hz / most + 0.99) > least) least = (int)(screen_hz / most + 0.99);
         if (layer->pace_hz != screen_hz || layer->pace_least != least)
         {
             pace_start( &layer->pace, screen_hz, least );
@@ -829,8 +832,9 @@ JNIEXPORT jboolean JNICALL Java_app_amphora_sdk_internal_driver_PictureFilter_ho
 }
 
 JNIEXPORT void JNICALL Java_app_amphora_sdk_internal_driver_PictureFilter_configure( JNIEnv *env, jobject self, jboolean is_sharp,
-        jboolean is_steady, jboolean is_generate, jint width, jint height, jfloat hz )
+        jboolean is_steady, jboolean is_generate, jint width, jint height, jfloat hz, jint most )
 {
+    limit = most;
     sharp = is_sharp;
     steady = is_steady;
     generate = is_generate;

@@ -32,7 +32,8 @@ data class SharedPcSetting(
     /** [mine] with these; the picture's size is the one of [sizes] that is closest. */
     fun over(mine: PcChoices, sizes: List<PcResolution>): PcChoices = mine.copy(
         size = if (height == 0) "" else sizes.minByOrNull { abs(it.height - height) }?.toString().orEmpty(),
-        limit = limit, details = details, sharp = sharp, generate = generate,
+        // 0 is what was shared before there was a usual limit, so it says nothing.
+        limit = if (limit == 0) PcChoices.USUAL_LIMIT else limit, details = details, sharp = sharp, generate = generate,
     )
 
     companion object { private val ID = Regex("(steam|gog|epic):[0-9A-Za-z_-]{1,64}") }

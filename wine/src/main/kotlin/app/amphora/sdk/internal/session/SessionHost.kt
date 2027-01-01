@@ -1,5 +1,9 @@
 package app.amphora.sdk.internal.session
 
+import android.os.Build
+import android.os.PowerManager
+import android.os.PerformanceHintManager
+import android.app.ActivityManager
 import android.annotation.SuppressLint
 import android.content.Context
 import android.hardware.display.DisplayManager
@@ -124,6 +128,10 @@ internal enum class GamepadOpacity(val strength: Float, val label: String) {
 
 internal data class SessionUi(
     val title: String,
+    /** The game stops while it isn't on the screen. */
+    val pauseAway: Boolean = true,
+    /** The frame rate goes down before a hot device throttles. */
+    val coolDown: Boolean = true,
     val gameId: String? = null,
     val iconPath: String? = null,
     val exePath: String? = null,
@@ -314,8 +322,9 @@ internal object SessionHost : WindowTree.Events {
                     continue
                 }
                 still = 0
-                // A game held back by a limit says nothing about what a smaller picture would gain.
-                if (spec?.frameRate?.toIntOrNull() != null) continue
+                // A game held back by a low limit says nothing about what a smaller picture would gain.
+                // At 60 or more it still shows whether the game is smooth.
+                if (heatLimit > 0 || (spec?.frameRate?.toIntOrNull() ?: 60) < 60) continue
                 seen += fps
                 if (seen.size >= SPEED_LEAST && seen.size % 10 == 0) {
                     note(file, desktop, seen.sorted()[seen.size / 4])
@@ -377,6 +386,7 @@ internal object SessionHost : WindowTree.Events {
     @MainThread
     fun onActivityStarted() {
         activityStarted = true
+        resume()
         restPads()
     }
 
@@ -385,7 +395,103 @@ internal object SessionHost : WindowTree.Events {
         activityStarted = false
         restPads()
         exitStopped?.complete(Unit)
+        pauseSoon()
     }
+
+    private var pausing: Job? = null
+    private var paused: List<Int> = emptyList()
+
+    /** Stops the game's processes once it has been away a moment: a dialog or a turn of the screen is no reason. */
+    private fun pauseSoon() {
+        pausing?.cancel()
+        val spec = spec ?: return
+        pausing = scope.launch {
+            delay(PAUSE_AFTER_MS)
+            val ui = _ui.value ?: return@launch
+            if (activityStarted || !ui.pauseAway || ui.stage != Stage.Running) return@launch
+            val pids = withContext(Dispatchers.IO) { gamePids(spec) }
+            // It may have come back, or ended, while they were looked for.
+            if (activityStarted || _ui.value?.stage != Stage.Running) return@launch
+            GameProcesses.signal(pids, GameProcesses.SIGSTOP)
+            paused = pids
+            log?.line("paused ${pids.size} processes: the game is not on the screen")
+        }
+    }
+
+    private fun resume() {
+        pausing?.cancel()
+        pausing = null
+        if (paused.isEmpty()) return
+        GameProcesses.signal(paused, GameProcesses.SIGCONT)
+        log?.line("resumed ${paused.size} processes")
+        paused = emptyList()
+    }
+
+    private fun gamePids(spec: SessionSpec): List<Int> {
+        val own = appContext?.getSystemService(ActivityManager::class.java)?.runningAppProcesses.orEmpty().map { it.pid }
+        return WineProcesses.find(protectedPids = own.toSet() + Process.myPid(), prefixRoot = File(spec.prefixDir)).map { it.pid }
+    }
+
+    @MainThread
+    fun setPauseAway(on: Boolean) {
+        keep { putBoolean(KEY_PAUSE + _ui.value?.gameId, on) }
+        _ui.update { it?.copy(pauseAway = on) }
+    }
+
+    @MainThread
+    fun setCoolDown(on: Boolean) {
+        keep { putBoolean(KEY_COOL + _ui.value?.gameId, on) }
+        _ui.update { it?.copy(coolDown = on) }
+        if (!on) holdTo(0)
+    }
+
+    /** The limit that heat asks for now, 0 for none. */
+    private var heatLimit = 0
+    private var care: Job? = null
+
+    private fun holdTo(limit: Int) {
+        if (limit == heatLimit) return
+        heatLimit = limit
+        log?.line(if (limit == 0) "heat: no limit any more" else "heat: held to at most $limit a second")
+        applyPicture()
+    }
+
+    /** While the game runs: follows the device's heat, and tells Android how hard the game works. */
+    private fun takeCare(context: Context, spec: SessionSpec) {
+        care?.cancel()
+        val power = context.getSystemService(PowerManager::class.java)
+        val hints = FrameHints(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) context.getSystemService(PerformanceHintManager::class.java) else null,
+        ) { log?.line(it) }
+        val heat = HeatSteps()
+        care = scope.launch {
+            try {
+                var turn = 0
+                var pids = emptyList<Int>()
+                while (isActive) {
+                    delay(HINT_EVERY_MS)
+                    val ui = _ui.value ?: continue
+                    if (ui.stage != Stage.Running || !activityStarted) continue
+                    // Android answers about headroom at most about once a second.
+                    if (turn % HEAT_TURNS == 0 && ui.coolDown && power != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        holdTo(heat.look(power.currentThermalStatus, power.getThermalHeadroom(HEADROOM_AHEAD_S), screenRate() ?: 60f))
+                    }
+                    val fps = presentMetrics().fps
+                    val rate = listOfNotNull(spec.frameRate.toIntOrNull()?.toFloat(), heatLimit.takeIf { it > 0 }?.toFloat(), screenRate()).minOrNull() ?: 0f
+                    val ticks = withContext(Dispatchers.IO) {
+                        if (turn % HEAT_TURNS == 0) pids = gamePids(spec)
+                        GameProcesses.threadTicks(pids)
+                    }
+                    hints.look(ticks, fps, rate)
+                    turn++
+                }
+            } finally {
+                hints.close()
+            }
+        }
+    }
+
+    private fun screenRate(): Float? = appContext?.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)?.mode?.refreshRate
 
     @MainThread
     fun detach(surface: SurfaceHost) {
@@ -472,6 +578,9 @@ internal object SessionHost : WindowTree.Events {
                 syncAudioStack = syncAudioStack,
                 logFile = File(spec.logFile),
                 menuHandleVisible = menuHandleVisible,
+                // A game with Steam beside it would lose its connection while stopped.
+                pauseAway = kept.getBoolean(KEY_PAUSE + spec.gameId, spec.env["PROTON_DISABLE_LSTEAMCLIENT"] != "1"),
+                coolDown = kept.getBoolean(KEY_COOL + spec.gameId, true),
                 hudCorner = HudCorner.entries.firstOrNull { it.name == kept.getString(KEY_HUD_CORNER, null) } ?: HudCorner.TopRight,
                 gamepadScale = GamepadScale.entries.firstOrNull { it.name == kept.getString(KEY_PAD_SCALE, null) } ?: GamepadScale.Standard,
                 gamepadOpacity = GamepadOpacity.entries.firstOrNull { it.name == kept.getString(KEY_PAD_OPACITY, null) } ?: GamepadOpacity.Balanced,
@@ -502,6 +611,7 @@ internal object SessionHost : WindowTree.Events {
                 }
 
             spec.gameId?.let { measure(File(context.filesDir, "$SPEED_DIR/$it"), desktop) }
+            takeCare(app, spec)
 
             try {
                 withContext(Dispatchers.IO) { WineDriver.load(File(spec.unixLibDir)) }
@@ -863,7 +973,7 @@ internal object SessionHost : WindowTree.Events {
         val display = appContext?.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY) ?: return
         // Not the display's own refreshRate: that is what Android wants this app to draw at, 40 on a screen at 120.
         val mode = display.mode
-        PictureFilter.set(choice, maxOf(mode.physicalWidth, mode.physicalHeight), minOf(mode.physicalWidth, mode.physicalHeight), mode.refreshRate)
+        PictureFilter.set(choice, maxOf(mode.physicalWidth, mode.physicalHeight), minOf(mode.physicalWidth, mode.physicalHeight), mode.refreshRate, heatLimit)
     }
 
     @MainThread
@@ -1052,6 +1162,9 @@ internal object SessionHost : WindowTree.Events {
     fun end() {
         val spec = spec ?: return exit()
         val current = _ui.value ?: return exit()
+        // A stopped process can't close by itself.
+        resume()
+        care?.cancel()
         if (current.stage == Stage.Ending) return
         if (current.stage == Stage.Failed) return exit()
         if (current.virtualGamepad) {
@@ -1209,6 +1322,12 @@ internal object SessionHost : WindowTree.Events {
     private const val KEY_TRACKPAD_GUIDE_SHOWN = "trackpad_guide_shown"
     private const val KEY_MENU_HANDLE_VISIBLE = "menu_handle_visible"
     private const val KEY_HUD_OPACITY = "hud_opacity"
+    private const val KEY_PAUSE = "pause-away:"
+    private const val KEY_COOL = "cool-down:"
+    private const val PAUSE_AFTER_MS = 3_000L
+    private const val HINT_EVERY_MS = 1_000L
+    private const val HEAT_TURNS = 10
+    private const val HEADROOM_AHEAD_S = 10
     private const val KEY_HUD = "hud"
     private const val KEY_HUD_CORNER = "hud_corner"
     private const val KEY_SCALE = "scale:"

@@ -14,10 +14,11 @@ Fixes and features are batched; nothing is published until the maintainer says s
 
 ## To do
 
-- **Heat and performance**, in this order: default frame limit of 60 instead of the screen's fastest;
-  pause or slow a game in the background or with the screen off; measure what the sharp upscaling copy and
-  the HUD cost; step the frame limit down on thermal headroom; honour Android's Game Mode; check that games
-  get the fast cores; try performance hint sessions.
+- **Heat and performance.** Done: 60 as the usual limit, pause in the background, stepping the limit down
+  with heat, performance hints, Android's Battery game mode. Still to do: try them with real games (sound
+  after a pause, a game with Steam beside it, watts and heat over a long session); measure what the sharp
+  upscaling copy and the HUD cost; check that games get the fast cores; bring a paused game back when the
+  app is opened from its icon (today only the notification does).
 - **Cutscenes and controllers**: fix once there is a game that shows the problem (the engine already has
   FFmpeg and GStreamer).
 - **Engine release** with `rest-in-waiting-loops.patch`.

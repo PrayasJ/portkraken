@@ -1,5 +1,6 @@
 package io.github.prayasj.portkraken.sources
 
+import android.app.GameManager
 import io.github.prayasj.portkraken.core.library.PlayReport
 import io.github.prayasj.portkraken.core.download.DownloadOptions
 import io.github.prayasj.portkraken.core.download.DownloadPick
@@ -328,6 +329,9 @@ class WindowsGames(private val app: PortKrakenApplication) {
             runCatching { app.assets.open(name).bufferedReader().use { PcSettings.parse(it.readText()) } }.getOrDefault(PcSettings())
         }.reduce(PcSettings::plus)
     }
+
+    private fun savingBattery(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+        app.getSystemService(GameManager::class.java)?.gameMode == GameManager.GAME_MODE_BATTERY
 
     private val mine = app.getSharedPreferences("pc-choices", Context.MODE_PRIVATE)
 
@@ -793,10 +797,12 @@ class WindowsGames(private val app: PortKrakenApplication) {
         // The chip can do what these games use of level 12, but not all that belongs to it, and then says it has only 11.
         sdk.settings.setGame(entry, "d3d12.featureLevel", if (twelve) "12_1" else null)
         details(entry, dir, choices.details, told, twelve)
-        val size = PcResolution.parse(choices.size) ?: withContext(Dispatchers.IO) { sizeFor(entry.id, sizes(activity), told) }
-        sdk.settings.setGame(entry, SettingsCatalog.FRAME_RATE, choices.limit.takeIf { it in PcChoices.LIMITS }?.toString())
+        // Only this start: the game's own choices stay as they are.
+        val run = if (savingBattery()) choices.saving(sizes(activity)) else choices
+        val size = PcResolution.parse(run.size) ?: withContext(Dispatchers.IO) { sizeFor(entry.id, sizes(activity), told) }
+        sdk.settings.setGame(entry, SettingsCatalog.FRAME_RATE, run.limit.takeIf { it in PcChoices.LIMITS }?.toString())
         sdk.settings.setGame(entry, SettingsCatalog.SHARP, if (choices.sharp) "on" else null)
-        sdk.settings.setGame(entry, SettingsCatalog.STEADY, if (choices.limit == PcChoices.STEADY) "on" else null)
+        sdk.settings.setGame(entry, SettingsCatalog.STEADY, if (run.limit == PcChoices.STEADY) "on" else null)
         withContext(Dispatchers.IO) { PadProfile.set(app, entry.id, PadProfile.read(choices.pad)) }
         sdk.settings.setGame(entry, SettingsCatalog.GENERATE, if (choices.generate) "on" else null)
         sdk.settings.setGame(entry, SettingsCatalog.RESOLUTION, "custom")

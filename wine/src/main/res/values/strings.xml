@@ -549,4 +549,8 @@
     <string name="amphora_set_turnip_title">Turnip Debug Flags</string>
     <string name="amphora_set_turnip_summary">Comma-separated TU_DEBUG flags passed to Turnip.</string>
     <string name="amphora_set_turnip_rationale">For diagnosing GPU driver issues only.</string>
+    <string name="amphora_menu_pause">Pause when you leave</string>
+    <string name="amphora_menu_pause_hint">The game stops while you are in another app or the screen is off.</string>
+    <string name="amphora_menu_cool">Slow down when hot</string>
+    <string name="amphora_menu_cool_hint">Lowers the frame rate before the device slows itself.</string>
 </resources>

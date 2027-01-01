@@ -82,7 +82,7 @@ private val ConsoleDark = StylePalette(
     surface = Color(0xFF0E081D), raised = Color(0xFF1D0F3E), rail = Color(0xFF07040D),
     accentEdge = Color(0xFF5B0FA8), raisedEdge = Color(0xFF0E081D),
     railKey = Color(0xFF1D0F3E), railEdge = Color(0xFF0E081D),
-    alert = Color(0xFFFF3D81), onAlert = Color.White, scrim = Color.Black.copy(alpha = 0.76f),
+    alert = Color(0xFFFF3D81), onAlert = Color(0xFF2B0006), scrim = Color.Black.copy(alpha = 0.76f),
     accentText = Color(0xFFD28BFF),
 )
 

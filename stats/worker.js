@@ -1,7 +1,10 @@
 // PortKraken's install counts, play reports, problem reports, notices and fixes, on a Cloudflare Worker with a D1 database. See README.md.
-// No IP address is kept: Cloudflare says which country a request came from, and only that is stored.
+// No IP address is kept: Cloudflare says which country a request came from, and that is stored. A play report also gets
+// a code made from the address with the stats password, another one for each game, only to count who agrees.
 
 const MOST = 4096;
+/** How many have to have reported a game before it is said to anyone else. */
+const AGREE = 3;
 /** A problem report may carry the end of a log. */
 const MOST_BUG = 80_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -31,20 +34,35 @@ async function ping(sent, country, db) {
   return true;
 }
 
+/** The same for the same sender and game, and telling neither. Without a password nobody can be told apart. */
+async function sender(request, game, key) {
+  const address = request.headers.get("cf-connecting-ip") ?? "";
+  if (!key || !address) return "";
+  // A connection has a whole block of IPv6 addresses, so only the block counts.
+  const [head, tail] = address.split("::");
+  const parts = head.split(":");
+  if (tail !== undefined) parts.push(...Array(Math.max(0, 8 - parts.length - tail.split(":").filter(Boolean).length)).fill("0"), ...tail.split(":").filter(Boolean));
+  const block = address.includes(":") ? parts.slice(0, 4).map((p) => parseInt(p || "0", 16).toString(16)).join(":") : address;
+  const utf8 = new TextEncoder();
+  const secret = await crypto.subtle.importKey("raw", utf8.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signed = await crypto.subtle.sign("HMAC", secret, utf8.encode(`${game}\n${block}`));
+  return [...new Uint8Array(signed)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 // A game that didn't work has no frame rate, and may not have run for a second.
-async function report(sent, country, db) {
+async function report(sent, country, db, from) {
   const worked = sent.worked !== false;
   const fps = worked ? number(sent.fps, 1, 240) : 0;
   const seconds = worked ? number(sent.seconds, 1, 604800) : number(sent.seconds, 0, 604800) ?? 0;
   if (!GAME.test(sent.id) || fps === null || seconds === null) return false;
   await db.prepare(
-    `INSERT INTO reports (at, app, country, device, chip, android, memory, gpu, game, title, height, lim, details, sharp, generate, fps, slow, heat, seconds, worked)
-     VALUES (date('now'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO reports (at, app, country, device, chip, android, memory, gpu, game, title, height, lim, details, sharp, generate, fps, slow, heat, seconds, worked, sender)
+     VALUES (date('now'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(
     text(sent.app, 40), country, text(sent.device), text(sent.chip), number(sent.android, 1, 99), number(sent.memory, 0, 256),
     number(sent.gpu, 0, 9999), sent.id, text(sent.title, 120), number(sent.height, 0, 4320), number(sent.limit, -1, 240),
     number(sent.details, -1, 10), sent.sharp ? 1 : 0, sent.generate ? 1 : 0, fps, number(sent.slowFps, 0, 240),
-    number(sent.heat, 0, 150), seconds, worked ? 1 : 0,
+    number(sent.heat, 0, 150), seconds, worked ? 1 : 0, await from(sent.id),
   ).run();
   return true;
 }
@@ -72,21 +90,25 @@ async function port(kind, sent, country, db) {
 const json = (value, seconds) =>
   new Response(JSON.stringify(value), { headers: { "content-type": "application/json", "cache-control": `public, max-age=${seconds}` } });
 
-/** How each game went for others with this chip. */
+/** How each game went for others with this chip, each sender counted once. */
 async function chip(name, db) {
   const { results } = await db.prepare(
-    `SELECT game, count(*) AS reports, sum(worked = 0) AS failed, round(avg(CASE WHEN worked = 1 THEN fps END)) AS fps
-     FROM reports WHERE chip = ?1 GROUP BY game LIMIT 2000`,
+    `SELECT game, count(*) AS reports, sum(ran = 0) AS failed, round(avg(fps)) AS fps FROM (
+       SELECT game, max(worked) AS ran, avg(CASE WHEN worked = 1 THEN fps END) AS fps
+       FROM reports WHERE chip = ?1 AND sender <> '' GROUP BY game, sender
+     ) GROUP BY game HAVING count(*) >= ${AGREE} LIMIT 2000`,
   ).bind(name).all();
   return { games: Object.fromEntries(results.map((r) => [r.game, { reports: r.reports, failed: r.failed, fps: r.fps ?? 0 }])) };
 }
 
-/** For each game and Adreno chip, the picture settings most reports that worked agree on, as the app's own list is written. */
+/** For each game and Adreno chip, the picture settings most senders that got it working agree on, as the app's own list is written. */
 async function shared(db) {
   const { results } = await db.prepare(
-    `SELECT game, gpu, max(title) AS title, height, lim, details, sharp, generate, round(avg(fps)) AS fps, count(*) AS n
-     FROM reports WHERE worked = 1 AND gpu >= 100
-     GROUP BY game, gpu, height, lim, details, sharp, generate ORDER BY n DESC, fps DESC LIMIT 20000`,
+    `SELECT game, gpu, max(title) AS title, height, lim, details, sharp, generate, round(avg(fps)) AS fps, count(*) AS n FROM (
+       SELECT game, gpu, max(title) AS title, height, lim, details, sharp, generate, avg(fps) AS fps
+       FROM reports WHERE worked = 1 AND gpu >= 100 AND sender <> ''
+       GROUP BY game, gpu, height, lim, details, sharp, generate, sender
+     ) GROUP BY game, gpu, height, lim, details, sharp, generate HAVING count(*) >= ${AGREE} ORDER BY n DESC, fps DESC LIMIT 20000`,
   ).all();
   const first = new Map();
   for (const r of results) if (!first.has(`${r.game} ${r.gpu}`)) first.set(`${r.game} ${r.gpu}`, r);
@@ -160,7 +182,8 @@ export default {
         : about ? (sent, from, db) => port(about, sent, from, db) : null;
       if (!take) return new Response("Not found", { status: 404 });
       const sent = await body(request, take === bug ? MOST_BUG : MOST);
-      const kept = sent !== null && (await take(sent, country, env.DB));
+      const from = (game) => sender(request, game, env.STATS_KEY);
+      const kept = sent !== null && (await take(sent, country, env.DB, from));
       return new Response(null, { status: kept ? 204 : 400 });
     }
     if (request.method === "GET" && pathname === "/chip") return json(await chip(text(searchParams.get("name")), env.DB), 600);

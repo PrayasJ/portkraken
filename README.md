@@ -143,7 +143,7 @@ PortKraken tells you when a new version is available. Google Play Protect may sh
 - **Access:** the tokens the stores issue are encrypted and stay on your device.
 - **Installs:** the SHA-256 checksum and signature of each port are checked before it is installed.
 - **Counting:** if you agree when asked, the app sends a random number, its version, your device's model, graphics chip and Android version; the server adds the country and keeps no IP address. You can turn it off in Settings.
-- **Reports:** ratings, how a game ran, "didn't work" and problem reports are sent only when you press the button for them; a copy of port ratings and reports goes to PortKraken's server too. A log goes only if you add it, shown first, with names and addresses taken out as far as they can be found.
+- **Reports:** ratings, how a game ran, "didn't work" and problem reports are sent only when you press the button for them; a copy of port ratings and reports goes to PortKraken's server too. A log goes only if you add it, shown first, with names and addresses taken out as far as they can be found. To count how many agree, a how-it-ran or "didn't work" report is kept with a scrambled code made from your network address, different for each game; the address itself isn't kept.
 - **From our server:** what others with your graphics chip found, suggested settings, notices and signed game fixes. See [`stats/`](stats).
 - **Windows helpers:** the few small programs that run Steam beside a game and drive cheats are not in the app, because some virus scanners flag them. They are built from [`tools/`](tools), downloaded from this repository's releases when first needed, and only the exact expected files are used.
 

@@ -23,7 +23,7 @@ Fixes and features are batched; nothing is published until the maintainer says s
 - **Engine release** with `rest-in-waiting-loops.patch`.
 
 - **Android ending a game's processes**: notice it and tell the player how to lift the child-process limit.
-- **Our server** (`stats/`, deployed). Install counts and play reports are in. Written and deployed; still to be set up and
+- **Our server** (`stats/`, deployed). Install counts and play reports are in. A game's numbers and settings are handed out only once three senders agree. Written and deployed; still to be set up and
   tried on a device (fixes also need the maintainer's signing key):
   1. "Runs on your chip": frame rate and reports from others with the same chip, on a game's page.
   2. Best settings from reports, beside the hand-kept list.

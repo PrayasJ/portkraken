@@ -26,8 +26,10 @@ function d1() {
 }
 
 const env = () => ({ DB: d1(), STATS_KEY: "secret" });
-const post = (path, sent, country = "IN") => {
-  const request = new Request(`https://x${path}`, { method: "POST", body: typeof sent === "string" ? sent : JSON.stringify(sent) });
+const post = (path, sent, country = "IN", address = "203.0.113.1") => {
+  const request = new Request(`https://x${path}`, {
+    method: "POST", body: typeof sent === "string" ? sent : JSON.stringify(sent), headers: { "cf-connecting-ip": address },
+  });
   Object.defineProperty(request, "cf", { value: { country } });
   return request;
 };
@@ -63,18 +65,39 @@ test("the numbers need the password, and show text as text", async () => {
 
 const get = async (path, e) => (await worker.fetch(new Request(`https://x${path}`), e)).json();
 
+const ran = { id: "steam:220", title: "Game", chip: "Adreno (TM) 735", gpu: 735, fps: 50, seconds: 900, height: 720, limit: 60, sharp: true };
+const chipOf = (e) => get(`/chip?name=${encodeURIComponent(ran.chip)}`, e);
+const say = async (e, sent, address) => assert.equal((await worker.fetch(post("/report", sent, "IN", address), e)).status, 204);
+
 test("others with the chip learn what ran and what didn't, and which settings", async () => {
   const e = env();
-  const ran = { id: "steam:220", title: "Game", chip: "Adreno (TM) 735", gpu: 735, fps: 50, seconds: 900, height: 720, limit: 60, sharp: true };
-  for (const sent of [ran, { ...ran, fps: 60 }, { ...ran, height: 1080, fps: 30 }, { id: "steam:220", chip: ran.chip, gpu: 735, worked: false }]) {
-    assert.equal((await worker.fetch(post("/report", sent), e)).status, 204);
-  }
-  const chip = await get(`/chip?name=${encodeURIComponent(ran.chip)}`, e);
-  assert.deepEqual(chip.games["steam:220"], { reports: 4, failed: 1, fps: 47 });
+  await say(e, ran, "203.0.113.1");
+  await say(e, { ...ran, fps: 60 }, "203.0.113.2");
+  await say(e, { ...ran, fps: 55 }, "203.0.113.3");
+  await say(e, { ...ran, height: 1080, fps: 30 }, "203.0.113.4");
+  await say(e, { id: ran.id, chip: ran.chip, gpu: 735, worked: false }, "203.0.113.5");
+  assert.deepEqual((await chipOf(e)).games[ran.id], { reports: 5, failed: 1, fps: 49 });
   const shared = await get("/shared.json", e);
   assert.equal(shared.length, 1);
   assert.equal(shared[0].height, 720);
   assert.equal(shared[0].fps, 55);
+});
+
+test("nothing is said until enough have, however often one of them does", async () => {
+  const e = env();
+  for (let i = 0; i < 5; i++) await say(e, ran, "203.0.113.1");
+  await say(e, ran, "203.0.113.2");
+  // One connection's many IPv6 addresses are one sender.
+  for (const last of ["1", "2", "3"]) await say(e, { ...ran, id: "gog:1" }, `2001:db8:1:2::${last}`);
+  assert.deepEqual((await chipOf(e)).games, {});
+  assert.deepEqual(await get("/shared.json", e), []);
+  await say(e, ran, "203.0.113.3");
+  assert.equal((await chipOf(e)).games[ran.id].reports, 3);
+  assert.equal((await get("/shared.json", e)).length, 1);
+  // Nothing kept tells the address, or that two games had the same sender.
+  const kept = e.DB.db.prepare("SELECT game, sender FROM reports").all();
+  assert.ok(kept.every((r) => /^[0-9a-f]{24}$/.test(r.sender)));
+  assert.equal(new Set(kept.map((r) => r.sender)).size, 4);
 });
 
 test("problems and port copies are kept; notices and fixes are handed out", async () => {

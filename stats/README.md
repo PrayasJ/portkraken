@@ -4,7 +4,8 @@ A Cloudflare Worker and a D1 database, both on the free plan. The app sends noth
 
 What is kept: a random install number, app version, device model, graphics chip, Android version and country
 (installs); the game, its picture settings, frame rate, heat and play time, with the same device details but no
-install number (reports). Also: "didn't work" (as a report), problem reports (what the player wrote, and a log only if they added it) and
+install number (reports). Each report has a code made from the sender's network address and the game with `STATS_KEY`
+(a new password starts the counting of senders again). Also: "didn't work" (as a report), problem reports (what the player wrote, and a log only if they added it) and
 copies of port ratings and reports. No names, accounts or IP addresses.
 
 ## Set up, once
@@ -34,6 +35,13 @@ Take it back with `UPDATE notices SET live = 0`. `min_version`, `max_version` an
 ## Fixes without a release
 
 See `tools/publish-fixes.sh`. Apps without `portkraken.fixesKey` take none.
+
+A game's numbers and suggested settings are handed out only once three different network addresses agree (`AGREE`
+in `worker.js`). That stops one person's mistake or prank, not someone who sends from many addresses.
+
+A database made before the `sender` column was added needs it once, before deploying:
+
+    npx wrangler d1 execute portkraken-stats --remote --command "ALTER TABLE reports ADD COLUMN sender TEXT"
 
 Anyone who takes the address out of the app can send made-up entries, so read the numbers as a guide.
 

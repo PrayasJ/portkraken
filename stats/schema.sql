@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS installs (
 );
 CREATE TABLE IF NOT EXISTS reports (
   at TEXT, app TEXT, country TEXT, device TEXT, chip TEXT, android INTEGER, memory INTEGER, gpu INTEGER, game TEXT, title TEXT,
-  height INTEGER, lim INTEGER, details INTEGER, sharp INTEGER, generate INTEGER, fps INTEGER, slow INTEGER, heat REAL, seconds INTEGER, worked INTEGER DEFAULT 1
+  height INTEGER, lim INTEGER, details INTEGER, sharp INTEGER, generate INTEGER, fps INTEGER, slow INTEGER, heat REAL, seconds INTEGER, worked INTEGER DEFAULT 1, sender TEXT
 );
 CREATE INDEX IF NOT EXISTS reports_chip ON reports (chip);
 CREATE TABLE IF NOT EXISTS bugs (

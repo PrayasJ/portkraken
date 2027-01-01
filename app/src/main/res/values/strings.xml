@@ -405,4 +405,11 @@
     <string name="accounts_family_games">shared by your family</string>
     <string name="pcf_yours">Not shared</string>
     <string name="pcf_family">Family shared</string>
+    <string name="frontend_add">Add to frontend</string>
+    <string name="frontend_help_esde">The first time, choose your ES-DE folder.</string>
+    <string name="frontend_help_pegasus">The first time, choose a folder for the games, then add it in Pegasus under Settings, Set game directories.</string>
+    <string name="frontend_done_esde">Added. Restart ES-DE to see it.</string>
+    <string name="frontend_done_pegasus">Added. Reload Pegasus to see it.</string>
+    <string name="frontend_not_esde">That isn\'t the ES-DE folder. Choose the folder ES-DE keeps its settings in.</string>
+    <string name="frontend_failed">Couldn\'t write the files. Try choosing the folder again.</string>
 </resources>

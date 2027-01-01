@@ -290,6 +290,7 @@ private fun Actions(game: PcGame) {
     sorting?.let { options -> DownloadPickDialog(game, options, windows.pick(game), { windows.pick(game, it) }) { sorting = null } }
     if (renaming) RenameOwnGameDialog(game) { renaming = false }
     var giving by remember { mutableStateOf(false) }
+    var exporting by remember { mutableStateOf(false) }
     var taking by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val support by windows.support.collectAsStateWithLifecycle()
@@ -369,6 +370,7 @@ private fun Actions(game: PcGame) {
                     if (remember { canPinShortcuts(context) }) OutlinedButton(onClick = { scope.launch { pinShortcut(context, game, coversOf(game, infos[game.key])) } }, modifier = Modifier.focusRing()) {
                         Text(stringResource(R.string.action_shortcut))
                     }
+                    OutlinedButton(onClick = { exporting = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.frontend_add)) }
                     if (app.nearby.canGive(game)) OutlinedButton(onClick = { giving = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.near_send)) }
                     OutlinedButton(onClick = { deleting = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_delete)) }
                 }
@@ -459,6 +461,7 @@ private fun Actions(game: PcGame) {
         onClose = { settings = false },
     )
     if (giving) NearGiveDialog(game) { giving = false }
+    if (exporting) FrontendDialog(game) { exporting = false }
     if (taking) NearTakeDialog(game, onYes = {
         taking = false
         if (job == null) windows.install(game) else app.gameDownloads.resume(job.key)

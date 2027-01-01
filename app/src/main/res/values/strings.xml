@@ -399,6 +399,7 @@
     <string name="sdk_pick_cancel">Cancel</string>
     <string name="sdk_pick_wrong">That file is not a version the port accepts (SHA-1 %1$s). Choose another one.</string>
     <string name="sdk_pick_unverifiable">The catalog doesn’t list the versions this port accepts yet, so PortKraken can’t check the file.</string>
+    <string name="och_trainer_wand">It doesn\'t start while Wand\'s cheats are on for this game.</string>
     <string name="och_start_offline">The trainer\'s helper couldn\'t be downloaded, so the game starts without the trainer.</string>
     <string name="session_anti_cheat">This game uses %1$s, an anti-cheat, which may be why it failed.</string>
     <string name="shortcut_game_deleted">This game was deleted. You can remove its shortcut.</string>

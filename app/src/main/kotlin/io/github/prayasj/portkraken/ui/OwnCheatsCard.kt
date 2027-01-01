@@ -69,7 +69,7 @@ internal fun OwnCheatsCard(game: PcGame) {
             else TextButton(onClick = { app.ownCheats.dropTable(game) }, enabled = !kept.busy, modifier = Modifier.focusRing()) { Text(stringResource(R.string.mods_delete)) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Told(stringResource(R.string.och_trainer), kept.trainer.ifEmpty { stringResource(R.string.och_trainer_help) }, Modifier.weight(1f))
+            Told(stringResource(R.string.och_trainer), kept.trainer.ifEmpty { stringResource(R.string.och_trainer_help) } + "\n" + stringResource(R.string.och_trainer_wand), Modifier.weight(1f))
             if (kept.trainer.isEmpty()) OutlinedButton(onClick = { warned = true }, enabled = !kept.busy, modifier = Modifier.focusRing()) { Text(stringResource(R.string.och_pick)) }
             else TextButton(onClick = { app.ownCheats.dropTrainer(game) }, enabled = !kept.busy, modifier = Modifier.focusRing()) { Text(stringResource(R.string.mods_delete)) }
         }

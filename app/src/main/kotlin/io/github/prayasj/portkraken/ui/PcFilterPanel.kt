@@ -85,6 +85,10 @@ internal fun PcFilterPanel(filter: PcFilter, games: List<PcEntry>, stores: List<
                 }
                 Group(R.string.pcf_where) {
                     PickChip(stringResource(R.string.pcf_installed), filter.installed, reveal = false) { onChange(filter.copy(installed = !filter.installed)) }
+                    // Only where a family shares something.
+                    if (filter.family != null || games.any { it.family }) listOf(false to R.string.pcf_yours, true to R.string.pcf_family).forEach { (of, name) ->
+                        PickChip("${stringResource(name)}  ${games.count { it.family == of }}", filter.family == of, reveal = false) { onChange(filter.copy(family = of.takeIf { filter.family != of })) }
+                    }
                     if (stores.size > 1) stores.forEach { s -> PickChip(storeName(s), s.id in filter.stores, reveal = false) { onChange(filter.copy(stores = filter.stores.flip(s.id))) } }
                 }
                 if (genres.isNotEmpty()) Group(R.string.pcf_genre, R.string.pcf_turn_help) {

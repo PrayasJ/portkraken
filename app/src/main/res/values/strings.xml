@@ -402,4 +402,7 @@
     <string name="och_start_offline">The trainer\'s helper couldn\'t be downloaded, so the game starts without the trainer.</string>
     <string name="session_anti_cheat">This game uses %1$s, an anti-cheat, which may be why it failed.</string>
     <string name="shortcut_game_deleted">This game was deleted. You can remove its shortcut.</string>
+    <string name="accounts_family_games">shared by your family</string>
+    <string name="pcf_yours">Not shared</string>
+    <string name="pcf_family">Family shared</string>
 </resources>

@@ -8,6 +8,7 @@ import io.github.prayasj.portkraken.core.sources.GameUpdates
 import io.github.prayasj.portkraken.core.steam.SteamLibrary
 import io.github.prayasj.portkraken.core.steam.SteamProgress
 import io.github.prayasj.portkraken.data.SecureStore
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -49,8 +50,11 @@ class SteamAccount(val context: Context) {
 
     private val _library = MutableStateFlow(prefs.getString(APPS, null).orEmpty().split(',').mapNotNull { it.toIntOrNull() }.toSet())
 
-    /** The app ids the account owns (not Family Sharing), as of [libraryCheckedAt]. */
+    /** The app ids the account owns or its Steam family shares with it, as of [libraryCheckedAt]. */
     val library: StateFlow<Set<Int>> = _library.asStateFlow()
+    /** Those of [library] the family shares and the account doesn't own itself. */
+    private val _family = MutableStateFlow(prefs.getString(FAMILY_ONLY, null).orEmpty().split(',').mapNotNull { it.toIntOrNull() }.toSet())
+    val family: StateFlow<Set<Int>> = _family.asStateFlow()
     val libraryCheckedAt: Long get() = prefs.getLong(CHECKED, 0)
 
     val deviceName: String get() = "PortKraken (${Build.MODEL})"
@@ -189,16 +193,23 @@ class SteamAccount(val context: Context) {
         _tellsPlaying.value = on
     }
 
-    /** Looks at the account's licenses again: the games it owns. Returns how many. */
+    /** Looks at the account's licenses and its family's library again. Returns how many games. */
     suspend fun refreshLibrary(): Int = withSession { s ->
         val licenses = s.licenses()
         val apps = s.appsOfPackages(licenses.map { it.packageId }.distinct())
-        val owned = SteamLibrary.ownedApps(licenses, s.accountId.toInt(), apps)
+        val own = SteamLibrary.ownedApps(licenses, s.accountId.toInt(), apps)
+        // A family library that can't be read leaves the one last seen.
+        val shared = runCatching { withTimeout(FAMILY_MS) { s.familyApps() } }
+            .getOrElse { prefs.getString(SHARED, null).orEmpty().split(',').mapNotNull { it.toIntOrNull() }.toSet() }
+        val owned = (own + shared).toSortedSet()
         prefs.edit {
+            putString(SHARED, shared.joinToString(","))
+            putString(FAMILY_ONLY, (shared - own).joinToString(","))
             putString(APPS, owned.joinToString(","))
             putLong(CHECKED, System.currentTimeMillis())
         }
         _library.value = owned
+        _family.value = shared - own
         owned.size
     }
 
@@ -213,6 +224,7 @@ class SteamAccount(val context: Context) {
         prefs.edit { clear() }
         _login.value = null
         _library.value = emptySet()
+        _family.value = emptySet()
         _progress.value = emptyMap()
         _tellsPlaying.value = true
     }
@@ -228,6 +240,9 @@ class SteamAccount(val context: Context) {
     private companion object {
         const val SOURCE = "steam"
         const val APPS = "apps"
+        const val SHARED = "family_apps"
+        const val FAMILY_ONLY = "family_only_apps"
+        const val FAMILY_MS = 20_000L
         const val CHECKED = "checked_at"
         const val EXPIRED = "expired"
         const val TELLS = "tells_playing"

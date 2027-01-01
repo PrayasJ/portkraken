@@ -88,6 +88,7 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
     val known by app.pcLibrary.known.collectAsStateWithLifecycle()
     val work by app.pcLibrary.work.collectAsStateWithLifecycle()
     val steam by app.steam.library.collectAsStateWithLifecycle()
+    val family by app.steam.family.collectAsStateWithLifecycle()
     val gog by app.gog.library.collectAsStateWithLifecycle()
     val epic by app.epic.library.collectAsStateWithLifecycle()
     val own by app.ownGames.games.collectAsStateWithLifecycle()
@@ -123,8 +124,9 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
     val favorites by app.prefs.favorites.collectAsStateWithLifecycle()
     val lists by app.collections.all.collectAsStateWithLifecycle()
     val played by app.playLog.last.collectAsStateWithLifecycle()
-    val entries = remember(games, infos, here, favorites, lists) {
-        games.map { g -> PcEntry(g.key, g.title, g.source.id, g.key in here, infos[g.key], g.key in favorites, lists.filter { g.key in it.ports }.map { it.id }.toSet()) }
+    val entries = remember(games, infos, here, favorites, lists, family) {
+        games.map { g -> PcEntry(g.key, g.title, g.source.id, g.key in here, infos[g.key], g.key in favorites, lists.filter { g.key in it.ports }.map { it.id }.toSet(),
+            g.source == FileSource.STEAM && g.id.toIntOrNull() in family) }
     }
     val byKey = remember(games) { games.associateBy { it.key } }
     val shown = remember(entries, filter, query, byKey) {
@@ -186,6 +188,11 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
                         stores.forEach { s -> PickChip(storeName(s), filter.stores == setOf(s.id)) { change(filter.copy(stores = setOf(s.id))) } }
                     }
                     if (here.isNotEmpty()) PickChip(stringResource(R.string.pcf_installed), filter.installed) { change(filter.copy(installed = !filter.installed)) }
+                    // Only where a family shares something.
+                    if (filter.family != null || entries.any { it.family }) {
+                        PickChip(stringResource(R.string.pcf_yours), filter.family == false) { change(filter.copy(family = false.takeIf { filter.family != false })) }
+                        PickChip(stringResource(R.string.pcf_family), filter.family == true) { change(filter.copy(family = true.takeIf { filter.family != true })) }
+                    }
                     if (entries.any { it.favorite }) PickChip(stringResource(R.string.pcl_favorites), filter.favorites) { change(filter.copy(favorites = !filter.favorites)) }
                     lists.filter { l -> entries.any { l.id in it.lists } }.forEach { l -> PickChip(l.name, filter.list == l.id) { change(filter.copy(list = if (filter.list == l.id) "" else l.id)) } }
                     val top = remember(entries) { PcFilter.genres(entries).take(8).map { it.first } }
@@ -292,7 +299,8 @@ internal fun rememberPcGames(): Map<String, PcGame> {
     val known by app.pcLibrary.known.collectAsStateWithLifecycle()
     val epic by app.epic.library.collectAsStateWithLifecycle()
     val own by app.ownGames.games.collectAsStateWithLifecycle()
-    return remember(known, epic, own) { app.pcLibrary.withoutPort(emptyList(), known).associateBy { it.key } }
+    val onDevice by app.windowsGames.games.collectAsStateWithLifecycle()
+    return remember(known, epic, own, onDevice.keys) { app.pcLibrary.withoutPort(emptyList(), known).associateBy { it.key } }
 }
 
 /** The addresses of a game's cover; the one it has on Steam when its store has none. */

@@ -15,7 +15,8 @@ enum class PcAge(val from: Int, val until: Int) { OLD(0, 2000), Y2000(2000, 2010
 
 /** A game as the filters see it. */
 data class PcEntry(val key: String, val title: String, val store: String, val installed: Boolean, val info: GameInfo?,
-    val favorite: Boolean = false, /** The ids of the player's collections it is in. */ val lists: Set<String> = emptySet())
+    val favorite: Boolean = false, /** The ids of the player's collections it is in. */ val lists: Set<String> = emptySet(),
+    /** Shared by the player's Steam family, not their own. */ val family: Boolean = false)
 
 /**
  * What the player asked of their PC games. Several stores, sizes or years add up; every genre, tag
@@ -30,6 +31,8 @@ data class PcFilter(
     val controller: Boolean = false,
     val installed: Boolean = false,
     val favorites: Boolean = false,
+    /** Only the family's games (true), only the player's own (false), or both (null). */
+    val family: Boolean? = null,
     /** One of the player's collections, by its id. */
     val list: String = "",
     val sizes: Set<PcSize> = emptySet(),
@@ -40,10 +43,11 @@ data class PcFilter(
 ) {
     /** How many conditions are on. */
     val count: Int get() = stores.size + with.size + without.size + modes.size + sizes.size + ages.size +
-        listOf(controller, installed, favorites, list.isNotEmpty(), score > 0).count { it }
+        listOf(controller, installed, favorites, family != null, list.isNotEmpty(), score > 0).count { it }
 
     fun accepts(g: PcEntry): Boolean {
         if (stores.isNotEmpty() && g.store !in stores || installed && !g.installed) return false
+        if (family != null && g.family != family) return false
         if (favorites && !g.favorite || list.isNotEmpty() && list !in g.lists) return false
         if (with.isEmpty() && without.isEmpty() && modes.isEmpty() && !controller && sizes.isEmpty() && ages.isEmpty() && score == 0) return true
         val i = g.info ?: return false

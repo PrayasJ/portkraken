@@ -235,6 +235,11 @@ internal fun sourceRows(): List<SourceRow> {
     val epic by app.epic.login.collectAsStateWithLifecycle()
     val steamGames by app.steam.library.collectAsStateWithLifecycle()
     val gogGames by app.gog.library.collectAsStateWithLifecycle()
+    // A store's list also holds DLC, tools and demos: only what it calls a game, and so has a name here, is counted.
+    val known by app.pcLibrary.known.collectAsStateWithLifecycle()
+    LaunchedEffect(steamGames, gogGames) { app.pcLibrary.refresh() }
+    val familyGames by app.steam.family.collectAsStateWithLifecycle()
+    fun games(source: FileSource, ids: Collection<Any>) = ids.count { !known["${source.id}:$it"]?.title.isNullOrEmpty() }
     val epicGames by app.epic.library.collectAsStateWithLifecycle()
     val wand by app.wand.login.collectAsStateWithLifecycle()
     val romm by app.romm.connection.collectAsStateWithLifecycle()
@@ -244,18 +249,19 @@ internal fun sourceRows(): List<SourceRow> {
     val off = stringResource(R.string.sources_not_connected)
     val inAccount = stringResource(R.string.accounts_games)
     val withPort = stringResource(R.string.accounts_with_port)
+    val fromFamily = stringResource(R.string.accounts_family_games)
 
-    @Composable fun account(pane: SourcePane, title: String, source: FileSource, name: String?, expired: Boolean, owned: Int): SourceRow {
+    @Composable fun account(pane: SourcePane, title: String, source: FileSource, name: String?, expired: Boolean, owned: Int, family: Int = 0): SourceRow {
         val on = name != null && !expired
         return SourceRow(
             pane, title, if (name == null) off else if (expired) stringResource(R.string.sources_expired) else stringResource(R.string.sources_connected_as, name), on,
-            if (on) listOf("$owned" to inAccount, "${matches[source.id].orEmpty().size}" to withPort) else emptyList(), expired,
+            if (on) listOfNotNull("$owned" to inAccount, ("$family" to fromFamily).takeIf { family > 0 }, "${matches[source.id].orEmpty().size}" to withPort) else emptyList(), expired,
         )
     }
     val found = (local as? LocalFolderSource.State.Connected)?.games?.size
     return listOf(
-        account(SourcePane.STEAM, "Steam", FileSource.STEAM, steam?.accountName, steam?.expired == true, steamGames.size),
-        account(SourcePane.GOG, "GOG", FileSource.GOG, gog?.name, gog?.expired == true, gogGames.size),
+        account(SourcePane.STEAM, "Steam", FileSource.STEAM, steam?.accountName, steam?.expired == true, games(FileSource.STEAM, steamGames - familyGames), games(FileSource.STEAM, familyGames)),
+        account(SourcePane.GOG, "GOG", FileSource.GOG, gog?.name, gog?.expired == true, games(FileSource.GOG, gogGames)),
         account(SourcePane.EPIC, "Epic Games", FileSource.EPIC, epic?.name, epic?.expired == true, epicGames.count { !it.dlc }),
         SourceRow(
             SourcePane.WAND, "Wand", wand?.let { if (it.expired) stringResource(R.string.sources_expired) else stringResource(R.string.sources_connected_as, it.name) } ?: off,

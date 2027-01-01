@@ -98,15 +98,18 @@ class PcLibrary(private val app: PortKrakenApplication) {
         PcGame(FileSource.GOG, id, "", emptyList())
     }
 
-    /** The games of [known] the player owns now that no port of [ports] is for, by name. */
+    /** The games of [known] the player owns now or has installed that no port of [ports] is for, by name. */
     fun withoutPort(ports: List<Port>, known: Map<String, PcGame>): List<PcGame> {
         val steamPorts = ports.flatMapTo(HashSet()) { p -> (listOfNotNull(p.steamFor()) + p.forks.mapNotNull { it.steam }).map { "${it.appid}" } }
         val gogPorts = ports.flatMapTo(HashSet()) { p -> listOfNotNull(p.gogId) + p.forks.mapNotNull { it.gogId } }
         val epicPorts = app.sourceMatches.sources.value[FileSource.EPIC.id].orEmpty().let { ids ->
             ports.filter { it.id in ids }.flatMapTo(HashSet()) { listOf(plain(it.game), plain(it.name)) }
         }
-        val steam = app.steam.library.value.map { "$it" }.filter { it !in steamPorts }.mapNotNull { known["${FileSource.STEAM.id}:$it"] }
-        val gog = app.gog.library.value.filter { it !in gogPorts }.mapNotNull { known["${FileSource.GOG.id}:$it"] }
+        // What was installed stays, even after signing in to an account that doesn't have it.
+        val here = app.windowsGames.games.value.keys
+        fun installed(source: FileSource) = here.filter { it.startsWith("${source.id}:") }.map { it.substringAfter(':') }
+        val steam = (app.steam.library.value.map { "$it" } + installed(FileSource.STEAM)).distinct().filter { it !in steamPorts }.mapNotNull { known["${FileSource.STEAM.id}:$it"] }
+        val gog = (app.gog.library.value + installed(FileSource.GOG)).distinct().filter { it !in gogPorts }.mapNotNull { known["${FileSource.GOG.id}:$it"] }
         val epic = app.epic.library.value.filter { !it.dlc && it.title.isNotEmpty() && plain(it.title) !in epicPorts }
             .map { PcGame(FileSource.EPIC, it.appName, it.title, listOfNotNull(it.cover?.ifEmpty { null }), waiting = it.cover == null) }
         return (steam + gog + epic + app.ownGames.listed()).filter { it.title.isNotEmpty() }.sortedBy { it.title.lowercase() }

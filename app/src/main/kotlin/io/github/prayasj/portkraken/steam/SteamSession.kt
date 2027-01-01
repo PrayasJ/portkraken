@@ -1,5 +1,6 @@
 package io.github.prayasj.portkraken.steam
 
+import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesFamilygroupsSteamclient as FamilyGroupsMessages
 import io.github.prayasj.portkraken.core.download.ServerPicker
 import io.github.prayasj.portkraken.data.downloadClient
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesPublishedfileSteamclient as Published
@@ -414,6 +415,25 @@ class SteamSession : Closeable {
         requireNotNull(client.getHandler<`in`.dragonbra.javasteam.steam.handlers.steamunifiedmessages.SteamUnifiedMessages>())
             .createService(`in`.dragonbra.javasteam.rpc.service.Player::class.java)
     }
+    private val family by lazy {
+        requireNotNull(client.getHandler<`in`.dragonbra.javasteam.steam.handlers.steamunifiedmessages.SteamUnifiedMessages>())
+            .createService(`in`.dragonbra.javasteam.rpc.service.FamilyGroups::class.java)
+    }
+
+    /** The games the account's Steam family shares with it (after [logOn]); none for an account in no family. */
+    suspend fun familyApps(): Set<Int> {
+        val me = client.steamID?.convertToUInt64() ?: throw SteamException(SteamException.Reason.UNREACHABLE)
+        val group = family.getFamilyGroupForUser(FamilyGroupsMessages.CFamilyGroups_GetFamilyGroupForUser_Request.newBuilder().setSteamid(me).build()).await()
+        if (group.result != EResult.OK) throw SteamException(SteamException.Reason.FAILED, "family ${group.result}")
+        if (group.body.isNotMemberOfAnyGroup || group.body.familyGroupid == 0L) return emptySet()
+        val shared = family.getSharedLibraryApps(
+            FamilyGroupsMessages.CFamilyGroups_GetSharedLibraryApps_Request.newBuilder().setFamilyGroupid(group.body.familyGroupid).setSteamid(me).build(),
+        ).await()
+        if (shared.result != EResult.OK) throw SteamException(SteamException.Reason.FAILED, "family library ${shared.result}")
+        // One Steam gives a reason to leave out can't be played by this account.
+        return shared.body.appsList.filter { it.excludeReason.number == 0 }.map { it.appid }.toSet()
+    }
+
 
     /** Tells Steam that [appId] is being played now, or that nothing is. Steam counts the time in between. */
     fun playing(appId: Int?, build: Int = 0) = apps.notifyGamesPlayed(

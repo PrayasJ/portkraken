@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.prayasj.portkraken.PortKrakenApplication
+import io.github.prayasj.portkraken.sources.WindowsGames
 import io.github.prayasj.portkraken.R
 import io.github.prayasj.portkraken.core.cloud.CloudPlan.State
 import io.github.prayasj.portkraken.core.sources.FileSource
@@ -44,7 +45,9 @@ internal fun CloudCard(game: PcGame) {
     val signedIn = when (game.source) { FileSource.EPIC -> epic?.expired == false; FileSource.GOG -> gog?.expired == false; else -> steam?.expired == false }
     val store = storeName(game.source)
     val installed by app.windowsGames.games.collectAsStateWithLifecycle()
-    if (!app.cloudSaves.has(game) || game.key !in installed || !signedIn) return
+    // Saves are in the game's Windows, which can't be looked into without the engine.
+    val engine by app.windowsGames.engine.collectAsStateWithLifecycle()
+    if (!app.cloudSaves.has(game) || game.key !in installed || !signedIn || engine != WindowsGames.Engine.READY) return
     val all by app.cloudSaves.status.collectAsStateWithLifecycle()
     val now = all[game.key]
     // Also on the way back from the game.

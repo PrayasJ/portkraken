@@ -9,6 +9,7 @@ import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertTrue
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
@@ -65,6 +66,21 @@ class CloudSavesTest {
         assertEquals(setOf("A.sav", "c.sav"), plan.get.keys.map { it.name.substringAfterLast('/') }.toSet())
         assertEquals(setOf(upper, name.replace("a.sav", "new.sav")), plan.send.keys)
         assertEquals(State.BOTH, plan.state)
+    }
+
+    @Test fun `a save taken away here is not brought back`() {
+        val met = mapOf(name.lowercase() to CloudPlan.sha1("one".toByteArray()))
+        val gone = CloudPlan.of(listOf(cloud("one")), places, met) { true }
+        assertTrue(gone.get.isEmpty() && gone.send.isEmpty())
+        // One that was never here, and one that went on since elsewhere, are fetched all the same.
+        assertEquals(1, CloudPlan.of(listOf(cloud("one")), places, met) { false }.get.size)
+        assertEquals(1, CloudPlan.of(listOf(cloud("two")), places, met) { true }.get.size)
+        assertEquals(1, CloudPlan.of(listOf(cloud("one")), places, emptyMap()) { true }.get.size)
+    }
+
+    @Test fun `the note of a sync is never a save`() {
+        put(".portkraken-synced-1.sav", "")
+        assertTrue(CloudPlan.of(emptyList(), places, emptyMap()).send.isEmpty())
     }
 
     @Test fun `what only Steam keeps is left to Steam`() {

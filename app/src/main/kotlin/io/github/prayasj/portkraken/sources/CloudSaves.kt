@@ -83,7 +83,7 @@ class CloudSaves(private val app: PortKrakenApplication) {
     private suspend fun put(cloud: GameCloud, id: String, both: Both) {
         val old = both.plan.get.keys.filter { cloud.whole || it.name in both.plan.send }
         keep(id, old.associate { it.name to cloud.get(it) })
-        if (both.plan.send.isNotEmpty()) cloud.send(both.plan.send, both.places.here().orEmpty())
+        if (both.plan.send.isNotEmpty()) cloud.send(both.plan.send, both.places.here().orEmpty().filterValues { !it.name.startsWith(MARK) })
     }
 
     /** Puts the newest copy back here. What it replaces is kept as well, so this can be undone too. */
@@ -133,7 +133,9 @@ class CloudSaves(private val app: PortKrakenApplication) {
                 val now = open(game, install, user) { cloud ->
                     suspend fun both(): Both {
                         val files = cloud.files()
-                        return Both(cloud.places, CloudPlan.of(files, cloud.places, met(id)), files)
+                        // By itself nothing taken away here is brought back; the player still can.
+                        val plan = CloudPlan.of(files, cloud.places, met(id)) { work == Work.SYNCING && mark(it, id, install, user).isFile }
+                        return Both(cloud.places, plan, files)
                     }
                     val before = both()
                     // Another device may have gone on since the player looked: then they are asked anew.
@@ -145,7 +147,7 @@ class CloudSaves(private val app: PortKrakenApplication) {
                         both()
                     }
                 }
-                remember(id, now)
+                remember(id, now, install, user)
                 val plan = now.plan
                 _status.update { it + (game.key to Status(plan.state, plan.get.size, plan.send.size)) }
                 null
@@ -206,11 +208,17 @@ class CloudSaves(private val app: PortKrakenApplication) {
     fun has(game: PcGame) = game.source == FileSource.STEAM || game.source == FileSource.EPIC || game.source == FileSource.GOG
 
     /** Notes what is the same on both sides, which tells the next time who went on from there. */
-    private fun remember(id: String, both: Both) {
+    private fun remember(id: String, both: Both, install: File, user: File) {
         val same = both.cloud.filter { one -> one !in both.plan.get && both.places.file(one.name)?.isFile == true }
-        val all = met(id) + same.associate { it.name.lowercase() to it.sha1 }
+        // In a folder without the mark, as after a new install, a file that isn't there was never taken away.
+        val old = met(id).filterKeys { name -> both.places.file(name)?.let { it.isFile || mark(it, id, install, user).isFile } != false }
+        val all = old + same.associate { it.name.lowercase() to it.sha1 }
         write(File(root, "$id.json"), JSONObject(all as Map<*, *>).toString().toByteArray())
+        listOf(install, user).filter { it.isDirectory }.forEach { File(it, "$MARK$id").createNewFile() }
     }
+
+    /** The note in the game's or the player's folder that says saves were synced with it; it is gone with the folder. */
+    private fun mark(file: File, id: String, install: File, user: File) = File(if (file.startsWith(install)) install else user, "$MARK$id")
 
     private fun met(id: String): Map<String, String> = try {
         val o = JSONObject(File(root, "$id.json").readText())
@@ -256,6 +264,7 @@ class CloudSaves(private val app: PortKrakenApplication) {
     private companion object {
         const val STEAM_ID = 76561197960265728L
         const val COPIES = 10
+        const val MARK = ".portkraken-synced-"
         const val MOST = 96L shl 20
     }
 }

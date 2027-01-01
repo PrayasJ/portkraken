@@ -101,9 +101,13 @@ data class CloudPlan(
     }
 
     companion object {
-        /** [met] is what each file was when both sides were the same the last time, by the cloud's name in lower case. */
-        fun of(cloud: List<CloudFile>, places: CloudPlaces, met: Map<String, String>): CloudPlan {
-            val here = places.here()
+        /**
+         * [met] is what each file was when both sides were the same the last time, by the cloud's name in lower case.
+         * [removed] says of a file that isn't here whether it was taken away, rather than never brought here. One the cloud
+         * still has as it was is then left alone, so that a save a game deletes doesn't come back.
+         */
+        fun of(cloud: List<CloudFile>, places: CloudPlaces, met: Map<String, String>, removed: (File) -> Boolean = { false }): CloudPlan {
+            val here = places.here()?.filterValues { !it.name.startsWith(".portkraken-") }
             val there = cloud.mapNotNull { one -> places.file(one.name)?.let { one to it } }
             if (cloud.isEmpty() && here == null) return CloudPlan(emptyMap(), emptyMap(), State.NOTHING)
             if (there.isEmpty() && cloud.isNotEmpty()) return CloudPlan(emptyMap(), emptyMap(), State.STORE_ONLY)
@@ -115,6 +119,7 @@ data class CloudPlan(
                 val old = met[one.name.lowercase()]
                 val now = if (file.isFile) sha1(file) else null
                 if (now == one.sha1) continue
+                if (now == null && one.sha1 == old && removed(file)) continue
                 get[one] = file
                 if (now != null) send[one.name] = file
                 // A file that is gone here is fetched again rather than missed.

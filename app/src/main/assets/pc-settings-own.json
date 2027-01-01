@@ -9,6 +9,7 @@
     ]},
     {"ids": ["steam:12100"], "game": "Grand Theft Auto III", "env": {"FEX_X87REDUCEDPRECISION": "0"}},
     {"ids": ["steam:15100"], "game": "Assassin's Creed", "env": {"FEX_X87REDUCEDPRECISION": "0"}},
+    {"ids": ["steam:33230"], "game": "Assassin's Creed 2", "env": {"FEX_VECTORTSOENABLED": "1", "FEX_MEMCPYSETTSOENABLED": "1"}, "cores": 4},
     {"ids": ["steam:48700"], "game": "Mount & Blade: Warband", "install": ["d3dx9_42", "d3dcompiler_42"]},
     {"ids": ["steam:322330"], "game": "Don't Starve Together", "install": ["d3dcompiler_43"]},
     {"ids": ["steam:236850"], "game": "Europa Universalis IV", "install": ["d3dx9_43", "d3dcompiler_43"]},

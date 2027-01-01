@@ -372,7 +372,7 @@ class SteamSession : Closeable {
         }
     }
 
-    data class AppInfo(val depots: List<SteamDepot>, val branches: List<SteamBranch>, val installdir: String?, val buildId: Long?, val launchExe: String)
+    data class AppInfo(val depots: List<SteamDepot>, val branches: List<SteamBranch>, val installdir: String?, val buildId: Long?, val launchExe: String, val launchArgs: String = "")
 
     private fun parseAppInfo(kv: KeyValue): AppInfo {
         val depotsKv = kv["depots"]
@@ -398,8 +398,11 @@ class SteamSession : Closeable {
         val launch = kv["config"]["launch"].children.firstOrNull { l ->
             val os = l["config"]["oslist"].value.orEmpty()
             (os.isEmpty() || "windows" in os) && l["config"]["betakey"].value.isNullOrEmpty() && l["executable"].value.orEmpty().endsWith(".exe", ignoreCase = true)
-        }?.get("executable")?.value.orEmpty().replace('\\', '/').removePrefix("./")
-        return AppInfo(depots, branches, installdir, buildId, launch)
+        }
+        val exe = launch?.get("executable")?.value.orEmpty().replace('\\', '/').removePrefix("./")
+        // Steam starts it with these: Ubisoft's games learn from them that they are Steam's copy.
+        val args = launch?.get("arguments")?.value.orEmpty().trim()
+        return AppInfo(depots, branches, installdir, buildId, exe, args)
     }
 
     private val workshop by lazy {
@@ -412,10 +415,6 @@ class SteamSession : Closeable {
             .createService(`in`.dragonbra.javasteam.rpc.service.Cloud::class.java)
     }
 
-    private val player by lazy {
-        requireNotNull(client.getHandler<`in`.dragonbra.javasteam.steam.handlers.steamunifiedmessages.SteamUnifiedMessages>())
-            .createService(`in`.dragonbra.javasteam.rpc.service.Player::class.java)
-    }
     private val family by lazy {
         requireNotNull(client.getHandler<`in`.dragonbra.javasteam.steam.handlers.steamunifiedmessages.SteamUnifiedMessages>())
             .createService(`in`.dragonbra.javasteam.rpc.service.FamilyGroups::class.java)
@@ -435,6 +434,10 @@ class SteamSession : Closeable {
         return shared.body.appsList.filter { it.excludeReason.number == 0 }.map { it.appid }.toSet()
     }
 
+    private val player by lazy {
+        requireNotNull(client.getHandler<`in`.dragonbra.javasteam.steam.handlers.steamunifiedmessages.SteamUnifiedMessages>())
+            .createService(`in`.dragonbra.javasteam.rpc.service.Player::class.java)
+    }
 
     /** Tells Steam that [appId] is being played now, or that nothing is. Steam counts the time in between. */
     fun playing(appId: Int?, build: Int = 0) = apps.notifyGamesPlayed(

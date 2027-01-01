@@ -32,9 +32,10 @@ data class PcSetting(
     /** What the app gets for it from Microsoft, by its name in `pc-parts.json`. */
     val install: List<String> = emptyList(),
 ) {
-    /** The variables, one per line. Wine wants a number of cores together with which ones; the last are the fastest. */
+    /** The variables, one per line. Wine wants a number of cores together with which ones. The last are the fastest,
+     *  and go first: a game that ties its busiest thread to a core takes the first one it is shown. */
     fun envLines(coresHere: Int): String {
-        val limit = if (cores in 1 until coresHere) mapOf("WINE_CPU_TOPOLOGY" to "$cores:" + (coresHere - cores until coresHere).joinToString(",")) else emptyMap()
+        val limit = if (cores in 1 until coresHere) mapOf("WINE_CPU_TOPOLOGY" to "$cores:" + (coresHere - 1 downTo coresHere - cores).joinToString(",")) else emptyMap()
         return (env + limit).entries.joinToString("\n") { "${it.key}=${it.value}" }
     }
 

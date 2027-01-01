@@ -16,7 +16,7 @@ class PcSettingsTest {
     @Test fun `lines are written the way Wine takes them`() {
         val all = PcSettings.parse("""{"games":[{"ids":["steam:7","gog:9"],"args":"-a","cores":2,"env":{"A":"1","B":"2"},"dlls":{"winmm":"n,b","dcomp":""}}]}""")
         val one = all.of(listOf("gog:9"))!!
-        assertEquals("A=1\nB=2\nWINE_CPU_TOPOLOGY=2:6,7", one.envLines(8))
+        assertEquals("A=1\nB=2\nWINE_CPU_TOPOLOGY=2:7,6", one.envLines(8))
         assertEquals("A=1\nB=2", one.envLines(2))
         assertEquals("winmm=n,b;dcomp=", one.dllLine)
         assertNull(all.of(emptyList()))

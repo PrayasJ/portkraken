@@ -13,7 +13,7 @@ import java.security.MessageDigest
  */
 class Helpers(private val store: File, private val client: OkHttpClient, private val from: String = RELEASE) {
     enum class Program(val file: String, val sha256: String) {
-        STEAM("helper.exe", "9250a0954020e51bdd90502e84e9c65975ee0bde929d9f11bd50d7717dd6af61"),
+        STEAM("helper.exe", "7ffd2f7877b4d3c8cc98bdc99b0a0a7c3ff4548f3d49bef01227409635195b3f"),
         STARTER("starter.exe", "68306f5cd45b84a15d359f9f1979960fb734fa6defa8a13c0f117bbc101b265f"),
         LINK("link.dll", "624231408b85f01f4d692dbe7eaafc4636545e69f72377529a4841cc34f421c0"),
     }

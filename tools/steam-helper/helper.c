@@ -13,8 +13,8 @@ API H LoadLibraryExA(const char*,H,u32); API H GetProcAddress(H,const char*); AP
 API u32 GetCurrentProcessId(void); API int SetEnvironmentVariableA(const char*,const char*); API u16 *GetCommandLineW(void);
 API H CreateFileA(const char*,u32,u32,H,u32,u32,H); API int ReadFile(H,void*,u32,u32*,H); API int WriteFile(H,const void*,u32,u32*,H); API int CloseHandle(H); API int DeleteFileA(const char*);
 API int SetDllDirectoryA(const char*); API u32 GetFileAttributesA(const char*); API int MultiByteToWideChar(u32,u32,const char*,int,u16*,int); API int CreateProcessW(const u16*,u16*,H,H,int,u32,H,const u16*,H,H); API u32 WaitForSingleObject(H,u32); API int GetExitCodeProcess(H,u32*);
-API H CreateJobObjectW(H,const u16*); API int AssignProcessToJobObject(H,H); API int QueryInformationJobObject(H,int,void*,u32,u32*); API u32 ResumeThread(H);
-API long RegCreateKeyExA(H,const char*,u32,char*,u32,u32,H,H*,u32*); API long RegSetValueExA(H,const char*,u32,u32,const void*,u32); API long RegCloseKey(H);
+API H CreateJobObjectW(H,const u16*); API int SetInformationJobObject(H,int,void*,u32); API int AssignProcessToJobObject(H,H); API int QueryInformationJobObject(H,int,void*,u32,u32*); API u32 ResumeThread(H);
+API long RegCreateKeyExA(H,const char*,u32,char*,u32,u32,H,H*,u32*); API long RegSetValueExA(H,const char*,u32,u32,const void*,u32); API long RegCloseKey(H); API long RegFlushKey(H);
 int _fltused = 1;
 void *memset(void *p, int c, u64 n) { volatile u8 *b = p; while (n--) *b++ = (u8)c; return p; }
 
@@ -49,6 +49,31 @@ static u16 *folder(const u16 *c) {
     return dir;
 }
 
+API H CreateToolhelp32Snapshot(u32,u32); API int Process32First(H,void*); API int Process32Next(H,void*);
+
+/* Whether a program of this file name runs, whatever the case. */
+static int running(const u16 *cmd, const char *name) {
+    static struct { u32 size, rest[10]; char file[260]; u32 pad; } p;
+    char own[260];
+    if (cmd) { /* the game's own: the file name of the program [cmd] starts with */
+        u32 i = 0, from = 0, n = 0; u16 stop = ' ';
+        if (*cmd == '"') { cmd++; stop = '"'; }
+        for (; cmd[i] && cmd[i] != stop; i++) if (cmd[i] == '\\') from = i + 1;
+        for (u32 j = from; j < i && n < 259; j++) own[n++] = (char)cmd[j];
+        own[n] = 0; name = own;
+    }
+    H all = CreateToolhelp32Snapshot(2, 0); int found = 0; p.size = 44 + 260;
+    if (all == (H)-1) return 0;
+    for (int more = Process32First(all, &p); more && !found; more = Process32Next(all, &p)) {
+        u32 i = 0; while (name[i] && (name[i] | 32) == (p.file[i] | 32)) i++;
+        found = !name[i] && !p.file[i];
+    }
+    CloseHandle(all); return found;
+}
+
+/* A store's launcher that a game hands itself to leaves the game's group of processes. */
+static int launcher(void) { return running(0, "UbisoftGameLauncher.exe") || running(0, "upc.exe") || running(0, "Uplay.exe") || running(0, "UbisoftConnect.exe"); }
+
 /* What Steam would install before the game's first start, as the game's install script says. */
 static void install(void) {
     static u16 command[2048]; static u64 si[13];
@@ -61,6 +86,8 @@ static void install(void) {
         say("installing\n");
         WaitForSingleObject(done[0], 0xffffffffu); GetExitCodeProcess(done[0], &code); num("installer ended ", code);
         CloseHandle(done[0]); CloseHandle(done[1]);
+        /* The game may quit at once, and the session end with it: what the installer registered is written now. */
+        RegFlushKey((H)0xffffffff80000002ull); RegFlushKey((H)0xffffffff80000001ull);
     }
 }
 
@@ -87,6 +114,10 @@ void start(void) {
     if (!RegCreateKeyExA((H)0xffffffff80000001ull, "Software\\Valve\\Steam", 0, 0, 0, 0xf003f, 0, &key, &how)) {
         reg(key, "SteamPath", dir); reg(key, "SteamExe", in(dir, "\\steam.exe")); RegCloseKey(key);
     }
+    /* Ubisoft's launcher takes Steam to be where this says, and installs it when nothing is there. */
+    static const char *const machine[] = {"Software\\Valve\\Steam", "Software\\Wow6432Node\\Valve\\Steam"};
+    for (int i = 0; i < 2; i++)
+        if (!RegCreateKeyExA((H)0xffffffff80000002ull, machine[i], 0, 0, 0, 0xf003f, 0, &key, &how)) { reg(key, "InstallPath", dir); RegCloseKey(key); }
     SetEnvironmentVariableA("SteamPath", dir); SetDllDirectoryA(dir);
     H lib = LoadLibraryExA(in(dir, "\\steamclient64.dll"), 0, 8);
     if (!lib) { num("core not loaded ", GetLastError()); ExitProcess(3); }
@@ -104,7 +135,7 @@ void start(void) {
     CALL(me, uLogOn, void (*)(void*, u64, int))(me, id, 1);
     say("signing in\n");
 
-    u32 appid = (u32)parse(app), last = 99, logged = 0, owned = 0, had = 0; H game[4] = {0}, job = 0;
+    u32 appid = (u32)parse(app), last = 99, logged = 0, owned = 0, had = 0, again = 0, gone = 0; H game[4] = {0}, job = 0;
     for (u32 t = 1;; t++) {
         CALL(engine, eRun, void (*)(void*))(engine);
         u32 st = CALL(me, uState, u32 (*)(void*))(me); if (st != last) { num("state ", st); last = st; }
@@ -120,6 +151,8 @@ void start(void) {
                 static u64 si[13]; *(u32*)si = 104;
                 if (!CreateProcessW(0, cmd, 0, 0, 0, 4 /* suspended */, 0, folder(cmd), si, game)) { num("game not started ", GetLastError()); ExitProcess(7); }
                 job = CreateJobObjectW(0, 0);
+                /* A store's launcher asks to leave the group, and is refused its start unless that is allowed. */
+                static u32 limits[36]; limits[4] = 0x800; if (job) SetInformationJobObject(job, 9, limits, sizeof limits);
                 if (job && !AssignProcessToJobObject(job, game[0])) { CloseHandle(job); job = 0; }
                 ResumeThread(game[1]);
                 say("game started\n");
@@ -130,6 +163,11 @@ void start(void) {
             /* What it started may be the game itself: the core stays until all of them are gone. */
             u32 left[12] = {0}, code = 0;
             if (job && QueryInformationJobObject(job, 1, left, 48, 0) && left[10]) { Sleep(STEP); continue; }
+            /* The launcher starts the game again; once that one is gone too, or the launcher is, so is the session. */
+            int here = running(cmd, 0), with = launcher();
+            if (here) again = 1;
+            if (here || (with && !again)) gone = 0; else gone++;
+            if ((with || again) && gone < SECONDS(10)) { Sleep(STEP); continue; }
             GetExitCodeProcess(game[0], &code); num("game ended ", code); ExitProcess(0);
         }
         Sleep(STEP);

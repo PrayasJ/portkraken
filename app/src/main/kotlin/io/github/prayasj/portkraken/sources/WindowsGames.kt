@@ -33,6 +33,7 @@ import io.github.prayasj.portkraken.core.library.PcOutlook
 import io.github.prayasj.portkraken.core.library.Installer
 import io.github.prayasj.portkraken.core.library.PcAntiCheat
 import io.github.prayasj.portkraken.core.library.RockstarLauncher
+import io.github.prayasj.portkraken.core.library.UbisoftLauncher
 import io.github.prayasj.portkraken.steam.SteamPlaying
 import io.github.prayasj.portkraken.core.library.PcTrouble
 import io.github.prayasj.portkraken.core.library.SteamCore
@@ -277,8 +278,8 @@ class WindowsGames(private val app: PortKrakenApplication) {
         _troubles.update { it - key }
         app.pcMods.forget(key)
         app.ownCheats.forget(key)
-        if (key.startsWith("${FileSource.OWN.id}:")) app.ownGames.forget(key.substringAfter(':'))
         io.github.prayasj.portkraken.ui.disableShortcut(app, key)
+        if (key.startsWith("${FileSource.OWN.id}:")) app.ownGames.forget(key.substringAfter(':'))
         scope.launch {
             if (dir != null && dir.parentFile == root()) app.pcMover.delete(dir)
             fetching.withLock { parts.tidy(_games.value.keys.flatMapTo(HashSet()) { wanted(it, listed(it, app.gameInfos.infos.value[it]?.steam ?: 0), true) }) }
@@ -697,7 +698,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
                 emptyList()
             }
         }
-        val first = withContext(Dispatchers.IO) { RockstarLauncher.installers(dir) }
+        val first = withContext(Dispatchers.IO) { RockstarLauncher.installers(dir) + UbisoftLauncher.installers(dir) }
         // The installers run in the helper, so a game that brings them gets Steam beside it unless the player says no.
         val helper = if (hasSteam(game, choices) || first.isNotEmpty() && canHaveSteam(game) && choices.steam != PcChoices.STEAM_OFF) beside(game, first) else null
         mine.edit().putBoolean("$BESIDE${game.key}", helper != null).apply()
@@ -754,7 +755,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
         // Translated code kept from earlier starts saved Blasphemous no time, and Viewfinder only got stuck at its start with it (2 of 10, 0 of 13 without).
         sdk.settings.setGame(entry, "cache.fex", if (unity) "off" else null)
         val resize = if (unity && told.getString(entry.id, null) != size.toString()) "-screen-width ${size.width} -screen-height ${size.height}" else ""
-        val options = "${needs?.args.orEmpty()} $resize ${choices.args}".trim()
+        val options = listOf(steamArgs(game, program), needs?.args.orEmpty(), resize, choices.args).filter { it.isNotBlank() }.joinToString(" ")
         val signIn = if (choices.epic) epicSignIn(game, entry) else null
         sdk.settings.setGame(entry, SettingsCatalog.ARGS, listOfNotNull(signIn, options.ifEmpty { null }).joinToString(" ").ifEmpty { null })
         // With Steam beside it, Steam tells itself.
@@ -775,6 +776,29 @@ class WindowsGames(private val app: PortKrakenApplication) {
             is LaunchResult.Busy -> { steam.forgetNote(); true }
             else -> { steam.forgetNote(); false }
         }
+    }
+
+    /**
+     * What Steam's own client adds after [program]'s name when it starts it. Asked once for each game and kept;
+     * without an answer the game starts without, and it is asked again the next time.
+     */
+    private suspend fun steamArgs(game: PcGame, program: String): String {
+        if (game.source != FileSource.STEAM) return ""
+        val appId = game.id.toIntOrNull() ?: return ""
+        val kept = app.getSharedPreferences("pc-launch", Context.MODE_PRIVATE)
+        val told = kept.getString(game.key, null) ?: try {
+            withTimeoutOrNull(LAUNCH_ASKING_MS) { app.steam.withSession { it.appInfo(appId) } }
+                ?.let { "${it.launchExe}\t${it.launchArgs}" }
+                ?.also { kept.edit().putString(game.key, it).apply() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("WindowsGames", "Steam didn't say how it starts the game", e)
+            null
+        }
+        val (exe, args) = told?.split('\t', limit = 2)?.takeIf { it.size == 2 } ?: return ""
+        // Another program than the one Steam starts gets nothing of its own.
+        return if (exe.equals(program.replace('\\', '/'), ignoreCase = true)) args else ""
     }
 
     /** The size for the next start of a game: as big as it stays smooth, and without the bars some games draw at the biggest. */
@@ -833,6 +857,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
         private const val ENTRY = "entry:"
         private const val PICK = "pick:"
         private const val BESIDE = "beside:"
+        private const val LAUNCH_ASKING_MS = 15_000L
         private const val DETAILS = "details:"
         private const val TUNED = "tuned:"
         private const val KNOWN = "known:"

@@ -1,12 +1,12 @@
 {
-  "url": "https://client-update.steamstatic.com/bins_win32.zip.23e34a6d4b10596a44561a5100dac5585d2517da",
+  "url": "https://client-update.steamstatic.com/bins_win64.zip.ce2fc7b3b3d461621668b4de36bf9ba59ffdd956",
   "files": [
-    {"name": "steamclient64.dll", "at": 38395427, "packed": 9830608, "size": 25546904, "sha256": "71b391fe9f3e2006cbc81a5c75eef3eb4186012deabfdb2c8b7e8d4850ecf640"},
-    {"name": "tier0_s64.dll", "at": 54355527, "packed": 217477, "size": 429720, "sha256": "af89cb6e94b20a5660d8f33427460fcd3b5e43e16b13372321d09cebab1288b8"},
-    {"name": "vstdlib_s64.dll", "at": 59298975, "packed": 241593, "size": 486040, "sha256": "9bb287b195f0a246f68ea462371178d9a2ebc23b03df295606ef189910aee2d2"},
-    {"name": "steamclient.dll", "at": 30034508, "packed": 8360872, "size": 20812952, "sha256": "dd5cd49c4c7fa7187ae0c0d28cf0b1de234665d35ce1673d2b24b77c71250dab"},
-    {"name": "tier0_s.dll", "at": 54175668, "packed": 179816, "size": 341144, "sha256": "a55dd102547933009247095a8bab8885f8e76aef12b423721490b4d259ab6a17"},
-    {"name": "vstdlib_s.dll", "at": 59092574, "packed": 206356, "size": 597144, "sha256": "321d0c5dfd92baf5981dff354f49d582c6da412a41d4b1cccc0aa7b9e34c8f26"}
+    {"name": "steamclient64.dll", "at": 47985740, "packed": 11092271, "size": 29461656, "sha256": "86733271337f4da121be79dbf1112373ffe1dc96484e4f5d8882f4bdafe0a8b1"},
+    {"name": "tier0_s64.dll", "at": 66672912, "packed": 364571, "size": 801944, "sha256": "2285c44d0fd2f01dac2dc1220aadbe690ddc2195872b0b005ef6d30fe3746dd4"},
+    {"name": "vstdlib_s64.dll", "at": 72519995, "packed": 244788, "size": 517272, "sha256": "26a50787135d22a27465d5727b4b673b2daebeda638dfd822936d03c2c9c95d1"},
+    {"name": "steamclient.dll", "at": 38730902, "packed": 9254791, "size": 23238808, "sha256": "60af67757a081fd4d63d62f17640abe9c50dca307580768f442df75ce4f12fc8"},
+    {"name": "tier0_s.dll", "at": 66490420, "packed": 182449, "size": 371864, "sha256": "add598044b18e6c8239224587db4c4661cac4f481f696a07e7d3a233e9fbedb8"},
+    {"name": "vstdlib_s.dll", "at": 72310220, "packed": 209730, "size": 415384, "sha256": "48c27e8f5585892c3d2a99a96cc2eb56f8b8a50ff83ddf602881b4868e5a4c24"}
   ],
-  "calls": [2, 8, 14, 19, 1, 4, 5, 56, 181, 69, 103, 18]
+  "calls": [2, 8, 14, 19, 1, 4, 5, 56, 182, 69, 104, 18]
 }

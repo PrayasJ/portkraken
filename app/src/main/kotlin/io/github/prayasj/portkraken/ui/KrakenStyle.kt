@@ -1,6 +1,12 @@
 package io.github.prayasj.portkraken.ui
 
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.LayoutDirection
 import io.github.prayasj.portkraken.sources.PcGame
 import io.github.prayasj.portkraken.sources.WindowsGames
 import androidx.compose.ui.layout.onPlaced
@@ -998,36 +1004,41 @@ private fun DownloadLine(item: PortItem?, name: String, text: String, bar: Boole
 
 internal enum class PhoneTab { GAMES, PC, DOWNLOADS, SETTINGS }
 
-/** The bar at the bottom of a phone. */
+/** The bar at the bottom of a phone: a floating pill whose switch slides to the tab in use. */
 @Composable
 internal fun PhoneBar(current: PhoneTab, badge: Int, onPick: (PhoneTab) -> Unit) {
     val p = LocalPalette.current
-    Row(Modifier.fillMaxWidth().background(p.rail).navigationBarsPadding().padding(vertical = 10.dp)) {
-        PhoneTab.entries.forEach { tab ->
-            val picked = tab == current
-            val (icon, label) = when (tab) {
-                PhoneTab.GAMES -> GridIcon to R.string.hub_ports
-                PhoneTab.PC -> PcIcon to R.string.pc_tab
-                PhoneTab.DOWNLOADS -> DownloadIcon to R.string.downloads_tab
-                PhoneTab.SETTINGS -> TuneIcon to R.string.settings_title
-            }
-            val back by animateFloatAsState(if (picked) 1f else 0f, tween(200), label = "bar")
-            Column(
-                Modifier.weight(1f).clickable(remember { MutableInteractionSource() }, null, role = Role.Tab) { onPick(tab) },
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                Box(Modifier.focusRing().width(54.dp).height(30.dp).drawBehind {
-                    val w = size.width * (0.6f + 0.4f * back)
-                    drawRoundRect(p.accent, androidx.compose.ui.geometry.Offset((size.width - w) / 2, 0f), androidx.compose.ui.geometry.Size(w, size.height),
-                        androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()), alpha = back)
-                }, contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = null, tint = if (picked) p.onAccent else p.muted, modifier = Modifier.size(20.dp))
+    val at by animateFloatAsState(current.ordinal.toFloat(), tween(380, easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)), label = "bar")
+    Box(Modifier.fillMaxWidth().background(p.night).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp)) {
+        Row(
+            Modifier.fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.raisedEdge, CircleShape).padding(5.dp)
+                .drawBehind {
+                    val w = size.width / PhoneTab.entries.size
+                    val x = if (layoutDirection == LayoutDirection.Rtl) size.width - w * (at + 1) else w * at
+                    drawRoundRect(p.accent, Offset(x, 0f), Size(w, size.height), CornerRadius(size.height / 2))
+                },
+        ) {
+            PhoneTab.entries.forEach { tab ->
+                val picked = tab == current
+                val (icon, label) = when (tab) {
+                    PhoneTab.GAMES -> GridIcon to R.string.hub_ports
+                    PhoneTab.PC -> PcIcon to R.string.pc_tab
+                    PhoneTab.DOWNLOADS -> DownloadIcon to R.string.downloads_tab
+                    PhoneTab.SETTINGS -> TuneIcon to R.string.settings_title
+                }
+                val tint = if (picked) p.onAccent else p.muted
+                Box(Modifier.weight(1f).heightIn(min = 46.dp).focusRing().clip(CircleShape)
+                    .clickable(remember { MutableInteractionSource() }, null, role = Role.Tab) { onPick(tab) }) {
+                    // Four tabs leave no room for an icon beside its word, so it sits on top.
+                    Column(Modifier.align(Alignment.Center).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+                        Text(stringResource(label), style = MaterialTheme.typography.labelSmall, color = tint, maxLines = 1)
+                    }
                     if (badge > 0 && tab == PhoneTab.DOWNLOADS) {
                         Text("$badge", style = MaterialTheme.typography.labelSmall, color = p.onAlert,
-                            modifier = Modifier.align(Alignment.TopEnd).background(p.alert, TagShape).padding(horizontal = 5.dp))
+                            modifier = Modifier.align(Alignment.TopEnd).background(p.alert, CircleShape).padding(horizontal = 5.dp))
                     }
                 }
-                Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = if (picked) p.text else p.muted, maxLines = 1)
             }
         }
     }

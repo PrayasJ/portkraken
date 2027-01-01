@@ -39,6 +39,7 @@ PortKraken works with touch and with a controller, on phones, tablets and handhe
 
 - Install and play Windows games from your Steam, GOG and Epic Games libraries, or your own: from a folder, an archive or an installer, no store needed.
 - Games start at the screen's full resolution, and at a smaller one if they run slowly there.
+- Games shared with you through Steam Family Sharing are shown apart from your own.
 - An on-screen controller appears when no physical one is connected. Its buttons can be moved, resized and hidden for each game, and it comes in six themes.
 - Several controllers for local multiplayer. Set who is which player, test the buttons, and swap A with B.
 - Known fixes for more than 100 games are applied automatically.
@@ -46,6 +47,7 @@ PortKraken works with touch and with a controller, on phones, tablets and handhe
 - For older games that close with a memory error, a memory crash fix can be switched on in the game's settings.
 - PortKraken reads what an installed game needs and gets missing DirectX, Visual C++, .NET and PhysX components at its first start. They come from Microsoft, WineHQ, NVIDIA and the Internet Archive, and are checked before use.
 - Before a download, it says if a game is known not to run yet, or uses an anti-cheat that rules out online play.
+- Games that need the Rockstar Games Launcher or Ubisoft Connect don't run with the engine the app downloads yet.
 - A picture smaller than the screen is enlarged sharply, games can be held to an even speed, and on Snapdragon devices whose driver can, one more picture is made up between every two.
 - Games made with Unreal Engine 4 and 5 get lighter graphics by themselves when they ran slowly, and full textures stay.
 - Games from your Steam library that only start beside Steam get the part of it they need, fetched from Valve and signed in with your own account. This is new, needs the internet, and may not work for every game.
@@ -60,7 +62,7 @@ PortKraken works with touch and with a controller, on phones, tablets and handhe
 ### Mods and cheats
 
 - Add a mod as a .zip, a .7z or loose files, choose where it goes, reorder them, and turn any off again: the game's own files come back.
-- A finder for the numbers in a game, Cheat Engine tables and trainers, for playing alone. Games with an anti-cheat are left out.
+- A finder for the numbers in a game, Cheat Engine tables (values and pointers, not scripts) and trainers, for playing alone. Games with an anti-cheat are left out.
 - Games that [Wand](https://wemod.com) has a trainer for show its cheats in the menu while you play. Sign in with your own Wand account.
 
 ### Library and storage

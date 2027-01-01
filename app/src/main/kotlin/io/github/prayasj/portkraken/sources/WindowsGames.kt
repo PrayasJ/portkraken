@@ -706,6 +706,15 @@ class WindowsGames(private val app: PortKrakenApplication) {
     /** The page was left without starting the game. */
     fun standDown() { _native.value?.sessions?.standDown() }
 
+    /** Shows the game that is running again, if one is. */
+    fun backToGame() {
+        scope.launch {
+            val sessions = _native.filterNotNull().first().sessions
+            sessions.refresh()
+            sessions.resume()
+        }
+    }
+
     /** Opens the game. */
     suspend fun play(activity: Activity, game: PcGame, program: String): Boolean {
         val dir = _games.value[game.key]?.dir ?: return false

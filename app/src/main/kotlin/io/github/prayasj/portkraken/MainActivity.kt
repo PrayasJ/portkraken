@@ -58,7 +58,10 @@ class MainActivity : ComponentActivity() {
         )
         val prefs = (application as PortKrakenApplication).prefs
         if (BuildConfig.DEBUG) intent?.getStringExtra("hub_style")?.let { prefs.setStyle(AppStyle.fromId(it)) }
-        if (savedInstanceState == null) follow(intent)
+        if (savedInstanceState == null) {
+            follow(intent)
+            backToGame(intent)
+        }
         // The opening plays when the app starts afresh, not on a turn, a new language or a link to a game.
         splash = savedInstanceState == null && !opened && intent?.data == null
         opened = true
@@ -97,6 +100,14 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         if (BuildConfig.DEBUG) intent.getStringExtra("hub_style")?.let { (application as PortKrakenApplication).prefs.setStyle(AppStyle.fromId(it)) }
         follow(intent)
+        backToGame(intent)
+    }
+
+    /** Opening PortKraken from its icon while a PC game runs goes back to the game: Android drops its screen on the way here. */
+    private fun backToGame(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) {
+            (application as PortKrakenApplication).windowsGames.backToGame()
+        }
     }
 
     private fun follow(intent: Intent?) {

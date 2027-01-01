@@ -410,7 +410,11 @@ private fun YourData(ports: List<Port>) {
     val votes = remember(context) { (context.applicationContext as PortKrakenApplication).votes }
     val backup = rememberAppBackupActions(ports)
     var forgetting by remember { mutableStateOf(false) }
-    val items = listOf(
+    var telling by remember { mutableStateOf(false) }
+    if (telling) ProblemDialog("") { telling = false }
+    val server = (context.applicationContext as PortKrakenApplication).stats.there
+    val items = listOfNotNull(
+        Triple(StarIcon, R.string.prob_title to R.string.prob_tile) { telling = true }.takeIf { server },
         Triple(SaveIcon, R.string.backup_save to R.string.backup_save_help, backup.save),
         Triple(RestoreIcon, R.string.backup_restore to R.string.backup_restore_help, backup.restore),
         Triple(EraserIcon, R.string.settings_forget_ratings to R.string.settings_forget_tile) { forgetting = true },

@@ -23,8 +23,15 @@ Fixes and features are batched; nothing is published until the maintainer says s
 - **Engine release** with `rest-in-waiting-loops.patch`.
 
 - **Android ending a game's processes**: notice it and tell the player how to lift the child-process limit.
-- **Install counts and play reports.** Written: `stats/` (a Cloudflare Worker) and the app side. Still to do:
-  deploy it, set `portkraken.statsUrl`, try it from a device; then show others' frame rates in the app.
+- **Our server** (`stats/`, deployed). Install counts and play reports are in. Written, still to be deployed, set up and
+  tried on a device (fixes also need the maintainer's signing key):
+  1. "Runs on your chip": frame rate and reports from others with the same chip, on a game's page.
+  2. Best settings from reports, beside the hand-kept list.
+  3. "Didn't work for me", shown to others with that chip.
+  4. Problem report from the app, with the last session's log if the player wants, names taken out.
+  5. New fixes without a release, signed with a key only the maintainer has.
+  6. Announcements in the app.
+  7. A copy of port ratings and reports. They still go to Recompa's server, so players keep seeing its numbers.
 - **Other devices.** All are let in as untried: Adreno 6xx on the engine's driver; Adreno 5xx, Mali, PowerVR
   and Xclipse on the phone's own, with an older DXVK (DXVK-Sarek) or Wine's own translation (Xclipse keeps DXVK), and on Mali and PowerVR a
   layer that unpacks PC textures.

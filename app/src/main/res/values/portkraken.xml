@@ -372,6 +372,23 @@
     <string name="shs_shared">Shared, thank you</string>
     <string name="shs_share_help">Sends this game’s picture settings, speed, heat and play time with your device’s model and graphics chip. Nothing says who you are.</string>
     <string name="shs_share_failed">Couldn’t send it. Try again later.</string>
+    <plurals name="com_runs">
+        <item quantity="one">With your graphics chip: about %1$d FPS, from %2$d report.</item>
+        <item quantity="other">With your graphics chip: about %1$d FPS, from %2$d reports.</item>
+    </plurals>
+    <plurals name="com_failed">
+        <item quantity="one">%1$d player with your chip says it didn’t work.</item>
+        <item quantity="other">%1$d players with your chip say it didn’t work.</item>
+    </plurals>
+    <string name="com_didnt_work">It didn’t work for me</string>
+    <string name="com_said">Noted, thank you</string>
+    <string name="prob_title">Report a problem</string>
+    <string name="prob_tile">Tell PortKraken what went wrong</string>
+    <string name="prob_what">What went wrong?</string>
+    <string name="prob_help">Goes to PortKraken with your app version, device model and graphics chip. Don’t include personal details.</string>
+    <string name="prob_log">Add the last game’s log</string>
+    <string name="prob_send">Send</string>
+    <string name="prob_sent">Sent, thank you.</string>
     <string name="pc_own_driver">On this graphics chip only some PC games run, mostly old 2D ones. None have been tried.</string>
     <string name="pc_no_chip">They need a 64-bit device whose graphics chip can be read. Your games are still listed here, with their store pages.</string>
     <string name="pc_starting">Starting…</string>

@@ -16,7 +16,10 @@ function d1() {
       if (/\?\d/.test(sql)) return statement[how](Object.fromEntries(given.map((v, i) => [`?${i + 1}`, v])));
       return statement[how](...given);
     };
-    const one = { bind: (...v) => ((given = v), one), run: async () => run("run"), all: async () => ({ results: run("all") }) };
+    const one = {
+      bind: (...v) => ((given = v), one), run: async () => run("run"), all: async () => ({ results: run("all") }),
+      first: async () => run("get") ?? null,
+    };
     return one;
   };
   return { prepare, db };
@@ -56,4 +59,32 @@ test("the numbers need the password, and show text as text", async () => {
   assert.equal(page.status, 200);
   const html = await page.text();
   assert.ok(html.includes("A &lt;game&gt;") && !html.includes("A <game>"));
+});
+
+const get = async (path, e) => (await worker.fetch(new Request(`https://x${path}`), e)).json();
+
+test("others with the chip learn what ran and what didn't, and which settings", async () => {
+  const e = env();
+  const ran = { id: "steam:220", title: "Game", chip: "Adreno (TM) 735", gpu: 735, fps: 50, seconds: 900, height: 720, limit: 60, sharp: true };
+  for (const sent of [ran, { ...ran, fps: 60 }, { ...ran, height: 1080, fps: 30 }, { id: "steam:220", chip: ran.chip, gpu: 735, worked: false }]) {
+    assert.equal((await worker.fetch(post("/report", sent), e)).status, 204);
+  }
+  const chip = await get(`/chip?name=${encodeURIComponent(ran.chip)}`, e);
+  assert.deepEqual(chip.games["steam:220"], { reports: 4, failed: 1, fps: 47 });
+  const shared = await get("/shared.json", e);
+  assert.equal(shared.length, 1);
+  assert.equal(shared[0].height, 720);
+  assert.equal(shared[0].fps, 55);
+});
+
+test("problems and port copies are kept; notices and fixes are handed out", async () => {
+  const e = env();
+  assert.equal((await worker.fetch(post("/bug", { text: "it stops", log: "x".repeat(30000) }), e)).status, 204);
+  assert.equal((await worker.fetch(post("/bug", { text: "  " }), e)).status, 400);
+  assert.equal((await worker.fetch(post("/ports/rating", { port: "a", fork: "b/c", stars: 5 }), e)).status, 204);
+  assert.equal((await worker.fetch(post("/ports/other", { port: "a" }), e)).status, 404);
+  assert.deepEqual(await get("/notice", e), {});
+  e.DB.db.exec("INSERT INTO notices (id, message) VALUES ('1', 'hello'); INSERT INTO fixes VALUES ('{}', 'sig')");
+  assert.equal((await get("/notice", e)).message, "hello");
+  assert.deepEqual(await get("/fixes", e), { body: "{}", signature: "sig" });
 });

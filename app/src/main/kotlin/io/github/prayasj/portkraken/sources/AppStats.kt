@@ -1,5 +1,13 @@
 package io.github.prayasj.portkraken.sources
 
+import java.io.File
+import io.github.prayasj.portkraken.core.stats.SignedFixes
+import io.github.prayasj.portkraken.core.stats.Redact
+import io.github.prayasj.portkraken.core.stats.ChipGame
+import io.github.prayasj.portkraken.core.stats.BugSent
+import io.github.prayasj.portkraken.core.library.PlayRun
+import app.amphora.sdk.AmphoraSdk
+import android.net.Uri
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
@@ -58,18 +66,74 @@ class AppStats(private val app: PortKrakenApplication) {
         }
     }
 
+    private var games: Map<String, ChipGame>? = null
+    private var asked = 0L
+
+    /** What others with this chip found for [game]; asked for all games at once, so nobody learns which one is looked at. */
+    suspend fun chipGame(game: PcGame): ChipGame? = withContext(Dispatchers.IO) {
+        if (!there || chip().isEmpty()) return@withContext null
+        if (games == null || System.currentTimeMillis() - asked > HOUR) {
+            stats.read("chip?name=${Uri.encode(chip())}")?.let(Stats::chipGames)?.let { games = it; asked = System.currentTimeMillis() }
+        }
+        app.sharedSettings.ids(game).firstNotNullOfOrNull { games?.get(it) }
+    }
+
+    /** Whether others could know which game this is: by a store's number. */
+    fun known(game: PcGame): Boolean = app.sharedSettings.ids(game).any { !it.startsWith("${FileSource.OWN.id}:") }
+
+    fun saidFailed(game: PcGame): Boolean = prefs.getBoolean("$FAILED${game.key}", false)
+
+    /** The player says [game] didn't work here. */
+    suspend fun failed(game: PcGame): Boolean = withContext(Dispatchers.IO) {
+        val report = reportOf(game, null) ?: return@withContext false
+        stats.report(report).also { if (it) prefs.edit().putBoolean("$FAILED${game.key}", true).apply() }
+    }
+
+    /** The end of the last game's log, with what could say who someone is taken out; empty when there is none. */
+    suspend fun lastLog(): String = withContext(Dispatchers.IO) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return@withContext ""
+        val logs = AmphoraSdk.get(app).logs
+        val last = logs.list().firstOrNull() ?: return@withContext ""
+        Redact.of(logs.tail(last.id, 400).joinToString("\n")).takeLast(LOG_MOST)
+    }
+
+    suspend fun problem(game: String, text: String, log: String): Boolean = withContext(Dispatchers.IO) {
+        stats.bug(BugSent(BuildConfig.VERSION_NAME, device(), chip(), Build.VERSION.SDK_INT, game, Redact.of(text), log))
+    }
+
+    /** A copy of what was just sent to a port's catalog. */
+    fun copy(kind: String, body: String) {
+        if (there) scope.launch { stats.port(kind, body) }
+    }
+
+    /** Asks for new game fixes once a day; they are used from the next start on, and only when signed. */
+    fun fetchFixes() {
+        if (!there || BuildConfig.FIXES_KEY.isEmpty()) return
+        scope.launch {
+            val file = fixesFile(app)
+            if (System.currentTimeMillis() - prefs.getLong(FIXES_ASKED, 0) < DAY) return@launch
+            val answer = stats.read("fixes") ?: return@launch
+            prefs.edit().putLong(FIXES_ASKED, System.currentTimeMillis()).apply()
+            if (SignedFixes.read(answer, BuildConfig.FIXES_KEY) != null) file.writeText(answer)
+        }
+    }
+
     /** How [game] ran the last time that says something, or null while there is nothing to tell. */
     suspend fun report(game: PcGame): StatsReport? = withContext(Dispatchers.IO) {
-        if (!there) return@withContext null
-        val last = app.windowsGames.report(game).runs.firstOrNull { it.seconds >= LEAST && it.fps > 0 } ?: return@withContext null
-        val id = app.sharedSettings.ids(game).firstOrNull { !it.startsWith("${FileSource.OWN.id}:") } ?: return@withContext null
+        val last = app.windowsGames.report(game).runs.firstOrNull { it.seconds >= LEAST && it.fps > 0 }
+        if (there && last != null) reportOf(game, last) else null
+    }
+
+    /** What is told of [game]: with [run], how it ran; without, that it didn't work. */
+    private suspend fun reportOf(game: PcGame, run: PlayRun?): StatsReport? {
+        val id = app.sharedSettings.ids(game).firstOrNull { !it.startsWith("${FileSource.OWN.id}:") } ?: return null
         val choices = app.windowsGames.choices(game)
         val memory = ActivityManager.MemoryInfo().also { app.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
-        StatsReport(
+        return StatsReport(
             BuildConfig.VERSION_NAME, device(), chip(), Build.VERSION.SDK_INT, (memory.totalMem / 1e9).roundToInt(),
             SharedPcSettings.chip(DeviceGpu.renderer(app)) ?: 0, id, game.title.take(120),
-            last.size.substringAfter('x', "").toIntOrNull() ?: 0, choices.limit, choices.details, choices.sharp, choices.generate,
-            last.fps, last.slowFps, last.heat, last.seconds,
+            run?.size?.substringAfter('x', "")?.toIntOrNull() ?: 0, choices.limit, choices.details, choices.sharp, choices.generate,
+            run?.fps ?: 0, run?.slowFps ?: 0, run?.heat ?: 0f, run?.seconds ?: 0, worked = run != null,
         )
     }
 
@@ -79,11 +143,19 @@ class AppStats(private val app: PortKrakenApplication) {
 
     private fun chip() = DeviceGpu.renderer(app).orEmpty()
 
-    private companion object {
-        const val COUNTED = "counted"
-        const val INSTALL = "install"
-        const val PINGED = "pinged"
+    companion object {
+        /** The server's signed fixes, as it sent them. */
+        fun fixesFile(context: Context) = File(context.filesDir, "fixes.json")
+
+        private const val FAILED = "failed:"
+        private const val FIXES_ASKED = "fixes_asked"
+        private const val HOUR = 60 * 60_000L
+        private const val DAY = 24 * HOUR
+        private const val LOG_MOST = 50_000
+        private const val COUNTED = "counted"
+        private const val INSTALL = "install"
+        private const val PINGED = "pinged"
         /** Seconds played: enough to know how it runs. */
-        const val LEAST = 600L
+        private const val LEAST = 600L
     }
 }

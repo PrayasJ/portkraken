@@ -66,6 +66,11 @@ class FeedbackClient(
     private val baseUrls: List<String>,
     private val client: OkHttpClient = Http.client,
 ) {
+    companion object {
+        /** Told what was sent and taken, set by the app to keep its own copy. */
+        var copy: ((String, String) -> Unit)? = null
+    }
+
     /**
      * [result] is `great`, `playable` or `broken`; [fork] is the repository of the version played;
      * [game], for a collection, the game the report is about (null: the app in general).
@@ -167,7 +172,10 @@ class FeedbackClient(
             } catch (e: IOException) {
                 null // no answer: try the next server
             }
-            if (result != null) return@withContext result
+            if (result != null) {
+                if (result == FeedbackResult.Sent) copy?.invoke(path, body.toString())
+                return@withContext result
+            }
         }
         FeedbackResult.Failed
     }

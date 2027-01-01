@@ -1,16 +1,18 @@
-// PortKraken's install counts and play reports, on a Cloudflare Worker with a D1 database. See README.md.
+// PortKraken's install counts, play reports, problem reports, notices and fixes, on a Cloudflare Worker with a D1 database. See README.md.
 // No IP address is kept: Cloudflare says which country a request came from, and only that is stored.
 
 const MOST = 4096;
+/** A problem report may carry the end of a log. */
+const MOST_BUG = 80_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const GAME = /^(steam|gog|epic):[0-9A-Za-z_-]{1,64}$/;
 
 const text = (v, most = 80) => (typeof v === "string" ? v.slice(0, most) : "");
 const number = (v, low, high) => (Number.isFinite(v) && v >= low && v <= high ? v : null);
 
-async function body(request) {
+async function body(request, most) {
   const read = await request.text();
-  if (read.length > MOST) return null;
+  if (read.length > most) return null;
   try {
     const value = JSON.parse(read);
     return value && typeof value === "object" ? value : null;
@@ -29,20 +31,83 @@ async function ping(sent, country, db) {
   return true;
 }
 
+// A game that didn't work has no frame rate, and may not have run for a second.
 async function report(sent, country, db) {
-  const fps = number(sent.fps, 1, 240);
-  const seconds = number(sent.seconds, 1, 604800);
+  const worked = sent.worked !== false;
+  const fps = worked ? number(sent.fps, 1, 240) : 0;
+  const seconds = worked ? number(sent.seconds, 1, 604800) : number(sent.seconds, 0, 604800) ?? 0;
   if (!GAME.test(sent.id) || fps === null || seconds === null) return false;
   await db.prepare(
-    `INSERT INTO reports (at, app, country, device, chip, android, memory, gpu, game, title, height, lim, details, sharp, generate, fps, slow, heat, seconds)
-     VALUES (date('now'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO reports (at, app, country, device, chip, android, memory, gpu, game, title, height, lim, details, sharp, generate, fps, slow, heat, seconds, worked)
+     VALUES (date('now'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(
     text(sent.app, 40), country, text(sent.device), text(sent.chip), number(sent.android, 1, 99), number(sent.memory, 0, 256),
     number(sent.gpu, 0, 9999), sent.id, text(sent.title, 120), number(sent.height, 0, 4320), number(sent.limit, -1, 240),
     number(sent.details, -1, 10), sent.sharp ? 1 : 0, sent.generate ? 1 : 0, fps, number(sent.slowFps, 0, 240),
-    number(sent.heat, 0, 150), seconds,
+    number(sent.heat, 0, 150), seconds, worked ? 1 : 0,
   ).run();
   return true;
+}
+
+async function bug(sent, country, db) {
+  const said = text(sent.text, 2000).trim();
+  if (!said) return false;
+  await db.prepare(
+    "INSERT INTO bugs (at, app, country, device, chip, android, game, said, log) VALUES (datetime('now'), ?, ?, ?, ?, ?, ?, ?, ?)",
+  ).bind(
+    text(sent.app, 40), country, text(sent.device), text(sent.chip), number(sent.android, 1, 99), text(sent.game, 120), said,
+    text(sent.log, 60_000),
+  ).run();
+  return true;
+}
+
+/** A copy of what the app sends about a port to the catalog it came from. */
+async function port(kind, sent, country, db) {
+  await db.prepare("INSERT INTO ports (at, country, kind, port, fork, sent) VALUES (datetime('now'), ?, ?, ?, ?, ?)")
+    .bind(country, kind, text(sent.port, 120), text(sent.fork ?? sent.repo, 120), JSON.stringify(sent).slice(0, MOST))
+    .run();
+  return true;
+}
+
+const json = (value, seconds) =>
+  new Response(JSON.stringify(value), { headers: { "content-type": "application/json", "cache-control": `public, max-age=${seconds}` } });
+
+/** How each game went for others with this chip. */
+async function chip(name, db) {
+  const { results } = await db.prepare(
+    `SELECT game, count(*) AS reports, sum(worked = 0) AS failed, round(avg(CASE WHEN worked = 1 THEN fps END)) AS fps
+     FROM reports WHERE chip = ?1 GROUP BY game LIMIT 2000`,
+  ).bind(name).all();
+  return { games: Object.fromEntries(results.map((r) => [r.game, { reports: r.reports, failed: r.failed, fps: r.fps ?? 0 }])) };
+}
+
+/** For each game and Adreno chip, the picture settings most reports that worked agree on, as the app's own list is written. */
+async function shared(db) {
+  const { results } = await db.prepare(
+    `SELECT game, gpu, max(title) AS title, height, lim, details, sharp, generate, round(avg(fps)) AS fps, count(*) AS n
+     FROM reports WHERE worked = 1 AND gpu >= 100
+     GROUP BY game, gpu, height, lim, details, sharp, generate ORDER BY n DESC, fps DESC LIMIT 20000`,
+  ).all();
+  const first = new Map();
+  for (const r of results) if (!first.has(`${r.game} ${r.gpu}`)) first.set(`${r.game} ${r.gpu}`, r);
+  return [...first.values()].map((r) => ({
+    id: r.game, game: r.title ?? "", gpu: r.gpu, height: r.height ?? 0, limit: r.lim ?? 0, details: r.details ?? -1,
+    sharp: r.sharp === 1, generate: r.generate === 1, fps: r.fps,
+  }));
+}
+
+/** The newest notice that is on, or an empty answer. */
+async function notice(db) {
+  const row = await db.prepare(
+    "SELECT id, title, message, level, min_version, max_version FROM notices WHERE live = 1 ORDER BY rowid DESC LIMIT 1",
+  ).first();
+  return json(row ?? {}, 600);
+}
+
+/** The newest fixes with their signature; the app takes them only when the signature is the maintainer's. */
+async function fixes(db) {
+  const row = await db.prepare("SELECT body, signature FROM fixes ORDER BY rowid DESC LIMIT 1").first();
+  return json(row ?? {}, 600);
 }
 
 const escape = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -53,8 +118,10 @@ const PAGES = {
   "By version": "SELECT app, count(*) AS installs FROM installs GROUP BY app ORDER BY installs DESC LIMIT 30",
   "By graphics chip": "SELECT chip, count(*) AS installs FROM installs GROUP BY chip ORDER BY installs DESC LIMIT 60",
   "By device": "SELECT device, count(*) AS installs FROM installs GROUP BY device ORDER BY installs DESC LIMIT 60",
-  "Games reported": "SELECT title, chip, count(*) AS reports, round(avg(fps)) AS fps FROM reports GROUP BY game, chip ORDER BY reports DESC LIMIT 100",
-  "Latest reports": "SELECT at, country, chip, title, height, fps, slow, seconds / 60 AS minutes FROM reports ORDER BY rowid DESC LIMIT 100",
+  "Games reported": "SELECT title, chip, count(*) AS reports, sum(worked = 0) AS failed, round(avg(CASE WHEN worked = 1 THEN fps END)) AS fps FROM reports GROUP BY game, chip ORDER BY reports DESC LIMIT 100",
+  "Latest reports": "SELECT at, country, chip, title, worked, height, fps, slow, seconds / 60 AS minutes FROM reports ORDER BY rowid DESC LIMIT 100",
+  "Problems": "SELECT at, app, country, device, chip, game, said, log FROM bugs ORDER BY rowid DESC LIMIT 50",
+  "About ports": "SELECT at, country, kind, port, fork, sent FROM ports ORDER BY rowid DESC LIMIT 100",
 };
 
 async function page(db) {
@@ -65,7 +132,8 @@ async function page(db) {
     if (!results.length) { html += "<p>Nothing yet.</p>"; continue; }
     const names = Object.keys(results[0]);
     html += `<table><tr>${names.map((n) => `<th>${escape(n)}</th>`).join("")}</tr>`;
-    html += results.map((row) => `<tr>${names.map((n) => `<td>${escape(row[n])}</td>`).join("")}</tr>`).join("") + "</table>";
+    const cell = (n, v) => (n === "log" && v ? `<details><summary>log</summary><pre>${escape(v)}</pre></details>` : escape(v));
+    html += results.map((row) => `<tr>${names.map((n) => `<td>${cell(n, row[n])}</td>`).join("")}</tr>`).join("") + "</table>";
   }
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
 }
@@ -84,13 +152,21 @@ function allowed(request, key) {
 
 export default {
   async fetch(request, env) {
-    const { pathname } = new URL(request.url);
-    if (request.method === "POST" && (pathname === "/ping" || pathname === "/report")) {
-      const sent = await body(request);
+    const { pathname, searchParams } = new URL(request.url);
+    if (request.method === "POST") {
       const country = request.cf?.country ?? "";
-      const kept = sent !== null && (await (pathname === "/ping" ? ping : report)(sent, country, env.DB));
+      const about = /^\/ports\/(report|rating|suggestion|bug)$/.exec(pathname)?.[1];
+      const take = pathname === "/ping" ? ping : pathname === "/report" ? report : pathname === "/bug" ? bug
+        : about ? (sent, from, db) => port(about, sent, from, db) : null;
+      if (!take) return new Response("Not found", { status: 404 });
+      const sent = await body(request, take === bug ? MOST_BUG : MOST);
+      const kept = sent !== null && (await take(sent, country, env.DB));
       return new Response(null, { status: kept ? 204 : 400 });
     }
+    if (request.method === "GET" && pathname === "/chip") return json(await chip(text(searchParams.get("name")), env.DB), 600);
+    if (request.method === "GET" && pathname === "/shared.json") return json(await shared(env.DB), 3600);
+    if (request.method === "GET" && pathname === "/notice") return notice(env.DB);
+    if (request.method === "GET" && pathname === "/fixes") return fixes(env.DB);
     if (request.method === "GET" && pathname === "/") {
       if (!allowed(request, env.STATS_KEY)) {
         return new Response("Password needed", { status: 401, headers: { "www-authenticate": 'Basic realm="PortKraken numbers"' } });

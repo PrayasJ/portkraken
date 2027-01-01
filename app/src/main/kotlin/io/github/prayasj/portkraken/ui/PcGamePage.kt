@@ -464,6 +464,7 @@ private fun Actions(game: PcGame) {
         }
         if (!no && chipNote != 0) Text(stringResource(chipNote), style = MaterialTheme.typography.bodySmall, color = p.muted)
         if (!no) outlook?.let { OutlookLine(it) }
+        if (!no) CommunityPart(game, here)
         if (!no && outlook == null) Text(stringResource(R.string.pc_may_not_run), style = MaterialTheme.typography.bodySmall, color = p.muted)
     }
     if (settings) GameSettings(

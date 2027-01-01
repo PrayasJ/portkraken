@@ -1,5 +1,7 @@
 package io.github.prayasj.portkraken.sources
 
+import io.github.prayasj.portkraken.core.stats.Stats
+import io.github.prayasj.portkraken.BuildConfig
 import android.content.Context
 import android.net.Uri
 import androidx.core.content.edit
@@ -34,8 +36,13 @@ class SharedSettings(private val app: PortKrakenApplication) {
     /** The games, by [PcGame.key], that go without. */
     val off: StateFlow<Set<String>> = _off.asStateFlow()
 
-    /** The copy on the device, asked for again once a day. */
-    suspend fun refresh() = withContext(Dispatchers.IO) {
+    /** The list here and what players' reports say, each asked for again once a day. */
+    suspend fun refresh() {
+        refreshList()
+        addReported()
+    }
+
+    private suspend fun refreshList() = withContext(Dispatchers.IO) {
         try {
             if (_all.value.isEmpty() && file.isFile) SharedPcSettings.read(file.readText())?.let { _all.value = it }
             if (System.currentTimeMillis() - file.lastModified() < DAY) return@withContext
@@ -47,6 +54,19 @@ class SharedSettings(private val app: PortKrakenApplication) {
         } catch (_: IOException) {
             // The copy goes on.
         }
+    }
+
+    private val ours = File(app.filesDir, "pc-shared-server.json")
+
+    /** What players' reports say, for the games and chips the list above says nothing of. */
+    private suspend fun addReported() = withContext(Dispatchers.IO) {
+        if (!app.stats.there) return@withContext
+        if (System.currentTimeMillis() - ours.lastModified() >= DAY) {
+            Stats(BuildConfig.STATS_URL, Http.client).read("shared.json")?.let { if (SharedPcSettings.read(it) != null) ours.writeText(it) }
+        }
+        val reported = if (ours.isFile) SharedPcSettings.read(ours.readText()).orEmpty() else emptyList()
+        val listed = _all.value.mapTo(HashSet()) { it.id to it.gpu }
+        _all.value = _all.value + reported.filter { (it.id to it.gpu) !in listed }
     }
 
     /** By its own store's number, and the one it has on Steam. */

@@ -139,6 +139,8 @@ open class PortKrakenApplication : Application(), SingletonImageLoader.Factory {
         }
         UpdateCheckWorker.schedule(this)
         stats.ping()
+        stats.fetchFixes()
+        io.github.prayasj.portkraken.data.FeedbackClient.copy = stats::copy
         io.github.prayasj.portkraken.data.AppLanguage.forgetChoice(this)
         // A port installed for the first time: is its ROM on the player's RomM?
         installManager.onFirstInstall = { portId ->

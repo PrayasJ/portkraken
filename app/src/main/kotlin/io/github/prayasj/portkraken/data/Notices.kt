@@ -5,6 +5,7 @@ import io.github.prayasj.portkraken.BuildConfig
 import io.github.prayasj.portkraken.core.net.Servers
 import io.github.prayasj.portkraken.core.notice.Notice
 import io.github.prayasj.portkraken.core.notice.Notices
+import io.github.prayasj.portkraken.core.stats.Stats
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -86,6 +87,8 @@ class NoticeCenter(
     }
 
     private fun fetch(): String? {
+        // Ours first. It isn't signed, so a link in it is dropped: it can only say something.
+        Notices.parse(Stats(BuildConfig.STATS_URL, client).read("notice"))?.let { return Notices.encode(it.copy(url = null)) }
         for (url in listOf(NOTICE_URL)) {
             val body = runCatching {
                 client.newCall(Request.Builder().url(url).header("Accept", "application/json").build())

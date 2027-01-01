@@ -4,7 +4,8 @@ A Cloudflare Worker and a D1 database, both on the free plan. The app sends noth
 
 What is kept: a random install number, app version, device model, graphics chip, Android version and country
 (installs); the game, its picture settings, frame rate, heat and play time, with the same device details but no
-install number (reports). No names, accounts, file paths, logs or IP addresses.
+install number (reports). Also: "didn't work" (as a report), problem reports (what the player wrote, and a log only if they added it) and
+copies of port ratings and reports. No names, accounts or IP addresses.
 
 ## Set up, once
 
@@ -21,6 +22,18 @@ Put the address in the repository's `gradle.properties`:
     portkraken.statsUrl=https://portkraken-stats.YOUR-NAME.workers.dev
 
 Open that address in a browser to see the numbers; give any name and the password.
+
+## Notices
+
+Show one to every app (plain text; a link can't be given):
+
+    npx wrangler d1 execute portkraken-stats --remote --command "INSERT INTO notices (id, title, message) VALUES ('2027-01-a', 'Title', 'Message')"
+
+Take it back with `UPDATE notices SET live = 0`. `min_version`, `max_version` and `level` (`info`, `warning`) narrow it.
+
+## Fixes without a release
+
+See `tools/publish-fixes.sh`. Apps without `portkraken.fixesKey` take none.
 
 Anyone who takes the address out of the app can send made-up entries, so read the numbers as a guide.
 

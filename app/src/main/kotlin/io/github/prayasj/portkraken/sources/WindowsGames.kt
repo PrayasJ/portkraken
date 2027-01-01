@@ -1,5 +1,7 @@
 package io.github.prayasj.portkraken.sources
 
+import io.github.prayasj.portkraken.core.stats.SignedFixes
+import io.github.prayasj.portkraken.BuildConfig
 import android.content.pm.PackageManager
 import android.app.GameManager
 import io.github.prayasj.portkraken.core.library.PlayReport
@@ -328,8 +330,13 @@ class WindowsGames(private val app: PortKrakenApplication) {
     private val known: PcSettings by lazy {
         listOf("pc-settings.json", "pc-settings-proton.json", "pc-settings-gamenative.json", "pc-settings-own.json").map { name ->
             runCatching { app.assets.open(name).bufferedReader().use { PcSettings.parse(it.readText()) } }.getOrDefault(PcSettings())
-        }.reduce(PcSettings::plus)
+        }.reduce(PcSettings::plus) + signedFixes()
     }
+
+    /** Fixes that came from the server since, signed by the maintainer. */
+    private fun signedFixes(): PcSettings = runCatching {
+        SignedFixes.read(AppStats.fixesFile(app).readText(), BuildConfig.FIXES_KEY)?.let(PcSettings::parse)
+    }.getOrNull() ?: PcSettings()
 
     private fun savingBattery(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
         app.getSystemService(GameManager::class.java)?.gameMode == GameManager.GAME_MODE_BATTERY

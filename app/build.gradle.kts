@@ -20,6 +20,8 @@ android {
         versionName = releaseVersion ?: if (buildNumber != null) "1.0.0-nightly.$buildNumber" else "1.0.0"
 
         // The server in stats/; a build without one counts and sends nothing.
+        // The public half of the key that signs fixes, see tools/publish-fixes.sh; without one none are taken.
+        buildConfigField("String", "FIXES_KEY", "\"${providers.gradleProperty("portkraken.fixesKey").getOrElse("")}\"")
         buildConfigField("String", "STATS_URL", "\"${providers.gradleProperty("portkraken.statsUrl").getOrElse("")}\"")
 
         buildConfigField(

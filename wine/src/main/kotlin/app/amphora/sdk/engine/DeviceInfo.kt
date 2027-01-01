@@ -49,6 +49,10 @@ public data class DeviceInfo(
     val plainDirect3d: Boolean
         get() = systemDriver && gpu?.contains("Xclipse", ignoreCase = true) != true
 
+    /** Whether the chip can't read the textures PC games come with: Mali and PowerVR. */
+    val lacksPcTextures: Boolean
+        get() = plainDirect3d && adreno == null
+
     /** Adreno 6xx and newer; only 8xx and device-verified 7xx (730/735/740/750) are Supported, the rest are untried. */
     val support: Support
         get() =

@@ -1,5 +1,6 @@
 {
   "sources": {
+    "sarek": {"url": "https://github.com/pythonlover02/DXVK-Sarek/releases/download/v1.15.0/dxvk-sarek-1.15.0.tar.gz", "sha256": "fba453585fdd1bc14ad0670278857b87b1ab2a694f29ef17e08a9f9a4cc159cc", "bytes": 9829706, "tar": true},
     "dx47-x86": {"url": "https://download.microsoft.com/download/B/0/C/B0C80BA3-8AD6-4958-810B-6882485230B5/standalonesdk/Installers/2630bae9681db6a9f6722366f47d055c.cab", "sha256": "d0440eb81c532dc23639c0c63f2fcde9deddb23bb4cce01c19ac6b96cc3e269d", "bytes": 1488323},
     "dx47-x64": {"url": "https://download.microsoft.com/download/B/0/C/B0C80BA3-8AD6-4958-810B-6882485230B5/standalonesdk/Installers/61d57a7a82309cd161a854a6f4619e52.cab", "sha256": "f736e161547095bb8d98c636b85fdfeb4070fefeee3c3745db3ce88f6eb1d9de", "bytes": 1776364},
     "dx46-x86": {"url": "https://download.microsoft.com/download/F/1/3/F1300C9C-A120-4341-90DF-8A52509B23AC/standalonesdk/Installers/2630bae9681db6a9f6722366f47d055c.cab", "sha256": "359ff931beaeb24f0493099baceddfdb27876617dc5057e86742de652faf1d38", "bytes": 1387877},
@@ -14,6 +15,7 @@
     "mono": {"url": "https://dl.winehq.org/wine/wine-mono/10.4.1/wine-mono-10.4.1-x86.tar.xz", "sha256": "a16606ef0724202e6a6848ece6e0cbba64d11e2f11aefe744af1d93c6d9f99bb", "tar": true, "bytes": 39590692}
   },
   "parts": {
+    "dxvk-sarek": [{"from": "sarek", "file": "dxvk-sarek-1.15.0/build/x32", "arch": "x86", "without": ["ddraw.dll"]}, {"from": "sarek", "file": "dxvk-sarek-1.15.0/build/x64", "arch": "x64"}],
     "d3dcompiler_47": [{"from": "dx47-x86", "file": "fila319f706acfa16d6707473ebf29bdc7f", "arch": "x86", "as": "d3dcompiler_47.dll"}, {"from": "dx47-x64", "file": "fil3585cb2ea5db13cc0838f8d06b5c9679", "arch": "x64", "as": "d3dcompiler_47.dll"}],
     "d3dcompiler_46": [{"from": "dx46-x86", "file": "fil47ed91e900f4b9d9659b66a211b57c39", "arch": "x86", "as": "d3dcompiler_46.dll"}, {"from": "dx46-x64", "file": "fil8c20206095817436f8df4a711faee5b7", "arch": "x64", "as": "d3dcompiler_46.dll"}],
     "d3dcompiler_43": [{"from": "dx43", "file": "build/native/release/bin/x86/d3dcompiler_43.dll", "arch": "x86"}, {"from": "dx43", "file": "build/native/release/bin/x64/d3dcompiler_43.dll", "arch": "x64"}],

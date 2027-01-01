@@ -7,15 +7,10 @@ import java.io.InputStream
 import java.security.DigestInputStream
 import java.security.MessageDigest
 
-/** A newer graphics driver (Mesa's Turnip) than the engine's own. It comes with the app, built by `tools/turnip.sh`. */
-internal object EngineDriver {
-    const val VERSION: String = "26.3.3"
-    const val ASSET: String = "amphora/turnip-$VERSION.so.xz"
-    const val SHA256: String = "e095a03f144dcd4c9a35a051d1d6ed21721c5ec59caad39362b1bfa0ba247541"
-    private const val FILE = "libvulkan_freedreno.so"
-
-    /** The driver in [folder], or null when there is none and the engine's own is used. */
-    fun at(folder: File): File? = File(folder, "$VERSION/$FILE").takeIf(File::isFile)
+/** A library that comes with the app, packed, and is unpacked to load it. */
+internal open class PackedLibrary(val VERSION: String, val ASSET: String, val SHA256: String, private val file: String) {
+    /** The library in [folder], or null when there is none. */
+    fun at(folder: File): File? = File(folder, "$VERSION/$file").takeIf(File::isFile)
 
     /** Unpacks [packed] into [folder] when it isn't there yet, and drops older ones. */
     @Throws(IOException::class)
@@ -23,15 +18,25 @@ internal object EngineDriver {
         if (at(folder) != null) return
         val place = File(folder, VERSION)
         place.mkdirs()
-        val part = File(place, "$FILE.part")
+        val part = File(place, "$file.part")
         try {
             val digest = MessageDigest.getInstance("SHA-256")
             packed().use { raw -> DigestInputStream(XZInputStream(raw), digest).use { input -> part.outputStream().use { input.copyTo(it, 1 shl 16) } } }
-            if (digest.digest().joinToString("") { "%02x".format(it) } != sha256) throw IOException("not the driver that was expected")
-            if (!part.renameTo(File(place, FILE))) throw IOException("the driver can't be put in place")
+            if (digest.digest().joinToString("") { "%02x".format(it) } != sha256) throw IOException("not the library that was expected")
+            if (!part.renameTo(File(place, file))) throw IOException("the library can't be put in place")
         } finally {
             part.delete()
         }
         folder.listFiles().orEmpty().filter { it.name != VERSION }.forEach { it.deleteRecursively() }
     }
 }
+
+/** A newer graphics driver (Mesa's Turnip) than the engine's own, built by `tools/turnip/build.sh`. */
+internal object EngineDriver : PackedLibrary(
+    "26.3.3", "amphora/turnip-26.3.3.so.xz", "e095a03f144dcd4c9a35a051d1d6ed21721c5ec59caad39362b1bfa0ba247541", "libvulkan_freedreno.so",
+)
+
+/** A Vulkan layer that unpacks PC textures on chips that can't read them, built by `tools/bcn/build.sh`. */
+internal object TextureLayer : PackedLibrary(
+    "68b7292", "amphora/bcn-68b7292.so.xz", "aae854a9f14e0bbf50cf2737932c277f579b59b1c961890d2f42d4ab5084cdac", "libbcn_layer.so",
+)

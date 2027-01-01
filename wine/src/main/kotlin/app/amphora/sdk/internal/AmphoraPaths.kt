@@ -53,6 +53,9 @@ internal class AmphoraPaths(
 
     /** The graphics driver that comes with the app, see EngineDriver. */
     val driver: File = File(root, "driver")
+
+    /** The texture layer that comes with the app, see TextureLayer. */
+    val layer: File = File(root, "layer")
     val logs: File = File(root, "logs")
     val sessions: File = File(root, "sessions")
     val currentSession: File = File(sessions, "current.json")

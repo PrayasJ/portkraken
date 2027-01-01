@@ -1,5 +1,6 @@
 package io.github.prayasj.portkraken.sources
 
+import android.content.pm.PackageManager
 import android.app.GameManager
 import io.github.prayasj.portkraken.core.library.PlayReport
 import io.github.prayasj.portkraken.core.download.DownloadOptions
@@ -286,7 +287,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
         if (key.startsWith("${FileSource.OWN.id}:")) app.ownGames.forget(key.substringAfter(':'))
         scope.launch {
             if (dir != null && dir.parentFile == root()) app.pcMover.delete(dir)
-            fetching.withLock { parts.tidy(_games.value.keys.flatMapTo(HashSet()) { wanted(it, listed(it, app.gameInfos.infos.value[it]?.steam ?: 0), true) }) }
+            fetching.withLock { parts.tidy(_games.value.keys.flatMapTo(hashSetOf(SAREK)) { wanted(it, listed(it, app.gameInfos.infos.value[it]?.steam ?: 0), true) }) }
             if (_games.value.keys.none { it.startsWith("${FileSource.STEAM.id}:") }) fetching.withLock { app.steam.coreDir.deleteRecursively() }
         }
     }
@@ -518,6 +519,12 @@ class WindowsGames(private val app: PortKrakenApplication) {
         return (listed + more + asked).distinct()
     }
 
+    /** Whether games here get the older DXVK: the usual one asks too much of the driver, and this one needs Vulkan 1.1. */
+    suspend fun olderDxvk(): Boolean = withContext(Dispatchers.IO) {
+        _native.value?.device()?.plainDirect3d == true &&
+            app.packageManager.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION, VULKAN_1_1)
+    }
+
     /** Libraries that aren't Wine's, fetched from their makers when the first game needs them. */
     private val parts: PcParts by lazy {
         val list = runCatching { app.assets.open("pc-parts.json").bufferedReader().use { PcPartList.parse(it.readText()) } }.getOrDefault(PcPartList())
@@ -738,7 +745,8 @@ class WindowsGames(private val app: PortKrakenApplication) {
         val choices = app.sharedSettings.over(game, choices(game), sizes(activity))
         val needs = needs(game)?.takeIf { choices.fix }
         look(game)
-        val wanted = wanted(game.key, needs, choices.fix)
+        val older = olderDxvk() && !choices.plainD3d
+        val wanted = wanted(game.key, needs, choices.fix) + listOfNotNull(SAREK.takeIf { older })
         if (!fetch(wanted)) Toast.makeText(app, R.string.pcp_missing, Toast.LENGTH_LONG).show()
         val here = withContext(Dispatchers.IO) {
             val scripted = if (choices.fix && game.key.startsWith("steam:")) SteamInstallScript.of(dir) else null
@@ -806,7 +814,8 @@ class WindowsGames(private val app: PortKrakenApplication) {
         val twelve = withContext(Dispatchers.IO) { UnrealDetails.bringsDirectX12(dir) }
         // The chip can do what these games use of level 12, but not all that belongs to it, and then says it has only 11.
         // A chip never changes, so a device that doesn't need this has nothing to take back.
-        if (sdk.device().plainDirect3d) listOf("d3d.d3d11", "d3d.d3d8").forEach { sdk.settings.setGame(entry, it, "wined3d") }
+        // Without the older DXVK, fetched or chosen, Wine translates Direct3D itself.
+        if (sdk.device().plainDirect3d) listOf("d3d.d3d11", "d3d.d3d8").forEach { sdk.settings.setGame(entry, it, if (SAREK in here) null else "wined3d") }
         sdk.settings.setGame(entry, "d3d12.featureLevel", if (twelve) "12_1" else null)
         details(entry, dir, choices.details, told, twelve)
         // Only this start: the game's own choices stay as they are.
@@ -922,6 +931,9 @@ class WindowsGames(private val app: PortKrakenApplication) {
     }.getOrNull()
 
     companion object {
+        const val SAREK = "dxvk-sarek"
+        const val VULKAN_1_1 = 0x401000
+
         private const val SYNC_MOST = 60_000L
         const val PREFIX = "windows/"
         private const val ENTRY = "entry:"

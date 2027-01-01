@@ -32,6 +32,8 @@ data class PcChoices(
     val crashFix: Boolean = false,
     /** Whether the emulator stops keeping the order a PC processor reads and writes memory in: faster, and unsafe. */
     val fastCpu: Boolean = false,
+    /** Where DXVK can't be the usual one: whether Wine translates Direct3D itself instead of an older DXVK. */
+    val plainD3d: Boolean = false,
 ) {
     /** As Android's Battery game mode asks: no faster than 30 a second, and the smallest of [sizes] unless a size was picked. */
     fun saving(sizes: List<PcResolution>): PcChoices = copy(

@@ -22,6 +22,8 @@ internal fun engineEnv(
     adreno: Int? = null,
     /** The phone's own graphics driver instead of the engine's, see DeviceInfo.systemDriver. */
     systemDriver: Boolean = false,
+    /** See TextureLayer; only for chips that need it. */
+    textureLayer: File? = null,
 ): Map<String, String> = linkedMapOf<String, String>(
     "WINEPREFIX" to prefixDir.path,
     "LD_LIBRARY_PATH" to runtime.libraryPath.joinToString(":") { it.path },
@@ -41,6 +43,11 @@ internal fun engineEnv(
 ).apply {
     // With no driver named, Wine's display driver opens the system's. OpenGL still goes through Zink on top of it.
     if (systemDriver && runtime.manifest.mesa?.wgl != null) put("GALLIUM_DRIVER", "zink")
+    if (systemDriver && textureLayer != null) {
+        put("WINE_ANDROID_VULKAN_LAYER", textureLayer.path)
+        // Wine's display driver only chains a layer when this is set too, as it was made for one that records.
+        put("FOSSILIZE_DUMP_PATH", File(paths.tmp, "unused").path)
+    }
     runtime.manifest.mesa?.takeUnless { systemDriver }?.let {
         // Turnip, the one GPU driver (D4): Wine's display driver opens it instead of the
         // system's Vulkan driver.

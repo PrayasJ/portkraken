@@ -11,6 +11,7 @@ import app.amphora.sdk.internal.AmphoraPaths
 import app.amphora.sdk.internal.container.DriveMount
 import app.amphora.sdk.internal.container.PrefixDrives
 import app.amphora.sdk.internal.engine.engineDllOverrides
+import app.amphora.sdk.internal.engine.TextureLayer
 import app.amphora.sdk.internal.engine.engineEnv
 import app.amphora.sdk.internal.sdkString
 import app.amphora.sdk.library.Game
@@ -60,7 +61,7 @@ internal class SessionPlanner(
         val config =
             EffectiveConfig.build(
                 resolved,
-                engineEnv(paths, runtime, prefixDir, cacheDir, recordShaders = game != null, adreno = withContext(Dispatchers.IO) { device?.adreno }, systemDriver = device?.systemDriver == true),
+                engineEnv(paths, runtime, prefixDir, cacheDir, recordShaders = game != null, adreno = withContext(Dispatchers.IO) { device?.adreno }, systemDriver = device?.systemDriver == true, textureLayer = TextureLayer.at(paths.layer).takeIf { device?.lacksPcTextures == true }),
                 game?.detectedAppId,
                 engineDllOverrides(runtime),
             )

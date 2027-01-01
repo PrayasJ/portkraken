@@ -17,6 +17,7 @@ import app.amphora.sdk.internal.AmphoraPaths
 import app.amphora.sdk.internal.container.PrepareStep
 import app.amphora.sdk.internal.engine.EngineDriver
 import app.amphora.sdk.internal.engine.EngineRepair
+import app.amphora.sdk.internal.engine.TextureLayer
 import app.amphora.sdk.internal.sdkString
 import app.amphora.sdk.internal.session.FossilizeReplayer
 import app.amphora.sdk.internal.session.Plan
@@ -202,6 +203,11 @@ public class SessionController internal constructor(
                     context?.let { app -> EngineDriver.ready(paths.driver) { app.assets.open(EngineDriver.ASSET) } }
                 } catch (e: IOException) {
                     AmphoraLog.w("the engine's own graphics driver is used", e)
+                }
+                try {
+                    context?.let { app -> TextureLayer.ready(paths.layer) { app.assets.open(TextureLayer.ASSET) } }
+                } catch (e: IOException) {
+                    AmphoraLog.w("PC textures aren't unpacked", e)
                 }
             }
             val plan = planner.plan(target, installed)

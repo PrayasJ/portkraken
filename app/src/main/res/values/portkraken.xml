@@ -423,6 +423,10 @@
     <string name="pcs_args">Start options</string>
     <string name="pcs_args_help">For example -windowed. Most games need none.</string>
     <string name="pcs_args_quote">A quote is missing.</string>
+    <string name="pcs_d3d">Direct3D</string>
+    <string name="pcs_d3d_help">Older DXVK is usually faster. If the game won’t start or looks wrong with it, try Wine’s.</string>
+    <string name="pcs_d3d_dxvk">Older DXVK</string>
+    <string name="pcs_d3d_wine">Wine’s</string>
     <string name="pcs_cpu">Faster CPU emulation</string>
     <string name="pcs_cpu_help">Can speed up a game that is held back by the processor. It can also make one crash or behave oddly; turn it off if so.</string>
     <string name="pcs_crash">Memory crash fix</string>

@@ -32,3 +32,6 @@ app/src/main/assets/pc-saves.tsv is made from the Ludusavi manifest
 (licenses/ludusavi-manifest/LICENSE).
 
 Licences of the other parts are in licenses/.
+
+bcn_layer (MIT, licenses/bcn_layer), built by tools/bcn/build.sh. DXVK-Sarek (zlib) is downloaded from its
+own releases when a device first needs it.

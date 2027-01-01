@@ -656,6 +656,12 @@ private fun GameSettings(
                     PickChip(stringResource(R.string.pcs_fix_on), choices.fix, reveal = false) { onChange(choices.copy(fix = true)) }
                     PickChip(stringResource(R.string.pcs_fix_off), !choices.fix, reveal = false) { onChange(choices.copy(fix = false)) }
                 }
+                var older by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) { older = app.windowsGames.olderDxvk() }
+                if (older) Setting(R.string.pcs_d3d, R.string.pcs_d3d_help) {
+                    PickChip(stringResource(R.string.pcs_d3d_dxvk), !choices.plainD3d, reveal = false) { onChange(choices.copy(plainD3d = false)) }
+                    PickChip(stringResource(R.string.pcs_d3d_wine), choices.plainD3d, reveal = false) { onChange(choices.copy(plainD3d = true)) }
+                }
                 Setting(R.string.pcs_cpu, R.string.pcs_cpu_help) {
                     PickChip(stringResource(R.string.pcs_off), !choices.fastCpu, reveal = false) { onChange(choices.copy(fastCpu = false)) }
                     PickChip(stringResource(R.string.pcs_on), choices.fastCpu, reveal = false) { onChange(choices.copy(fastCpu = true)) }

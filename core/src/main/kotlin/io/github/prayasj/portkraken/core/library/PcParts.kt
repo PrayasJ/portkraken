@@ -15,6 +15,7 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
+import java.util.zip.GZIPInputStream
 import java.util.zip.ZipFile
 import org.tukaani.xz.XZInputStream
 
@@ -24,7 +25,7 @@ import org.tukaani.xz.XZInputStream
  */
 @Serializable
 class PcPartList(val sources: Map<String, Source> = emptyMap(), val parts: Map<String, List<Take>> = emptyMap()) {
-    /** One download: a cabinet that starts at [at], a [zip], a [tar] packed with xz, or a [seven] (7z). Only its first [bytes] count and are fetched. */
+    /** One download: a cabinet that starts at [at], a [zip], a [tar] packed with xz or gzip, or a [seven] (7z). Only its first [bytes] count and are fetched. */
     @Serializable
     class Source(val url: String, val sha256: String, val bytes: Long, val at: Int = 0, val zip: Boolean = false, val tar: Boolean = false, val seven: Boolean = false)
 
@@ -138,7 +139,8 @@ class PcParts(private val list: PcPartList, private val store: File, private val
         }
         try {
             if (source.seven) SevenZ(file).use { it.files({ path -> rules.any { r -> r.place(path) != null } }, ::put) }
-            else XZInputStream(file.inputStream().buffered(1 shl 16)).use { Tar.files(it.buffered(1 shl 16), ::put) }
+            else file.inputStream().buffered(1 shl 16).let { if (source.url.endsWith(".gz")) GZIPInputStream(it) else XZInputStream(it) }
+                .use { Tar.files(it.buffered(1 shl 16), ::put) }
         } catch (e: OutOfMemoryError) {
             throw IOException("not enough memory to unpack it", e)
         }

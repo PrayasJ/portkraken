@@ -20,6 +20,8 @@ class DeviceSupportTest {
             assertTrue(chip.systemDriver)
         }
         assertTrue(device("Mali-G78").plainDirect3d)
+        assertTrue(device("Mali-G78").lacksPcTextures)
+        assertFalse(device("Adreno (TM) 540", 540).lacksPcTextures)
         assertFalse(device("Samsung Xclipse 940").plainDirect3d)
         assertTrue(device(null).support is Support.Unsupported)
     }

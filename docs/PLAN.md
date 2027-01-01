@@ -24,10 +24,11 @@ Fixes and features are batched; nothing is published until the maintainer says s
 
 - **Android ending a game's processes**: notice it and tell the player how to lift the child-process limit.
 - **Other devices.** All are let in as untried: Adreno 6xx on the engine's driver; Adreno 5xx, Mali, PowerVR
-  and Xclipse on the phone's own, with Direct3D up to 11 through Wine's translation (Xclipse keeps DXVK).
+  and Xclipse on the phone's own, with an older DXVK (DXVK-Sarek) or Wine's own translation (Xclipse keeps DXVK), and on Mali and PowerVR a
+  layer that unpacks PC textures.
   Still to do: try any of it on hardware; build DXVK, vkd3d-proton and Mesa's OpenGL for older ARM cores
-  (they use ARMv8.2, so 64-bit games can't start on A53/A57/A73); then, as devices show the need, an engine
-  variant with DXVK 1.10, RADV-Xclipse, or a wrapper that fills in what Mali lacks.
+  (they use ARMv8.2, so 64-bit games can't start on A53/A57/A73); then, as devices show the need,
+  RADV-Xclipse, or more of what Mali lacks.
 - **Launchers**: check ours against the December Social Club update that broke sign-in for GameNative.
 
 - **ModDB support**

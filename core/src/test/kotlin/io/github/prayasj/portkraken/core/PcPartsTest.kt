@@ -243,7 +243,7 @@ class PcPartsTest {
     @Test fun `every part a fix asks for is in the app's list`() {
         val assets = listOf("../app/src/main/assets", "app/src/main/assets").map(::File).first { it.isDirectory }
         val list = PcPartList.parse(File(assets, "pc-parts.json").readText())
-        assertTrue(list.parts.values.flatten().all { it.from in list.sources && it.arch in if (list.sources.getValue(it.from).run { tar || seven }) setOf("all") else setOf("x86", "x64") })
+        assertTrue(list.parts.values.flatten().all { it.from in list.sources && it.arch in if (list.sources.getValue(it.from).run { seven || tar && url.endsWith(".xz") }) setOf("all") else setOf("x86", "x64") })
         assertTrue(list.sources.values.all { it.url.startsWith("https://") && it.sha256.length == 64 && it.bytes > 0 })
         val asked = Regex(""""install": \[([^]]*)]""").findAll(File(assets, "pc-settings.json").readText()).flatMap { it.groupValues[1].split(", ") }.map { it.trim('"') }.toSet()
         assertTrue(asked.size > 10)

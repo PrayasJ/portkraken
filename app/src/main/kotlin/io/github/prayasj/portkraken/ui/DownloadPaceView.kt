@@ -1,5 +1,17 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import android.content.Context
 import android.text.format.Formatter
 import androidx.compose.foundation.Canvas
@@ -53,34 +65,52 @@ internal fun PaceNumbers(bytes: Long, total: Long?, pace: DownloadPace?, modifie
             style = MaterialTheme.typography.bodyMedium, color = p.muted,
         )
         if (pace == null) return@Column
-        if (graph && pace.history.size > 2) PaceGraph(pace)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for ((name, speed) in listOf(R.string.pace_network to pace.network, R.string.pace_peak to pace.peak, R.string.pace_disk to pace.disk)) {
+        // The numbers sit over the graph, each with the mark it is drawn as.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val shown = listOf(Triple(R.string.pace_network, pace.network, p.accent), Triple(R.string.pace_peak, pace.peak, p.text), Triple(R.string.pace_disk, pace.disk, DiskColor))
+            for ((name, speed, mark) in shown) {
                 Column {
-                    Text(context.getString(name), style = MaterialTheme.typography.labelMedium, color = p.muted)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Box(Modifier.size(width = 9.dp, height = if (name == R.string.pace_peak) 2.dp else 9.dp).background(mark, RoundedCornerShape(2.dp)))
+                        Text(context.getString(name), style = MaterialTheme.typography.labelMedium, color = p.muted)
+                    }
                     Text(speedText(context, speed), style = MaterialTheme.typography.titleSmall, color = p.text, maxLines = 1)
                 }
             }
         }
+        if (graph && pace.history.size > 2) PaceGraph(pace)
     }
 }
 
-/** The network's speed over the last minute. The numbers below it say the same to a screen reader. */
+private val DiskColor = Color(0xFF0D9F8C)
+
+/** The last minute: the network as bars, the disk as a line over them, the peak dashed across. The numbers above say the same to a screen reader. */
 @Composable
 private fun PaceGraph(pace: DownloadPace) {
     val p = LocalPalette.current
-    Canvas(Modifier.fillMaxWidth().height(44.dp).clearAndSetSemantics {}) {
-        val top = pace.history.max().coerceAtLeast(1)
-        val step = size.width / (DownloadMeter.POINTS - 1)
-        val from = size.width - step * (pace.history.size - 1)
-        val room = size.height - 4.dp.toPx()
-        val line = Path()
+    // Only the network's history is measured; the disk's is gathered while the graph is on screen.
+    val disk = remember { mutableStateListOf<Long>() }
+    LaunchedEffect(pace.history, pace.disk) {
+        disk.add(pace.disk)
+        while (disk.size > pace.history.size) disk.removeAt(0)
+    }
+    Canvas(Modifier.fillMaxWidth().height(110.dp).clearAndSetSemantics {}) {
+        val top = maxOf(pace.peak, pace.history.max(), disk.maxOrNull() ?: 0, 1) * 1.12f
+        val step = size.width / DownloadMeter.POINTS
+        fun y(speed: Long) = size.height - size.height * speed / top
+        val from = size.width - step * pace.history.size
         pace.history.forEachIndexed { i, speed ->
-            val at = Offset(from + step * i, size.height - 2.dp.toPx() - room * speed / top)
-            if (i == 0) line.moveTo(at.x, at.y) else line.lineTo(at.x, at.y)
+            drawRect(p.accent, Offset(from + step * i + step * 0.1f, y(speed)), Size(step * 0.8f, size.height - y(speed)), alpha = 0.8f)
         }
-        val area = Path().apply { addPath(line); lineTo(size.width, size.height); lineTo(from, size.height); close() }
-        drawPath(area, p.accent, alpha = 0.18f)
-        drawPath(line, p.accent, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        if (disk.size > 1) {
+            val line = Path()
+            disk.forEachIndexed { i, speed ->
+                val x = size.width - step * (disk.size - i - 0.5f)
+                if (i == 0) line.moveTo(x, y(speed)) else line.lineTo(x, y(speed))
+            }
+            drawPath(line, DiskColor, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+        drawLine(p.text, Offset(0f, y(pace.peak)), Offset(size.width, y(pace.peak)), 1.dp.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx())))
     }
 }

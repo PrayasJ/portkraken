@@ -28,6 +28,13 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
 
+    <!-- A frontend asks the player for this before it can read their games (docs/FRONTENDS.md). -->
+    <permission
+        android:name="${applicationId}.permission.READ_LIBRARY"
+        android:description="@string/library_permission_text"
+        android:label="@string/library_permission"
+        android:protectionLevel="dangerous" />
+
     <application
         android:name=".PortKrakenApplication"
         android:allowBackup="true"
@@ -165,5 +172,11 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <provider
+            android:name=".frontend.LibraryProvider"
+            android:authorities="${applicationId}.library"
+            android:exported="true"
+            android:readPermission="${applicationId}.permission.READ_LIBRARY" />
     </application>
 </manifest>

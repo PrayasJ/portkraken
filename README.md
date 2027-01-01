@@ -82,6 +82,41 @@ PortKraken works with touch and with a controller, on phones, tablets and handhe
   <img src="docs/screenshots/pc.jpg" width="49%" alt="The PC games screen, with covers and filters">
 </p>
 
+## For frontend developers
+
+A frontend can list the PC games installed in PortKraken, show them with their art, and start them.
+
+1. Declare the permission and the package, then ask for the permission at run time. Android asks the player.
+
+   ```xml
+   <uses-permission android:name="io.github.prayasj.portkraken.permission.READ_LIBRARY" />
+   <queries>
+       <package android:name="io.github.prayasj.portkraken" />
+   </queries>
+   ```
+
+2. Query the list. Each row is one installed game:
+
+   ```kotlin
+   val games = Uri.parse("content://io.github.prayasj.portkraken.library/games")
+   contentResolver.query(games, null, null, null, null)?.use { c ->
+       while (c.moveToNext()) {
+           val title = c.getString(c.getColumnIndexOrThrow("title"))
+           val cover = c.getString(c.getColumnIndexOrThrow("cover")) // may be null
+           val link = c.getString(c.getColumnIndexOrThrow("link"))
+           val component = c.getString(c.getColumnIndexOrThrow("component"))
+       }
+   }
+   ```
+
+3. Start a game with the `link` and `component` of its row:
+
+   ```kotlin
+   startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).setComponent(ComponentName.unflattenFromString(component)))
+   ```
+
+[All columns, including descriptions, genres and screenshots](docs/FRONTENDS.md). Native ports are ordinary Android apps and are not in this list.
+
 ## Requirements
 
 | | Minimum |

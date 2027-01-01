@@ -47,7 +47,7 @@ PortKraken works with touch and with a controller, on phones, tablets and handhe
 - For older games that close with a memory error, a memory crash fix can be switched on in the game's settings.
 - PortKraken reads what an installed game needs and gets missing DirectX, Visual C++, .NET and PhysX components at its first start. They come from Microsoft, WineHQ, NVIDIA and the Internet Archive, and are checked before use.
 - Before a download, it says if a game is known not to run yet, or uses an anti-cheat that rules out online play.
-- Games that need the Rockstar Games Launcher or Ubisoft Connect don't run with the engine the app downloads yet.
+- Steam games that bring the Rockstar Games Launcher or Ubisoft Connect run it too. You sign in with your own account; in Ubisoft Connect, open the keyboard from the in-game menu. Not every such game has been tried.
 - A picture smaller than the screen is enlarged sharply, games can be held to an even speed, and on Snapdragon devices whose driver can, one more picture is made up between every two.
 - Games made with Unreal Engine 4 and 5 get lighter graphics by themselves when they ran slowly, and full textures stay.
 - Games from your Steam library that only start beside Steam get the part of it they need, fetched from Valve and signed in with your own account. This is new, needs the internet, and may not work for every game.

@@ -419,4 +419,7 @@
     <string name="library_permission">see your installed PC games</string>
     <string name="library_permission_text">Lets the app list the PC games installed in PortKraken, with their pictures, and start them.</string>
     <string name="settings_connected">Connected</string>
+    <string name="tab_play">Play</string>
+    <string name="tab_game">Game</string>
+    <string name="tab_more">More</string>
 </resources>

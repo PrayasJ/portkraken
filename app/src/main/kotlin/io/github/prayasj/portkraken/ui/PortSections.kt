@@ -135,15 +135,13 @@ private fun VersionRow(
 ) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(release.name.ifBlank { release.tag }, style = MaterialTheme.typography.bodyLarge)
-                if (latest) {
-                    Spacer(Modifier.width(8.dp))
-                    Pill(stringResource(R.string.version_latest), color = Accent, textColor = OnAccent)
+            Text(release.name.ifBlank { release.tag }, style = MaterialTheme.typography.bodyLarge)
+            // On the date's line, where a narrow row still has room for the whole word.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                release.publishedAt?.take(10)?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-            }
-            release.publishedAt?.take(10)?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (latest) Pill(stringResource(R.string.version_latest), color = Accent, textColor = OnAccent)
             }
         }
         // Only releases the catalog has notes for: no button that opens an empty window.

@@ -117,10 +117,10 @@ private val WifiIcon by lazy { lineIcon("Wifi", "M3 9.5C8 4.8 16 4.8 21 9.5M6.2 
 private val BoltIcon by lazy { lineIcon("Bolt", "M13 3L5.500 13.500H11.500L10.500 21L18.500 10.500H12.500Z") }
 private val MoonIcon by lazy { lineIcon("Moon", "M20 14.500A8.500 8.500 0 1 1 9.500 4A7 7 0 0 0 20 14.500Z") }
 private val BellIcon by lazy { lineIcon("Bell", "M6 16.500V11A6 6 0 0 1 18 11V16.500L19.500 18.500H4.500ZM10 21.500H14") }
-private val BoxIcon by lazy { lineIcon("Box", "M4 13H20V20H4ZM4 13L6.500 4H17.500L20 13M7.500 16.500H10") }
-private val CodeIcon by lazy { lineIcon("Code", "M8.500 7L3.500 12L8.500 17M15.500 7L20.500 12L15.500 17") }
+internal val BoxIcon by lazy { lineIcon("Box", "M4 13H20V20H4ZM4 13L6.500 4H17.500L20 13M7.500 16.500H10") }
+internal val CodeIcon by lazy { lineIcon("Code", "M8.500 7L3.500 12L8.500 17M15.500 7L20.500 12L15.500 17") }
 private val CupIcon by lazy { lineIcon("Cup", "M4.500 9H16.500V16A3.500 3.500 0 0 1 13 19.500H8A3.500 3.500 0 0 1 4.500 16ZM16.500 10.500H18.500A2 2 0 0 1 18.500 15.500H16.500M8.500 3V6M12.500 3V6") }
-private val StarIcon by lazy { lineIcon("Star", "M12 3.500L14.600 9L20.500 9.700L16.100 13.800L17.300 19.800L12 16.800L6.700 19.800L7.900 13.800L3.500 9.700L9.400 9Z") }
+internal val StarIcon by lazy { lineIcon("Star", "M12 3.500L14.600 9L20.500 9.700L16.100 13.800L17.300 19.800L12 16.800L6.700 19.800L7.900 13.800L3.500 9.700L9.400 9Z") }
 private val PadIcon by lazy { lineIcon("Pad", "M7.500 7H16.500A5 5 0 0 1 21.300 11L21.500 15.500A2.500 2.500 0 0 1 17 17L15.500 15H8.500L7 17A2.500 2.500 0 0 1 2.500 15.500L2.700 11A5 5 0 0 1 7.500 7ZM8 9.500V12.500M6.500 11H9.500M15.500 10V10.100M17 12V12.100") }
 private val HouseIcon by lazy { lineIcon("House", "M4 11L12 4L20 11M6 9.500V20H18V9.500M10 20V14.500H14V20") }
 private val ScreensIcon by lazy { lineIcon("Screens", "M4 3.500H20V11H4ZM4 13.500H20V21H4Z") }

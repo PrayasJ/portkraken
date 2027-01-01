@@ -1,6 +1,11 @@
 package io.github.prayasj.portkraken.ui
 
 
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
+import io.github.prayasj.portkraken.core.catalog.Port
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.geometry.CornerRadius
@@ -603,6 +608,92 @@ internal fun KrakenSkeleton() {
 }
 
 /** A game's page: its art across the top, the cover over it, the actions beside, and tabs below. */
+/** The three tabs of a game's page. */
+private enum class PageTab(val label: Int) { PLAY(R.string.tab_play), GAME(R.string.tab_game), MORE(R.string.tab_more) }
+
+private fun groupName(group: PortGroup) = when (group) {
+    PortGroup.OVERVIEW -> R.string.section_overview
+    PortGroup.FILES -> R.string.section_files
+    PortGroup.SAVES -> R.string.section_saves
+    PortGroup.MODS -> R.string.section_mods
+    PortGroup.CONTROLS -> R.string.section_controls
+    PortGroup.VERSIONS -> R.string.section_versions
+    PortGroup.REPORTS -> R.string.section_reports
+    PortGroup.IMAGES -> R.string.section_gallery
+}
+
+private fun groupIcon(group: PortGroup) = when (group) {
+    PortGroup.FILES -> BoxIcon
+    PortGroup.VERSIONS -> CodeIcon
+    PortGroup.MODS -> ShelfIcon
+    PortGroup.SAVES -> DownloadIcon
+    PortGroup.CONTROLS -> TuneIcon
+    else -> StarIcon
+}
+
+@Composable
+private fun SectionPanel(section: PortTab, named: Boolean) {
+    val p = LocalPalette.current
+    KrakenPanel(Modifier.fillMaxWidth(), spacing = 4.dp) {
+        if (named) {
+            Text(section.title, style = MaterialTheme.typography.titleLarge, color = p.text)
+            Spacer(Modifier.height(8.dp))
+        }
+        CompositionLocalProvider(LocalSourceChipsInHeader provides true, LocalRider provides true) { section.content() }
+    }
+}
+
+/** What the game is, and its numbers. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PortAbout(item: PortItem, portrait: Boolean) {
+    val p = LocalPalette.current
+    val port = item.port
+    port.description?.let { KrakenPanel(Modifier.fillMaxWidth()) { Text(it, style = MaterialTheme.typography.bodyLarge, color = p.text) } }
+    val stats = portStats(item)
+    if (stats.isNotEmpty()) KrakenPanel(Modifier.fillMaxWidth()) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(if (portrait) 32.dp else 44.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            // The game's own files, beside the port's size.
+            gameSize(port)?.let { size ->
+                Column {
+                    if (size.bytes == null) Box(Modifier.padding(vertical = 5.dp).width(92.dp).height(26.dp).shimmer())
+                    else Text(sizeText(size.bytes), style = MaterialTheme.typography.headlineSmall, color = p.text, maxLines = 1)
+                    Text(stringResource(R.string.stat_game_size, storeName(size.source)), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                }
+            }
+            stats.forEach { stat ->
+                Column {
+                    Text(stat.value, style = MaterialTheme.typography.headlineSmall, color = p.text, maxLines = 1)
+                    Text(stat.label, style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                }
+            }
+        }
+    }
+}
+
+/** One part of a game's options on its own screen, under the game's art. */
+@Composable
+private fun OptionScreen(port: Port, name: String, sections: List<PortTab>, onBack: () -> Unit) {
+    val p = LocalPalette.current
+    Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Column(Modifier.fillMaxSize().background(p.night).verticalScroll(rememberScrollState())) {
+            Box(Modifier.fillMaxWidth().height(170.dp)) {
+                PortBackdrop(port, Modifier.matchParentSize())
+                IconButton(onClick = onBack, modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(12.dp).focusRing(KeyShape)) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                }
+                Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 18.dp, vertical = 10.dp)) {
+                    Text(port.title, style = MaterialTheme.typography.bodyMedium, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(name, style = MaterialTheme.typography.headlineSmall, color = p.text)
+                }
+            }
+            Column(Modifier.widthIn(max = 720.dp).align(Alignment.CenterHorizontally).padding(18.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                sections.forEach { SectionPanel(it, named = sections.size > 1 && it.title != name) }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Unit, onFavorite: () -> Unit, onShare: () -> Unit) {
@@ -611,22 +702,10 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
     val portrait = isPortrait()
     val scroll = rememberScrollState()
     val sections = portTabs(item, galleryHeight = if (portrait) 150.dp else 220.dp)
-    val groups = buildList {
-        add(PortGroup.OVERVIEW)
-        listOf(PortGroup.FILES, PortGroup.MODS, PortGroup.SAVES, PortGroup.CONTROLS, PortGroup.VERSIONS, PortGroup.REPORTS, PortGroup.IMAGES).forEach { g -> if (sections.any { it.group == g }) add(g) }
-    }
-    var picked by rememberSaveable(port.id) { mutableStateOf(PortGroup.OVERVIEW) }
-    val group = picked.takeIf { it in groups } ?: PortGroup.OVERVIEW
-    // A tab picked low on the screen comes up, with what it holds.
-    val tabsAt = remember { floatArrayOf(0f) }
-    val opened = remember(port.id) { group }
-    var moved by remember(port.id) { mutableStateOf(false) }
-    LaunchedEffect(group) {
-        if (group == opened && !moved) return@LaunchedEffect
-        moved = true
-        withFrameNanos { }
-        if (tabsAt[0] - scroll.value > scroll.viewportSize * 0.45f) scroll.animateScrollTo((tabsAt[0] - scroll.viewportSize * 0.06f).toInt())
-    }
+    var picked by rememberSaveable(port.id) { mutableIntStateOf(0) }
+    val tab = PageTab.entries[picked]
+    // The option screen that is open over the page.
+    var opened by rememberSaveable(port.id) { mutableStateOf<PortGroup?>(null) }
 
     // The page fades in while the cover flies from the library to its place here.
     val from = remember(port.id) { CoverFlight.from.takeIf { CoverFlight.portId == port.id && animationsOn() }.also { CoverFlight.from = null } }
@@ -655,7 +734,7 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
                 AndroidKeyEvent.KEYCODE_BUTTON_R1 -> 1
                 else -> return@onPreviewKeyEvent false
             }
-            if (event.type == KeyEventType.KeyDown) picked = groups[(groups.indexOf(group) + step).mod(groups.size)]
+            if (event.type == KeyEventType.KeyDown) picked = (picked + step).mod(PageTab.entries.size)
             true
         },
     ) {
@@ -699,7 +778,7 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
                     Tag(if (port.isPortBuilder || port.isUtility) typeName(port) else typeName(pickedFork(port).type ?: port.type))
                     port.genres.forEach { Tag(genreName(it)) }
                     owned(item).forEach { text ->
-                        Tag(text, Modifier.focusRing().clickable { if (PortGroup.FILES in groups) picked = PortGroup.FILES }, p.secondary, p.onSecondary)
+                        Tag(text, Modifier.focusRing().clickable { if (sections.any { it.group == PortGroup.FILES }) opened = PortGroup.FILES }, p.secondary, p.onSecondary)
                     }
                 }
             }
@@ -739,60 +818,44 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
                 }
             }
             Column(settle.padding(horizontal = side).padding(top = if (portrait) 4.dp else 24.dp, bottom = 32.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                val names = groups.map {
-                    stringResource(when (it) {
-                        PortGroup.OVERVIEW -> R.string.section_overview
-                        PortGroup.FILES -> R.string.section_files
-                        PortGroup.SAVES -> R.string.section_saves
-                        PortGroup.MODS -> R.string.section_mods
-                        PortGroup.CONTROLS -> R.string.section_controls
-                        PortGroup.VERSIONS -> R.string.section_versions
-                        PortGroup.REPORTS -> R.string.section_reports
-                        PortGroup.IMAGES -> R.string.section_gallery
-                    })
+                KrakenTabs(PageTab.entries.map { stringResource(it.label) }, picked, { picked = it })
+                @Composable
+                fun rows(list: List<PortGroup>) {
+                    val there = list.filter { g -> sections.any { it.group == g } }
+                    if (there.isNotEmpty()) LineGroup {
+                        there.forEach { g ->
+                            val inside = sections.filter { it.group == g }.map { it.title }
+                            val name = stringResource(groupName(g))
+                            GroupLine(name, inside.filter { it != name }.joinToString(" · ").ifEmpty { null }, { LineIcon(groupIcon(g)) }, onClick = { opened = g })
+                        }
+                    }
                 }
-                val tabs = rememberScrollState()
-                Box(Modifier.onGloballyPositioned { tabsAt[0] = it.boundsInRoot().top.let { y -> if (y > 0f) y + scroll.value else tabsAt[0] } }.fadeEnds(tabs).horizontalScroll(tabs)) { KrakenTabs(names, groups.indexOf(group), { picked = groups[it] }) }
-                androidx.compose.animation.AnimatedContent(group, label = "page", transitionSpec = {
+                androidx.compose.animation.AnimatedContent(tab, label = "page", transitionSpec = {
                     androidx.compose.animation.fadeIn(tween(200)) togetherWith androidx.compose.animation.fadeOut(tween(90))
                 }) { shown ->
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                        if (shown == PortGroup.OVERVIEW) {
-                            port.description?.let { KrakenPanel(Modifier.fillMaxWidth()) { Text(it, style = MaterialTheme.typography.bodyLarge, color = p.text) } }
-                            val stats = portStats(item)
-                            if (stats.isNotEmpty()) KrakenPanel(Modifier.fillMaxWidth()) {
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(if (portrait) 32.dp else 44.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                                    // The game's own files, beside the port's size.
-                                    gameSize(port)?.let { size ->
-                                        Column {
-                                            if (size.bytes == null) Box(Modifier.padding(vertical = 5.dp).width(92.dp).height(26.dp).shimmer())
-                                            else Text(sizeText(size.bytes), style = MaterialTheme.typography.headlineSmall, color = p.text, maxLines = 1)
-                                            Text(stringResource(R.string.stat_game_size, storeName(size.source)), style = MaterialTheme.typography.bodyMedium, color = p.muted)
-                                        }
-                                    }
-                                    stats.forEach { stat ->
-                                        Column {
-                                            Text(stat.value, style = MaterialTheme.typography.headlineSmall, color = p.text, maxLines = 1)
-                                            Text(stat.label, style = MaterialTheme.typography.bodyMedium, color = p.muted)
-                                        }
-                                    }
+                        when (shown) {
+                            PageTab.PLAY -> rows(listOf(PortGroup.FILES, PortGroup.VERSIONS, PortGroup.MODS, PortGroup.SAVES, PortGroup.CONTROLS))
+                            PageTab.GAME -> {
+                                rows(listOf(PortGroup.REPORTS, PortGroup.IMAGES))
+                                PortAbout(item, portrait)
+                            }
+                            PageTab.MORE -> {
+                                var choosing by rememberSaveable { mutableStateOf(false) }
+                                if (choosing) CollectionsDialog(port.id) { choosing = false }
+                                LineGroup {
+                                    GroupLine(stringResource(R.string.action_collections), null, { LineIcon(ShelfIcon) }, onClick = { choosing = true })
+                                    GroupLine(stringResource(R.string.share_port), null, { LineIcon(Icons.Filled.Share) }, onClick = onShare)
                                 }
                             }
                         }
-                        val inTab = sections.filter { it.group == shown }
-                        inTab.forEach { tab ->
-                            KrakenPanel(Modifier.fillMaxWidth(), spacing = 4.dp) {
-                                if (inTab.size > 1 || shown == PortGroup.OVERVIEW) {
-                                    Text(tab.title, style = MaterialTheme.typography.titleLarge, color = p.text)
-                                    Spacer(Modifier.height(8.dp))
-                                }
-                                CompositionLocalProvider(LocalSourceChipsInHeader provides true, LocalRider provides true) { tab.content() }
-                            }
-                        }
+                        // What belongs to no group stays on the page it was on.
+                        if (shown == PageTab.GAME) sections.filter { it.group == PortGroup.OVERVIEW }.forEach { SectionPanel(it, named = true) }
                     }
                 }
             }
         }
+        opened?.let { g -> OptionScreen(port, stringResource(groupName(g)), sections.filter { it.group == g }) { opened = null } }
     }
 }
 

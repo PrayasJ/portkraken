@@ -46,6 +46,8 @@ data class SavedInfos(
     val infos: Map<String, GameInfo> = emptyMap(),
     /** How the sizes were read; those read an older way are asked again. */
     val sizesRead: Int = 0,
+    /** The Steam game the player said one of theirs is, by its key. */
+    val chosen: Map<String, Int> = emptyMap(),
 ) {
     fun encode(): String = json.encodeToString(serializer(), this)
 
@@ -138,6 +140,13 @@ object StoreInfo {
     /** The long description in an answer to [steam], as plain text. */
     fun steamDescription(body: String): String =
         plain(json.parseToJsonElement(body).o?.obj("response")?.arr("store_items")?.firstOrNull()?.o?.str("full_description_bbcode").orEmpty())
+
+    /** One of the answers of Steam's search. */
+    data class Found(val id: Int, val name: String, val image: String)
+
+    /** The games among the answers of Steam's search, in its order. */
+    fun searched(body: String): List<Found> = json.parseToJsonElement(body).o?.arr("items").orEmpty().mapNotNull { it.o }
+        .filter { it.str("type") == "app" }.mapNotNull { Found(it.int("id") ?: return@mapNotNull null, it.str("name") ?: return@mapNotNull null, it.str("tiny_image").orEmpty()) }
 
     /** `api.gog.com/v2/games/<id>`. */
     fun gog(body: String): GameInfo {

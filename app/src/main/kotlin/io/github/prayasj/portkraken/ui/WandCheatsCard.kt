@@ -62,7 +62,8 @@ internal fun WandCheatsCard(game: PcGame) {
     val login by app.wand.login.collectAsStateWithLifecycle()
     val installed by app.windowsGames.games.collectAsStateWithLifecycle()
     var found by remember(game.key) { mutableStateOf<WandGame?>(null) }
-    LaunchedEffect(game.key, game.key in installed) { found = app.wandTrainers.find(game) }
+    val infos by app.gameInfos.infos.collectAsStateWithLifecycle()
+    LaunchedEffect(game.key, game.key in installed, infos[game.key]?.steam) { found = app.wandTrainers.find(game) }
     val offer = found ?: return
     val signedIn = login?.expired == false
     var open by remember(game.key) { mutableStateOf(false) }
@@ -80,6 +81,9 @@ internal fun WandCheatsCard(game: PcGame) {
                 pluralStringResource(R.plurals.wand_cheats_count, offer.cheats, offer.cheats) + " \u2022 " + stringResource(if (signedIn) R.string.wand_cheats_see else R.string.wand_cheats_sign_in),
                 style = MaterialTheme.typography.bodyMedium, color = p.muted,
             )
+            if (offer.stores.none { it.startsWith("${game.source.id}:") }) {
+                Text(stringResource(R.string.wand_cheats_other_copy), style = MaterialTheme.typography.bodySmall, color = p.muted)
+            }
         }
         Chevron()
     }

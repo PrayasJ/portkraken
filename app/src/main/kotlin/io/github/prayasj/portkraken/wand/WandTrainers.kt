@@ -11,6 +11,7 @@ import io.github.prayasj.portkraken.core.wand.WandAnswers.Refusal
 import io.github.prayasj.portkraken.core.wand.WandCatalog
 import io.github.prayasj.portkraken.core.wand.WandGame
 import io.github.prayasj.portkraken.core.wand.WandTrainer
+import io.github.prayasj.portkraken.core.sources.FileSource
 import io.github.prayasj.portkraken.data.Http
 import io.github.prayasj.portkraken.sources.PcGame
 import kotlinx.coroutines.Dispatchers
@@ -35,11 +36,35 @@ class WandTrainers(private val app: PortKrakenApplication) {
 
     /** The trainer for [game], or null: none, not known now, or a game with an anti-cheat, which a trainer has no place in. */
     suspend fun find(game: PcGame): WandGame? = withContext(Dispatchers.IO) {
-        if (app.windowsGames.guarded(game)) return@withContext null
+        if (app.windowsGames.guarded(game) || protects(game)) return@withContext null
         val known = catalog()
+        val (store, id) = match(known, game) ?: return@withContext null
         // The build decides between two trainers of one game.
-        val first = known.find(game.source.id, game.id) ?: return@withContext null
-        known.find(game.source.id, game.id, build(game, first)) ?: first
+        val first = known.find(store, id) ?: return@withContext null
+        known.find(store, id, build(game, first)) ?: first
+    }
+
+    /**
+     * Under which store's number Wand lists [game]: its own store's, else GOG's or Steam's for the same game. One brought
+     * by hand has no store, and few games are listed under more than Steam's.
+     */
+    private suspend fun match(known: WandCatalog, game: PcGame): Pair<String, String>? {
+        if (game.source != FileSource.OWN && known.find(game.source.id, game.id) != null) return game.source.id to game.id
+        if (game.source == FileSource.OWN && app.gameInfos.choice(game) == 0) {
+            val gog = app.gameInfos.clues(game).gog
+            if (gog.isNotEmpty() && known.find(FileSource.GOG.id, gog) != null) return FileSource.GOG.id to gog
+        }
+        val steam = app.gameInfos.steamNumber(game).takeIf { it != 0 } ?: return null
+        // Asked again: the number may show that it has an anti-cheat.
+        if (app.windowsGames.guarded(game, steam)) return null
+        return (FileSource.STEAM.id to steam.toString()).takeIf { known.find(it.first, it.second) != null }
+    }
+
+    /** A copy brought by hand is known by its name only as well as that goes: an anti-cheat beside it says enough. */
+    private fun protects(game: PcGame): Boolean {
+        if (game.source != FileSource.OWN) return false
+        val dir = app.windowsGames.games.value[game.key]?.dir ?: return false
+        return dir.walkTopDown().maxDepth(4).any { it.isDirectory && ANTI_CHEAT.matches(it.name) }
     }
 
     /** What the trainer [of] a [game] does. Throws [WandException]. */
@@ -161,7 +186,8 @@ class WandTrainers(private val app: PortKrakenApplication) {
         if (asked.isEmpty() || asked.any { it == ".." || it == "." }) return null
         // Windows doesn't mind the case of a name, Android does.
         val file = asked.fold(here as File?) { at, name -> at?.listFiles()?.let { all -> all.firstOrNull { it.name == name } ?: all.firstOrNull { it.name.equals(name, true) } } }
-        return file?.takeIf(File::isFile)
+        // A copy brought by hand may have the game a folder further in, or laid out in another way.
+        return file?.takeIf(File::isFile) ?: here.walkTopDown().maxDepth(4).firstOrNull { it.isFile && it.name.equals(asked.last(), true) }
     }
 
     private suspend fun catalog(): WandCatalog = mutex.withLock {
@@ -211,6 +237,7 @@ class WandTrainers(private val app: PortKrakenApplication) {
         internal const val PLUGIN = "TrainerLibPlugin_x64.dll"
         // Trainers that change a game's code, such as those for Unity games, write it with this.
         internal const val ASSEMBLER = "CELib_x64.dll"
+        private val ANTI_CHEAT = Regex("EasyAntiCheat(_EOS)?|BattlEye", RegexOption.IGNORE_CASE)
         private const val STARTER = "starter.exe"
         // Wand leaves a game alone for as long.
         private const val SECONDS = 8

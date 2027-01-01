@@ -186,6 +186,15 @@
     <string name="wand_cheats_by">Cheats by Wand</string>
     <string name="wand_cheats_see">See what they do</string>
     <string name="wand_cheats_sign_in">Sign in to Wand to see them</string>
+    <string name="find_game_unknown">Search for this game</string>
+    <string name="find_game_wrong">Wrong game? Search for it</string>
+    <string name="find_game_title">Which game is this?</string>
+    <string name="find_game_help">Pictures, details and Wand cheats come from the game you pick on Steam. Your files aren\'t changed.</string>
+    <string name="find_game_search">Search</string>
+    <string name="find_game_none">Steam has nothing by that name.</string>
+    <string name="find_game_failed">Steam didn\'t answer. Try again.</string>
+    <string name="find_game_auto">Let PortKraken decide</string>
+    <string name="wand_cheats_other_copy">Made for the Steam or GOG version. Some may not work with your copy.</string>
     <string name="wand_start">Start the game with cheats</string>
     <string name="wand_start_help">Then open the menu while you play and pick Cheats. Not for playing online: it could get you banned.</string>
     <string name="wand_start_kind">PortKraken can\'t run this trainer.</string>

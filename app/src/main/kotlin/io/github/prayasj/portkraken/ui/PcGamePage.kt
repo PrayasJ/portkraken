@@ -100,7 +100,7 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
     val portrait = isPortrait()
     val side = if (portrait) 18.dp else 40.dp
     var about by remember(game.key) { mutableStateOf<String?>(null) }
-    LaunchedEffect(game.key, info == null) { if (info != null) about = app.gameInfos.description(game) else app.gameInfos.first(game) }
+    LaunchedEffect(game.key, info?.steam) { if (info == null || info.steam == 0) app.gameInfos.first(game); if (info != null) about = app.gameInfos.description(game) }
     var trailer by remember { mutableStateOf<Trailer?>(null) }
     var picture by remember { mutableStateOf<Int?>(null) }
     BackHandler(onBack = onBack)
@@ -137,6 +137,7 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
             }
         }
         Column(Modifier.padding(horizontal = side).padding(bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
+            if (game.source != FileSource.STEAM && info != null) FindGame(game, info)
             SteamProgressCard(game)
             StorePlayedCard(game)
             PlayReportCard(game)

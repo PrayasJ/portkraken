@@ -3,6 +3,8 @@ package io.github.prayasj.portkraken.sources
 import android.util.Log
 import io.github.prayasj.portkraken.PortKrakenApplication
 import io.github.prayasj.portkraken.core.library.GameInfo
+import io.github.prayasj.portkraken.core.library.OwnClues
+import io.github.prayasj.portkraken.core.library.WindowsPrograms
 import io.github.prayasj.portkraken.core.library.SavedInfos
 import io.github.prayasj.portkraken.core.library.StoreInfo
 import io.github.prayasj.portkraken.core.sources.FileSource
@@ -82,12 +84,88 @@ class GameInfos(private val app: PortKrakenApplication) {
         }
     }
 
-    private suspend fun lookUp(games: List<PcGame>) {
-        if (!loaded) {
-            runCatching { file.readText() }.getOrNull()?.let(SavedInfos::decode)?.let { tags = it.tags; _infos.value = it.infos }
-            loaded = true
+    @Synchronized
+    private fun load() {
+        if (loaded) return
+        runCatching { file.readText() }.getOrNull()?.let(SavedInfos::decode)?.let { tags = it.tags; _infos.value = it.infos; chosen.putAll(it.chosen) }
+        loaded = true
+    }
+
+    /** Names asked for already in this run, of the games that weren't known by what their store says. */
+    private val tried: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val numbers = ConcurrentHashMap<String, Int>()
+    private val chosen = ConcurrentHashMap<String, Int>()
+
+    /** The game on Steam the player said [game] is; 0 when they didn't. */
+    fun choice(game: PcGame): Int = chosen[game.key] ?: 0
+
+    /** Steam's games for what the player typed. */
+    suspend fun search(text: String): List<StoreInfo.Found> = withContext(Dispatchers.IO) { StoreInfo.searched(get(address(text))) }
+
+    /** [game] is the Steam game [id]; 0 goes back to what PortKraken finds by itself. */
+    suspend fun choose(game: PcGame, id: Int) = withContext(Dispatchers.IO) {
+        load()
+        if (tags.isEmpty()) tags = StoreInfo.tagNames(get(TAGS))
+        val old = _infos.value[game.key]
+        if (id != 0) chosen[game.key] = id else chosen.remove(game.key)
+        numbers.remove(game.key)
+        val found = if (id != 0) steam(listOf(id))[id] ?: GameInfo(steam = id) else ask(game.source, listOf(game))[game.key] ?: GameInfo()
+        // The size is that of the player's own copy.
+        _infos.update { it + (game.key to found.copy(bytes = old?.bytes ?: 0, roughSize = old?.roughSize ?: false)) }
+        save()
+    }
+
+    /**
+     * The game on Steam that [game] is, 0 when none is found: what Wand's list and others go by. A game the player brought,
+     * or one from GOG, is looked up by what its folder says and by its name.
+     */
+    suspend fun steamNumber(game: PcGame): Int = withContext(Dispatchers.IO) {
+        if (game.source == FileSource.STEAM) return@withContext game.id.toIntOrNull() ?: 0
+        load()
+        val known = chosen[game.key] ?: _infos.value[game.key]?.steam ?: 0
+        if (known != 0) return@withContext known
+        numbers[game.key]?.let { return@withContext it }
+        try {
+            if (game.source == FileSource.OWN) {
+                if (tags.isEmpty()) tags = StoreInfo.tagNames(get(TAGS))
+                val found = own(game)
+                if (found.steam != 0) { _infos.update { it + (game.key to withSize(game.key, found)) }; save() }
+                found.steam
+            } else {
+                find(listOf(game.title)).also { numbers[game.key] = it }
+            }
+        } catch (e: IOException) {
+            0
+        } catch (e: IllegalArgumentException) {
+            0
         }
-        val missing = games.filter { it.key !in _infos.value }
+    }
+
+    /** What the folder of a game the player brought says of which it is. */
+    fun clues(game: PcGame): OwnClues {
+        val dir = app.windowsGames.games.value[game.key]?.dir ?: return OwnClues(0, "", listOf(game.title, OwnClues.plain(game.title)).distinct())
+        val files = dir.walkTopDown().maxDepth(4).filter { it.isFile }.associate { it.relativeTo(dir).path to it.length() }
+        val program = WindowsPrograms.candidates(files, game.title).firstOrNull().orEmpty()
+        return OwnClues.read(files.keys.toList(), game.title, program) { path ->
+            try { File(dir, path).takeIf { it.length() < SMALL }?.readText() } catch (_: IOException) { null }
+        }
+    }
+
+    private suspend fun find(titles: List<String>): Int {
+        for (title in titles) StoreInfo.sameGame(title, get(address(title)))?.let { return it }
+        return 0
+    }
+
+    private suspend fun own(game: PcGame): GameInfo {
+        val clues = clues(game)
+        val id = chosen[game.key] ?: clues.steam.takeIf { it != 0 } ?: find(clues.titles)
+        return (if (id != 0) steam(listOf(id))[id] ?: GameInfo(steam = id) else GameInfo())
+    }
+
+    private suspend fun lookUp(games: List<PcGame>) {
+        load()
+        // A game brought in and not found then is asked for once more: its folder may say which it is.
+        val missing = games.filter { it.key !in _infos.value || it.source == FileSource.OWN && _infos.value[it.key]?.steam == 0 && tried.add(it.key) }
         if (missing.isNotEmpty() && tags.isEmpty()) tags = StoreInfo.tagNames(get(TAGS))
         val done = AtomicInteger()
         fun add(found: Map<String, GameInfo>, asked: Int) {
@@ -117,6 +195,7 @@ class GameInfos(private val app: PortKrakenApplication) {
 
     /** Looks up a game whose page was opened before its turn came. */
     fun first(game: PcGame) {
+        if (game.source == FileSource.OWN) { scope.launch(quiet) { steamNumber(game) }; return }
         if (!loaded || tags.isEmpty() || game.key in _infos.value) return
         scope.launch(quiet) { val found = ask(game.source, listOf(game)); _infos.update { all -> found.mapValues { (key, i) -> withSize(key, i) } + all }; sizes(found.values.map { it.steam }) }
     }
@@ -130,15 +209,16 @@ class GameInfos(private val app: PortKrakenApplication) {
             FileSource.STEAM -> steam(batch.map { it.id.toInt() }).let { found -> batch.associate { it.key to (found[it.id.toInt()] ?: GameInfo(steam = it.id.toInt())) } }
             FileSource.GOG -> batch.map { g -> async { slots.withPermit { g.key to gog(g.id) } } }.awaitAll()
                 .mapNotNull { (key, info) -> info?.let { key to it } }.toMap()
+            FileSource.OWN -> batch.map { g -> async { slots.withPermit { tried.add(g.key); g.key to own(g) } } }.awaitAll().toMap()
             else -> {
-                val ids = batch.map { g -> async { slots.withPermit { g to StoreInfo.sameGame(g.title, get(search(g.title))) } } }.awaitAll()
+                val ids = batch.map { g -> async { slots.withPermit { g to StoreInfo.sameGame(g.title, get(address(g.title))) } } }.awaitAll()
                 val found = ids.mapNotNull { it.second }.distinct().takeIf { it.isNotEmpty() }?.let { steam(it) }.orEmpty()
                 ids.associate { (g, id) -> g.key to (found[id] ?: GameInfo()) }
             }
         }
     }
 
-    private fun search(title: String) = SEARCH.toHttpUrl().newBuilder().addQueryParameter("term", title)
+    private fun address(title: String) = SEARCH.toHttpUrl().newBuilder().addQueryParameter("term", title)
         .addQueryParameter("l", "english").addQueryParameter("cc", "US").build().toString()
 
     /** [i] with its size, if Steam already told it. */
@@ -230,11 +310,12 @@ class GameInfos(private val app: PortKrakenApplication) {
     @Synchronized
     private fun save() {
         val temp = File(file.path + ".tmp")
-        runCatching { temp.writeText(SavedInfos(tags, _infos.value, SavedInfos.SIZES).encode()); temp.renameTo(file) }
+        runCatching { temp.writeText(SavedInfos(tags, _infos.value, SavedInfos.SIZES, HashMap(chosen)).encode()); temp.renameTo(file) }
     }
 
     private companion object {
         const val BATCH = 40
+        const val SMALL = 64 * 1024
         const val SIZES = 100
         const val ITEMS = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/"
         const val TAGS = "https://store.steampowered.com/tagdata/populartags/english"

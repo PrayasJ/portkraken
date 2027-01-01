@@ -682,7 +682,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
     }
 
     /** Whether [game] has an anti-cheat. */
-    fun guarded(game: PcGame): Boolean = guarded.of(steamNumber(game), game.title).isNotEmpty()
+    fun guarded(game: PcGame, steam: Int = steamNumber(game)): Boolean = guarded.of(steam, game.title).isNotEmpty()
 
     private val guarded: PcAntiCheat by lazy {
         runCatching { app.assets.open("pc-anticheat.json").bufferedReader().use { PcAntiCheat.parse(it.readText()) } }.getOrDefault(PcAntiCheat())

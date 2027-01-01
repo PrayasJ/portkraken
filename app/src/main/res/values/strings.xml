@@ -454,4 +454,9 @@
         <item quantity="one">%1$d game</item>
         <item quantity="other">%1$d games</item>
     </plurals>
+    <string name="first_connect">Connect your stores</string>
+    <string name="first_connect_help">Add any of them. You can do this later too.</string>
+    <string name="first_building">Building your library</string>
+    <string name="first_building_help">Your games show up in the library as they are read.</string>
+    <string name="first_continue">Continue</string>
 </resources>

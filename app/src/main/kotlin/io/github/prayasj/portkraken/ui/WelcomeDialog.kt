@@ -1,15 +1,9 @@
 package io.github.prayasj.portkraken.ui
 
 import android.content.Context
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import io.github.prayasj.portkraken.R
 
 private const val PREFS = "welcome"
 private const val SEEN = "seen"
@@ -24,7 +18,7 @@ fun rememberWelcomeDue(): Boolean {
     return remember(context) { !welcomeSeen(context) }
 }
 
-/** Explains what PortKraken does and the one permission it needs, on first launch only. */
+/** Explains what PortKraken does, connects the stores and asks for the one permission it needs, on first launch only. */
 @Composable
 fun WelcomeDialog(show: Boolean, onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -37,28 +31,9 @@ fun WelcomeDialog(show: Boolean, onDismiss: () -> Unit) {
         onDismiss()
     }
 
-    AlertDialog(
-        onDismissRequest = ::close,
-        title = { Text(stringResource(R.string.welcome_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.welcome_what))
-                Text(stringResource(R.string.welcome_files))
-                if (!manager.canInstall()) Text(stringResource(R.string.welcome_permission))
-            }
-        },
-        confirmButton = {
-            if (manager.canInstall()) {
-                TextButton(onClick = ::close) { Text(stringResource(R.string.welcome_start)) }
-            } else {
-                TextButton(onClick = {
-                    context.startSafely(manager.unknownSourcesSettingsIntent())
-                    close()
-                }) { Text(stringResource(R.string.open_settings)) }
-            }
-        },
-        dismissButton = if (manager.canInstall()) null else {
-            { TextButton(onClick = ::close) { Text(stringResource(R.string.welcome_later)) } }
-        },
+    FirstRun(
+        canInstall = manager.canInstall(),
+        askPermission = { context.startSafely(manager.unknownSourcesSettingsIntent()) },
+        onClose = ::close,
     )
 }

@@ -291,9 +291,9 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                             }
                         }
                         if (invite) item(key = "accounts", span = { GridItemSpan(maxLineSpan) }) { AccountsInvite(ui.onHideAccounts) }
-                        // Everything about PC games alone: filters, free games, adding your own.
+                        // Lists, adding a game, free games and suggesting a port.
                         if (portrait) item(key = "pc", span = { GridItemSpan(maxLineSpan) }) {
-                            LineGroup { GroupLine(stringResource(R.string.pc_title), stringResource(R.string.library_pc_hint), { LineIcon(PcIcon) }, onClick = openPcScreen) }
+                            ShortcutCards(ui.onSuggest)
                         }
                         if (headed) item(key = "ports", span = { GridItemSpan(maxLineSpan) }) {
                             Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -360,6 +360,7 @@ private fun LibraryKeys(ui: LibraryUi) {
     val context = LocalContext.current
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (ui.offline) Tag(stringResource(R.string.offline_badge), color = p.alert, textColor = p.onAlert)
+        DownloadKey()
         if (!portrait) IconButton(onClick = ui.onSearch, modifier = Modifier.focusRing()) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search)) }
         if (portrait) IconButton(onClick = LocalOpenAccounts.current, modifier = Modifier.focusRing()) {
             Icon(Icons.Filled.AccountCircle, contentDescription = stringResource(R.string.accounts_title), tint = if (accountExpired()) p.alert else p.text)
@@ -1114,6 +1115,7 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = side).padding(bottom = 26.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
+            DownloadHero()
             if (installing.isNotEmpty() || copying.isNotEmpty() || finished.isNotEmpty()) KrakenPanel(Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.downloads_now), style = MaterialTheme.typography.titleLarge, color = p.text)
                 var n = 0

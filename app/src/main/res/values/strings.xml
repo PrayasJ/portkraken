@@ -443,4 +443,15 @@
     <string name="filters_remove">Remove</string>
     <string name="filters_show">Show</string>
     <string name="filters_platform">Platform</string>
+    <string name="shortcut_collections">Collections</string>
+    <string name="shortcut_collections_hint">Your lists</string>
+    <string name="shortcut_add_hint">Folder or installer</string>
+    <string name="shortcut_free">Free games</string>
+    <string name="shortcut_free_hint">Yours to keep</string>
+    <string name="shortcut_suggest_hint">Ask for a game</string>
+    <string name="shortcut_collections_none">No lists yet. Add a game to one from its page.</string>
+    <plurals name="shortcut_games">
+        <item quantity="one">%1$d game</item>
+        <item quantity="other">%1$d games</item>
+    </plurals>
 </resources>

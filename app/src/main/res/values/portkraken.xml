@@ -361,7 +361,8 @@
     <string name="pc_get_engine">Get the Windows engine (%1$s)</string>
     <string name="pc_no_title">PC games can\u2019t run on this device</string>
     <string name="pc_no_android">They need Android 12 or later. Your games are still listed here, with their store pages.</string>
-    <string name="pc_no_chip">They need a Snapdragon with an Adreno 7xx or 8xx graphics chip. Your games are still listed here, with their store pages.</string>
+    <string name="pc_old_chip">PC games haven\’t been tried on this graphics chip. Older and lighter games have the best chance.</string>
+    <string name="pc_no_chip">They need a Snapdragon with an Adreno 6xx, 7xx or 8xx graphics chip. Your games are still listed here, with their store pages.</string>
     <string name="pc_starting">Starting…</string>
     <string name="pcg_about">About</string>
     <string name="pcg_more">Read more</string>

@@ -23,8 +23,10 @@ Fixes and features are batched; nothing is published until the maintainer says s
 - **Engine release** with `rest-in-waiting-loops.patch`.
 
 - **Android ending a game's processes**: notice it and tell the player how to lift the child-process limit.
-- **Other devices** (only Adreno 7xx and 8xx today): "Try anyway" for Adreno 650 and other 6xx first; then
-  Xclipse (RADV-Xclipse), Mali (a wrapper over the phone's driver), PowerVR. Each needs the hardware to test on.
+- **Other devices.** Adreno 6xx is let in as untried. Still to do: build DXVK, vkd3d-proton and Mesa's
+  OpenGL for older ARM cores (they use ARMv8.2, so 64-bit games can't start on A53/A57/A73; 32-bit games
+  use other builds); then Xclipse (RADV-Xclipse), Mali (a wrapper over the phone's driver), PowerVR. Each
+  needs the hardware to test on.
 - **Launchers**: check ours against the December Social Club update that broke sign-in for GameNative.
 
 - **ModDB support**

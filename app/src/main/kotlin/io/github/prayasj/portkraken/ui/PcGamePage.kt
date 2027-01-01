@@ -1,5 +1,6 @@
 package io.github.prayasj.portkraken.ui
 
+import io.github.prayasj.portkraken.core.library.SharedPcSettings
 import androidx.compose.runtime.saveable.rememberSaveable
 import io.github.prayasj.portkraken.core.sources.FileSource
 import app.amphora.sdk.pad.PadProfile
@@ -344,6 +345,10 @@ private fun Actions(game: PcGame) {
     // The store page may bring the number the lists know a game by.
     val steam = infos[game.key]?.steam ?: 0
     var outlook by remember(game.key) { mutableStateOf<PcOutlook?>(null) }
+    var oldChip by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        oldChip = withContext(Dispatchers.IO) { SharedPcSettings.chip(DeviceGpu.renderer(app)) } in 600..699
+    }
     LaunchedEffect(game.key, steam, troubles[game.key], starting, here, choices, programs) { outlook = windows.outlook(game) }
     Column(Modifier.widthIn(max = 620.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when {
@@ -449,6 +454,7 @@ private fun Actions(game: PcGame) {
             }
             else -> ShortWait(stringResource(R.string.pc_asking, storeName(game.source)))
         }
+        if (!no && oldChip) Text(stringResource(R.string.pc_old_chip), style = MaterialTheme.typography.bodySmall, color = p.muted)
         if (!no) outlook?.let { OutlookLine(it) }
         if (!no && outlook == null) Text(stringResource(R.string.pc_may_not_run), style = MaterialTheme.typography.bodySmall, color = p.muted)
     }

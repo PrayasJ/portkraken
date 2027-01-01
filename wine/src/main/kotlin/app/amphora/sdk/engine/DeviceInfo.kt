@@ -38,7 +38,7 @@ public data class DeviceInfo(
         "Android $android (API $sdk) · kernel $kernel · ${pageSize / 1024} KB pages · " +
         "${totalRam shr 20} MB RAM · ${storageFree shr 30} GB free"
 
-    /** D4: Adreno 7xx/8xx only; 8xx and device-verified 7xx (730/735/740/750) are Supported. */
+    /** Adreno 6xx and newer; only 8xx and device-verified 7xx (730/735/740/750) are Supported, the rest are untried. */
     val support: Support
         get() =
             when {
@@ -61,14 +61,15 @@ public data class DeviceInfo(
                         )
                     }
                 adreno in 800..899 || adreno in VERIFIED_ADRENO_7XX -> Support.Supported
-                adreno in 700..799 ->
+                // The driver has 6xx too. A weak chip still runs the games light enough for it.
+                adreno in 600..799 ->
                     Support.Untested(
                         reason = "Adreno $adreno is supported in principle, but not yet device-verified",
                         reasonRes = R.string.amphora_device_adreno_7xx_untested,
                     )
                 else ->
                     Support.Unsupported(
-                        reason = "Adreno $adreno is unsupported (requires Adreno 7xx or 8xx)",
+                        reason = "Adreno $adreno is unsupported (requires Adreno 6xx or newer)",
                         reasonRes = R.string.amphora_device_adreno_unsupported,
                         reasonArgs = listOf(adreno),
                     )

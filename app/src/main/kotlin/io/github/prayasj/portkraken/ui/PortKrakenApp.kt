@@ -147,7 +147,6 @@ fun PortKrakenApp(
                     shown = isConsole && isPortrait(),
                     current = when {
                         route == DOWNLOADS || route == STORAGE -> PhoneTab.DOWNLOADS
-                        section == AppSection.PC -> PhoneTab.PC
                         else -> PhoneTab.GAMES
                     },
                     items = ready?.items.orEmpty(),
@@ -155,9 +154,9 @@ fun PortKrakenApp(
                         when (tab) {
                             PhoneTab.SETTINGS -> settings = true
                             PhoneTab.DOWNLOADS -> route = DOWNLOADS
-                            else -> {
+                            PhoneTab.GAMES -> {
                                 route = null
-                                section = if (tab == PhoneTab.PC) AppSection.PC else AppSection.PORTS
+                                section = AppSection.PORTS
                             }
                         }
                     },
@@ -203,6 +202,8 @@ fun PortKrakenApp(
                         AppSection.PC -> {
                             BackHandler { section = AppSection.PORTS }
                             screens.SaveableStateProvider(section.name) {
+                                // The PC games are a part of the library now: back returns to it.
+                                BackHandler { section = AppSection.PORTS }
                                 PcGamesScreen(state, onBack = { section = AppSection.PORTS })
                             }
                         }

@@ -1,5 +1,6 @@
 package io.github.prayasj.portkraken.ui
 
+import io.github.prayasj.portkraken.core.catalog.Port
 import io.github.prayasj.portkraken.core.library.Shelves
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.filled.Add
@@ -303,6 +304,24 @@ internal fun rememberPcGames(): Map<String, PcGame> {
     return remember(known, epic, own, onDevice.keys) { app.pcLibrary.withoutPort(emptyList(), known).associateBy { it.key } }
 }
 
+/** The PC games of the connected stores that have no port: the library shows them among the ports. */
+@Composable
+internal fun rememberLibraryPc(ports: List<Port>): List<PcGame> {
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as PortKrakenApplication }
+    val known by app.pcLibrary.known.collectAsStateWithLifecycle()
+    val steam by app.steam.library.collectAsStateWithLifecycle()
+    val gog by app.gog.library.collectAsStateWithLifecycle()
+    val epic by app.epic.library.collectAsStateWithLifecycle()
+    val own by app.ownGames.games.collectAsStateWithLifecycle()
+    val onDevice by app.windowsGames.games.collectAsStateWithLifecycle()
+    val stores = connectedSources().filter { it in STORES } + if (own.isEmpty()) emptyList() else listOf(FileSource.OWN)
+    LaunchedEffect(steam, gog, stores) { app.pcLibrary.refresh() }
+    return remember(ports, known, steam, gog, epic, stores, own, onDevice.keys) {
+        app.pcLibrary.withoutPort(ports, known).filter { it.source in stores || it.key in onDevice }.sortedBy { it.title.lowercase() }
+    }
+}
+
 /** The addresses of a game's cover; the one it has on Steam when its store has none. */
 internal fun coversOf(game: PcGame, info: GameInfo?): List<String> =
     game.covers.ifEmpty { listOfNotNull(info?.steam?.takeIf { it != 0 && !game.waiting }?.let { "https://shared.steamstatic.com/store_item_assets/steam/apps/$it/library_600x900.jpg" }) }
@@ -331,7 +350,7 @@ private fun PartTitle(text: String, count: Int) {
 }
 
 @Composable
-private fun GameTile(game: PcGame, info: GameInfo?, sort: PcSort, installed: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun GameTile(game: PcGame, info: GameInfo?, sort: PcSort, installed: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val p = LocalPalette.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()

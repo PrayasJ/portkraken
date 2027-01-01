@@ -1,6 +1,8 @@
 package io.github.prayasj.portkraken.ui
 
 
+import io.github.prayasj.portkraken.core.library.PcSort
+import io.github.prayasj.portkraken.core.catalog.PortSort
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.layout.widthIn
@@ -186,6 +188,26 @@ internal fun KrakenLibrary(ui: LibraryUi) {
     val portrait = isPortrait()
     // What a press does is read when it happens, so a new selection redraws two covers and not all.
     val latest = rememberUpdatedState(ui)
+    val gridState = rememberLazyGridState()
+    val openPcScreen = LocalOpenPc.current
+    // A PC game's page opens over the library, which stays where it was.
+    var openPc by rememberSaveable { mutableStateOf<String?>(null) }
+    ui.pc.firstOrNull { it.key == openPc }?.let { game ->
+        PcGamePage(game, ui.pcInfos[game.key], onTag = { openPc = null; openPcScreen() }) { openPc = null }
+        return
+    }
+    // Ports and PC games in one list: by name when the ports are, after them otherwise.
+    val entries: List<Any> = remember(ui.items, ui.pc, ui.sort) {
+        if (ui.sort != PortSort.DEFAULT && ui.sort != PortSort.GAME) ui.items + ui.pc else buildList {
+            var next = 0
+            ui.items.forEach { item ->
+                val name = if (ui.sort == PortSort.GAME) item.port.title else item.port.name
+                while (next < ui.pc.size && ui.pc[next].title.compareTo(name, ignoreCase = true) < 0) add(ui.pc[next++])
+                add(item)
+            }
+            addAll(ui.pc.subList(next, ui.pc.size))
+        }
+    }
     BoxWithConstraints(Modifier.fillMaxSize().background(p.night)) {
         val short = maxHeight < 600.dp
         val rail = if (maxWidth < 1000.dp) 208.dp else 260.dp
@@ -230,23 +252,23 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                     if (ui.searching) SortButton(ui.sort, ui.onSort, p.text)
                     OutlinedButton(onClick = ui.onSuggest, modifier = Modifier.focusRing()) { Text(stringResource(R.string.suggest_title)) }
                 }
-                if (ui.items.isEmpty()) {
+                if (entries.isEmpty()) {
                     ui.emptyState(Modifier.weight(1f).fillMaxWidth())
                 } else {
-                    val state = rememberLazyGridState()
+                    val state = gridState
                     val featured = !ui.searching && !short && !ui.secondShowing
                     val shelves = (listOf(CONTINUE to ui.goOn, OWNED to ui.owned.map { ShelfGame.OfPort(it) }) + ui.collections.map { it.first.id to it.second }).filter { it.second.isNotEmpty() }
                     // Until a store is connected, a line in the place of "Games you own" says what that gives.
                     val invite = ui.inviteAccounts && connectedSources().isEmpty() && !accountExpired()
                     // Over the grid, what is in it and its order; while searching, the keys above already say so.
                     val headed = !ui.searching
-                    val over = (if (featured) 1 else 0) + shelves.size + (if (invite) 1 else 0) + if (headed) 1 else 0
+                    val over = (if (featured) 1 else 0) + shelves.size + (if (invite) 1 else 0) + (if (portrait) 1 else 0) + if (headed) 1 else 0
                     // The gamepad comes back to the row it left: a shelf, or the grid under them.
                     var onShelf by rememberSaveable { mutableStateOf<String?>(CONTINUE) }
                     val shelf = shelves.firstOrNull { it.first == onShelf } ?: shelves.firstOrNull().takeIf { onShelf != null }
                     val columns = ((width - side * 2) / if (portrait) 124.dp else if (short) 120.dp else 172.dp).toInt().coerceIn(3, 9)
                     // On the first row the featured game stays in sight over it.
-                    FocusSelectedOnChange(ui, portrait) { state.scrollToItem(if (shelf != null || it < columns && shelves.isEmpty()) 0 else it + over) }
+                    FocusSelectedOnChange(ui, portrait) { state.scrollToItem(if (shelf != null || it < columns && shelves.isEmpty()) 0 else (ui.items.getOrNull(it)?.let { item -> entries.indexOf(item as Any) } ?: 0).coerceAtLeast(0) + over) }
                     val entering = remember { !Entrance.done }
                     LaunchedEffect(Unit) { Entrance.done = true }
                     LazyVerticalGrid(
@@ -268,18 +290,23 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                             }
                         }
                         if (invite) item(key = "accounts", span = { GridItemSpan(maxLineSpan) }) { AccountsInvite(ui.onHideAccounts) }
+                        // Everything about PC games alone: filters, free games, adding your own.
+                        if (portrait) item(key = "pc", span = { GridItemSpan(maxLineSpan) }) {
+                            LineGroup { GroupLine(stringResource(R.string.pc_title), stringResource(R.string.library_pc_hint), { LineIcon(PcIcon) }, onClick = openPcScreen) }
+                        }
                         if (headed) item(key = "ports", span = { GridItemSpan(maxLineSpan) }) {
                             Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                                     Text(ui.platform?.let { platformName(it) } ?: stringResource(if (ui.filter == Filter.ALL) R.string.shelf_ports else ui.filter.label),
                                         style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                                    Text("${ui.items.size}", style = MaterialTheme.typography.titleMedium, color = p.muted, modifier = Modifier.padding(start = 10.dp))
+                                    Text("${entries.size}", style = MaterialTheme.typography.titleMedium, color = p.muted, modifier = Modifier.padding(start = 10.dp))
                                 }
                                 SortButton(ui.sort, ui.onSort, p.text)
                             }
                         }
-                        itemsIndexed(ui.items, key = { _, it -> it.port.id }) { index, item ->
-                            KrakenCover(latest, item, coverMark(ui, item), ui.isFavorite(item), shelf == null && item == ui.selected, Modifier.onFocusChanged { if (it.hasFocus) onShelf = null }.riseIn(index, entering && index < 16))
+                        itemsIndexed(entries, key = { _, it -> if (it is PortItem) it.port.id else (it as PcGame).key }) { index, entry ->
+                            if (entry is PortItem) KrakenCover(latest, entry, coverMark(ui, entry), ui.isFavorite(entry), shelf == null && entry == ui.selected, Modifier.onFocusChanged { if (it.hasFocus) onShelf = null }.riseIn(index, entering && index < 16))
+                            else if (entry is PcGame) GameTile(entry, ui.pcInfos[entry.key], PcSort.NAME, entry.key in ui.pcWhole, Modifier.onFocusChanged { if (it.hasFocus) onShelf = null }) { openPc = entry.key }
                         }
                     }
                 }
@@ -1071,7 +1098,7 @@ private fun DownloadLine(item: PortItem?, name: String, text: String, bar: Boole
     if (running != null) PaceNumbers(running.bytes, running.total, running.pace, Modifier.fillMaxWidth().padding(bottom = 6.dp))
 }
 
-internal enum class PhoneTab { GAMES, PC, DOWNLOADS, SETTINGS }
+internal enum class PhoneTab { GAMES, DOWNLOADS, SETTINGS }
 
 /** The bar at the bottom of a phone: a floating pill whose switch slides to the tab in use. */
 @Composable
@@ -1090,9 +1117,8 @@ internal fun PhoneBar(current: PhoneTab, badge: Int, onPick: (PhoneTab) -> Unit)
             PhoneTab.entries.forEach { tab ->
                 val picked = tab == current
                 val (icon, label) = when (tab) {
-                    PhoneTab.GAMES -> GridIcon to R.string.hub_ports
-                    PhoneTab.PC -> PcIcon to R.string.pc_tab
-                    PhoneTab.DOWNLOADS -> DownloadIcon to R.string.downloads_tab
+                    PhoneTab.GAMES -> GridIcon to R.string.library_tab
+                    PhoneTab.DOWNLOADS -> DownloadIcon to R.string.activity_tab
                     PhoneTab.SETTINGS -> TuneIcon to R.string.settings_title
                 }
                 val tint = if (picked) p.onAccent else p.muted

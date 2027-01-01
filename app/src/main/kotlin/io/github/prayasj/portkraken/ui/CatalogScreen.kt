@@ -359,7 +359,17 @@ private fun Library(
     val goOn = remember(byPort, played, installedIds, pcGames, pcInfos, pcWhole) { Shelves.recent(played, installedIds + pcWhole.filter { it in pcGames }).mapNotNull(::shelved) }
     val collected = remember(byPort, collections, pcGames, pcInfos, pcWhole) { collections.map { c -> c to c.ports.mapNotNull(::shelved) } }
 
+    val catalogPorts = remember(state.items) { state.items.map { it.port } }
+    val allPc = rememberLibraryPc(catalogPorts)
+    // A PC game has no platform, genre or catalog status: it shows where the list is not narrowed by one.
+    val pcListed = remember(allPc, filter, activePlatform, activeGenre, query, pcWhole) {
+        if (activePlatform != null || activeGenre != null || filter != Filter.ALL && filter != Filter.INSTALLED) emptyList()
+        else allPc.filter { (query.isBlank() || it.title.contains(query.trim(), ignoreCase = true)) && (filter != Filter.INSTALLED || it.key in pcWhole) }
+    }
     val ui = LibraryUi(
+        pc = pcListed,
+        pcInfos = pcInfos,
+        pcWhole = pcWhole,
         items = visible,
         listCount = inList.size,
         catalogEmpty = state.items.isEmpty(),

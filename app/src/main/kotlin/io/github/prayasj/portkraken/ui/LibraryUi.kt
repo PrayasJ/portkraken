@@ -59,6 +59,11 @@ import io.github.prayasj.portkraken.ui.theme.Night
  * selection) and handles the shoulder buttons; each style only lays it out.
  */
 internal class LibraryUi(
+    /** PC games without a port that belong in the list as it is filtered, by name. */
+    val pc: List<io.github.prayasj.portkraken.sources.PcGame> = emptyList(),
+    val pcInfos: Map<String, io.github.prayasj.portkraken.core.library.GameInfo> = emptyMap(),
+    /** The keys of those that are on the device. */
+    val pcWhole: Set<String> = emptySet(),
     /** Ports in the current filter, platform and search, in the order of [sort]. */
     val items: List<PortItem>,
     /** Ports in the current filter, genre and search, before picking a platform. */

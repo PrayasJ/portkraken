@@ -423,4 +423,7 @@
     <string name="tab_game">Game</string>
     <string name="tab_more">More</string>
     <string name="section_cheats">Cheats</string>
+    <string name="library_tab">Library</string>
+    <string name="activity_tab">Activity</string>
+    <string name="library_pc_hint">Filters, free games, add your own</string>
 </resources>

@@ -64,7 +64,7 @@ internal fun FirstRun(canInstall: Boolean, askPermission: () -> Unit, onClose: (
     Dialog(onDismissRequest = { if (step > 0) step-- else onClose() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Box(Modifier.fillMaxSize().background(p.night), contentAlignment = Alignment.Center) {
             if (step == 0) CoverWall()
-            signingIn?.let { GameSourcesDialog(start = it) { signingIn = null } }
+            signingIn?.let { GameSourcesDialog(start = it, sheet = true) { signingIn = null } }
             Column(
                 Modifier.widthIn(max = 560.dp).fillMaxSize().safeDrawingPadding().padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),

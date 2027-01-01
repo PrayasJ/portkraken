@@ -1,5 +1,8 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.ui.unit.sp
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.BackHandler
@@ -84,9 +87,9 @@ fun gameSourcesSummary(): String {
  * GOG, Epic Games, Wand for trainers, the player's RomM server, a local folder of PC games, and the games folder where
  * what PortKraken brings is written. Every control is a button, so a gamepad reaches all.
  */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-internal fun GameSourcesDialog(start: SourcePane? = null, onDismiss: () -> Unit) {
+internal fun GameSourcesDialog(start: SourcePane? = null, sheet: Boolean = false, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as PortKrakenApplication }
     val source = app.localFolder
@@ -172,6 +175,18 @@ internal fun GameSourcesDialog(start: SourcePane? = null, onDismiss: () -> Unit)
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+    }
+
+    // Signing in from the first start stays over that screen, as a sheet.
+    if (sheet) {
+        ModalBottomSheet(
+            onDismissRequest = onDismiss,
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = io.github.prayasj.portkraken.ui.theme.LocalPalette.current.surface,
+        ) {
+            Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 20.dp)) { detail() }
+        }
+        return
     }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {

@@ -1,0 +1,29 @@
+diff --git a/dlls/ntdll/unix/sync.c b/dlls/ntdll/unix/sync.c
+index f89671e..98e45ec 100644
+--- a/dlls/ntdll/unix/sync.c
++++ b/dlls/ntdll/unix/sync.c
+@@ -2486,7 +2486,23 @@ NTSTATUS WINAPI NtDelayExecution( BOOLEAN alertable, const LARGE_INTEGER *timeou
+         /* Note that we yield after establishing the desired timeout, but
+            we only care about the result of the yield for zero timeouts */
+         status = NtYieldExecution();
+-        if (!when) return status;
++        if (!when)
++        {
++            /* Some games wait for the next thing by asking for a pause of zero over and over, which
++             * keeps a core busy for nothing. A thread that has done only that for 4 ms rests a moment
++             * each time. One that does work in between is more than 50 us away, and is left alone. */
++            static __thread ULONGLONG loop_start, last_pause;
++            ULONGLONG counter = monotonic_counter();  /* 100 ns units */
++
++            if (counter - last_pause > 500) loop_start = counter;
++            else if (counter - loop_start > 40000)
++            {
++                usleep( 100 );
++                counter = monotonic_counter();
++            }
++            last_pause = counter;
++            return status;
++        }
+ 
+         for (;;)
+         {

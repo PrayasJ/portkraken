@@ -14,6 +14,19 @@ Fixes and features are batched; nothing is published until the maintainer says s
 
 ## To do
 
+- **Heat and performance**, in this order: default frame limit of 60 instead of the screen's fastest;
+  pause or slow a game in the background or with the screen off; measure what the sharp upscaling copy and
+  the HUD cost; step the frame limit down on thermal headroom; honour Android's Game Mode; check that games
+  get the fast cores; try performance hint sessions.
+- **Cutscenes and controllers**: fix once there is a game that shows the problem (the engine already has
+  FFmpeg and GStreamer).
+- **Engine release** with `rest-in-waiting-loops.patch`.
+
+- **Android ending a game's processes**: notice it and tell the player how to lift the child-process limit.
+- **Other devices** (only Adreno 7xx and 8xx today): "Try anyway" for Adreno 650 and other 6xx first; then
+  Xclipse (RADV-Xclipse), Mali (a wrapper over the phone's driver), PowerVR. Each needs the hardware to test on.
+- **Launchers**: check ours against the December Social Club update that broke sign-in for GameNative.
+
 - **ModDB support**
   - "Find mods on ModDB" on a game's page, opening ModDB in the browser.
   - "Open with PortKraken" for a downloaded mod: pick the game, then the existing mod installer adds it.

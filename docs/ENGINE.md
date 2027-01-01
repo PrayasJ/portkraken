@@ -54,6 +54,10 @@ The recipes are in `engine/`, copied from the commit above.
   - `rockstar-launcher-window.patch`: Rockstar's launcher drew its window from a second
     process and stayed white. `kernelbase` now starts `SocialClubHelper.exe` with the
     GPU drawing off and in one process (switches from Bridgeplay, PR 2114).
+  - `rest-in-waiting-loops.patch`: a thread that only asks for a pause of zero, over and
+    over for 4 ms, now rests 100 us each time, so waiting no longer keeps a core busy
+    (100% to about 18% in a test loop on a tablet; waking about 0.1 ms later). The idea is
+    DroidDeck-Proton's; the code is ours. Not in the published runtime yet.
   - `write-into-translated-code.patch`: FEX keeps code it has translated read-only, so
     the wineserver's write into another process failed there and Ubisoft's launcher
     could not set its hooks. It now writes through `/proc/<pid>/mem` then.

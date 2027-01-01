@@ -60,6 +60,8 @@ sources:
   path: elements/wine/patches/draw-into-another-process-window.patch
 - kind: patch
   path: elements/wine/patches/ubisoft-launcher-frames.patch
+- kind: patch
+  path: elements/wine/patches/rest-in-waiting-loops.patch
 
 environment:
   TARGET_TRIPLE: "%{target-triple}"

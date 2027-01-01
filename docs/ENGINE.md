@@ -17,6 +17,18 @@ PC games run on the runtime built by
 
 The runtime the app downloads is named in `wine/src/main/assets/amphora/recipe.json`.
 
+## The published runtime
+
+`engine-1`, a pre-release of this repository, is upstream's runtime with six files
+replaced: `wineserver`, `ntdll.so`, `wineandroid.so`, both `kernelbase.dll` and the ARM64
+`ntdll.dll`. They were built on a development machine with the NDK and llvm-mingw, not
+with BuildStream, so fewer optional features are configured than in upstream's build, and
+the build machine's folder names in them are overwritten with `/portkraken//`.
+
+It keeps upstream's runtime name, so each game's Windows, which links into it, takes the
+new files without being rebuilt (`RuntimeInstaller` keeps `wine.inf`'s time). A later one
+that changes more than Wine's binaries should take a new name.
+
 ## Taking later versions
 
 1. Compare upstream with the version above: `git log <version>..<branch>`, or GitHub's
@@ -53,7 +65,7 @@ The recipes are in `engine/`, copied from the commit above.
     a window of another process, so Ubisoft's launcher stayed white. It gets one now.
   - `ubisoft-launcher-frames.patch`: Ubisoft's launcher stopped showing new frames after a
     while. `kernelbase` starts `UplayWebCore.exe` without DirectComposition and GPU vsync.
-  - None is in a published runtime yet: the app still downloads upstream's.
+  - All of them are in the published runtime `engine-1` (below).
 - FEX (MIT) changes are patch files in `engine/elements/fex/patches/`, listed in
   `engine/elements/fex/fex.bst` beside upstream's own two (none of ours yet).
 - `engine/dev-ntdll.sh`, ours: builds only Wine's `ntdll.dll` on this machine, to try a

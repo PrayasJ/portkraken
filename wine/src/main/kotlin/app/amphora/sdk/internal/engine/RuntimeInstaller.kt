@@ -43,6 +43,7 @@ internal class RuntimeInstaller(private val runtimes: File) {
                 )
             }
             val target = File(runtimes, artifact.name)
+            keepStamp(target, staging)
             deleteTree(target)
             if (!staging.renameTo(target)) throw IOException("cannot move runtime into place")
             // After the move: a directory without write permission cannot be renamed everywhere.
@@ -51,6 +52,19 @@ internal class RuntimeInstaller(private val runtimes: File) {
         } catch (e: Throwable) {
             runCatching { deleteTree(staging) }
             throw e
+        }
+    }
+
+    /**
+     * An engine that changes a few files keeps its name, so the links in the Windows of each game point at the new ones.
+     * Those Windows are rebuilt when `wine.inf` looks newer, which would lose what games wrote to their registry: when
+     * it is the same file, it keeps its time.
+     */
+    private fun keepStamp(old: File, new: File) {
+        val before = File(old, WINE_INF)
+        val after = File(new, WINE_INF)
+        if (before.isFile && after.isFile && before.readBytes().contentEquals(after.readBytes())) {
+            after.setLastModified(before.lastModified())
         }
     }
 
@@ -204,5 +218,6 @@ internal class RuntimeInstaller(private val runtimes: File) {
 
     private companion object {
         const val MANIFEST_SLACK = 1L shl 20
+        const val WINE_INF = "share/wine/wine.inf"
     }
 }

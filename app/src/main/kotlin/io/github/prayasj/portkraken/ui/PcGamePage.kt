@@ -680,91 +680,88 @@ private fun GameSettings(
     }
     var args by remember(choices.args) { mutableStateOf(choices.args) }
     val wrong = splitArgs(args) == null
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(game.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(22.dp)) {
-                SharedSettingsPart(game, choices)
-                Setting(R.string.pcs_size, R.string.pcs_size_help) {
-                    if (sizes != null) {
-                        PickChip(stringResource(R.string.pcs_size_auto, sizes.second.shown()), choices.size.isEmpty(), reveal = false) { onChange(choices.copy(size = "")) }
-                        sizes.first.forEach { s -> PickChip(s.shown(), choices.size == s.toString(), reveal = false) { onChange(choices.copy(size = s.toString())) } }
-                    }
-                }
-                Setting(R.string.pcs_limit, R.string.pcs_limit_help) {
-                    PickChip(stringResource(R.string.pcs_limit_none), choices.limit != PcChoices.STEADY && choices.limit !in limits, reveal = false) { onChange(choices.copy(limit = 0)) }
-                    PickChip(stringResource(R.string.pcs_limit_steady), choices.limit == PcChoices.STEADY, reveal = false) { onChange(choices.copy(limit = PcChoices.STEADY)) }
-                    limits.forEach { n -> PickChip(stringResource(R.string.pcs_limit_fps, n), choices.limit == n, reveal = false) { onChange(choices.copy(limit = n)) } }
-                }
-                if (unreal) Setting(R.string.pcs_details, R.string.pcs_details_help) {
-                    listOf(
-                        UnrealDetails.AUTO to R.string.pcs_details_auto, UnrealDetails.FULL to R.string.pcs_details_full,
-                        UnrealDetails.LIGHTER to R.string.pcs_details_lighter, UnrealDetails.FASTEST to R.string.pcs_details_fastest,
-                    ).forEach { (level, name) -> PickChip(stringResource(name), choices.details == level, reveal = false) { onChange(choices.copy(details = level)) } }
-                }
-                Setting(R.string.pcs_sharp, R.string.pcs_sharp_help) {
-                    PickChip(stringResource(R.string.pcs_on), choices.sharp, reveal = false) { onChange(choices.copy(sharp = true)) }
-                    PickChip(stringResource(R.string.pcs_off), !choices.sharp, reveal = false) { onChange(choices.copy(sharp = false)) }
-                }
-                if (makesFrames) Setting(R.string.pcs_generate, R.string.pcs_generate_help) {
-                    PickChip(stringResource(R.string.pcs_off), !choices.generate, reveal = false) { onChange(choices.copy(generate = false)) }
-                    PickChip(stringResource(R.string.pcs_on), choices.generate, reveal = false) { onChange(choices.copy(generate = true)) }
-                }
-                if (programs.isNotEmpty()) Setting(R.string.pcs_program, null) {
-                    PickChip(programs.first().substringAfterLast('/'), true, reveal = false) { if (programs.size > 1) onProgram() }
-                    if (programs.size > 1) PickChip(stringResource(R.string.pc_other_program), false, reveal = false, onClick = onProgram)
-                }
-                var arranging by remember { mutableStateOf(false) }
-                val pad = remember(choices.pad) { PadProfile.read(choices.pad) }
-                Setting(R.string.pcs_pad, R.string.pcs_pad_help) {
-                    PickChip(stringResource(R.string.pcs_pad_plain), pad == PadProfile(), reveal = false) { onChange(choices.copy(pad = "")) }
-                    PickChip(stringResource(R.string.pcs_pad_keyboard), pad == PadProfile.KEYBOARD, reveal = false) { onChange(choices.copy(pad = PadProfile.KEYBOARD.write())) }
-                    PickChip(stringResource(R.string.pcs_pad_own), pad != PadProfile() && pad != PadProfile.KEYBOARD, reveal = false) { arranging = true }
-                }
-                if (arranging) PadProfileScreen(game.title, pad, { onChange(choices.copy(pad = it.write())) }) { arranging = false }
-                if (app.windowsGames.canHaveSteam(game)) Setting(R.string.pcs_steam, R.string.pcs_steam_help) {
-                    listOf(PcChoices.STEAM_AUTO to R.string.pcs_details_auto, PcChoices.STEAM_ON to R.string.pcs_on, PcChoices.STEAM_OFF to R.string.pcs_off)
-                        .forEach { (steam, name) -> PickChip(stringResource(name), choices.steam == steam, reveal = false) { onChange(choices.copy(steam = steam)) } }
-                }
-                if (app.windowsGames.canSignInToEpic(game)) Setting(R.string.pcs_epic, R.string.pcs_epic_help) {
-                    PickChip(stringResource(R.string.pcs_on), choices.epic, reveal = false) { onChange(choices.copy(epic = true)) }
-                    PickChip(stringResource(R.string.pcs_off), !choices.epic, reveal = false) { onChange(choices.copy(epic = false)) }
-                }
-                if (hasFix) Setting(R.string.pcs_fix, R.string.pcs_fix_help) {
-                    PickChip(stringResource(R.string.pcs_fix_on), choices.fix, reveal = false) { onChange(choices.copy(fix = true)) }
-                    PickChip(stringResource(R.string.pcs_fix_off), !choices.fix, reveal = false) { onChange(choices.copy(fix = false)) }
-                }
-                var older by remember { mutableStateOf(false) }
-                LaunchedEffect(Unit) { older = app.windowsGames.olderDxvk() }
-                if (older) Setting(R.string.pcs_d3d, R.string.pcs_d3d_help) {
-                    PickChip(stringResource(R.string.pcs_d3d_dxvk), !choices.plainD3d, reveal = false) { onChange(choices.copy(plainD3d = false)) }
-                    PickChip(stringResource(R.string.pcs_d3d_wine), choices.plainD3d, reveal = false) { onChange(choices.copy(plainD3d = true)) }
-                }
-                Setting(R.string.pcs_cpu, R.string.pcs_cpu_help) {
-                    PickChip(stringResource(R.string.pcs_off), !choices.fastCpu, reveal = false) { onChange(choices.copy(fastCpu = false)) }
-                    PickChip(stringResource(R.string.pcs_on), choices.fastCpu, reveal = false) { onChange(choices.copy(fastCpu = true)) }
-                }
-                Setting(R.string.pcs_crash, R.string.pcs_crash_help) {
-                    PickChip(stringResource(R.string.pcs_off), !choices.crashFix, reveal = false) { onChange(choices.copy(crashFix = false)) }
-                    PickChip(stringResource(R.string.pcs_on), choices.crashFix, reveal = false) { onChange(choices.copy(crashFix = true)) }
-                }
-                OutlinedTextField(
-                    args,
-                    onValueChange = { text ->
-                        args = text.replace('\n', ' ')
-                        if (splitArgs(args) != null) onChange(choices.copy(args = args))
-                    },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true, isError = wrong,
-                    label = { Text(stringResource(R.string.pcs_args)) },
-                    supportingText = { Text(stringResource(if (wrong) R.string.pcs_args_quote else R.string.pcs_args_help)) },
-                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
-                )
+    val infos by app.gameInfos.infos.collectAsStateWithLifecycle()
+    val info = infos[game.key]
+    ArtScreen(game.title, stringResource(R.string.pcs_open), { at ->
+        FallbackImage(listOfNotNull(info?.hero?.ifEmpty { null }, info?.shots?.firstOrNull()), at)
+    }, onClose) {
+        SharedSettingsPart(game, choices)
+        Setting(R.string.pcs_size, R.string.pcs_size_help) {
+            if (sizes != null) {
+                PickChip(stringResource(R.string.pcs_size_auto, sizes.second.shown()), choices.size.isEmpty(), reveal = false) { onChange(choices.copy(size = "")) }
+                sizes.first.forEach { s -> PickChip(s.shown(), choices.size == s.toString(), reveal = false) { onChange(choices.copy(size = s.toString())) } }
             }
-        },
-        confirmButton = { TextButton(onClick = onClose, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_close)) } },
-        dismissButton = { TextButton(onClick = onReset, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pcs_reset)) } },
-    )
+        }
+        Setting(R.string.pcs_limit, R.string.pcs_limit_help) {
+            PickChip(stringResource(R.string.pcs_limit_none), choices.limit != PcChoices.STEADY && choices.limit !in limits, reveal = false) { onChange(choices.copy(limit = 0)) }
+            PickChip(stringResource(R.string.pcs_limit_steady), choices.limit == PcChoices.STEADY, reveal = false) { onChange(choices.copy(limit = PcChoices.STEADY)) }
+            limits.forEach { n -> PickChip(stringResource(R.string.pcs_limit_fps, n), choices.limit == n, reveal = false) { onChange(choices.copy(limit = n)) } }
+        }
+        if (unreal) Setting(R.string.pcs_details, R.string.pcs_details_help) {
+            listOf(
+                UnrealDetails.AUTO to R.string.pcs_details_auto, UnrealDetails.FULL to R.string.pcs_details_full,
+                UnrealDetails.LIGHTER to R.string.pcs_details_lighter, UnrealDetails.FASTEST to R.string.pcs_details_fastest,
+            ).forEach { (level, name) -> PickChip(stringResource(name), choices.details == level, reveal = false) { onChange(choices.copy(details = level)) } }
+        }
+        Setting(R.string.pcs_sharp, R.string.pcs_sharp_help) {
+            PickChip(stringResource(R.string.pcs_on), choices.sharp, reveal = false) { onChange(choices.copy(sharp = true)) }
+            PickChip(stringResource(R.string.pcs_off), !choices.sharp, reveal = false) { onChange(choices.copy(sharp = false)) }
+        }
+        if (makesFrames) Setting(R.string.pcs_generate, R.string.pcs_generate_help) {
+            PickChip(stringResource(R.string.pcs_off), !choices.generate, reveal = false) { onChange(choices.copy(generate = false)) }
+            PickChip(stringResource(R.string.pcs_on), choices.generate, reveal = false) { onChange(choices.copy(generate = true)) }
+        }
+        if (programs.isNotEmpty()) Setting(R.string.pcs_program, null) {
+            PickChip(programs.first().substringAfterLast('/'), true, reveal = false) { if (programs.size > 1) onProgram() }
+            if (programs.size > 1) PickChip(stringResource(R.string.pc_other_program), false, reveal = false, onClick = onProgram)
+        }
+        var arranging by remember { mutableStateOf(false) }
+        val pad = remember(choices.pad) { PadProfile.read(choices.pad) }
+        Setting(R.string.pcs_pad, R.string.pcs_pad_help) {
+            PickChip(stringResource(R.string.pcs_pad_plain), pad == PadProfile(), reveal = false) { onChange(choices.copy(pad = "")) }
+            PickChip(stringResource(R.string.pcs_pad_keyboard), pad == PadProfile.KEYBOARD, reveal = false) { onChange(choices.copy(pad = PadProfile.KEYBOARD.write())) }
+            PickChip(stringResource(R.string.pcs_pad_own), pad != PadProfile() && pad != PadProfile.KEYBOARD, reveal = false) { arranging = true }
+        }
+        if (arranging) PadProfileScreen(game.title, pad, { onChange(choices.copy(pad = it.write())) }) { arranging = false }
+        if (app.windowsGames.canHaveSteam(game)) Setting(R.string.pcs_steam, R.string.pcs_steam_help) {
+            listOf(PcChoices.STEAM_AUTO to R.string.pcs_details_auto, PcChoices.STEAM_ON to R.string.pcs_on, PcChoices.STEAM_OFF to R.string.pcs_off)
+                .forEach { (steam, name) -> PickChip(stringResource(name), choices.steam == steam, reveal = false) { onChange(choices.copy(steam = steam)) } }
+        }
+        if (app.windowsGames.canSignInToEpic(game)) Setting(R.string.pcs_epic, R.string.pcs_epic_help) {
+            PickChip(stringResource(R.string.pcs_on), choices.epic, reveal = false) { onChange(choices.copy(epic = true)) }
+            PickChip(stringResource(R.string.pcs_off), !choices.epic, reveal = false) { onChange(choices.copy(epic = false)) }
+        }
+        if (hasFix) Setting(R.string.pcs_fix, R.string.pcs_fix_help) {
+            PickChip(stringResource(R.string.pcs_fix_on), choices.fix, reveal = false) { onChange(choices.copy(fix = true)) }
+            PickChip(stringResource(R.string.pcs_fix_off), !choices.fix, reveal = false) { onChange(choices.copy(fix = false)) }
+        }
+        var older by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { older = app.windowsGames.olderDxvk() }
+        if (older) Setting(R.string.pcs_d3d, R.string.pcs_d3d_help) {
+            PickChip(stringResource(R.string.pcs_d3d_dxvk), !choices.plainD3d, reveal = false) { onChange(choices.copy(plainD3d = false)) }
+            PickChip(stringResource(R.string.pcs_d3d_wine), choices.plainD3d, reveal = false) { onChange(choices.copy(plainD3d = true)) }
+        }
+        Setting(R.string.pcs_cpu, R.string.pcs_cpu_help) {
+            PickChip(stringResource(R.string.pcs_off), !choices.fastCpu, reveal = false) { onChange(choices.copy(fastCpu = false)) }
+            PickChip(stringResource(R.string.pcs_on), choices.fastCpu, reveal = false) { onChange(choices.copy(fastCpu = true)) }
+        }
+        Setting(R.string.pcs_crash, R.string.pcs_crash_help) {
+            PickChip(stringResource(R.string.pcs_off), !choices.crashFix, reveal = false) { onChange(choices.copy(crashFix = false)) }
+            PickChip(stringResource(R.string.pcs_on), choices.crashFix, reveal = false) { onChange(choices.copy(crashFix = true)) }
+        }
+        OutlinedTextField(
+            args,
+            onValueChange = { text ->
+                args = text.replace('\n', ' ')
+                if (splitArgs(args) != null) onChange(choices.copy(args = args))
+            },
+            modifier = Modifier.fillMaxWidth(), singleLine = true, isError = wrong,
+            label = { Text(stringResource(R.string.pcs_args)) },
+            supportingText = { Text(stringResource(if (wrong) R.string.pcs_args_quote else R.string.pcs_args_help)) },
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
+        )
+        OutlinedButton(onClick = onReset, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pcs_reset)) }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

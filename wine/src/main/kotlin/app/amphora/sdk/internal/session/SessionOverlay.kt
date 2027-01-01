@@ -1,5 +1,10 @@
 package app.amphora.sdk.internal.session
 
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.ColumnScope
 import app.amphora.sdk.pad.GyroUse
 import app.amphora.sdk.pad.PadProfile
@@ -539,6 +544,10 @@ private fun BootScreen(
                 },
         ) {
             Backdrop(Modifier.fillMaxSize(), glow = ambientGlow) {
+                // The game's own art behind it all, where it has one.
+                artwork.cover?.let {
+                    Image(it, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = 0.22f)
+                }
                 // A phone on its side: everything has to fit in very little height.
                 val small = LocalConfiguration.current.screenHeightDp < SMALL_HEIGHT_DP
                 Column(
@@ -754,7 +763,20 @@ private fun BootAnchor(ui: SessionUi, seed: String, artwork: BootArtwork, width:
             val b = coords.boundsInRoot()
             if (b.width > 0f && b.height > 0f) onBounds(b)
         }
-    Box(Modifier.width(width).aspectRatio(1f).then(tracked)) { EngineLook.mark(Modifier.fillMaxSize()) }
+    // The portal: a ring of light turning round the mark.
+    val turn by rememberInfiniteTransition(label = "halo").animateFloat(0f, 360f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "haloTurn")
+    val moving = rememberAnimatorScale() > 0f
+    Box(
+        Modifier.width(width).aspectRatio(1f).then(tracked).drawBehind {
+            rotate(if (moving) turn else 0f) {
+                drawCircle(
+                    Brush.sweepGradient(listOf(colors.accent, colors.accent.copy(alpha = 0.5f), Color.Transparent, colors.accent)),
+                    radius = size.minDimension * 0.66f,
+                    style = Stroke(5.dp.toPx()),
+                )
+            }
+        },
+    ) { EngineLook.mark(Modifier.fillMaxSize()) }
 }
 
 private fun anchorOrCenter(anchor: Rect?, size: Size): Rect =

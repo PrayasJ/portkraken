@@ -96,7 +96,7 @@ import java.util.Date
 /** Everything about a PC game: Install or Play, what it is, its videos and pictures, and its tags. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, onBack: () -> Unit) {
+internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, versions: @Composable () -> Unit = {}, onBack: () -> Unit) {
     val p = LocalPalette.current
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as PortKrakenApplication }
@@ -133,10 +133,16 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
                             (listOf(storeName(game.source)) + info?.genres.orEmpty().take(3) + listOfNotNull(info?.let(::pcSize))).joinToString(" \u2022 "),
                             style = MaterialTheme.typography.bodyMedium, color = p.muted,
                         )
-                        if (!portrait) Actions(game)
+                        if (!portrait) {
+                            versions()
+                            Actions(game)
+                        }
                     }
                 }
-                if (portrait) Actions(game)
+                if (portrait) {
+                    versions()
+                    Actions(game)
+                }
             }
         }
         Column(Modifier.padding(horizontal = side).padding(bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {

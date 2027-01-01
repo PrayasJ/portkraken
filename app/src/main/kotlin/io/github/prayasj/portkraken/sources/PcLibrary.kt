@@ -115,6 +115,12 @@ class PcLibrary(private val app: PortKrakenApplication) {
         return (steam + gog + epic + app.ownGames.listed()).filter { it.title.isNotEmpty() }.sortedBy { it.title.lowercase() }
     }
 
+    /** The PC copies of [port]'s own game the player owns now or has installed: what [withoutPort] leaves out for it. */
+    fun forPort(port: Port, known: Map<String, PcGame>): List<PcGame> {
+        val rest = withoutPort(listOf(port), known).mapTo(HashSet()) { it.key }
+        return withoutPort(emptyList(), known).filter { it.key !in rest }
+    }
+
     private fun plain(title: String) = title.lowercase().filter { it.isLetterOrDigit() }
 
     private fun read(): Map<String, PcGame> = runCatching {

@@ -437,4 +437,6 @@
     </plurals>
     <string name="shelf_games">All games</string>
     <string name="activity_storage_hint">What each game takes up</string>
+    <string name="version_native">Native port</string>
+    <string name="version_pc">PC · %1$s</string>
 </resources>

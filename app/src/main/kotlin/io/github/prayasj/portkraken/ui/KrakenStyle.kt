@@ -307,10 +307,10 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                         }
                         if (headed) item(key = "ports", span = { GridItemSpan(maxLineSpan) }) {
                             Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
                                     Text(ui.platform?.let { platformName(it) } ?: stringResource(if (ui.filter == Filter.ALL) R.string.shelf_games else ui.filter.label),
-                                        style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                                    Text("${entries.size}", style = MaterialTheme.typography.titleMedium, color = p.muted, modifier = Modifier.padding(start = 10.dp))
+                                        style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("${entries.size}", style = MaterialTheme.typography.titleMedium, color = p.muted)
                                 }
                                 SortButton(ui.sort, ui.onSort, p.text)
                                 IconButton(onClick = { rows = !rows; look.edit().putBoolean("rows", rows).apply() }, modifier = Modifier.padding(start = 8.dp).focusRing(KeyShape)) {
@@ -766,6 +766,38 @@ private fun SectionPanel(section: PortTab, named: Boolean) {
     }
 }
 
+/**
+ * The switch between a port and the PC copy of its game, when the player has one. The copy's page
+ * opens over the port's; switching back or Back closes it.
+ */
+@Composable
+private fun Versions(port: Port) {
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as PortKrakenApplication }
+    val known by app.pcLibrary.known.collectAsStateWithLifecycle()
+    val steam by app.steam.library.collectAsStateWithLifecycle()
+    val gog by app.gog.library.collectAsStateWithLifecycle()
+    val epic by app.epic.library.collectAsStateWithLifecycle()
+    val here by app.windowsGames.games.collectAsStateWithLifecycle()
+    LaunchedEffect(steam, gog) { app.pcLibrary.refresh() }
+    val copies = remember(port, known, steam, gog, epic, here.keys) { app.pcLibrary.forPort(port, known) }
+    if (copies.isEmpty()) return
+    var open by rememberSaveable(port.id) { mutableStateOf<String?>(null) }
+    val native = stringResource(R.string.version_native)
+    val labels = listOf(native) + copies.map { stringResource(R.string.version_pc, storeName(it.source)) }
+    KrakenTabs(labels, 0, { if (it > 0) open = copies[it - 1].key })
+    val game = copies.firstOrNull { it.key == open } ?: return
+    val infos by app.gameInfos.infos.collectAsStateWithLifecycle()
+    val openPcScreen = LocalOpenPc.current
+    Dialog(onDismissRequest = { open = null }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        PcGamePage(
+            game, infos[game.key],
+            onTag = { open = null; openPcScreen() },
+            versions = { KrakenTabs(labels, copies.indexOf(game) + 1, { open = copies.getOrNull(it - 1)?.key }) },
+        ) { open = null }
+    }
+}
+
 /** What the game is, and its numbers. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -920,7 +952,8 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
                 Column(settle.padding(horizontal = side, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     title()
                     facts()
-                    CompositionLocalProvider(LocalRider provides true) { PortActions(item) }
+                    Versions(item.port)
+                        CompositionLocalProvider(LocalRider provides true) { PortActions(item) }
                 }
             } else {
                 Row(Modifier.padding(horizontal = side), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
@@ -942,6 +975,7 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
                     Column(settle.weight(1f).padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         facts()
                         title()
+                        Versions(item.port)
                         CompositionLocalProvider(LocalRider provides true) { PortActions(item) }
                     }
                 }

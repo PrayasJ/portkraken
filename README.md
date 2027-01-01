@@ -187,4 +187,4 @@ PortKraken is not affiliated with Valve, GOG, Epic Games, Nintendo, Sega, Sony, 
 
 ## License
 
-PortKraken is released under the [GNU General Public License v3.0](LICENSE). The lists of game fixes and anti-cheats come from [umu-protonfixes](https://github.com/Open-Wine-Components/umu-protonfixes), [GameNative](https://github.com/utkarshdalal/GameNative) and [Are We Anti-Cheat Yet](https://github.com/AreWeAntiCheatYet/AreWeAntiCheatYet). See [NOTICE](NOTICE) for attribution and [`licenses/`](licenses) for third-party licenses.
+PortKraken is released under the [GNU General Public License v3.0](LICENSE). The lists of game fixes and anti-cheats come from [umu-protonfixes](https://github.com/Open-Wine-Components/umu-protonfixes), [Proton](https://github.com/ValveSoftware/Proton), [GameNative](https://github.com/utkarshdalal/GameNative) and [Are We Anti-Cheat Yet](https://github.com/AreWeAntiCheatYet/AreWeAntiCheatYet). See [NOTICE](NOTICE) for attribution and [`licenses/`](licenses) for third-party licenses.

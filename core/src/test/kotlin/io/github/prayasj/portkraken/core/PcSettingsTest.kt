@@ -45,13 +45,15 @@ class PcSettingsTest {
     }
 
     @Test fun `the lists in the app can be read`() {
-        val all = PcSettings.parse(list("pc-settings.json")) + PcSettings.parse(list("pc-settings-gamenative.json")) + PcSettings.parse(list("pc-settings-own.json"))
+        val all = PcSettings.parse(list("pc-settings.json")) + PcSettings.parse(list("pc-settings-proton.json")) + PcSettings.parse(list("pc-settings-gamenative.json")) + PcSettings.parse(list("pc-settings-own.json"))
         assertTrue(all.size > 120)
         assertNotNull(all.of(listOf("steam:1174180")))
         // In both of them.
         val silentHill = all.of(listOf("gog:1141086411"))!!
         assertEquals("d3d8=n,b;dsound=n,b", silentHill.dllLine)
         assertEquals(1, silentHill.registry.size)
+        assertEquals("wineserver", all.of(listOf("steam:2630"))!!.sync)
+        assertEquals("1", all.of(listOf("steam:789910"))!!.env["WINE_HEAP_DELAY_FREE"])
     }
 
     @Test fun `a game that brings its own dot NET gets its settings`() {

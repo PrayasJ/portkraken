@@ -112,7 +112,14 @@ class PcModsTest {
 
     @Test fun `a DirectDraw wrapper stands in, as a mod or brought by the game`() {
         assertEquals(listOf("ddraw"), PcMods.standIns(listOf("DDraw.dll")))
-        assertEquals(listOf("ddraw"), PcMods.brought(listOf("KAIN.EXE", "DDRAW.DLL", "winmm.dll")))
-        assertEquals(emptyList<String>(), PcMods.brought(listOf("KAIN.EXE", "ddraw.ini")))
+        fun folder(vararg files: String) = kotlin.io.path.createTempDirectory("brought").toFile().also { root ->
+            files.forEach { java.io.File(root, it).apply { parentFile.mkdirs(); writeText("") } }
+        }
+        assertEquals(listOf("ddraw"), PcMods.brought(folder("KAIN.EXE", "DDRAW.DLL", "winmm.dll")))
+        assertEquals(emptyList<String>(), PcMods.brought(folder("KAIN.EXE", "ddraw.ini")))
+        assertEquals(listOf("winhttp"), PcMods.brought(folder("Game.exe", "winhttp.dll", "doorstop_config.ini")))
+        assertEquals(listOf("version"), PcMods.brought(folder("Game.exe", "version.dll", "MelonLoader/a.dll")))
+        assertEquals(listOf("dinput8"), PcMods.brought(folder("gta.exe", "dinput8.dll", "scripts/fix.asi")))
+        assertEquals(listOf("dwmapi"), PcMods.brought(folder("Game.exe", "Pal/Binaries/Win64/Pal.exe", "Pal/Binaries/Win64/dwmapi.dll", "Pal/Binaries/Win64/ue4ss/UE4SS.dll")))
     }
 }

@@ -171,17 +171,40 @@ class PcMods(private val game: File, private val store: File) {
             return (best.take(4) + "").distinct()
         }
 
-        private val LOADERS = setOf("ddraw", "winhttp", "version", "winmm", "dinput8", "dinput", "dsound", "xinput1_3", "xinput1_4", "xinput9_1_0", "wininet", "wsock32", "msimg32", "d3dcompiler_47", "bink2w64", "dbghelp", "msvfw32", "powrprof", "userenv", "iphlpapi")
+        private val LOADERS = setOf("ddraw", "winhttp", "version", "winmm", "dinput8", "dinput", "dsound", "xinput1_3", "xinput1_4", "xinput9_1_0", "wininet", "wsock32", "msimg32", "d3dcompiler_47", "bink2w64", "dbghelp", "msvfw32", "powrprof", "userenv", "iphlpapi", "dwmapi", "msacm32")
 
         /** The libraries of [paths] that stand in for one of Windows' own beside the program, which Wine would use instead. */
         fun standIns(paths: Collection<String>): List<String> = paths.filter { it.endsWith(".dll", ignoreCase = true) }
             .map { it.substringAfterLast('/').lowercase().removeSuffix(".dll") }.filter { it in LOADERS }.distinct().sorted()
 
         /**
-         * Of the files [names] beside a program, the libraries taken before Wine's own even when no mod of ours put them
-         * there: a game brings a `ddraw.dll` to draw with it, as copies with Verok's wrapper already in them do.
+         * The libraries beside a program, in [folder], that are taken before Wine's own even when no mod of ours put
+         * them there. A game brings a `ddraw.dll` to draw with it, as copies with Verok's wrapper already in them do.
+         * A copy that comes with a mod loader (BepInEx, MelonLoader, UE4SS, ASI plugins) is loaded through one of
+         * [LOADER_LIBRARIES], which Wine would otherwise answer with its own, and the mods never start.
          */
-        fun brought(names: Collection<String>): List<String> = standIns(names).filter { it == "ddraw" }
+        fun brought(folder: File): List<String> {
+            // Unreal's program that starts is often only a door to the one further in.
+            val folders = listOf(folder) + folder.listFiles().orEmpty().filter { it.isDirectory && !it.name.equals("Engine", true) }
+                .map { find(it, "Binaries/Win64") }.filter { it.list()?.any { name -> name.endsWith(".exe", true) } == true }
+            return folders.flatMap { here ->
+                val names = here.list().orEmpty().toList()
+                val all = standIns(names)
+                all.filter { it == "ddraw" || it in LOADER_LIBRARIES && loads(here, names) }
+            }.distinct().sorted()
+        }
+
+        /** Whether what is in [folder] shows a mod loader. */
+        private fun loads(folder: File, names: List<String>): Boolean {
+            if (names.any { it.lowercase() in LOADER_MARKS }) return true
+            if (find(folder, "ue4ss/UE4SS.dll").isFile) return true
+            val plugins = names + names.filter { it.lowercase() in PLUGIN_FOLDERS }.flatMap { File(folder, it).list().orEmpty().toList() }
+            return plugins.any { it.endsWith(".asi", true) }
+        }
+
+        private val LOADER_MARKS = setOf("doorstop_config.ini", "melonloader", "ue4ss.dll")
+        private val PLUGIN_FOLDERS = setOf("scripts", "plugins", "update")
+        private val LOADER_LIBRARIES = setOf("winhttp", "version", "winmm", "dinput8", "dinput", "dsound", "wininet", "msvfw32", "msacm32", "dwmapi")
     }
 
     /** Those of the mods that are on. */

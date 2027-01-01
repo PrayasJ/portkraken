@@ -66,6 +66,7 @@ import io.github.prayasj.portkraken.core.download.DownloadPlan
 import io.github.prayasj.portkraken.core.library.PcSetting
 import io.github.prayasj.portkraken.core.library.WindowsFolder
 import io.github.prayasj.portkraken.core.library.PcSettings
+import io.github.prayasj.portkraken.core.library.SteamInstallScript
 import io.github.prayasj.portkraken.core.library.WindowsPrograms
 import io.github.prayasj.portkraken.core.sources.FileSource
 import kotlinx.coroutines.CoroutineScope
@@ -323,7 +324,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
     }
 
     private val known: PcSettings by lazy {
-        listOf("pc-settings.json", "pc-settings-gamenative.json", "pc-settings-own.json").map { name ->
+        listOf("pc-settings.json", "pc-settings-proton.json", "pc-settings-gamenative.json", "pc-settings-own.json").map { name ->
             runCatching { app.assets.open(name).bufferedReader().use { PcSettings.parse(it.readText()) } }.getOrDefault(PcSettings())
         }.reduce(PcSettings::plus)
     }
@@ -727,13 +728,16 @@ class WindowsGames(private val app: PortKrakenApplication) {
         val wanted = wanted(game.key, needs, choices.fix)
         if (!fetch(wanted)) Toast.makeText(app, R.string.pcp_missing, Toast.LENGTH_LONG).show()
         val here = withContext(Dispatchers.IO) {
+            val scripted = if (choices.fix && game.key.startsWith("steam:")) SteamInstallScript.of(dir) else null
             val here = wanted.filter(parts::has)
             // Also without any: what an earlier start put in may have to go again.
             val linked = mine.getStringSet("$LINKED${entry.id}", null).orEmpty()
-            if (needs?.writes != true && here.isEmpty() && linked.isEmpty()) return@withContext here
+            if (needs?.writes != true && scripted == null && here.isEmpty() && linked.isEmpty()) return@withContext here
             try {
                 val windows = sdk.sessions.windowsFolder(entry) ?: return@withContext emptyList()
                 if (needs != null) WindowsFolder(windows, dir).apply(needs)
+                // After ours: it only fills in what is missing.
+                if (scripted != null) WindowsFolder(windows, dir).apply(scripted)
                 if (PcNeeds.NET in here) WindowsFolder(windows, dir).apply(NET_THERE)
                 if (PcNeeds.PHYSX in here) WindowsFolder(windows, dir).apply(PHYSX_THERE)
                 parts.link(windows, here)
@@ -764,7 +768,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
         }
         val own = app.ownCheats.prepare(game, exe, dir, helper, trained?.starter != null)
         if (own.missed) Toast.makeText(app, R.string.och_start_offline, Toast.LENGTH_LONG).show()
-        val brought = withContext(Dispatchers.IO) { PcMods.brought(exe.parentFile?.list().orEmpty().toList()) }
+        val brought = withContext(Dispatchers.IO) { exe.parentFile?.let(PcMods::brought).orEmpty() }
         // A known fix comes after what the game brought, so that it can still ask for Wine's own.
         val dlls = PcSetting(dlls = brought.associateWith { "n,b" } + parts.orders(here) + needs?.dlls.orEmpty() + app.pcMods.ready(game).associateWith { "n,b" }).dllLine
         val dotNet = if (choices.fix) withContext(Dispatchers.IO) { OwnDotNet.of(dir) } else null

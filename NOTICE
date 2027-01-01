@@ -17,6 +17,9 @@ app/src/main/assets/pc-settings.json is taken from umu-protonfixes
 Its game numbers for GOG and Epic are from umu-database
 (https://github.com/Open-Wine-Components/umu-database), GPL-3.0.
 
+app/src/main/assets/pc-settings-proton.json is taken from Valve's Proton
+(https://github.com/ValveSoftware/Proton), BSD 3-Clause (licenses/proton/LICENSE).
+
 app/src/main/assets/pc-settings-gamenative.json is taken from GameNative
 (https://github.com/utkarshdalal/GameNative), GPL-3.0.
 

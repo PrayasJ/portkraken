@@ -109,8 +109,8 @@
     <string name="amphora_touch_direct_short">Direct</string>
     <string name="amphora_btn_resume">Resume</string>
     <string name="amphora_btn_keyboard">Keyboard</string>
-    <string name="amphora_btn_end_session">End Session</string>
-    <string name="amphora_btn_confirm_end">Confirm End</string>
+    <string name="amphora_btn_end_session">Quit</string>
+    <string name="amphora_btn_confirm_end">Confirm quit</string>
     <string name="amphora_menu_back_hint">Use the Back gesture to toggle this menu</string>
     <string name="amphora_scale_fit">Fit</string>
     <string name="amphora_scale_stretch">Stretch</string>

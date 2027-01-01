@@ -1,5 +1,6 @@
 package app.amphora.sdk.internal.session
 
+import androidx.compose.foundation.layout.ColumnScope
 import app.amphora.sdk.pad.GyroUse
 import app.amphora.sdk.pad.PadProfile
 import app.amphora.sdk.pad.StickUse
@@ -1280,100 +1281,119 @@ private fun SessionMenu(ui: SessionUi, actions: OverlayActions) {
         }
     }
 
+    // The whole screen: what goes on with the game or ends it comes first, the controls under it,
+    // or beside it where the screen is wider than it is high.
     AmphoraSideSheet(
         visible = ui.menuOpen,
         onDismiss = actions::resume,
-        width = 388.dp,
+        width = null,
         scrimAlpha = 0.30f,
         contentPadding = PaddingValues(18.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionLabel(stringResource(R.string.amphora_session_label))
-            Spacer(Modifier.weight(1f))
-            StatusPill(stringResource(R.string.amphora_pill_running), Tone.Ok, pulse = true)
+        val head: @Composable ColumnScope.() -> Unit = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SectionLabel(stringResource(R.string.amphora_session_label))
+                Spacer(Modifier.weight(1f))
+                StatusPill(stringResource(R.string.amphora_pill_running), Tone.Ok, pulse = true)
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                ui.title,
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(8.dp))
+            TelemetryStrip(ui = ui, telemetry = telemetry)
+            Spacer(Modifier.height(12.dp))
+
+            if (confirmEnd) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    AmphoraButton(
+                        stringResource(R.string.amphora_btn_cancel),
+                        onClick = { confirmEnd = false },
+                        kind = ButtonKind.Ghost,
+                        icon = OverlayIcons.Close,
+                        modifier = Modifier.weight(1f),
+                    )
+                    AmphoraButton(
+                        stringResource(R.string.amphora_btn_confirm_end),
+                        onClick = actions::end,
+                        kind = ButtonKind.Danger,
+                        icon = OverlayIcons.PowerSettingsNew,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    AmphoraButton(
+                        stringResource(R.string.amphora_btn_resume),
+                        onClick = actions::resume,
+                        kind = ButtonKind.Primary,
+                        icon = OverlayIcons.PlayArrow,
+                        modifier = Modifier.weight(1f),
+                    )
+                    AmphoraButton(
+                        stringResource(R.string.amphora_btn_end_session),
+                        onClick = { confirmEnd = true },
+                        kind = ButtonKind.Danger,
+                        icon = OverlayIcons.PowerSettingsNew,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
         }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            ui.title,
-            style = MaterialTheme.typography.titleLarge,
-            color = colors.text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.height(8.dp))
-        TelemetryStrip(ui = ui, telemetry = telemetry)
-        Spacer(Modifier.height(12.dp))
-        val page = SessionHost.page
-        val pageTitle = page?.title?.collectAsState()?.value
-        Segmented(
-            options = SessionMenuTab.entries.filter { it != SessionMenuTab.App || pageTitle != null },
-            selected = activeTab,
-            onSelect = {
-                activeTab = it
-                confirmEnd = false
-            },
-            label = { if (it == SessionMenuTab.App) pageTitle.orEmpty() else tabLabel(context, it) },
-        )
-        Spacer(Modifier.height(12.dp))
-        Hairline()
-        val bodyScroll = rememberScrollState()
-        Column(
-            modifier =
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScrollEdgeFade(bodyScroll)
-                .verticalScroll(bodyScroll)
-                .padding(vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(11.dp),
-        ) {
-            when (activeTab) {
-                SessionMenuTab.Quick -> QuickTab(ui = ui, actions = actions)
-                SessionMenuTab.App -> page?.Content()
-                SessionMenuTab.Session -> SessionTab(ui = ui)
+        val body: @Composable ColumnScope.() -> Unit = {
+            val page = SessionHost.page
+            val pageTitle = page?.title?.collectAsState()?.value
+            Segmented(
+                options = SessionMenuTab.entries.filter { it != SessionMenuTab.App || pageTitle != null },
+                selected = activeTab,
+                onSelect = {
+                    activeTab = it
+                    confirmEnd = false
+                },
+                label = { if (it == SessionMenuTab.App) pageTitle.orEmpty() else tabLabel(context, it) },
+            )
+            Spacer(Modifier.height(12.dp))
+            Hairline()
+            val bodyScroll = rememberScrollState()
+            Column(
+                modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScrollEdgeFade(bodyScroll)
+                    .verticalScroll(bodyScroll)
+                    .padding(vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(11.dp),
+            ) {
+                when (activeTab) {
+                    SessionMenuTab.Quick -> QuickTab(ui = ui, actions = actions)
+                    SessionMenuTab.App -> page?.Content()
+                    SessionMenuTab.Session -> SessionTab(ui = ui)
+                }
             }
         }
-        Hairline()
-        Spacer(Modifier.height(12.dp))
-        if (confirmEnd) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                AmphoraButton(
-                    stringResource(R.string.amphora_btn_cancel),
-                    onClick = { confirmEnd = false },
-                    kind = ButtonKind.Ghost,
-                    icon = OverlayIcons.Close,
-                    modifier = Modifier.weight(1f),
-                )
-                AmphoraButton(
-                    stringResource(R.string.amphora_btn_confirm_end),
-                    onClick = actions::end,
-                    kind = ButtonKind.Danger,
-                    icon = OverlayIcons.PowerSettingsNew,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                AmphoraButton(
-                    stringResource(R.string.amphora_btn_resume),
-                    onClick = actions::resume,
-                    kind = ButtonKind.Primary,
-                    icon = OverlayIcons.PlayArrow,
-                    modifier = Modifier.weight(1f),
-                )
-                AmphoraButton(
-                    stringResource(R.string.amphora_btn_end_session),
-                    onClick = { confirmEnd = true },
-                    kind = ButtonKind.Danger,
-                    icon = OverlayIcons.PowerSettingsNew,
-                    modifier = Modifier.weight(1f),
-                )
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            if (maxWidth > maxHeight) {
+                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Column(Modifier.weight(0.8f).verticalScroll(rememberScrollState()), content = head)
+                    Column(Modifier.weight(1f).fillMaxHeight(), content = body)
+                }
+            } else {
+                Column(Modifier.fillMaxSize()) {
+                    head()
+                    body()
+                }
             }
         }
     }

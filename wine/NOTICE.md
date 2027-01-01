@@ -13,6 +13,7 @@ What was changed:
 - On Adreno 7xx, a newer graphics driver than the engine's own is used (below).
 - A game's finished pictures can be enlarged sharply, evenly spaced, and have one made up between every two (`src/main/cpp`). For that the downloaded display driver is given our functions for handing pictures to Android; its file stays as it is.
 - The choices made in the session's menu (FPS display, scaling, on-screen buttons) are remembered.
+- The session's menu fills the screen, with resume and quit first, and the colours are PortKraken's (`SessionOverlay.kt`, `Color.kt`).
 
 The engine is not part of the app. It is downloaded once, from [Amphora's releases](https://github.com/amphora-dev/amphora-engine/releases), and checked against the SHA-256 in `recipe.json`. It contains, among others:
 

@@ -69,7 +69,10 @@ class OwnLibrary(private val app: PortKrakenApplication) {
     fun addFolder(tree: Uri) = add { into ->
         val name = nameOf(DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree)))
         val ids = ArrayList<Triple<String, String, Long>>()
-        walk(tree, DocumentsContract.getTreeDocumentId(tree), "", ids, 0)
+        val empty = ArrayList<String>()
+        walk(tree, DocumentsContract.getTreeDocumentId(tree), "", ids, empty, 0)
+        // Old games save into a folder that came empty with them, and don't make it themselves.
+        empty.forEach { safe(into, it)?.mkdirs() }
         copy(name, ids.sumOf { it.third }, ids.map { (path, id, _) -> path to DocumentsContract.buildDocumentUriUsingTree(tree, id) }, into)
         name
     }
@@ -154,8 +157,8 @@ class OwnLibrary(private val app: PortKrakenApplication) {
         ZipInputStream((app.contentResolver.openInputStream(uri) ?: throw IOException("can't be read")).buffered(1 shl 16)).use { zip ->
             while (true) {
                 val entry = try { zip.nextEntry } catch (e: java.util.zip.ZipException) { throw Stop(Problem.ARCHIVE) } ?: break
-                if (entry.isDirectory) continue
-                val to = safe(into, entry.name.replace('\\', '/')) ?: throw Stop(Problem.ARCHIVE)
+                val to = safe(into, entry.name.replace('\\', '/').trimEnd('/')) ?: throw Stop(Problem.ARCHIVE)
+                if (entry.isDirectory) { to.mkdirs(); continue }
                 try { write(zip, to) } catch (e: java.util.zip.ZipException) { throw Stop(Problem.ARCHIVE) }
                 any = true
                 if ((app.storage.freeBytes(into) ?: Long.MAX_VALUE) < SPARE) throw Stop(Problem.SPACE)
@@ -184,7 +187,7 @@ class OwnLibrary(private val app: PortKrakenApplication) {
         _adding.update { it?.copy(bytes = it.bytes + told) }
     }
 
-    private fun walk(tree: Uri, parent: String, path: String, into: MutableList<Triple<String, String, Long>>, depth: Int) {
+    private fun walk(tree: Uri, parent: String, path: String, into: MutableList<Triple<String, String, Long>>, all: MutableList<String>, depth: Int) {
         if (depth > DEEPEST) return
         val columns = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_SIZE)
         val folders = ArrayList<Pair<String, String>>()
@@ -195,7 +198,10 @@ class OwnLibrary(private val app: PortKrakenApplication) {
                 else into += Triple(name, c.getString(0), if (c.isNull(3)) 0 else c.getLong(3))
             }
         }
-        folders.forEach { (id, name) -> walk(tree, id, name, into, depth + 1) }
+        folders.forEach { (id, name) ->
+            all += name.removeSuffix("/")
+            walk(tree, id, name, into, all, depth + 1)
+        }
     }
 
     private fun nameOf(uri: Uri): String = column(uri, OpenableColumns.DISPLAY_NAME) { getString(it) }?.replace('/', '_')?.ifEmpty { null } ?: "Game"

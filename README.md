@@ -122,7 +122,7 @@ A frontend can list the PC games installed in PortKraken, show them with their a
 | | Minimum |
 |---|---|
 | Native ports | Android 8.0. Individual ports may need more. |
-| PC games | Android 12 and a Snapdragon processor with an Adreno 7xx or 8xx GPU (6xx is allowed but untested) |
+| PC games | Android 12 and a Snapdragon with an Adreno 7xx or 8xx GPU. Other 64-bit devices are let in untested: Adreno 6xx like these, and Adreno 5xx, Mali, PowerVR and Xclipse on the phone's own driver, where only some games run |
 | PC game engine | A separate download of about 82 MB, made once |
 
 PC game support is new, and not every game runs. Demanding games need a powerful device, and online games with an anti-cheat usually don't work.

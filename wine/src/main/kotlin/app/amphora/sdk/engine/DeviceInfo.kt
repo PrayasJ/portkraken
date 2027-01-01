@@ -38,6 +38,17 @@ public data class DeviceInfo(
         "Android $android (API $sdk) · kernel $kernel · ${pageSize / 1024} KB pages · " +
         "${totalRam shr 20} MB RAM · ${storageFree shr 30} GB free"
 
+    /**
+     * Whether games run on the phone's own graphics driver: the one that comes with the engine is for Adreno 6xx
+     * and newer. What such a device can run is limited.
+     */
+    val systemDriver: Boolean
+        get() = gpu != null && (adreno == null || adreno < 600)
+
+    /** Whether Direct3D up to 11 goes through Wine's own translation: DXVK asks more than these drivers have. */
+    val plainDirect3d: Boolean
+        get() = systemDriver && gpu?.contains("Xclipse", ignoreCase = true) != true
+
     /** Adreno 6xx and newer; only 8xx and device-verified 7xx (730/735/740/750) are Supported, the rest are untried. */
     val support: Support
         get() =
@@ -47,31 +58,22 @@ public data class DeviceInfo(
                         reason = "Requires 64-bit ARM (arm64-v8a)",
                         reasonRes = R.string.amphora_device_need_arm64,
                     )
-                adreno == null ->
-                    if (gpu != null) {
-                        Support.Unsupported(
-                            reason = "Requires a Qualcomm Adreno GPU (detected: $gpu)",
-                            reasonRes = R.string.amphora_device_need_adreno_detected,
-                            reasonArgs = listOf(gpu),
-                        )
-                    } else {
-                        Support.Unsupported(
-                            reason = "Requires a Qualcomm Adreno GPU",
-                            reasonRes = R.string.amphora_device_need_adreno,
-                        )
-                    }
+                gpu == null && adreno == null ->
+                    Support.Unsupported(
+                        reason = "The graphics chip could not be read",
+                        reasonRes = R.string.amphora_device_no_gpu,
+                    )
+                systemDriver ->
+                    Support.Untested(
+                        reason = "$gpu runs on its own driver, which runs only some games",
+                        reasonRes = R.string.amphora_device_own_driver,
+                    )
                 adreno in 800..899 || adreno in VERIFIED_ADRENO_7XX -> Support.Supported
                 // The driver has 6xx too. A weak chip still runs the games light enough for it.
-                adreno in 600..799 ->
+                else ->
                     Support.Untested(
                         reason = "Adreno $adreno is supported in principle, but not yet device-verified",
                         reasonRes = R.string.amphora_device_adreno_7xx_untested,
-                    )
-                else ->
-                    Support.Unsupported(
-                        reason = "Adreno $adreno is unsupported (requires Adreno 6xx or newer)",
-                        reasonRes = R.string.amphora_device_adreno_unsupported,
-                        reasonArgs = listOf(adreno),
                     )
             }
 

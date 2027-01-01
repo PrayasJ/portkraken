@@ -47,8 +47,8 @@ internal class SessionPlanner(
     private val drives: () -> List<DriveMount> = { PrefixDrives.discover(context) },
     private val screen: () -> ScreenSize,
 ) {
-    /** The graphics chip's number, asked once. */
-    private val adreno: Int? by lazy { context?.let { DeviceProbe.probe(it, paths.root).adreno } }
+    /** The device, asked once for its graphics chip. */
+    private val device by lazy { context?.let { DeviceProbe.probe(it, paths.root) } }
 
     suspend fun plan(target: LaunchTarget, runtime: InstalledRuntime, now: Long = System.currentTimeMillis()): Plan {
         val game = (target as? LaunchTarget.Play)?.game
@@ -60,7 +60,7 @@ internal class SessionPlanner(
         val config =
             EffectiveConfig.build(
                 resolved,
-                engineEnv(paths, runtime, prefixDir, cacheDir, recordShaders = game != null, adreno = withContext(Dispatchers.IO) { adreno }),
+                engineEnv(paths, runtime, prefixDir, cacheDir, recordShaders = game != null, adreno = withContext(Dispatchers.IO) { device?.adreno }, systemDriver = device?.systemDriver == true),
                 game?.detectedAppId,
                 engineDllOverrides(runtime),
             )

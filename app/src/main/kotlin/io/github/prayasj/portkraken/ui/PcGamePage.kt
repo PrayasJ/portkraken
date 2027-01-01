@@ -345,9 +345,17 @@ private fun Actions(game: PcGame) {
     // The store page may bring the number the lists know a game by.
     val steam = infos[game.key]?.steam ?: 0
     var outlook by remember(game.key) { mutableStateOf<PcOutlook?>(null) }
-    var oldChip by remember { mutableStateOf(false) }
+    // What to say of a chip that little or nothing was tried on; 0 for nothing.
+    var chipNote by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) {
-        oldChip = withContext(Dispatchers.IO) { SharedPcSettings.chip(DeviceGpu.renderer(app)) } in 600..699
+        val renderer = withContext(Dispatchers.IO) { DeviceGpu.renderer(app) }
+        val chip = SharedPcSettings.chip(renderer)
+        chipNote = when {
+            renderer == null -> 0
+            chip == null || chip < 600 -> R.string.pc_own_driver
+            chip < 700 -> R.string.pc_old_chip
+            else -> 0
+        }
     }
     LaunchedEffect(game.key, steam, troubles[game.key], starting, here, choices, programs) { outlook = windows.outlook(game) }
     Column(Modifier.widthIn(max = 620.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -454,7 +462,7 @@ private fun Actions(game: PcGame) {
             }
             else -> ShortWait(stringResource(R.string.pc_asking, storeName(game.source)))
         }
-        if (!no && oldChip) Text(stringResource(R.string.pc_old_chip), style = MaterialTheme.typography.bodySmall, color = p.muted)
+        if (!no && chipNote != 0) Text(stringResource(chipNote), style = MaterialTheme.typography.bodySmall, color = p.muted)
         if (!no) outlook?.let { OutlookLine(it) }
         if (!no && outlook == null) Text(stringResource(R.string.pc_may_not_run), style = MaterialTheme.typography.bodySmall, color = p.muted)
     }

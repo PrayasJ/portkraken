@@ -20,6 +20,8 @@ internal fun engineEnv(
     cacheDir: File? = null,
     recordShaders: Boolean = false,
     adreno: Int? = null,
+    /** The phone's own graphics driver instead of the engine's, see DeviceInfo.systemDriver. */
+    systemDriver: Boolean = false,
 ): Map<String, String> = linkedMapOf<String, String>(
     "WINEPREFIX" to prefixDir.path,
     "LD_LIBRARY_PATH" to runtime.libraryPath.joinToString(":") { it.path },
@@ -37,7 +39,9 @@ internal fun engineEnv(
     // Host-maintained resolv.conf from Android LinkProperties so dnsapi.so works without libandroid.so.
     "WINE_ANDROID_RESOLV_CONF" to SessionNetwork.resolvFile(prefixDir).path,
 ).apply {
-    runtime.manifest.mesa?.let {
+    // With no driver named, Wine's display driver opens the system's. OpenGL still goes through Zink on top of it.
+    if (systemDriver && runtime.manifest.mesa?.wgl != null) put("GALLIUM_DRIVER", "zink")
+    runtime.manifest.mesa?.takeUnless { systemDriver }?.let {
         // Turnip, the one GPU driver (D4): Wine's display driver opens it instead of the
         // system's Vulkan driver.
         put("WINE_ANDROID_VULKAN_HAL", (EngineDriver.at(paths.driver).takeIf { newerDriver(adreno) } ?: File(runtime.dir, it.vulkanDriver)).path)

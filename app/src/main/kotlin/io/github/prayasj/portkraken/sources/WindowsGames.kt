@@ -804,6 +804,8 @@ class WindowsGames(private val app: PortKrakenApplication) {
         learnHeat(entry.id, choices.details, told)
         val twelve = withContext(Dispatchers.IO) { UnrealDetails.bringsDirectX12(dir) }
         // The chip can do what these games use of level 12, but not all that belongs to it, and then says it has only 11.
+        // A chip never changes, so a device that doesn't need this has nothing to take back.
+        if (sdk.device().plainDirect3d) listOf("d3d.d3d11", "d3d.d3d8").forEach { sdk.settings.setGame(entry, it, "wined3d") }
         sdk.settings.setGame(entry, "d3d12.featureLevel", if (twelve) "12_1" else null)
         details(entry, dir, choices.details, told, twelve)
         // Only this start: the game's own choices stay as they are.

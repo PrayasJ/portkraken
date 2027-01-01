@@ -362,7 +362,8 @@
     <string name="pc_no_title">PC games can\u2019t run on this device</string>
     <string name="pc_no_android">They need Android 12 or later. Your games are still listed here, with their store pages.</string>
     <string name="pc_old_chip">PC games haven\’t been tried on this graphics chip. Older and lighter games have the best chance.</string>
-    <string name="pc_no_chip">They need a Snapdragon with an Adreno 6xx, 7xx or 8xx graphics chip. Your games are still listed here, with their store pages.</string>
+    <string name="pc_own_driver">On this graphics chip only some PC games run, mostly old 2D ones. None have been tried.</string>
+    <string name="pc_no_chip">They need a 64-bit device whose graphics chip can be read. Your games are still listed here, with their store pages.</string>
     <string name="pc_starting">Starting…</string>
     <string name="pcg_about">About</string>
     <string name="pcg_more">Read more</string>

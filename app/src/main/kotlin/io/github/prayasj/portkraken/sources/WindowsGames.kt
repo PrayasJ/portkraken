@@ -49,6 +49,7 @@ import android.content.SharedPreferences
 import android.content.Context
 import android.os.Build
 import android.app.Activity
+import io.github.prayasj.portkraken.core.cloud.CloudPlan
 import app.amphora.sdk.AmphoraSdk
 import app.amphora.sdk.pad.PadProfile
 import app.amphora.sdk.engine.InstallPhase
@@ -157,6 +158,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
     val engineBytes: Long get() = _native.value?.runtime?.artifact?.size ?: 0
 
     init {
+        scope.launch { syncAfterGames() }
         // Asked again at each start while the answer is no: an Android update may bring what is missing.
         if (_support.value == Support.UNKNOWN) scope.launch {
             val sdk = sdk()
@@ -621,6 +623,48 @@ class WindowsGames(private val app: PortKrakenApplication) {
         return sdk.sessions.windowsFolder(entry)?.let { dir to File(it, "drive_c/users/steamuser") }
     }
 
+    /** Brings the game's saves and its store's together. The game starts also when that doesn't work. */
+    private suspend fun cloudSync(game: PcGame) {
+        val signedIn = when (game.source) {
+            FileSource.STEAM -> app.steam.login.value?.expired == false
+            FileSource.EPIC -> app.epic.login.value?.expired == false
+            FileSource.GOG -> app.gog.login.value?.expired == false
+            else -> return
+        }
+        if (!signedIn) return
+        val now = try {
+            withTimeoutOrNull(SYNC_MOST) { app.cloudSaves.sync(game) }
+        } catch (e: Exception) {
+            // A request to the store that gave up by itself mustn't keep the game from starting.
+            currentCoroutineContext().ensureActive()
+            Log.w("WindowsGames", "the saves weren't synced", e)
+            null
+        }
+        val told = when {
+            now == null || now.trouble != null -> R.string.cloud_not_synced
+            now.state == CloudPlan.State.BOTH -> R.string.cloud_pick
+            else -> return
+        }
+        withContext(Dispatchers.Main) { Toast.makeText(app, app.getString(told, game.title), Toast.LENGTH_LONG).show() }
+    }
+
+    /** The games started since the app was, by their names in the engine. */
+    private val started = java.util.concurrent.ConcurrentHashMap<String, PcGame>()
+
+    /** Sends the saves when a game ends, whether or not its page is open. */
+    private suspend fun syncAfterGames() {
+        val sdk = _native.filterNotNull().first()
+        // The one that ended before this began was seen to, or will be at its next start.
+        var done = (sdk.sessions.state.value as? SessionState.Idle)?.last?.id
+        sdk.sessions.state.collect { state ->
+            val ended = (state as? SessionState.Idle)?.last ?: return@collect
+            if (ended.id == done) return@collect
+            done = ended.id
+            val game = started[ended.gameId] ?: return@collect
+            scope.launch { cloudSync(game) }
+        }
+    }
+
     /** The Windows folder a game shares with the installer that brought it. */
     private fun prefixOf(game: PcGame): String? = app.ownGames.of(game)?.prefix?.ifEmpty { null }
 
@@ -664,6 +708,8 @@ class WindowsGames(private val app: PortKrakenApplication) {
         val sdk = _native.value ?: return false
         // One is still running, only its screen is gone: back to it, and nothing of its Windows folder is touched.
         if (sdk.sessions.resume()) return true
+        // The store's saves come first: a new install starts with them.
+        cloudSync(game)
         // The last one's time, when its page wasn't seen since.
         (sdk.sessions.state.value as? SessionState.Idle)?.last?.let { last -> listOf(app.epicPlayed, app.gogPlayed).forEach { it.ended(last.id, last.startedAt, last.endedAt) } }
         val exe = File(dir, program)
@@ -674,6 +720,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
         }
         forget(game)
         mine.edit().putString("$ENTRY${game.key}", entry.id).apply()
+        started[entry.id] = game
         val choices = app.sharedSettings.over(game, choices(game), sizes(activity))
         val needs = needs(game)?.takeIf { choices.fix }
         look(game)
@@ -853,6 +900,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
     }.getOrNull()
 
     companion object {
+        private const val SYNC_MOST = 60_000L
         const val PREFIX = "windows/"
         private const val ENTRY = "entry:"
         private const val PICK = "pick:"

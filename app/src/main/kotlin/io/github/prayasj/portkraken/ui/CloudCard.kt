@@ -68,6 +68,7 @@ internal fun CloudCard(game: PcGame) {
             Work.LOOKING -> null
             Work.GETTING -> R.string.cloud_getting
             Work.SENDING -> R.string.cloud_sending
+            Work.SYNCING -> R.string.cloud_syncing
             Work.UNDOING -> R.string.cloud_undoing
             null -> when (now.trouble) {
                 Trouble.OFFLINE -> R.string.cloud_offline

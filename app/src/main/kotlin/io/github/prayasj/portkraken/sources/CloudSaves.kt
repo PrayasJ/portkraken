@@ -45,11 +45,12 @@ interface GameCloud {
 }
 
 /**
- * A Steam, Epic or GOG game's saves, between this device and the store's cloud. Only when the player says so, a side at a
- * time. What would be replaced, here or there, is kept first in a copy; nothing is deleted.
+ * A Steam, Epic or GOG game's saves, between this device and the store's cloud. By itself before a start and after the
+ * game ends, whichever side alone went on; when both did, only the player says which. What would be replaced, here or
+ * there, is kept first in a copy; nothing is deleted.
  */
 class CloudSaves(private val app: PortKrakenApplication) {
-    enum class Work { LOOKING, GETTING, SENDING, UNDOING }
+    enum class Work { LOOKING, GETTING, SENDING, UNDOING, SYNCING }
     enum class Trouble { OFFLINE, SIGNED_OUT, RUNNING, FAILED }
 
     /** [state] is null until both sides were looked at. [copies] is how many copies there are to go back to. */
@@ -67,7 +68,9 @@ class CloudSaves(private val app: PortKrakenApplication) {
     fun look(game: PcGame) = run(game, Work.LOOKING) { _, _, _ -> }
 
     /** Puts the cloud's saves here. */
-    fun get(game: PcGame) = run(game, Work.GETTING) { cloud, id, both ->
+    fun get(game: PcGame) = run(game, Work.GETTING, ::fetch)
+
+    private suspend fun fetch(cloud: GameCloud, id: String, both: Both) {
         // All of it, and as Steam says it is, before anything here changes.
         val new = both.plan.get.keys.associateWith { cloud.get(it) }
         keep(id, both.plan.get.filterValues { it.isFile }.entries.associate { (one, file) -> one.name to file.readBytes() })
@@ -75,7 +78,9 @@ class CloudSaves(private val app: PortKrakenApplication) {
     }
 
     /** Puts the saves that are here in the cloud. */
-    fun send(game: PcGame) = run(game, Work.SENDING) { cloud, id, both ->
+    fun send(game: PcGame) = run(game, Work.SENDING, ::put)
+
+    private suspend fun put(cloud: GameCloud, id: String, both: Both) {
         val old = both.plan.get.keys.filter { cloud.whole || it.name in both.plan.send }
         keep(id, old.associate { it.name to cloud.get(it) })
         if (both.plan.send.isNotEmpty()) cloud.send(both.plan.send, both.places.here().orEmpty())
@@ -93,54 +98,75 @@ class CloudSaves(private val app: PortKrakenApplication) {
 
     private class Both(val places: CloudPlaces, val plan: CloudPlan, val cloud: List<CloudFile>)
 
+    /** Brings both sides together where only one went on. Returns how it stands then. */
+    suspend fun sync(game: PcGame): Status? {
+        if (!has(game)) return null
+        _status.update { it + (game.key to (it[game.key] ?: Status()).copy(work = Work.SYNCING, trouble = null)) }
+        try {
+            perform(game, Work.SYNCING) { cloud, id, both ->
+                when (both.plan.state) {
+                    CloudPlan.State.CLOUD_NEWER -> fetch(cloud, id, both)
+                    CloudPlan.State.HERE_NEWER -> put(cloud, id, both)
+                    else -> {}
+                }
+            }
+        } finally {
+            _status.update { it + (game.key to (it[game.key] ?: Status()).copy(work = null)) }
+        }
+        return _status.value[game.key]
+    }
+
     private fun run(game: PcGame, work: Work, block: suspend (GameCloud, String, Both) -> Unit) {
         // Its name for files here.
         val id = game.id.filter { it.isLetterOrDigit() || it in "-_" }.ifEmpty { return }
         if (_status.value[game.key]?.work != null) return
         _status.update { it + (game.key to (it[game.key] ?: Status()).copy(work = work, trouble = null)) }
-        scope.launch {
-            val trouble = mutex.withLock {
-                try {
-                    val (install, user) = app.windowsGames.savePlaces(game) ?: throw Stop(Trouble.RUNNING)
-                    val seen = _status.value[game.key]?.state
-                    val now = open(game, install, user) { cloud ->
-                        suspend fun both(): Both {
-                            val files = cloud.files()
-                            return Both(cloud.places, CloudPlan.of(files, cloud.places, met(id)), files)
-                        }
-                        val before = both()
-                        // Another device may have gone on since the player looked: then they are asked anew.
-                        val asSeen = work == Work.UNDOING || before.plan.state == seen
-                        if (work == Work.LOOKING || !asSeen) before else {
-                            // All of it is held in memory on the way.
-                            if (before.plan.get.keys.sumOf { it.size } + (if (cloud.whole) cloud.places.here().orEmpty() else before.plan.send).values.sumOf { it.length() } > MOST) throw IOException("too big")
-                            block(cloud, id, before)
-                            both()
-                        }
+        scope.launch { perform(game, work, block) }
+    }
+
+    private suspend fun perform(game: PcGame, work: Work, block: suspend (GameCloud, String, Both) -> Unit) {
+        val id = game.id.filter { it.isLetterOrDigit() || it in "-_" }.ifEmpty { return }
+        val trouble = mutex.withLock {
+            try {
+                val (install, user) = app.windowsGames.savePlaces(game) ?: throw Stop(Trouble.RUNNING)
+                val seen = _status.value[game.key]?.state
+                val now = open(game, install, user) { cloud ->
+                    suspend fun both(): Both {
+                        val files = cloud.files()
+                        return Both(cloud.places, CloudPlan.of(files, cloud.places, met(id)), files)
                     }
-                    remember(id, now)
-                    val plan = now.plan
-                    _status.update { it + (game.key to Status(plan.state, plan.get.size, plan.send.size)) }
-                    null
-                } catch (e: Stop) {
-                    e.why
-                } catch (e: SteamException) {
-                    when (e.reason) { SteamException.Reason.UNREACHABLE -> Trouble.OFFLINE; SteamException.Reason.SIGNED_OUT -> Trouble.SIGNED_OUT; else -> Trouble.FAILED }
-                } catch (e: EpicException) {
-                    when (e.reason) { EpicException.Reason.UNREACHABLE -> Trouble.OFFLINE; EpicException.Reason.SIGNED_OUT -> Trouble.SIGNED_OUT; else -> Trouble.FAILED }
-                } catch (e: GogException) {
-                    when (e.reason) { GogException.Reason.UNREACHABLE -> Trouble.OFFLINE; GogException.Reason.SIGNED_OUT -> Trouble.SIGNED_OUT; else -> Trouble.FAILED }
-                } catch (e: IOException) {
-                    failed(work, e)
-                } catch (e: EpicFormatException) {
-                    failed(work, e)
-                } catch (e: IllegalArgumentException) {
-                    // An answer that isn't what it should be.
-                    failed(work, e)
+                    val before = both()
+                    // Another device may have gone on since the player looked: then they are asked anew.
+                    val asSeen = work == Work.UNDOING || work == Work.SYNCING || before.plan.state == seen
+                    if (work == Work.LOOKING || !asSeen) before else {
+                        // All of it is held in memory on the way.
+                        if (before.plan.get.keys.sumOf { it.size } + (if (cloud.whole) cloud.places.here().orEmpty() else before.plan.send).values.sumOf { it.length() } > MOST) throw IOException("too big")
+                        block(cloud, id, before)
+                        both()
+                    }
                 }
+                remember(id, now)
+                val plan = now.plan
+                _status.update { it + (game.key to Status(plan.state, plan.get.size, plan.send.size)) }
+                null
+            } catch (e: Stop) {
+                e.why
+            } catch (e: SteamException) {
+                when (e.reason) { SteamException.Reason.UNREACHABLE -> Trouble.OFFLINE; SteamException.Reason.SIGNED_OUT -> Trouble.SIGNED_OUT; else -> Trouble.FAILED }
+            } catch (e: EpicException) {
+                when (e.reason) { EpicException.Reason.UNREACHABLE -> Trouble.OFFLINE; EpicException.Reason.SIGNED_OUT -> Trouble.SIGNED_OUT; else -> Trouble.FAILED }
+            } catch (e: GogException) {
+                when (e.reason) { GogException.Reason.UNREACHABLE -> Trouble.OFFLINE; GogException.Reason.SIGNED_OUT -> Trouble.SIGNED_OUT; else -> Trouble.FAILED }
+            } catch (e: IOException) {
+                failed(work, e)
+            } catch (e: EpicFormatException) {
+                failed(work, e)
+            } catch (e: IllegalArgumentException) {
+                // An answer that isn't what it should be.
+                failed(work, e)
             }
-            _status.update { it + (game.key to (it[game.key] ?: Status()).copy(work = null, trouble = trouble, copies = copies(id).size)) }
         }
+        _status.update { it + (game.key to (it[game.key] ?: Status()).copy(work = null, trouble = trouble, copies = copies(id).size)) }
     }
 
     private fun failed(work: Work, e: Exception): Trouble {

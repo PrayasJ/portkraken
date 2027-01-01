@@ -412,4 +412,7 @@
     <string name="frontend_done_pegasus">Added. Reload Pegasus to see it.</string>
     <string name="frontend_not_esde">That isn\'t the ES-DE folder. Choose the folder ES-DE keeps its settings in.</string>
     <string name="frontend_failed">Couldn\'t write the files. Try choosing the folder again.</string>
+    <string name="cloud_syncing">Syncing with %1$s…</string>
+    <string name="cloud_not_synced">%1$s: saves couldn\'t be synced. They will be next time.</string>
+    <string name="cloud_pick">%1$s: saves changed both here and in the cloud. Pick one on the game\'s page.</string>
 </resources>

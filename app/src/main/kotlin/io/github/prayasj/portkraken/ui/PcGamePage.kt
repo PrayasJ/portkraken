@@ -178,7 +178,7 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
             if (picked == PageTab.MORE) {
                 var collecting by rememberSaveable { mutableStateOf(false) }
                 if (collecting) CollectionsDialog(game.key) { collecting = false }
-                LineGroup { GroupLine(stringResource(R.string.action_collections), null, { LineIcon(ShelfIcon) }, onClick = { collecting = true }) }
+                PcMore(game, ready) { collecting = true }
             }
             opened?.let { option ->
                 ArtScreen(game.title, stringResource(option.title), { at ->
@@ -229,6 +229,37 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
                 }
             }
         }
+    }
+}
+
+/** The More tab: what is not about playing it. */
+@Composable
+private fun PcMore(game: PcGame, here: Boolean, onCollections: () -> Unit) {
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as PortKrakenApplication }
+    val scope = rememberCoroutineScope()
+    val infos by app.gameInfos.infos.collectAsStateWithLifecycle()
+    val own = app.ownGames.games.collectAsStateWithLifecycle().value.takeIf { game.source == FileSource.OWN }?.firstOrNull { it.id == game.id }
+    // An own game still to be installed has only its installer.
+    val whole = here && (own == null || own.installer.isEmpty())
+    var renaming by remember { mutableStateOf(false) }
+    var giving by remember { mutableStateOf(false) }
+    var exporting by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    if (renaming) RenameOwnGameDialog(game) { renaming = false }
+    if (giving) NearGiveDialog(game) { giving = false }
+    if (exporting) FrontendDialog(game) { exporting = false }
+    if (deleting) ConfirmDialog(game.title, stringResource(if (own != null) R.string.own_delete_sure else R.string.pc_delete_sure), stringResource(R.string.pc_delete),
+        onConfirm = { deleting = false; app.windowsGames.delete(game) }, onDismiss = { deleting = false })
+    LineGroup {
+        GroupLine(stringResource(R.string.action_collections), null, { LineIcon(ShelfIcon) }, onClick = onCollections)
+        if (!whole) return@LineGroup
+        if (own != null) GroupLine(stringResource(R.string.own_rename), null, { LineIcon(CodeIcon) }, onClick = { renaming = true })
+        if (remember { canPinShortcuts(context) }) GroupLine(stringResource(R.string.action_shortcut), null, { LineIcon(StarIcon) },
+            onClick = { scope.launch { pinShortcut(context, game, coversOf(game, infos[game.key])) } })
+        GroupLine(stringResource(R.string.frontend_add), null, { LineIcon(BoxIcon) }, onClick = { exporting = true })
+        if (app.nearby.canGive(game)) GroupLine(stringResource(R.string.near_send), null, { LineIcon(DownloadIcon) }, onClick = { giving = true })
+        GroupLine(stringResource(R.string.pc_delete), null, { LineIcon(Icons.Filled.Close) }, onClick = { deleting = true })
     }
 }
 
@@ -341,12 +372,8 @@ private fun Actions(game: PcGame) {
     var picking by remember { mutableStateOf(false) }
     var starting by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
-    var renaming by remember { mutableStateOf(false) }
     var sorting by remember { mutableStateOf<io.github.prayasj.portkraken.core.download.DownloadOptions?>(null) }
     sorting?.let { options -> DownloadPickDialog(game, options, windows.pick(game), { windows.pick(game, it) }) { sorting = null } }
-    if (renaming) RenameOwnGameDialog(game) { renaming = false }
-    var giving by remember { mutableStateOf(false) }
-    var exporting by remember { mutableStateOf(false) }
     var taking by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val support by windows.support.collectAsStateWithLifecycle()
@@ -433,14 +460,7 @@ private fun Actions(game: PcGame) {
                         onClick = { programs?.firstOrNull()?.let(::play) },
                         enabled = !starting && !programs.isNullOrEmpty() && engine == WindowsGames.Engine.READY, modifier = Modifier.focusRing(),
                     ) { Text(stringResource(R.string.pc_play)) }
-                    if (own != null) OutlinedButton(onClick = { renaming = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.own_rename)) }
                     OutlinedButton(onClick = { settings = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pcs_open)) }
-                    if (remember { canPinShortcuts(context) }) OutlinedButton(onClick = { scope.launch { pinShortcut(context, game, coversOf(game, infos[game.key])) } }, modifier = Modifier.focusRing()) {
-                        Text(stringResource(R.string.action_shortcut))
-                    }
-                    OutlinedButton(onClick = { exporting = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.frontend_add)) }
-                    if (app.nearby.canGive(game)) OutlinedButton(onClick = { giving = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.near_send)) }
-                    OutlinedButton(onClick = { deleting = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pc_delete)) }
                 }
                 if (remember(programs) { installed[game.key]?.let { app.pcMover.gone(it.dir) } == true }) Text(stringResource(R.string.storage_card_gone), style = MaterialTheme.typography.bodyMedium, color = p.alert)
                 val fetched by windows.fetched.collectAsStateWithLifecycle()
@@ -530,8 +550,6 @@ private fun Actions(game: PcGame) {
         },
         onClose = { settings = false },
     )
-    if (giving) NearGiveDialog(game) { giving = false }
-    if (exporting) FrontendDialog(game) { exporting = false }
     if (taking) NearTakeDialog(game, onYes = {
         taking = false
         if (job == null) windows.install(game) else app.gameDownloads.resume(job.key)

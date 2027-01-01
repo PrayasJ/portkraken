@@ -53,8 +53,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -113,20 +111,6 @@ private const val SOURCE_URL = "https://github.com/PrayasJ/portkraken"
 private const val KOFI_URL = "https://ko-fi.com/percyx"
 
 internal val CardShape = RoundedCornerShape(18.dp)
-private val WifiIcon by lazy { lineIcon("Wifi", "M3 9.5C8 4.8 16 4.8 21 9.5M6.2 13C9.500 10 14.500 10 17.800 13M9.500 16.400C11 15.100 13 15.100 14.500 16.400M12 19.500V19.600") }
-private val BoltIcon by lazy { lineIcon("Bolt", "M13 3L5.500 13.500H11.500L10.500 21L18.500 10.500H12.500Z") }
-private val MoonIcon by lazy { lineIcon("Moon", "M20 14.500A8.500 8.500 0 1 1 9.500 4A7 7 0 0 0 20 14.500Z") }
-private val BellIcon by lazy { lineIcon("Bell", "M6 16.500V11A6 6 0 0 1 18 11V16.500L19.500 18.500H4.500ZM10 21.500H14") }
-internal val BoxIcon by lazy { lineIcon("Box", "M4 13H20V20H4ZM4 13L6.500 4H17.500L20 13M7.500 16.500H10") }
-internal val CodeIcon by lazy { lineIcon("Code", "M8.500 7L3.500 12L8.500 17M15.500 7L20.500 12L15.500 17") }
-private val CupIcon by lazy { lineIcon("Cup", "M4.500 9H16.500V16A3.500 3.500 0 0 1 13 19.500H8A3.500 3.500 0 0 1 4.500 16ZM16.500 10.500H18.500A2 2 0 0 1 18.500 15.500H16.500M8.500 3V6M12.500 3V6") }
-internal val StarIcon by lazy { lineIcon("Star", "M12 3.500L14.600 9L20.500 9.700L16.100 13.800L17.300 19.800L12 16.800L6.700 19.800L7.900 13.800L3.500 9.700L9.400 9Z") }
-private val PadIcon by lazy { lineIcon("Pad", "M7.500 7H16.500A5 5 0 0 1 21.300 11L21.500 15.500A2.500 2.500 0 0 1 17 17L15.500 15H8.500L7 17A2.500 2.500 0 0 1 2.500 15.500L2.700 11A5 5 0 0 1 7.500 7ZM8 9.500V12.500M6.500 11H9.500M15.500 10V10.100M17 12V12.100") }
-private val HouseIcon by lazy { lineIcon("House", "M4 11L12 4L20 11M6 9.500V20H18V9.500M10 20V14.500H14V20") }
-private val ScreensIcon by lazy { lineIcon("Screens", "M4 3.500H20V11H4ZM4 13.500H20V21H4Z") }
-private val SaveIcon by lazy { lineIcon("Save", "M12 4V14.500M7.500 10.500L12 15L16.500 10.500M4.500 16V20H19.500V16") }
-private val RestoreIcon by lazy { lineIcon("Restore", "M4.500 5V10H9.500M5 10A8 8 0 1 1 4.500 14.500") }
-private val EraserIcon by lazy { lineIcon("Forget", "M5 7H19M9.500 7V4H14.500V7M7 7L8 20.500H16L17 7") }
 
 /**
  * Settings on one page: each part is a panel with lines of the same make, so that names, switches and
@@ -290,16 +274,16 @@ private fun Downloads(onDismiss: () -> Unit) {
         val shown = remember { Animatable(0f) }
         LaunchedEffect(used) { shown.animateTo(used, tween(700, delayMillis = 200, easing = CubicBezierEasing(0.2f, 0.9f, 0.3f, 1f))) }
         LineGroup {
-            GroupLine(stringResource(R.string.storage_title), stringResource(R.string.settings_free, Formatter.formatShortFileSize(context, free)), { LineIcon(BoxIcon) }, onClick = openStorage)
+            GroupLine(stringResource(R.string.storage_title), stringResource(R.string.settings_free, Formatter.formatShortFileSize(context, free)), { LineIcon(HugeIcons.Box) }, onClick = openStorage)
             Canvas(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 14.dp).height(8.dp)) {
                 val r = CornerRadius(size.height / 2)
                 drawRoundRect(p.raised, cornerRadius = r)
                 drawRoundRect(if (used > 0.92f) p.alert else p.accent, size = Size((size.width * shown.value).coerceAtLeast(size.height), size.height), cornerRadius = r)
             }
             Switches(listOf(
-            Switch(WifiIcon, R.string.rules_wifi_short, R.string.rules_wifi_help, rules.wifiOnly) { follow(rules.copy(wifiOnly = it)) },
-            Switch(BoltIcon, R.string.rules_charging_short, R.string.rules_charging_help, rules.charging) { follow(rules.copy(charging = it)) },
-            Switch(MoonIcon, R.string.rules_night_short, R.string.rules_night_help, rules.overnight) { follow(rules.copy(overnight = it)) },
+            Switch(HugeIcons.Wifi, R.string.rules_wifi_short, R.string.rules_wifi_help, rules.wifiOnly) { follow(rules.copy(wifiOnly = it)) },
+            Switch(HugeIcons.Bolt, R.string.rules_charging_short, R.string.rules_charging_help, rules.charging) { follow(rules.copy(charging = it)) },
+            Switch(HugeIcons.Moon, R.string.rules_night_short, R.string.rules_night_help, rules.overnight) { follow(rules.copy(overnight = it)) },
             ))
         }
         // Without a card there is nothing to choose.
@@ -336,7 +320,7 @@ private fun Controllers() {
     Part(3, stringResource(R.string.settings_section_pads)) {
         val pads = rememberControllers(open)
         LineGroup {
-            GroupLine(stringResource(R.string.pads_title), if (pads.isEmpty()) stringResource(R.string.pads_none_short) else pads.joinToString(", ") { it.name }, { LineIcon(PadIcon) }, onClick = { open = true })
+            GroupLine(stringResource(R.string.pads_title), if (pads.isEmpty()) stringResource(R.string.pads_none_short) else pads.joinToString(", ") { it.name }, { LineIcon(HugeIcons.Pad) }, onClick = { open = true })
         }
         run {
             var pad by remember { mutableStateOf(PadTheme.chosen(context)) }
@@ -413,16 +397,16 @@ private fun ThisDevice() {
     val two = remember(context) { context.getSystemService(DisplayManager::class.java).displays.size > 1 }
     Part(3, stringResource(R.string.settings_section_device)) {
         LineGroup { Switches(buildList {
-            add(Switch(BellIcon, R.string.settings_notify_short, R.string.settings_notify_tile, updates, prefs::setUpdateNotifications))
-            add(Switch(StarIcon, R.string.settings_new_short, R.string.settings_new_tile, news, prefs::setNewPortsNotifications))
-            add(Switch(StarIcon, R.string.free_setting, R.string.free_setting_help, free, prefs::setFreeGameNotifications))
-            add(Switch(HouseIcon, R.string.settings_home_short, R.string.settings_home_tile, home) {
+            add(Switch(HugeIcons.Bell, R.string.settings_notify_short, R.string.settings_notify_tile, updates, prefs::setUpdateNotifications))
+            add(Switch(HugeIcons.Star, R.string.settings_new_short, R.string.settings_new_tile, news, prefs::setNewPortsNotifications))
+            add(Switch(HugeIcons.Star, R.string.free_setting, R.string.free_setting_help, free, prefs::setFreeGameNotifications))
+            add(Switch(HugeIcons.House, R.string.settings_home_short, R.string.settings_home_tile, home) {
                 prefs.setFrontendMode(it)
                 // Android asks which app is the home screen, both ways.
                 context.startSafely(Intent(Settings.ACTION_HOME_SETTINGS))
             })
-            if (stats.there) add(Switch(StarIcon, R.string.settings_count, R.string.settings_count_help, counted == true, stats::count))
-            if (two) add(Switch(ScreensIcon, R.string.settings_second_short, R.string.settings_second_tile, second, prefs::setSecondScreen))
+            if (stats.there) add(Switch(HugeIcons.Star, R.string.settings_count, R.string.settings_count_help, counted == true, stats::count))
+            if (two) add(Switch(HugeIcons.Screens, R.string.settings_second_short, R.string.settings_second_tile, second, prefs::setSecondScreen))
         }) }
     }
 }
@@ -438,10 +422,10 @@ private fun YourData(ports: List<Port>) {
     if (telling) ProblemDialog("") { telling = false }
     val server = (context.applicationContext as PortKrakenApplication).stats.there
     val items = listOfNotNull(
-        Triple(StarIcon, R.string.prob_title to R.string.prob_tile) { telling = true }.takeIf { server },
-        Triple(SaveIcon, R.string.backup_save to R.string.backup_save_help, backup.save),
-        Triple(RestoreIcon, R.string.backup_restore to R.string.backup_restore_help, backup.restore),
-        Triple(EraserIcon, R.string.settings_forget_ratings to R.string.settings_forget_tile) { forgetting = true },
+        Triple(HugeIcons.Star, R.string.prob_title to R.string.prob_tile) { telling = true }.takeIf { server },
+        Triple(HugeIcons.Save, R.string.backup_save to R.string.backup_save_help, backup.save),
+        Triple(HugeIcons.Restore, R.string.backup_restore to R.string.backup_restore_help, backup.restore),
+        Triple(HugeIcons.Eraser, R.string.settings_forget_ratings to R.string.settings_forget_tile) { forgetting = true },
     )
     Part(4, stringResource(R.string.settings_data)) {
         LineGroup { items.forEach { (icon, words, action) -> GroupLine(stringResource(words.first), stringResource(words.second), { LineIcon(icon) }, onClick = action) } }
@@ -479,9 +463,9 @@ private fun About() {
                     Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium, color = p.muted)
                 }
             }
-            if (whatsNew.version != null) GroupLine(stringResource(R.string.settings_whats_new), stringResource(R.string.settings_whats_new_help), { LineIcon(StarIcon) }, onClick = { notes = true })
-            GroupLine(stringResource(R.string.settings_source), stringResource(R.string.settings_source_help), { LineIcon(CodeIcon) }, onClick = { open(SOURCE_URL) })
-            GroupLine(stringResource(R.string.settings_kofi), stringResource(R.string.settings_kofi_help), { LineIcon(CupIcon) }, onClick = { open(KOFI_URL) })
+            if (whatsNew.version != null) GroupLine(stringResource(R.string.settings_whats_new), stringResource(R.string.settings_whats_new_help), { LineIcon(HugeIcons.Star) }, onClick = { notes = true })
+            GroupLine(stringResource(R.string.settings_source), stringResource(R.string.settings_source_help), { LineIcon(HugeIcons.Code) }, onClick = { open(SOURCE_URL) })
+            GroupLine(stringResource(R.string.settings_kofi), stringResource(R.string.settings_kofi_help), { LineIcon(HugeIcons.Cup) }, onClick = { open(KOFI_URL) })
         }
         Text(stringResource(R.string.sources_privacy), style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp), color = p.muted, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 24.dp))
     }

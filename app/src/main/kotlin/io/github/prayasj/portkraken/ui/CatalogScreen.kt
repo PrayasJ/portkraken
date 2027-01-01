@@ -48,14 +48,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -563,7 +555,7 @@ private fun TopBar(
                 contentPadding = PaddingValues(horizontal = 12.dp),
                 modifier = Modifier.padding(start = 8.dp).focusRing(),
             ) {
-                Icon(Icons.Filled.Refresh, contentDescription = null)
+                Icon(MingIcons.Refresh, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
                 Text(
                     if (updatingAll) stringResource(R.string.updating_all) else stringResource(R.string.update_all, updates),
@@ -574,21 +566,21 @@ private fun TopBar(
         if (signatureBreaks > 0) SignatureBreaksButton(signatureBreaks) { onFilter(Filter.INSTALLED) }
         if (onSearch != null) {
             IconButton(onClick = onSearch, modifier = Modifier.focusRing(CircleShape)) {
-                Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search))
+                Icon(MingIcons.Search, contentDescription = stringResource(R.string.search))
             }
         }
         if (onSuggest != null) {
             IconButton(onClick = onSuggest, modifier = Modifier.focusRing(CircleShape)) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.suggest_title))
+                Icon(MingIcons.Add, contentDescription = stringResource(R.string.suggest_title))
             }
         }
         IconButton(onClick = onSettings, modifier = Modifier.focusRing(CircleShape)) {
-            Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title))
+            Icon(MingIcons.Gear, contentDescription = stringResource(R.string.settings_title))
         }
         // Diagnostics (hashes and signers of installed apps) only in nightlies, not in releases.
         if (BuildConfig.DEBUG) {
             IconButton(onClick = onDiagnostics, modifier = Modifier.focusRing(CircleShape)) {
-                Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.diagnostics_title))
+                Icon(MingIcons.Info, contentDescription = stringResource(R.string.diagnostics_title))
             }
         }
     }
@@ -640,10 +632,10 @@ internal fun SearchField(query: String, onQuery: (String) -> Unit, onClose: () -
         onValueChange = onQuery,
         singleLine = true,
         placeholder = { Text(stringResource(R.string.search_hint)) },
-        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        leadingIcon = { Icon(MingIcons.Search, contentDescription = null) },
         trailingIcon = {
             IconButton(onClick = onClose, modifier = Modifier.focusRing(CircleShape)) {
-                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.search_close))
+                Icon(MingIcons.Close, contentDescription = stringResource(R.string.search_close))
             }
         },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -864,7 +856,7 @@ private fun Poster(
             }
             if (favorite) {
                 Icon(
-                    Icons.Filled.Favorite,
+                    MingIcons.HeartFilled,
                     contentDescription = stringResource(R.string.favorite),
                     tint = Accent,
                     modifier = Modifier

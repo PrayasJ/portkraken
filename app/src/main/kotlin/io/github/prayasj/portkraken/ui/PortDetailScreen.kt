@@ -34,12 +34,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -102,7 +96,7 @@ fun PortDetailScreen(item: PortItem, onBack: () -> Unit) {
                 colors = IconButtonDefaults.iconButtonColors(containerColor = Panel),
                 modifier = Modifier.focusRing(CircleShape),
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                Icon(MingIcons.ArrowBack, contentDescription = stringResource(R.string.back))
             }
             IconButton(
                 onClick = { prefs.toggleFavorite(port.id) },
@@ -110,7 +104,7 @@ fun PortDetailScreen(item: PortItem, onBack: () -> Unit) {
                 modifier = Modifier.focusRing(CircleShape),
             ) {
                 Icon(
-                    if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                    if (favorite) MingIcons.HeartFilled else MingIcons.Heart,
                     contentDescription = stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
                     tint = if (favorite) Accent else Ink,
                 )
@@ -129,7 +123,7 @@ fun PortDetailScreen(item: PortItem, onBack: () -> Unit) {
                 colors = IconButtonDefaults.iconButtonColors(containerColor = Panel),
                 modifier = Modifier.focusRing(CircleShape),
             ) {
-                Icon(Icons.Filled.Share, contentDescription = shareTitle)
+                Icon(MingIcons.Share, contentDescription = shareTitle)
             }
         }
     }
@@ -286,7 +280,7 @@ internal fun PortActions(item: PortItem) {
     Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item.issues.forEach { issue ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                Icon(MingIcons.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                 Spacer(Modifier.width(8.dp))
                 Text(issueText(issue), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }

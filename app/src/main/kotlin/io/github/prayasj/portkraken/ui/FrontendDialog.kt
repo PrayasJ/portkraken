@@ -61,10 +61,10 @@ internal fun FrontendDialog(game: PcGame, onClose: () -> Unit) {
         runCatching { pick.launch(Frontends.pickFolderIntent(frontend)) }
     }
 
-    BannerScreen(stringResource(R.string.frontend_add), GridIcon, onClose) {
+    BannerScreen(stringResource(R.string.frontend_add), HugeIcons.Grid, onClose) {
         LineGroup {
-            GroupLine("ES-DE", stringResource(R.string.frontend_help_esde), { LineIcon(GridIcon) }, onClick = { choose(Frontend.ES_DE) })
-            GroupLine("Pegasus", stringResource(R.string.frontend_help_pegasus), { LineIcon(GridIcon) }, onClick = { choose(Frontend.PEGASUS) })
+            GroupLine("ES-DE", stringResource(R.string.frontend_help_esde), { LineIcon(HugeIcons.Grid) }, onClick = { choose(Frontend.ES_DE) })
+            GroupLine("Pegasus", stringResource(R.string.frontend_help_pegasus), { LineIcon(HugeIcons.Grid) }, onClick = { choose(Frontend.PEGASUS) })
         }
     }
 }

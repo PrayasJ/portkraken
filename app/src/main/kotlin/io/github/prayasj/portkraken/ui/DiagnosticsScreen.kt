@@ -64,7 +64,7 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            ArtBanner(stringResource(R.string.diagnostics_title), ToolsIcon, Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)), onBack = onBack)
+            ArtBanner(stringResource(R.string.diagnostics_title), HugeIcons.Wrench, Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)), onBack = onBack)
         },
     ) { padding ->
         val list = apps

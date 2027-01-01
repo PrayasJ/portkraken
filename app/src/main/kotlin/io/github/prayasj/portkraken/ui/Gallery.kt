@@ -20,8 +20,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -133,7 +131,7 @@ private fun GalleryViewer(urls: List<String>, game: String, start: Int, onDismis
                     colors = IconButtonDefaults.iconButtonColors(containerColor = Panel),
                     modifier = Modifier.align(Alignment.TopEnd),
                 ) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.gallery_close), tint = Color.White)
+                    Icon(MingIcons.Close, contentDescription = stringResource(R.string.gallery_close), tint = Color.White)
                 }
                 if (urls.size > 1) {
                     Text(

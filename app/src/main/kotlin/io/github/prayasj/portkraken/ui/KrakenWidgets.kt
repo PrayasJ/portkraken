@@ -9,9 +9,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import io.github.prayasj.portkraken.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.Icon
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.zIndex
@@ -574,7 +571,7 @@ internal fun ScreenHeader(
     val p = LocalPalette.current
     Row(modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (onBack != null) IconButton(onClick = onBack, modifier = Modifier.padding(end = 6.dp).then(if (focus != null) Modifier.focusRequester(focus) else Modifier).focusRing(KeyShape)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+            Icon(MingIcons.ArrowBack, contentDescription = stringResource(R.string.back))
         }
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, lineHeight = 30.sp), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -621,7 +618,7 @@ internal fun LineIcon(icon: androidx.compose.ui.graphics.vector.ImageVector) {
 }
 
 @Composable
-internal fun Chevron() = Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = LocalPalette.current.muted, modifier = Modifier.size(24.dp))
+internal fun Chevron() = Icon(MingIcons.Forward, contentDescription = null, tint = LocalPalette.current.muted, modifier = Modifier.size(24.dp))
 
 /** A screen with nothing on it yet: the kraken and why. */
 @Composable

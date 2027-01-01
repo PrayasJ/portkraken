@@ -27,8 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -121,7 +119,7 @@ fun SteamSection() {
         val tells by app.steam.tellsPlaying.collectAsStateWithLifecycle()
         val state = stringResource(if (tells) R.string.settings_on else R.string.settings_off)
         GroupLine(
-            stringResource(R.string.steam_playtime), stringResource(R.string.steam_playtime_help), { LineIcon(Icons.Filled.DateRange) },
+            stringResource(R.string.steam_playtime), stringResource(R.string.steam_playtime_help), { LineIcon(MingIcons.Calendar) },
             Modifier.semantics(mergeDescendants = true) { toggleableState = ToggleableState(tells); stateDescription = state }, Role.Switch, { app.steam.setTellsPlaying(!tells) },
         ) { KrakenSwitch(tells) }
         return

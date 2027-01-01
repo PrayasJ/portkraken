@@ -53,7 +53,7 @@ internal fun PadProfileScreen(title: String, profile: PadProfile, onChange: (Pad
                 Modifier.widthIn(max = 752.dp).fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                ArtBanner(stringResource(R.string.pcs_pad), TuneIcon, Modifier.bleed(16.dp), onBack = onDismiss)
+                ArtBanner(stringResource(R.string.pcs_pad), HugeIcons.Gear, Modifier.bleed(16.dp), onBack = onDismiss)
                 Text(stringResource(R.string.ppr_help, title), style = MaterialTheme.typography.bodyMedium, color = p.muted)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     PickChip(stringResource(R.string.pcs_pad_plain), profile == PadProfile(), reveal = false) { onChange(PadProfile()) }

@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -77,7 +75,7 @@ internal fun ArtBanner(title: String, icon: ImageVector, modifier: Modifier = Mo
         ) { covers.forEach { PortCover(it, Modifier.size(96.dp, 144.dp)) } }
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(p.night.copy(alpha = 0.45f), p.night))))
         if (onBack != null) IconButton(onClick = onBack, modifier = Modifier.padding(12.dp).then(if (focus != null) Modifier.focusRequester(focus) else Modifier).focusRing(KeyShape)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+            Icon(MingIcons.ArrowBack, contentDescription = stringResource(R.string.back))
         }
         Row(Modifier.align(Alignment.BottomStart).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(38.dp).background(p.secondary, KeyShape), contentAlignment = Alignment.Center) { Icon(icon, contentDescription = null, tint = p.onAccent) }

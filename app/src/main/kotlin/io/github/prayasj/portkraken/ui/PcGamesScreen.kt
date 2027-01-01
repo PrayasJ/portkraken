@@ -3,7 +3,6 @@ package io.github.prayasj.portkraken.ui
 import io.github.prayasj.portkraken.core.catalog.Port
 import io.github.prayasj.portkraken.core.library.Shelves
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,10 +27,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -167,15 +162,15 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
                     stringResource(R.string.pc_title), subtitle = if (games.isEmpty()) stringResource(R.string.pc_intro) else pluralStringResource(R.plurals.pc_count, games.size, games.size),
                     onBack = onBack.takeIf { !isPortrait() },
                 ) {
-                    if (isPortrait()) IconButton(onClick = { adding = true }, modifier = Modifier.focusRing(KeyShape)) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.own_add)) }
+                    if (isPortrait()) IconButton(onClick = { adding = true }, modifier = Modifier.focusRing(KeyShape)) { Icon(MingIcons.Add, contentDescription = stringResource(R.string.own_add)) }
                     else OutlinedButton(onClick = { adding = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.own_add)) }
                     if (games.isNotEmpty() && !searching) IconButton(onClick = { searching = true }, modifier = Modifier.focusRing(KeyShape)) {
-                        Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search))
+                        Icon(MingIcons.Search, contentDescription = stringResource(R.string.search))
                     }
                     if (games.isNotEmpty() && isPortrait()) IconButton(onClick = { filtering = true }, modifier = Modifier.focusRing(KeyShape)) {
-                        Icon(TuneIcon, contentDescription = stringResource(R.string.pcf_button), tint = if (filter.count > 0) p.accentText else p.text)
+                        Icon(HugeIcons.Filter, contentDescription = stringResource(R.string.pcf_button), tint = if (filter.count > 0) p.accentText else p.text)
                     } else if (games.isNotEmpty()) OutlinedButton(onClick = { filtering = true }, modifier = Modifier.focusRing()) {
-                        Icon(TuneIcon, contentDescription = null)
+                        Icon(HugeIcons.Filter, contentDescription = null)
                         Text(if (filter.count == 0) stringResource(R.string.pcf_button) else stringResource(R.string.pcf_button_on, filter.count), Modifier.padding(start = 8.dp))
                     }
                 }
@@ -359,7 +354,7 @@ internal fun GameTile(game: PcGame, info: GameInfo?, sort: PcSort, installed: Bo
         PcCover(game, info, Modifier.fillMaxWidth())
         if (installed) {
             Box(Modifier.matchParentSize().border(3.dp, p.installed, CoverShape))
-            Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.pcf_installed), tint = p.onInstalled,
+            Icon(MingIcons.Check, contentDescription = stringResource(R.string.pcf_installed), tint = p.onInstalled,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp).background(p.installed, CircleShape).padding(5.dp).size(18.dp))
         }
         sourceIcon(paneOf(game.source))?.let {

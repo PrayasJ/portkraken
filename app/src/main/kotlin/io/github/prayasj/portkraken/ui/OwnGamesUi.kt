@@ -1,7 +1,5 @@
 package io.github.prayasj.portkraken.ui
 
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.Icons
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -59,7 +57,7 @@ internal fun AddOwnGameDialog(onDismiss: () -> Unit) {
         Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = p.text)
         Text(stringResource(help), style = MaterialTheme.typography.bodyMedium, color = p.muted)
     }
-    BannerScreen(stringResource(R.string.own_add_title), Icons.Filled.Add, onDismiss) {
+    BannerScreen(stringResource(R.string.own_add_title), MingIcons.Add, onDismiss) {
         Text(stringResource(R.string.own_add_text), color = p.muted)
         Way(R.string.own_add_folder, R.string.own_add_folder_help) { runCatching { folder.launch(null) } }
         Way(R.string.own_add_file, R.string.own_add_file_help) { runCatching { files.launch(OwnLibrary.TYPES) } }

@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -77,7 +75,7 @@ internal fun PcFilterPanel(filter: PcFilter, games: List<PcEntry>, stores: List<
             Row(Modifier.padding(start = 24.dp, end = 16.dp, top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.pcf_title), style = MaterialTheme.typography.headlineSmall, color = p.text, modifier = Modifier.weight(1f))
                 if (filter.count > 0) TextButton(onClick = { onChange(PcFilter(sort = filter.sort)) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pcf_clear)) }
-                IconButton(onClick = onClose, modifier = Modifier.focusRing()) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.pc_close)) }
+                IconButton(onClick = onClose, modifier = Modifier.focusRing()) { Icon(HugeIcons.Close, contentDescription = stringResource(R.string.pc_close)) }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
                 Group(R.string.pcf_sort) {

@@ -24,8 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -166,7 +164,7 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
     Column(Modifier.fillMaxSize().background(p.night).windowInsetsPadding(WindowInsets.safeDrawing)) {
         val used = rows?.sumOf { it.total }
         ArtBanner(
-            stringResource(R.string.storage_title), ChipIcon,
+            stringResource(R.string.storage_title), HugeIcons.Chip,
             subtitle = if (used != null && free != null) stringResource(R.string.storage_summary, Formatter.formatShortFileSize(context, used), Formatter.formatShortFileSize(context, free)) else null,
             onBack = onBack, focus = first,
         )

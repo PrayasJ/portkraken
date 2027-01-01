@@ -14,10 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -123,7 +119,7 @@ fun RatingSection(item: PortItem, fork: Fork) {
                     modifier = Modifier.size(48.dp).focusRing(),
                 ) {
                     Icon(
-                        if (filled) Icons.Filled.Star else Icons.Outlined.Star,
+                        if (filled) MingIcons.StarFilled else MingIcons.Star,
                         contentDescription = pluralStringResource(R.plurals.rating_star_cd, star, star),
                         tint = if (filled) Accent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                     )
@@ -150,7 +146,7 @@ fun RatingSection(item: PortItem, fork: Fork) {
             Text(stringResource(R.string.known_issues), style = MaterialTheme.typography.titleSmall)
             fork.knownIssues.forEach { issue ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                    Icon(Icons.Filled.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                    Icon(MingIcons.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                     Spacer(Modifier.width(8.dp))
                     Text(issue.text, style = MaterialTheme.typography.bodyMedium)
                 }

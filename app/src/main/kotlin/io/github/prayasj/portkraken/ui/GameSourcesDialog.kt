@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Alignment
@@ -186,9 +184,9 @@ internal fun GameSourcesDialog(start: SourcePane? = null, onDismiss: () -> Unit)
                 BackHandler(enabled = inside) { showingDetail = false }
                 Column(Modifier.fillMaxSize().widthIn(max = 1120.dp).align(Alignment.TopCenter), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     // One source's page on a phone says its name in its own header.
-                    if (wide || !showingDetail) ArtBanner(stringResource(R.string.accounts_title), ShelfIcon, onBack = onDismiss)
+                    if (wide || !showingDetail) ArtBanner(stringResource(R.string.accounts_title), HugeIcons.Layers, onBack = onDismiss)
                     else IconButton(onClick = { if (inside) showingDetail = false else onDismiss() }, modifier = Modifier.focusRing()) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                        Icon(HugeIcons.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                     val list: @Composable (Modifier) -> Unit = { mod ->
                         SourceList(rows, pane, wide, first, mod) { picked ->

@@ -16,9 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -60,12 +57,12 @@ internal fun FiltersBar(ui: LibraryUi, modifier: Modifier) {
                 Modifier.weight(1f).focusRing().background(p.surface, ChipShape).press(ui.onSearch).padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Filled.Search, contentDescription = null, tint = p.muted, modifier = Modifier.size(20.dp))
+                Icon(HugeIcons.Search, contentDescription = null, tint = p.muted, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 Text(stringResource(R.string.search), style = MaterialTheme.typography.titleSmall, color = p.muted)
             }
             Row(Modifier.focusRing().background(p.raised, ChipShape).press { open = true }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(TuneIcon, contentDescription = null, tint = p.text, modifier = Modifier.size(20.dp))
+                Icon(HugeIcons.Filter, contentDescription = null, tint = p.text, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.filters_title) + if (picked.isEmpty()) "" else " · ${picked.size}", style = MaterialTheme.typography.titleSmall, color = p.text)
             }
@@ -75,7 +72,7 @@ internal fun FiltersBar(ui: LibraryUi, modifier: Modifier) {
                 Row(Modifier.focusRing().background(p.ink, ChipShape).press(drop).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(label, style = MaterialTheme.typography.titleSmall, color = p.night)
                     Spacer(Modifier.width(6.dp))
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.filters_remove), tint = p.night, modifier = Modifier.size(16.dp))
+                    Icon(HugeIcons.Close, contentDescription = stringResource(R.string.filters_remove), tint = p.night, modifier = Modifier.size(16.dp))
                 }
             }
         }

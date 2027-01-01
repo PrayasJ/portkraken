@@ -3,7 +3,6 @@ package io.github.prayasj.portkraken.ui
 
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.material.icons.automirrored.filled.List
 import io.github.prayasj.portkraken.core.library.PcSort
 import io.github.prayasj.portkraken.core.catalog.PortSort
 import androidx.compose.foundation.layout.ColumnScope
@@ -74,16 +73,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Search
 
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -146,22 +136,6 @@ import io.github.prayasj.portkraken.ui.theme.LocalPalette
  * Console: PortKraken's own look. Platforms on a rail at the left, a featured game over a grid of
  * covers, pages with tabs, and on a phone the same with a bar at the bottom.
  */
-
-/** Icons drawn with one thick line, like the marks printed on a console. */
-internal fun lineIcon(name: String, vararg paths: String): ImageVector =
-    ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
-        paths.forEach {
-            addPath(addPathNodes(it), stroke = SolidColor(Color.Black), strokeLineWidth = 2.4f)
-        }
-    }.build()
-
-internal val DownloadIcon by lazy { lineIcon("Download", "M12 4V14.5M7 10l5 5 5-5M5 20H19") }
-internal val ToolsIcon by lazy { lineIcon("Tools", "M4 8H20V19H4zM9 8V5h6v3M4 13H20") }
-internal val GridIcon by lazy { lineIcon("Grid", "M4 4H10V10H4zM14 4H20V10H14zM4 14H10V20H4zM14 14H20V20H14z") }
-internal val TuneIcon by lazy { lineIcon("Tune", "M4 7H13M18.4 7A2.7 2.7 0 1 1 13 7 2.7 2.7 0 0 1 18.4 7M20 17H11M11 17A2.7 2.7 0 1 1 5.6 17 2.7 2.7 0 0 1 11 17") }
-internal val ShelfIcon by lazy { lineIcon("Shelf", "M4 6.500H12M4 12H12M4 17.500H12M17.500 8.500V15.500M14 12H21") }
-internal val PcIcon by lazy { lineIcon("Pc", "M3.500 5H20.500V16H3.500ZM9 20H15M12 16V20") }
-internal val ChipIcon by lazy { lineIcon("Chip", "M6.5 6.5H17.500V17.500H6.5zM9.5 6.5V3M14.500 6.5V3M9.5 21V17.500M14.500 21V17.500M3 9.5H6.5M3 14.500H6.5M17.500 9.5H21M17.500 14.500H21") }
 
 /** The kraken beside the name. */
 @Composable
@@ -304,7 +278,7 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                                 }
                                 SortButton(ui.sort, ui.onSort, p.text)
                                 IconButton(onClick = { rows = !rows; look.edit().putBoolean("rows", rows).apply() }, modifier = Modifier.padding(start = 8.dp).focusRing(KeyShape)) {
-                                    Icon(if (rows) GridIcon else Icons.AutoMirrored.Filled.List, contentDescription = stringResource(if (rows) R.string.library_grid else R.string.library_rows))
+                                    Icon(if (rows) MingIcons.Grid else MingIcons.Rows, contentDescription = stringResource(if (rows) R.string.library_grid else R.string.library_rows))
                                 }
                             }
                         }
@@ -361,12 +335,12 @@ private fun LibraryKeys(ui: LibraryUi) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (ui.offline) Tag(stringResource(R.string.offline_badge), color = p.alert, textColor = p.onAlert)
         DownloadKey()
-        if (!portrait) IconButton(onClick = ui.onSearch, modifier = Modifier.focusRing()) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search)) }
+        if (!portrait) IconButton(onClick = ui.onSearch, modifier = Modifier.focusRing()) { Icon(MingIcons.Search, contentDescription = stringResource(R.string.search)) }
         if (portrait) IconButton(onClick = LocalOpenAccounts.current, modifier = Modifier.focusRing()) {
-            Icon(Icons.Filled.AccountCircle, contentDescription = stringResource(R.string.accounts_title), tint = if (accountExpired()) p.alert else p.text)
+            Icon(MingIcons.Account, contentDescription = stringResource(R.string.accounts_title), tint = if (accountExpired()) p.alert else p.text)
         }
         if (!portrait) IconButton(onClick = ui.onSettings, modifier = Modifier.focusRing()) {
-            Icon(TuneIcon, contentDescription = stringResource(R.string.settings_title))
+            Icon(MingIcons.Gear, contentDescription = stringResource(R.string.settings_title))
         }
     }
 }
@@ -402,13 +376,13 @@ private fun PlatformRail(platforms: List<Pair<String, Int>>, platform: String?, 
         }
         // On a phone on its side there is no room for three lines: the platforms need it.
         if (short) Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            RailIcon(Icons.Filled.AccountCircle, stringResource(R.string.accounts_title), if (accountExpired()) 1 else 0, LocalOpenAccounts.current)
-            RailIcon(PcIcon, stringResource(R.string.pc_title), 0, LocalOpenPc.current)
-            RailIcon(DownloadIcon, stringResource(R.string.downloads_title), news, openDownloads)
+            RailIcon(MingIcons.Account, stringResource(R.string.accounts_title), if (accountExpired()) 1 else 0, LocalOpenAccounts.current)
+            RailIcon(MingIcons.Desktop, stringResource(R.string.pc_title), 0, LocalOpenPc.current)
+            RailIcon(MingIcons.Download, stringResource(R.string.downloads_title), news, openDownloads)
         } else Column(Modifier.padding(vertical = 8.dp)) {
-            RailLink(Icons.Filled.AccountCircle, stringResource(R.string.accounts_title), Modifier, if (accountExpired()) 1 else 0, LocalOpenAccounts.current)
-            RailLink(PcIcon, stringResource(R.string.pc_title), Modifier, 0, LocalOpenPc.current)
-            RailLink(DownloadIcon, stringResource(R.string.downloads_title), Modifier, news, openDownloads)
+            RailLink(MingIcons.Account, stringResource(R.string.accounts_title), Modifier, if (accountExpired()) 1 else 0, LocalOpenAccounts.current)
+            RailLink(MingIcons.Desktop, stringResource(R.string.pc_title), Modifier, 0, LocalOpenPc.current)
+            RailLink(MingIcons.Download, stringResource(R.string.downloads_title), Modifier, news, openDownloads)
         }
     }
 }
@@ -532,7 +506,7 @@ private fun Shelf(ui: LibraryUi, id: String, games: List<ShelfGame>, focused: Bo
             Text(collection?.name ?: stringResource(if (playing) R.string.shelf_continue else R.string.shelf_owned), Modifier.weight(1f),
                 style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (collection != null) TextButton(onClick = { editing = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.shelf_edit)) }
-            if (id == OWNED && isPortrait()) IconButton(onClick = { openBatch(null) }, modifier = Modifier.focusRing()) { Icon(DownloadIcon, contentDescription = stringResource(R.string.shelf_batch)) }
+            if (id == OWNED && isPortrait()) IconButton(onClick = { openBatch(null) }, modifier = Modifier.focusRing()) { Icon(MingIcons.Download, contentDescription = stringResource(R.string.shelf_batch)) }
             else if (id == OWNED) TextButton(onClick = { openBatch(null) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.shelf_batch)) }
             if (id == OWNED) TextButton(onClick = { ui.onFilter(Filter.HAVE) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.shelf_all)) }
         }
@@ -686,7 +660,7 @@ private fun KrakenCover(latest: State<LibraryUi>, item: PortItem, mark: CoverMar
             }
             if (favorite) {
                 // At the bottom: on a small cover the tag takes the top.
-                Icon(Icons.Filled.Favorite, contentDescription = stringResource(R.string.favorite), tint = p.alert,
+                Icon(MingIcons.HeartFilled, contentDescription = stringResource(R.string.favorite), tint = p.alert,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).background(p.surface, TagShape).padding(5.dp).size(16.dp))
             }
         }
@@ -737,12 +711,12 @@ private fun groupName(group: PortGroup) = when (group) {
 }
 
 private fun groupIcon(group: PortGroup) = when (group) {
-    PortGroup.FILES -> BoxIcon
-    PortGroup.VERSIONS -> CodeIcon
-    PortGroup.MODS -> ShelfIcon
-    PortGroup.SAVES -> DownloadIcon
-    PortGroup.CONTROLS -> TuneIcon
-    else -> StarIcon
+    PortGroup.FILES -> MingIcons.Box
+    PortGroup.VERSIONS -> MingIcons.Code
+    PortGroup.MODS -> MingIcons.Layers
+    PortGroup.SAVES -> MingIcons.Download
+    PortGroup.CONTROLS -> MingIcons.Gear
+    else -> MingIcons.Star
 }
 
 @Composable
@@ -833,7 +807,7 @@ internal fun ArtScreen(game: String, name: String, art: @Composable (Modifier) -
             Box(Modifier.fillMaxWidth().height(170.dp)) {
                 art(Modifier.matchParentSize())
                 IconButton(onClick = onBack, modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(12.dp).focusRing(KeyShape)) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                    Icon(MingIcons.ArrowBack, contentDescription = stringResource(R.string.back))
                 }
                 Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 18.dp, vertical = 10.dp)) {
                     Text(game, style = MaterialTheme.typography.bodyMedium, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -912,14 +886,14 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
                     Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)).padding(horizontal = side, vertical = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    IconButton(onClick = onBack, modifier = Modifier.focusRing(KeyShape)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
+                    IconButton(onClick = onBack, modifier = Modifier.focusRing(KeyShape)) { Icon(MingIcons.ArrowBack, contentDescription = stringResource(R.string.back)) }
                     Spacer(Modifier.weight(1f))
                     var choosing by rememberSaveable { mutableStateOf(false) }
-                    if (portrait) IconButton(onClick = { choosing = true }, modifier = Modifier.focusRing(KeyShape)) { Icon(ShelfIcon, contentDescription = stringResource(R.string.action_collections)) }
+                    if (portrait) IconButton(onClick = { choosing = true }, modifier = Modifier.focusRing(KeyShape)) { Icon(MingIcons.Layers, contentDescription = stringResource(R.string.action_collections)) }
                     else OutlinedButton(onClick = { choosing = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_collections)) }
                     if (choosing) CollectionsDialog(port.id) { choosing = false }
                     IconButton(onClick = onFavorite, modifier = Modifier.focusRing(KeyShape)) { Heart(favorite) }
-                    IconButton(onClick = onShare, modifier = Modifier.focusRing(KeyShape)) { Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.share_port)) }
+                    IconButton(onClick = onShare, modifier = Modifier.focusRing(KeyShape)) { Icon(MingIcons.Share, contentDescription = stringResource(R.string.share_port)) }
                 }
             }
             val facts: @Composable () -> Unit = {
@@ -998,8 +972,8 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
                                 var choosing by rememberSaveable { mutableStateOf(false) }
                                 if (choosing) CollectionsDialog(port.id) { choosing = false }
                                 LineGroup {
-                                    GroupLine(stringResource(R.string.action_collections), null, { LineIcon(ShelfIcon) }, onClick = { choosing = true })
-                                    GroupLine(stringResource(R.string.share_port), null, { LineIcon(Icons.Filled.Share) }, onClick = onShare)
+                                    GroupLine(stringResource(R.string.action_collections), null, { LineIcon(MingIcons.Layers) }, onClick = { choosing = true })
+                                    GroupLine(stringResource(R.string.share_port), null, { LineIcon(MingIcons.Share) }, onClick = onShare)
                                 }
                             }
                         }
@@ -1026,7 +1000,7 @@ internal fun Heart(favorite: Boolean) {
         size.animateTo(1f, tween(350, easing = CubicBezierEasing(0.2f, 2.2f, 0.4f, 1f)))
     }
     Icon(
-        if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+        if (favorite) MingIcons.HeartFilled else MingIcons.Heart,
         contentDescription = stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
         tint = if (favorite) p.alert else p.text,
         modifier = Modifier.graphicsLayer { scaleX = size.value; scaleY = size.value },
@@ -1062,8 +1036,8 @@ private fun ActivityLinks(modifier: Modifier = Modifier) {
     val openStorage = LocalOpenStorage.current
     val openPc = LocalOpenPc.current
     LineGroup(modifier) {
-        GroupLine(stringResource(R.string.storage_title), stringResource(R.string.activity_storage_hint), { LineIcon(BoxIcon) }, onClick = openStorage)
-        GroupLine(stringResource(R.string.pc_title), stringResource(R.string.library_pc_hint), { LineIcon(PcIcon) }, onClick = openPc)
+        GroupLine(stringResource(R.string.storage_title), stringResource(R.string.activity_storage_hint), { LineIcon(MingIcons.Box) }, onClick = openStorage)
+        GroupLine(stringResource(R.string.pc_title), stringResource(R.string.library_pc_hint), { LineIcon(MingIcons.Desktop) }, onClick = openPc)
     }
 }
 
@@ -1250,9 +1224,9 @@ internal fun PhoneBar(current: PhoneTab, badge: Int, onPick: (PhoneTab) -> Unit)
             PhoneTab.entries.forEach { tab ->
                 val picked = tab == current
                 val (icon, label) = when (tab) {
-                    PhoneTab.GAMES -> GridIcon to R.string.library_tab
-                    PhoneTab.DOWNLOADS -> DownloadIcon to R.string.activity_tab
-                    PhoneTab.SETTINGS -> TuneIcon to R.string.settings_title
+                    PhoneTab.GAMES -> (if (picked) MingIcons.GridFilled else MingIcons.Grid) to R.string.library_tab
+                    PhoneTab.DOWNLOADS -> HugeIcons.Pulse to R.string.activity_tab
+                    PhoneTab.SETTINGS -> (if (picked) MingIcons.GearFilled else MingIcons.Gear) to R.string.settings_title
                 }
                 val tint = if (picked) p.onAccent else p.muted
                 Box(Modifier.weight(1f).heightIn(min = 46.dp).focusRing().clip(CircleShape)

@@ -1,8 +1,6 @@
 package io.github.prayasj.portkraken.ui
 
 import androidx.compose.material3.Button
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.Icons
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -84,7 +82,7 @@ fun SuggestPortDialog(ports: List<Port>, initialGame: String, onDismiss: () -> U
         }
     }
 
-    BannerScreen(stringResource(R.string.suggest_title), Icons.Filled.Add, { if (!sending) onDismiss() }) {
+    BannerScreen(stringResource(R.string.suggest_title), MingIcons.Add, { if (!sending) onDismiss() }) {
         Text(stringResource(R.string.suggest_help), style = MaterialTheme.typography.bodyMedium)
         OutlinedTextField(
             value = url,

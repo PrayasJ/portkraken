@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,12 +39,12 @@ internal fun ShortcutCards(onSuggest: () -> Unit) {
     val openPc = LocalOpenPc.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Shortcut(ShelfIcon, R.string.shortcut_collections, R.string.shortcut_collections_hint, Modifier.weight(1f)) { collections = true }
-            Shortcut(Icons.Filled.Add, R.string.own_add, R.string.shortcut_add_hint, Modifier.weight(1f)) { adding = true }
+            Shortcut(MingIcons.Layers, R.string.shortcut_collections, R.string.shortcut_collections_hint, Modifier.weight(1f)) { collections = true }
+            Shortcut(MingIcons.Add, R.string.own_add, R.string.shortcut_add_hint, Modifier.weight(1f)) { adding = true }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Shortcut(Icons.Filled.Star, R.string.shortcut_free, R.string.shortcut_free_hint, Modifier.weight(1f), openPc)
-            Shortcut(PcIcon, R.string.suggest_title, R.string.shortcut_suggest_hint, Modifier.weight(1f), onSuggest)
+            Shortcut(MingIcons.StarFilled, R.string.shortcut_free, R.string.shortcut_free_hint, Modifier.weight(1f), openPc)
+            Shortcut(MingIcons.Desktop, R.string.suggest_title, R.string.shortcut_suggest_hint, Modifier.weight(1f), onSuggest)
         }
     }
     // An own game's copy is followed on the PC games screen, and here.
@@ -75,11 +72,11 @@ private fun CollectionsScreen(onDismiss: () -> Unit) {
     val all by app.collections.all.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<PlayerCollection?>(null) }
     editing?.let { EditCollectionDialog(it) { editing = null } }
-    BannerScreen(stringResource(R.string.shortcut_collections), ShelfIcon, onDismiss) {
+    BannerScreen(stringResource(R.string.shortcut_collections), MingIcons.Layers, onDismiss) {
         if (all.isEmpty()) Text(stringResource(R.string.shortcut_collections_none), color = LocalPalette.current.muted)
         else LineGroup {
             all.forEach { c ->
-                GroupLine(c.name, pluralStringResource(R.plurals.shortcut_games, c.ports.size, c.ports.size), { LineIcon(ShelfIcon) }, onClick = { editing = c })
+                GroupLine(c.name, pluralStringResource(R.plurals.shortcut_games, c.ports.size, c.ports.size), { LineIcon(MingIcons.Layers) }, onClick = { editing = c })
             }
         }
     }

@@ -49,10 +49,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -116,11 +112,11 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
             }
             Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = side, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    IconButton(onClick = onBack, modifier = Modifier.focusRing()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
+                    IconButton(onClick = onBack, modifier = Modifier.focusRing()) { Icon(MingIcons.ArrowBack, contentDescription = stringResource(R.string.back)) }
                     Spacer(Modifier.weight(1f))
                     val favorites by app.prefs.favorites.collectAsStateWithLifecycle()
                     var choosing by rememberSaveable { mutableStateOf(false) }
-                    if (portrait) IconButton(onClick = { choosing = true }, modifier = Modifier.focusRing(KeyShape)) { Icon(ShelfIcon, contentDescription = stringResource(R.string.action_collections)) }
+                    if (portrait) IconButton(onClick = { choosing = true }, modifier = Modifier.focusRing(KeyShape)) { Icon(MingIcons.Layers, contentDescription = stringResource(R.string.action_collections)) }
                     else OutlinedButton(onClick = { choosing = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_collections)) }
                     if (choosing) CollectionsDialog(game.key) { choosing = false }
                     IconButton(onClick = { app.prefs.toggleFavorite(game.key) }, modifier = Modifier.focusRing(KeyShape)) { Heart(game.key in favorites) }
@@ -258,20 +254,20 @@ private fun PcMore(game: PcGame, here: Boolean, onCollections: () -> Unit) {
     if (deleting) ConfirmDialog(game.title, stringResource(if (own != null) R.string.own_delete_sure else R.string.pc_delete_sure), stringResource(R.string.pc_delete),
         onConfirm = { deleting = false; app.windowsGames.delete(game) }, onDismiss = { deleting = false })
     LineGroup {
-        GroupLine(stringResource(R.string.action_collections), null, { LineIcon(ShelfIcon) }, onClick = onCollections)
+        GroupLine(stringResource(R.string.action_collections), null, { LineIcon(MingIcons.Layers) }, onClick = onCollections)
         if (!whole) return@LineGroup
-        if (own != null) GroupLine(stringResource(R.string.own_rename), null, { LineIcon(CodeIcon) }, onClick = { renaming = true })
-        if (remember { canPinShortcuts(context) }) GroupLine(stringResource(R.string.action_shortcut), null, { LineIcon(StarIcon) },
+        if (own != null) GroupLine(stringResource(R.string.own_rename), null, { LineIcon(MingIcons.Code) }, onClick = { renaming = true })
+        if (remember { canPinShortcuts(context) }) GroupLine(stringResource(R.string.action_shortcut), null, { LineIcon(MingIcons.Star) },
             onClick = { scope.launch { pinShortcut(context, game, coversOf(game, infos[game.key])) } })
-        GroupLine(stringResource(R.string.frontend_add), null, { LineIcon(BoxIcon) }, onClick = { exporting = true })
-        if (app.nearby.canGive(game)) GroupLine(stringResource(R.string.near_send), null, { LineIcon(DownloadIcon) }, onClick = { giving = true })
-        GroupLine(stringResource(R.string.pc_delete), null, { LineIcon(Icons.Filled.Close) }, onClick = { deleting = true })
+        GroupLine(stringResource(R.string.frontend_add), null, { LineIcon(MingIcons.Box) }, onClick = { exporting = true })
+        if (app.nearby.canGive(game)) GroupLine(stringResource(R.string.near_send), null, { LineIcon(MingIcons.Download) }, onClick = { giving = true })
+        GroupLine(stringResource(R.string.pc_delete), null, { LineIcon(MingIcons.Close) }, onClick = { deleting = true })
     }
 }
 
 /** What can be done with an installed game's files, each on its own screen. */
 private enum class PcOption(val title: Int, val icon: ImageVector) {
-    SAVES(R.string.section_saves, DownloadIcon), CHEATS(R.string.section_cheats, StarIcon), MODS(R.string.section_mods, ShelfIcon)
+    SAVES(R.string.section_saves, MingIcons.Download), CHEATS(R.string.section_cheats, MingIcons.Star), MODS(R.string.section_mods, MingIcons.Layers)
 }
 
 /** Over the whole screen, with a way out. */
@@ -281,7 +277,7 @@ private fun Full(onClose: () -> Unit, content: @Composable () -> Unit) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             content()
             IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp).focusRing()) {
-                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.pc_close))
+                Icon(MingIcons.Close, contentDescription = stringResource(R.string.pc_close))
             }
         }
     }
@@ -300,7 +296,7 @@ private fun Thumb(url: String, label: String, name: String?, onClick: () -> Unit
         FallbackImage(listOf(url.replace(Regex("/(ss_[0-9a-f]+)\\.jpg"), "/$1.600x338.jpg"), url).distinct().filter { it.isNotEmpty() }, Modifier.matchParentSize(), label, waiting = CardShape)
         if (name != null) {
             Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.3f)))
-            Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = p.onAccent, modifier = Modifier.align(Alignment.Center).background(p.accent, ChipShape).padding(10.dp).size(28.dp))
+            Icon(MingIcons.Play, contentDescription = null, tint = p.onAccent, modifier = Modifier.align(Alignment.Center).background(p.accent, ChipShape).padding(10.dp).size(28.dp))
             if (name.isNotEmpty()) Text(name, style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).padding(10.dp))
         }
     }
@@ -642,7 +638,7 @@ private fun TroubleCard(trouble: PcTrouble, ways: List<PcTrouble.Way>, smaller: 
     Column(Modifier.fillMaxWidth().background(p.surface, CardShape).padding(start = 18.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = p.text, modifier = Modifier.weight(1f).padding(top = 6.dp))
-            IconButton(onClick = onClose, modifier = Modifier.focusRing()) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.pc_close), tint = p.muted) }
+            IconButton(onClick = onClose, modifier = Modifier.focusRing()) { Icon(MingIcons.Close, contentDescription = stringResource(R.string.pc_close), tint = p.muted) }
         }
         Text(stringResource(help), style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(end = 18.dp, bottom = 8.dp))
         FlowRow(Modifier.padding(end = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -35,9 +35,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -395,7 +392,7 @@ private fun Downloads(screen: SecondScreen, maxHeight: Dp) {
             }.joinToString(" · ")
             Text(summary, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             Icon(
-                if (open) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
+                if (open) MingIcons.Down else MingIcons.Up,
                 contentDescription = stringResource(if (open) R.string.second_screen_fold else R.string.second_screen_unfold),
             )
         }

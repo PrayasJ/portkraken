@@ -34,6 +34,10 @@ app/src/main/assets/pc-saves.tsv is made from the Ludusavi manifest
 app/src/main/res/font/sora.ttf is Sora and app/src/main/res/font/manrope.ttf is Manrope, both under the
 SIL Open Font License 1.1 (licenses/fonts/).
 
+Some icons in app/src/main/kotlin/io/github/prayasj/portkraken/ui/AppIcons.kt are converted from MingCute
+(https://github.com/Richard9394/MingCute), Apache License 2.0 (licenses/mingcute/LICENSE), and from Hugeicons
+(https://hugeicons.com), MIT (licenses/hugeicons/LICENSE).
+
 Licences of the other parts are in licenses/.
 
 bcn_layer (MIT, licenses/bcn_layer), built by tools/bcn/build.sh. DXVK-Sarek (zlib) is downloaded from its

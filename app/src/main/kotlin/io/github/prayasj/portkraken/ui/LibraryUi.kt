@@ -11,13 +11,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +22,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.clickable
@@ -238,7 +230,7 @@ internal fun LibraryActions(
             IconButton(onClick = ui.onUpdateAll, enabled = !ui.updatingAll, modifier = Modifier.focusRing(CircleShape)) {
                 Box {
                     Icon(
-                        Icons.Filled.Refresh,
+                        MingIcons.Refresh,
                         contentDescription = if (ui.updatingAll) stringResource(R.string.updating_all) else stringResource(R.string.update_all, ui.updates),
                         tint = Accent,
                     )
@@ -258,7 +250,7 @@ internal fun LibraryActions(
             }
         } else if (ui.updates > 0 || ui.updatingAll) {
             TextButton(onClick = ui.onUpdateAll, enabled = !ui.updatingAll, modifier = Modifier.focusRing()) {
-                Icon(Icons.Filled.Refresh, contentDescription = null, tint = Accent)
+                Icon(MingIcons.Refresh, contentDescription = null, tint = Accent)
                 Spacer(Modifier.width(6.dp))
                 Text(
                     if (ui.updatingAll) stringResource(R.string.updating_all) else stringResource(R.string.update_all, ui.updates),
@@ -276,18 +268,18 @@ internal fun LibraryActions(
         }
         if (ui.genres.isNotEmpty() || ui.genre != null) GenreButton(ui, tint, iconOnly = compact)
         IconButton(onClick = ui.onSearch, colors = colors, modifier = Modifier.focusRing(CircleShape)) {
-            Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search))
+            Icon(MingIcons.Search, contentDescription = stringResource(R.string.search))
         }
         IconButton(onClick = ui.onSuggest, colors = colors, modifier = Modifier.focusRing(CircleShape)) {
-            Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.suggest_title))
+            Icon(MingIcons.Add, contentDescription = stringResource(R.string.suggest_title))
         }
         IconButton(onClick = ui.onSettings, colors = colors, modifier = Modifier.focusRing(CircleShape)) {
-            Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title))
+            Icon(MingIcons.Gear, contentDescription = stringResource(R.string.settings_title))
         }
         // Diagnostics (hashes and signers of installed apps) only in nightlies, not in releases.
         if (BuildConfig.DEBUG) {
             IconButton(onClick = ui.onDiagnostics, colors = colors, modifier = Modifier.focusRing(CircleShape)) {
-                Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.diagnostics_title))
+                Icon(MingIcons.Info, contentDescription = stringResource(R.string.diagnostics_title))
             }
         }
     }
@@ -302,7 +294,7 @@ internal fun SignatureBreaksButton(count: Int, onClick: () -> Unit) {
     IconButton(onClick = onClick, modifier = Modifier.focusRing(CircleShape)) {
         Box {
             Icon(
-                Icons.Filled.Warning,
+                MingIcons.Warning,
                 contentDescription = stringResource(R.string.sig_update_all_note, count),
                 tint = SignatureWarn,
             )
@@ -371,11 +363,11 @@ internal fun SortButton(sort: PortSort, onPick: (PortSort) -> Unit, tint: Color 
         val description = stringResource(R.string.sort_title) + ": " + stringResource(sort.label)
         if (iconOnly) {
             IconButton(onClick = { open = true }, modifier = Modifier.focusRing(CircleShape)) {
-                Icon(SortIcon, contentDescription = description, tint = tint)
+                Icon(MingIcons.Sort, contentDescription = description, tint = tint)
             }
         } else {
             ListKey({ open = true }) {
-                Icon(SortIcon, contentDescription = stringResource(R.string.sort_title), tint = tint)
+                Icon(MingIcons.Sort, contentDescription = stringResource(R.string.sort_title), tint = tint)
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(sort.label), color = tint, maxLines = 1, style = MaterialTheme.typography.labelLarge)
             }
@@ -396,7 +388,7 @@ internal fun SortButton(sort: PortSort, onPick: (PortSort) -> Unit, tint: Color 
                     },
                     leadingIcon = {
                         Icon(
-                            Icons.Filled.Check,
+                            MingIcons.Check,
                             contentDescription = null,
                             tint = if (option == sort) Accent else Color.Transparent,
                         )
@@ -439,7 +431,7 @@ internal fun GenreButton(ui: LibraryUi, tint: Color = Ink, iconOnly: Boolean = f
                         if (genre != picked) ui.onGenre(genre)
                     },
                     leadingIcon = {
-                        Icon(Icons.Filled.Check, contentDescription = null, tint = if (genre == picked) Accent else Color.Transparent)
+                        Icon(MingIcons.Check, contentDescription = null, tint = if (genre == picked) Accent else Color.Transparent)
                     },
                     modifier = Modifier.focusRing(),
                 )
@@ -455,13 +447,6 @@ internal val GenreIcon: ImageVector by lazy {
             addPathNodes("M12,2l-5.5,9h11L12,2zM17.5,13c-2.49,0 -4.5,2.01 -4.5,4.5s2.01,4.5 4.5,4.5 4.5,-2.01 4.5,-4.5 -2.01,-4.5 -4.5,-4.5zM3,21.5h8v-8H3v8z"),
             fill = SolidColor(Color.Black),
         )
-        .build()
-}
-
-/** Three lines getting shorter (Material's "sort"), for the sort button. */
-internal val SortIcon: ImageVector by lazy {
-    ImageVector.Builder("Sort", 24.dp, 24.dp, 24f, 24f)
-        .addPath(addPathNodes("M3,18h6v-2H3v2zM3,6v2h18V6H3zM3,13h12v-2H3v2z"), fill = SolidColor(Color.Black))
         .build()
 }
 

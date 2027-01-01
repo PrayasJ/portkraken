@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -81,7 +79,7 @@ internal fun FreeGamesRow(all: List<FreeGame>) {
                         Text(stringResource(R.string.free_until, storeName(store), DateUtils.formatDateTime(context, one.until, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL)),
                             style = MaterialTheme.typography.bodySmall, color = p.muted)
                         if (owned) Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Check, contentDescription = null, Modifier.size(20.dp), tint = p.installed)
+                            Icon(MingIcons.Check, contentDescription = null, Modifier.size(20.dp), tint = p.installed)
                             Text(stringResource(R.string.free_owned), style = MaterialTheme.typography.labelLarge, color = p.installed)
                         } else Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Button(onClick = {

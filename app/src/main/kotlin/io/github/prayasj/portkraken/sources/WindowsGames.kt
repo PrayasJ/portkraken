@@ -698,7 +698,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
         mine.edit().putBoolean("$BESIDE${game.key}", helper != null).apply()
         // Some games close by themselves without Steam, with nothing said.
         if (canHaveSteam(game) && app.steam.login.value?.expired == true) Toast.makeText(app, R.string.pcp_steam_expired, Toast.LENGTH_LONG).show()
-        val trained = if (choices.cheats) app.wandTrainers.prepare(game, helper) else null
+        val trained = if (choices.cheats) app.wandTrainers.prepare(game, exe, helper) else null
         trained?.no?.let { no ->
             val why = when (no) {
                 WandTrainers.No.SIGNED_OUT -> R.string.wand_start_signed_out

@@ -63,7 +63,7 @@ class WandTrainers(private val app: PortKrakenApplication) {
      * Has everything ready for [game] to start with its cheats: Wand's own files, fetched from Wand when they aren't here
      * and only used when Wand signed them, and the trainer. [beside] is a program that starts the game in its turn.
      */
-    suspend fun prepare(game: PcGame, beside: File?): Prepared = withContext(Dispatchers.IO) {
+    suspend fun prepare(game: PcGame, exe: File, beside: File?): Prepared = withContext(Dispatchers.IO) {
         val of = find(game) ?: return@withContext Prepared(null, No.NONE)
         val trainer = try {
             trainer(game, of)
@@ -71,7 +71,9 @@ class WandTrainers(private val app: PortKrakenApplication) {
             return@withContext Prepared(null, when (e.reason) { Refusal.SIGNED_OUT -> No.SIGNED_OUT; Refusal.UNREACHABLE -> No.OFFLINE; Refusal.NOT_FOUND -> No.NONE; else -> No.FAILED })
         }
         val program = program(game, of)
-        if (!trainer.runs || program == null || !ProgramBuild.isX64(program)) return@withContext Prepared(null, No.KIND)
+        // For a game made with Unity, Wand may name a .NET library, which tells its versions apart but is built for any machine: the program says what runs.
+        val runs = if (program?.extension.equals("dll", ignoreCase = true)) exe else program
+        if (!trainer.runs || program == null || runs == null || !ProgramBuild.isX64(runs)) return@withContext Prepared(null, No.KIND)
         val to = place(app)
         try {
             to.mkdirs()
@@ -82,7 +84,7 @@ class WandTrainers(private val app: PortKrakenApplication) {
             for (program in listOf(Helpers.Program.STARTER, Helpers.Program.LINK)) app.helpers.get(program).copyTo(File(to, program.file), overwrite = true)
             File(dir, "${of.id}.json").readText().let { File(to, TRAINER).writeText(it.substringAfter('\n')) }
             File(to, START).writeText("${ProgramBuild.of(program)}\n$dll\n")
-            val name = trainer.program.ifEmpty { program.name }.filter { it.code in 32..126 }
+            val name = trainer.program.ifEmpty { runs.name }.filter { it.code in 32..126 }
             File(to, "starter.cfg").writeText("$name\n$SECONDS\n${beside?.relativeTo(to)?.path?.replace('/', '\\').orEmpty()}\n")
             Prepared(File(to, STARTER))
         } catch (e: IOException) {

@@ -439,4 +439,8 @@
     <string name="activity_storage_hint">What each game takes up</string>
     <string name="version_native">Native port</string>
     <string name="version_pc">PC · %1$s</string>
+    <string name="filters_title">Filters</string>
+    <string name="filters_remove">Remove</string>
+    <string name="filters_show">Show</string>
+    <string name="filters_platform">Platform</string>
 </resources>

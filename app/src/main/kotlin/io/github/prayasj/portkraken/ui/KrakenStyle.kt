@@ -229,35 +229,25 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                         KrakenBrand(Modifier.weight(1f), 42.dp)
                         LibraryKeys(ui)
                     }
-                    val codes = listOf<String?>(null) + ui.platforms.map { it.first }
-                    val chips = rememberScrollState()
-                    Row(
-                        Modifier.fillMaxWidth().fadeEnds(chips).horizontalScroll(chips).padding(horizontal = side, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        codes.forEach { code ->
-                            PickChip(code?.let { platformName(it) } ?: stringResource(R.string.list_all_platforms), code == ui.platform) { ui.onPlatform(code) }
-                        }
-                    }
+                    FiltersBar(ui, Modifier.fillMaxWidth().padding(horizontal = side, vertical = 10.dp))
                 }
-                Row(Modifier.fillMaxWidth().padding(start = side, end = side, top = if (portrait) 0.dp else 16.dp, bottom = if (portrait) 8.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                // Held upright, the search and every filter are above; on its side they are tabs and keys.
+                if (!portrait) Row(Modifier.fillMaxWidth().padding(start = side, end = side, top = 16.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     val tabs = rememberScrollState()
                     Box(Modifier.weight(1f).fadeEnds(tabs).horizontalScroll(tabs)) {
                         KrakenTabs(ui.filters.map { stringResource(it.label) }, ui.filters.indexOf(ui.filter), { ui.onFilter(ui.filters[it]) })
                     }
-                    if (!portrait) {
-                        Spacer(Modifier.width(12.dp))
-                        LibraryKeys(ui)
-                    }
+                    Spacer(Modifier.width(12.dp))
+                    LibraryKeys(ui)
                 }
-                ui.searchBar(Modifier.padding(horizontal = side).padding(bottom = 10.dp).fillMaxWidth(if (portrait) 1f else 0.7f))
+                if (!portrait) ui.searchBar(Modifier.padding(horizontal = side).padding(bottom = 10.dp).fillMaxWidth(0.7f))
                 // What narrows the list goes under the search; a genre left on stays in sight.
-                if (ui.searching || ui.genre != null) Row(
+                if (ui.searching || !portrait && ui.genre != null) Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = side).padding(bottom = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    if (ui.genres.isNotEmpty() || ui.genre != null) GenreButton(ui, p.text)
-                    if (ui.searching) SortButton(ui.sort, ui.onSort, p.text)
+                    if (!portrait && (ui.genres.isNotEmpty() || ui.genre != null)) GenreButton(ui, p.text)
+                    if (!portrait && ui.searching) SortButton(ui.sort, ui.onSort, p.text)
                     OutlinedButton(onClick = ui.onSuggest, modifier = Modifier.focusRing()) { Text(stringResource(R.string.suggest_title)) }
                 }
                 if (entries.isEmpty()) {
@@ -370,7 +360,7 @@ private fun LibraryKeys(ui: LibraryUi) {
     val context = LocalContext.current
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (ui.offline) Tag(stringResource(R.string.offline_badge), color = p.alert, textColor = p.onAlert)
-        IconButton(onClick = ui.onSearch, modifier = Modifier.focusRing()) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search)) }
+        if (!portrait) IconButton(onClick = ui.onSearch, modifier = Modifier.focusRing()) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search)) }
         if (portrait) IconButton(onClick = LocalOpenAccounts.current, modifier = Modifier.focusRing()) {
             Icon(Icons.Filled.AccountCircle, contentDescription = stringResource(R.string.accounts_title), tint = if (accountExpired()) p.alert else p.text)
         }

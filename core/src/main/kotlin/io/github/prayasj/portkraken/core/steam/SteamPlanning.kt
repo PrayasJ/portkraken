@@ -11,8 +11,8 @@ import java.util.Locale
 data class SteamLicense(val packageId: Int, val ownerAccountId: Int)
 
 /**
- * The games of the player's Steam account, from its licenses. Licenses another account owns
- * (Family Sharing) are left out: their games can't be downloaded as the player's own.
+ * The games of the player's Steam account, from its licenses. Licenses another account owns are left
+ * out here: what the Steam family shares is asked of Steam itself.
  */
 object SteamLibrary {
     fun ownedApps(licenses: List<SteamLicense>, accountId: Int, appsOfPackage: Map<Int, List<Int>>): Set<Int> =
@@ -37,11 +37,37 @@ data class SteamDepot(
      * from another app (Rockstar's launcher, in its games) is part of the game and isn't marked so.
      */
     val sharedInstall: Boolean = false,
+    /** The app a borrowed depot belongs to. */
+    val fromApp: Int? = null,
     /** The DLC whose license the depot needs: taken only when the account owns that DLC. */
     val dlcAppId: Int? = null,
     /** What it takes unpacked, as far as Steam says. */
     val bytes: Long = 0,
 )
+
+object SteamGrants {
+    /**
+     * What Steam grants of [chosen]: [open] is asked under the game, then under the app a depot is borrowed
+     * from, and answers null when Steam refuses. A refused depot is left out, as Steam's own client leaves
+     * out what an account's licenses don't have. Null when Steam refuses all of the game's own depots,
+     * or any of them when every one is [required].
+     */
+    suspend fun <T : Any> granted(
+        appId: Int, chosen: List<Pair<SteamDepot, Long>>, required: Boolean, open: suspend (app: Int, depot: SteamDepot, manifest: Long) -> T?,
+    ): List<Granted<T>>? {
+        val got = chosen.mapNotNull { (depot, manifest) ->
+            listOfNotNull(appId, depot.fromApp).distinct().firstNotNullOfOrNull { app -> open(app, depot, manifest)?.let { Granted(app, depot, manifest, it) } }
+        }
+        val own = chosen.count { it.first.fromApp == null }
+        return when {
+            required && got.size < chosen.size -> null
+            got.isEmpty() || own > 0 && got.none { it.depot.fromApp == null } -> null
+            else -> got
+        }
+    }
+
+    data class Granted<T>(val appId: Int, val depot: SteamDepot, val manifest: Long, val opened: T)
+}
 
 /** A branch of an app (public, betas). */
 data class SteamBranch(val name: String, val passwordRequired: Boolean = false)
@@ -135,12 +161,12 @@ data class SteamManifestFile(val depotId: Int, val manifestId: Long, val path: S
  * (rooted at root_marker), each with a ref its source turns into chunks.
  */
 object SteamPlanner {
-    fun plan(key: String, label: String, appId: Int, files: List<SteamManifestFile>, pc: PcFiles?): DownloadPlan {
+    fun plan(key: String, label: String, appId: Int, files: List<SteamManifestFile>, pc: PcFiles?, appOfDepot: Map<Int, Int> = emptyMap()): DownloadPlan {
         val byPath = files.associateBy { it.path.replace('\\', '/') }
         val copy = PcFilesPlan.plan(byPath.values.map { PcEntry(it.path.replace('\\', '/'), it.size) }, pc)
         val planned = copy.items.map { item ->
             val f = byPath.getValue(item.source)
-            PlannedFile(path = item.target, size = f.size, sha1 = f.sha1, ref = ref(appId, f.depotId, f.manifestId, f.path))
+            PlannedFile(path = item.target, size = f.size, sha1 = f.sha1, ref = ref(appOfDepot[f.depotId] ?: appId, f.depotId, f.manifestId, f.path))
         }
         return DownloadPlan(key, SOURCE, label, planned)
     }

@@ -387,6 +387,7 @@ class SteamSession : Closeable {
                 manifests = d["manifests"].children.mapNotNull { m -> m["gid"].value?.toLongOrNull()?.let { (m.name ?: "") to it } }.toMap(),
                 osarch = config["osarch"].value?.takeIf { it.isNotBlank() },
                 sharedInstall = d["sharedinstall"].asBoolean(false),
+                fromApp = d["depotfromapp"].value?.toIntOrNull(),
                 dlcAppId = d["dlcappid"].value?.toIntOrNull(),
                 bytes = d["manifests"]["public"]["size"].value?.toLongOrNull() ?: 0,
             )

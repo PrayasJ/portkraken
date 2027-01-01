@@ -17,6 +17,7 @@ import io.github.prayasj.portkraken.core.download.SourceException
 import io.github.prayasj.portkraken.core.sources.GameUpdates
 import io.github.prayasj.portkraken.core.steam.DepotChoice
 import io.github.prayasj.portkraken.core.steam.SteamDepots
+import io.github.prayasj.portkraken.core.steam.SteamGrants
 import io.github.prayasj.portkraken.core.steam.SteamManifestFile
 import io.github.prayasj.portkraken.core.steam.SteamPlanner
 import kotlinx.coroutines.runBlocking
@@ -57,21 +58,29 @@ class SteamDownloads(private val account: SteamAccount) {
             is DepotChoice.NoBranch, is DepotChoice.NoDepots -> throw SteamException(SteamException.Reason.NO_DEPOTS)
             is DepotChoice.MissingDlc -> throw SteamException(SteamException.Reason.MISSING_DLC)
         }
-        val files = chosen.flatMap { (depot, manifestId) ->
-            val m = s.manifest(appId, depot.id, manifestId, branch)
+        // A port's catalog names its depots: it needs every one of them.
+        val got = SteamGrants.granted(appId, chosen, required = !depots.isNullOrEmpty()) { app, depot, manifestId ->
+            try {
+                s.manifest(app, depot.id, manifestId, branch)
+            } catch (e: SteamException) {
+                if (e.reason != SteamException.Reason.NOT_OWNED) throw e
+                null
+            }
+        } ?: throw SteamException(SteamException.Reason.NOT_OWNED)
+        val files = got.flatMap { (app, depot, manifestId, m) ->
             manifests[key(depot.id, manifestId)] = m
             m.files.filter { EDepotFileFlag.Directory !in it.flags }.map {
                 SteamManifestFile(depot.id, manifestId, it.fileName.replace('\\', '/'), it.totalSize, hex(it.fileHash).takeIf { h -> h.length == 40 && h.any { c -> c != '0' } })
             }
         }
         val installdir = dir ?: info.installdir ?: folder
-        val plan = SteamPlanner.plan(key, label, appId, files, pcFiles)
+        val plan = SteamPlanner.plan(key, label, appId, files, pcFiles, got.associate { it.depot.id to it.appId })
         val options = if (!choose) DownloadOptions() else {
             val (languages, dlc) = SteamDepots.options(info.depots, account.library.value)
             val names = if (dlc.isEmpty()) emptyMap() else s.appNames(dlc.keys.toList())
             DownloadOptions(languages, dlc.map { (id, bytes) -> DownloadPart("$id", names[id] ?: "DLC $id", bytes) }.sortedBy { it.name })
         }
-        Planned(plan, installdir, info.buildId, chosen.associate { it.first.id to it.second }, info.launchExe, options)
+        Planned(plan, installdir, info.buildId, got.associate { it.depot.id to it.manifest }, info.launchExe, options)
     }
 
     /** The files of a Workshop item, all of them. */

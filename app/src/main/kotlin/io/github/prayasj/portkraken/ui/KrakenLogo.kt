@@ -206,31 +206,4 @@ internal fun searching(t: Float): KrakenPose {
 }
 
 /** How long the opening animation takes, in seconds. */
-internal const val SPLASH_SECONDS = 2.5f
-
-private val Fall: Easing = CubicBezierEasing(0.5f, 0f, 0.9f, 0.6f)
-
-/**
- * The opening: it drops in, squashes, its arms unroll, the screen switches on and the face appears.
- * [t] in seconds since it began.
- */
-internal fun landing(t: Float): KrakenPose {
-    val falling = t < 0.4f
-    return KrakenPose(
-        dy = if (falling) -150f * (1 - Fall.transform(t / 0.4f)) else keys(t, 0.4f to 0f, 0.65f to -5f, 0.9f to 0f),
-        scaleX = if (falling) 1f else keys(t, 0.4f to 1.12f, 0.65f to 0.95f, 0.9f to 1.03f, 1.1f to 1f),
-        scaleY = if (falling) 1f else keys(t, 0.4f to 0.82f, 0.65f to 1.07f, 0.9f to 0.97f, 1.1f to 1f),
-        outerTurn = keys(t, 0.45f to 38f, 0.85f to -12f, 1.1f to 5f, 1.3f to 0f, 2.05f to 0f, 2.35f to 9f, 2.7f to -5f, 3f to 0f),
-        outerScale = keys(t, 0.45f to 0.12f, 0.85f to 1.1f, 1.1f to 0.98f, 1.3f to 1f),
-        innerTurn = keys(t, 0.55f to -20f, 0.95f to 9f, 1.2f to -4f, 1.4f to 0f, 2.1f to 0f, 2.45f to 9f, 2.8f to 0f),
-        innerScale = keys(t, 0.55f to 0.12f, 0.95f to 1.12f, 1.2f to 0.98f, 1.4f to 1f),
-        middle = keys(t, 0.5f to 0.1f, 0.9f to 1.15f, 1.15f to 1f),
-        screenX = keys(t, 1.2f to 0.7f, 1.35f to 1.02f, 1.55f to 1f),
-        screenY = keys(t, 1.2f to 0f, 1.35f to 0.08f, 1.55f to 1.06f, 1.7f to 1f),
-        flash = keys(t, 1.25f to 0f, 1.35f to 1f, 1.55f to 0.9f, 1.85f to 0f),
-        plus = keys(t, 1.7f to 0f, 1.9f to 1.35f, 2.05f to 1f),
-        plusTurn = keys(t, 1.7f to -90f, 1.9f to 10f, 2.05f to 0f),
-        button = keys(t, 1.8f to 0f, 2f to 1.35f, 2.15f to 1f),
-        mouth = keys(t, 2f to 0f, 2.2f to 1.2f, 2.3f to 1f),
-    )
-}
+internal const val SPLASH_SECONDS = 2.7f

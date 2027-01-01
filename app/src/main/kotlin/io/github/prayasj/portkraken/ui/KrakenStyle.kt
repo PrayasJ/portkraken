@@ -1,6 +1,8 @@
 package io.github.prayasj.portkraken.ui
 
 
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.material.icons.automirrored.filled.List
 import io.github.prayasj.portkraken.core.library.PcSort
 import io.github.prayasj.portkraken.core.catalog.PortSort
@@ -1244,7 +1246,7 @@ internal fun PhoneBar(current: PhoneTab, badge: Int, onPick: (PhoneTab) -> Unit)
     }
 }
 
-/** The opening: the kraken lands, wakes up and says its name. Any touch or button skips it ([onDone]). */
+/** The opening: the kraken rises out of the deep and says its name. Any touch or button skips it ([onDone]). */
 @Composable
 internal fun Splash(onDone: () -> Unit) {
     val p = LocalPalette.current
@@ -1261,23 +1263,24 @@ internal fun Splash(onDone: () -> Unit) {
     }
     val name = stringResource(R.string.app_name)
     Box(
-        Modifier.fillMaxSize().graphicsLayer { alpha = leaving.value }.background(p.night)
+        Modifier.fillMaxSize().graphicsLayer { alpha = leaving.value }
+            .background(Brush.verticalGradient(0.3f to p.night, 1f to p.surface))
             .clickable(remember { MutableInteractionSource() }, null, onClick = onDone),
         contentAlignment = Alignment.Center,
     ) {
+        Canvas(Modifier.fillMaxSize()) { deep(clock.value, p.secondary, p.accentText) }
         val size = if (isPortrait()) 210.dp else 280.dp
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Kraken(
                 size, p.accent, p.night,
-                Modifier.drawBehind {
-                    // A ring spreads from where it lands.
-                    val t = (clock.value - 0.4f) / 0.9f
-                    if (t in 0f..1f) {
-                        val e = 1 - (1 - t) * (1 - t) * (1 - t)
-                        drawCircle(p.accent, radius = this.size.width * (0.24f + 0.71f * e), alpha = 0.9f * (1 - e), style = Stroke(this.size.width / 14))
-                    }
+                Modifier.graphicsLayer {
+                    // Up from under the screen, a little past its place and back.
+                    val up = CubicBezierEasing(0.2f, 1.25f, 0.35f, 1f).transform(((clock.value - 0.2f) / 1.5f).coerceIn(0f, 1f))
+                    translationY = (1 - up) * 600.dp.toPx()
+                    scaleX = 0.6f + 0.4f * up
+                    scaleY = scaleX
                 },
-            ) { landing(clock.value) }
+            ) { KrakenPose(outerTurn = keys(clock.value % 0.9f, 0f to 0f, 0.45f to 3.5f, 0.9f to 0f)) }
             Spacer(Modifier.height(22.dp))
             Row(Modifier.semantics(mergeDescendants = true) { contentDescription = name }) {
                 name.forEachIndexed { i, letter ->
@@ -1286,13 +1289,37 @@ internal fun Splash(onDone: () -> Unit) {
                         style = MaterialTheme.typography.displaySmall.copy(fontSize = if (isPortrait()) 44.sp else 62.sp, lineHeight = 70.sp),
                         color = p.text,
                         modifier = Modifier.graphicsLayer {
-                            val v = keys(clock.value - 1.5f - i * 0.035f, 0f to 0f, 0.35f to 1f, easing = CubicBezierEasing(0.2f, 1.3f, 0.4f, 1f))
+                            val v = keys(clock.value - 1.5f - i * 0.045f, 0f to 0f, 0.35f to 1f, easing = CubicBezierEasing(0.2f, 1.3f, 0.4f, 1f))
                             alpha = v.coerceIn(0f, 1f)
-                            translationY = (1 - v) * 44.dp.toPx()
+                            translationY = (1 - v) * 16.dp.toPx()
                         },
                     )
                 }
             }
+        }
+    }
+}
+
+/** The water under the opening: three slow swells at the foot of the screen and bubbles going up. */
+private fun DrawScope.deep(t: Float, water: Color, bubble: Color) {
+    val top = size.height * 0.66f
+    val band = size.height - top
+    // Each swell is a huge rounded square turning; only its upper edge is on screen.
+    listOf(0f to 7f, 0.14f to 10f, 0.32f to 13f).forEach { (drop, seconds) ->
+        val side = maxOf(size.width * 2.2f, band * 2.2f)
+        val centre = Offset(size.width / 2, top + band * drop + side / 2)
+        rotate(t / seconds * 360f, centre) {
+            drawRoundRect(water.copy(alpha = 0.3f), centre - Offset(side / 2, side / 2), Size(side, side), CornerRadius(side * 0.43f))
+        }
+    }
+    repeat(18) { i ->
+        val age = t - (i * 13 % 20) / 10f
+        if (age >= 0f) {
+            val v = (age % 2.4f) / 2.4f
+            val rise = v * v
+            val radius = (6 + i * 7 % 14).dp.toPx() / 2 * (1 + 0.4f * rise)
+            val at = Offset(size.width * (i * 53 % 100) / 100f, size.height - rise * size.height * 0.9f)
+            drawCircle(bubble.copy(alpha = 0.8f * (1 - rise)), radius, at, style = Stroke(1.5.dp.toPx()))
         }
     }
 }

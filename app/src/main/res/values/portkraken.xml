@@ -362,6 +362,16 @@
     <string name="pc_no_title">PC games can\u2019t run on this device</string>
     <string name="pc_no_android">They need Android 12 or later. Your games are still listed here, with their store pages.</string>
     <string name="pc_old_chip">PC games haven\’t been tried on this graphics chip. Older and lighter games have the best chance.</string>
+    <string name="count_title">Count this install?</string>
+    <string name="count_text">It tells us which devices PortKraken runs on: a random number, the app’s version, your device’s model, graphics chip and Android version, and the country. No name, account or IP address is kept. You can change this in Settings.</string>
+    <string name="count_yes">Count me</string>
+    <string name="count_no">No thanks</string>
+    <string name="settings_count">Count this install</string>
+    <string name="settings_count_help">Device, chip, version and country</string>
+    <string name="shs_share">Share how it ran</string>
+    <string name="shs_shared">Shared, thank you</string>
+    <string name="shs_share_help">Sends this game’s picture settings, speed, heat and play time with your device’s model and graphics chip. Nothing says who you are.</string>
+    <string name="shs_share_failed">Couldn’t send it. Try again later.</string>
     <string name="pc_own_driver">On this graphics chip only some PC games run, mostly old 2D ones. None have been tried.</string>
     <string name="pc_no_chip">They need a 64-bit device whose graphics chip can be read. Your games are still listed here, with their store pages.</string>
     <string name="pc_starting">Starting…</string>

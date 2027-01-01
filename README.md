@@ -23,7 +23,7 @@ Many console and PC games have been rebuilt to run natively on Android, but each
 
 Games without a port can be installed from the same accounts and run on a built-in Windows engine.
 
-PortKraken works with touch and with a controller, on phones, tablets and handhelds. It has no ads, no account of its own and no usage tracking.
+PortKraken works with touch and with a controller, on phones, tablets and handhelds. It has no ads and no account of its own, and counts installs only if you agree.
 
 ## Features
 
@@ -142,7 +142,8 @@ PortKraken tells you when a new version is available. Google Play Protect may sh
 - **Sign-in:** GOG and Epic Games open their own sign-in pages. Steam uses a QR code, or your password with approval in the Steam app; the password is sent only to Steam and never stored.
 - **Access:** the tokens the stores issue are encrypted and stay on your device.
 - **Installs:** the SHA-256 checksum and signature of each port are checked before it is installed.
-- **Tracking:** none. Ratings and compatibility reports are sent only when you submit them.
+- **Counting:** if you agree when asked, the app sends a random number, its version, your device's model, graphics chip and Android version; the server adds the country and keeps no IP address. You can turn it off in Settings.
+- **Reports:** ratings and how a game ran are sent only when you press the button for it. See [`stats/`](stats).
 - **Windows helpers:** the few small programs that run Steam beside a game and drive cheats are not in the app, because some virus scanners flag them. They are built from [`tools/`](tools), downloaded from this repository's releases when first needed, and only the exact expected files are used.
 
 Epic Games has no official way for third-party apps to access a library. PortKraken uses the same method as [Legendary](https://github.com/derrod/legendary) and [Heroic](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher), which Epic could change at any time.

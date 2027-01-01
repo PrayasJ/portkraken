@@ -19,6 +19,9 @@ android {
         versionCode = buildNumber ?: 1
         versionName = releaseVersion ?: if (buildNumber != null) "1.0.0-nightly.$buildNumber" else "1.0.0"
 
+        // The server in stats/; a build without one counts and sends nothing.
+        buildConfigField("String", "STATS_URL", "\"${providers.gradleProperty("portkraken.statsUrl").getOrElse("")}\"")
+
         buildConfigField(
             "String",
             "CATALOG_URL",

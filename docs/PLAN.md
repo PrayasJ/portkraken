@@ -23,6 +23,8 @@ Fixes and features are batched; nothing is published until the maintainer says s
 - **Engine release** with `rest-in-waiting-loops.patch`.
 
 - **Android ending a game's processes**: notice it and tell the player how to lift the child-process limit.
+- **Install counts and play reports.** Written: `stats/` (a Cloudflare Worker) and the app side. Still to do:
+  deploy it, set `portkraken.statsUrl`, try it from a device; then show others' frame rates in the app.
 - **Other devices.** All are let in as untried: Adreno 6xx on the engine's driver; Adreno 5xx, Mali, PowerVR
   and Xclipse on the phone's own, with an older DXVK (DXVK-Sarek) or Wine's own translation (Xclipse keeps DXVK), and on Mali and PowerVR a
   layer that unpacks PC textures.

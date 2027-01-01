@@ -383,6 +383,8 @@ private fun ThisDevice() {
     val free by prefs.freeGameNotifications.collectAsStateWithLifecycle()
     val home by prefs.frontendMode.collectAsStateWithLifecycle()
     val second by prefs.secondScreen.collectAsStateWithLifecycle()
+    val stats = (context.applicationContext as io.github.prayasj.portkraken.PortKrakenApplication).stats
+    val counted by stats.counted.collectAsStateWithLifecycle()
     // Only where there is another screen to use.
     val two = remember(context) { context.getSystemService(DisplayManager::class.java).displays.size > 1 }
     Part(3, stringResource(R.string.settings_section_device)) {
@@ -395,6 +397,7 @@ private fun ThisDevice() {
                 // Android asks which app is the home screen, both ways.
                 context.startSafely(Intent(Settings.ACTION_HOME_SETTINGS))
             })
+            if (stats.there) add(Switch(StarIcon, R.string.settings_count, R.string.settings_count_help, counted == true, stats::count))
             if (two) add(Switch(ScreensIcon, R.string.settings_second_short, R.string.settings_second_tile, second, prefs::setSecondScreen))
         }) }
     }

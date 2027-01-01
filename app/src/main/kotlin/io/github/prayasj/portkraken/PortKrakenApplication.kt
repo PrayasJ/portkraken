@@ -111,6 +111,7 @@ open class PortKrakenApplication : Application(), SingletonImageLoader.Factory {
     val pcSaves by lazy { io.github.prayasj.portkraken.sources.PcSaveCopies(this) }
     val pcMover by lazy { io.github.prayasj.portkraken.sources.PcMover(this) }
     val pcMods by lazy { io.github.prayasj.portkraken.mods.PcModShelf(this) }
+    val stats by lazy { io.github.prayasj.portkraken.sources.AppStats(this) }
     val sharedSettings by lazy { io.github.prayasj.portkraken.sources.SharedSettings(this) }
     val ownCheats by lazy { io.github.prayasj.portkraken.cheats.OwnCheats(this) }
     val freeGames by lazy { io.github.prayasj.portkraken.sources.FreeGames(this) }
@@ -137,6 +138,7 @@ open class PortKrakenApplication : Application(), SingletonImageLoader.Factory {
             return
         }
         UpdateCheckWorker.schedule(this)
+        stats.ping()
         io.github.prayasj.portkraken.data.AppLanguage.forgetChoice(this)
         // A port installed for the first time: is its ROM on the player's RomM?
         installManager.onFirstInstall = { portId ->

@@ -1,5 +1,12 @@
 package io.github.prayasj.portkraken.ui
 
+import kotlinx.coroutines.launch
+import io.github.prayasj.portkraken.core.stats.StatsReport
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import android.widget.Toast
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +40,11 @@ internal fun SharedSettingsPart(game: PcGame, choices: PcChoices) {
     val found by produceState<SharedPcSetting?>(null, game.key) { app.sharedSettings.refresh(); value = app.sharedSettings.found(game) }
     val page by produceState<Uri?>(null, game.key, choices) { value = app.sharedSettings.page(game) }
     val one = found
-    if (one == null && page == null) return
+    // With a server of our own, one press sends it; without one, the player files it on GitHub.
+    val report by produceState<StatsReport?>(null, game.key, choices) { value = app.stats.report(game) }
+    val scope = rememberCoroutineScope()
+    var sent by remember(game.key) { mutableStateOf(false) }
+    if (one == null && page == null && report == null) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.shs_title), style = MaterialTheme.typography.titleMedium, color = p.text)
         if (one != null) {
@@ -47,7 +58,22 @@ internal fun SharedSettingsPart(game: PcGame, choices: PcChoices) {
             Text(stringResource(if (on && SharedPcSettings.untouched(choices)) R.string.shs_used else R.string.shs_not_used, told, one.gpu), style = MaterialTheme.typography.bodySmall, color = p.muted)
             OutlinedButton(onClick = { app.sharedSettings.use(game, !on) }, modifier = Modifier.focusRing()) { Text(stringResource(if (on) R.string.shs_stop else R.string.shs_use)) }
         }
-        page?.let { url ->
+        report?.let { ready ->
+            Text(stringResource(R.string.shs_share_help), style = MaterialTheme.typography.bodySmall, color = p.muted)
+            OutlinedButton(
+                onClick = {
+                    sent = true
+                    scope.launch {
+                        if (!app.stats.send(ready)) {
+                            sent = false
+                            Toast.makeText(context, R.string.shs_share_failed, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                },
+                enabled = !sent, modifier = Modifier.focusRing(),
+            ) { Text(stringResource(if (sent) R.string.shs_shared else R.string.shs_share)) }
+        }
+        page?.takeIf { !app.stats.there }?.let { url ->
             Text(stringResource(R.string.shs_send_help), style = MaterialTheme.typography.bodySmall, color = p.muted)
             OutlinedButton(onClick = { context.startSafely(Intent(Intent.ACTION_VIEW, url)) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.shs_send)) }
         }

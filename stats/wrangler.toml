@@ -1,0 +1,8 @@
+name = "portkraken-stats"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "portkraken-stats"
+database_id = "d9ca2bfa-cd09-4899-9baf-a2a8545f2307"

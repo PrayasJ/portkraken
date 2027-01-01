@@ -50,7 +50,7 @@ class SharedSettings(private val app: PortKrakenApplication) {
     }
 
     /** By its own store's number, and the one it has on Steam. */
-    private fun ids(game: PcGame): List<String> = listOfNotNull(game.key, app.gameInfos.infos.value[game.key]?.steam?.takeIf { it != 0 }?.let { "steam:$it" })
+    internal fun ids(game: PcGame): List<String> = listOfNotNull(game.key, app.gameInfos.infos.value[game.key]?.steam?.takeIf { it != 0 }?.let { "steam:$it" })
 
     suspend fun found(game: PcGame): SharedPcSetting? = withContext(Dispatchers.IO) {
         SharedPcSettings.chip(DeviceGpu.renderer(app))?.let { SharedPcSettings.best(_all.value, ids(game), it) }

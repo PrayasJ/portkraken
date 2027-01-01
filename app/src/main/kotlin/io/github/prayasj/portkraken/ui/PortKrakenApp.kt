@@ -210,6 +210,7 @@ fun PortKrakenApp(
                     UpdateBanner(Modifier.align(Alignment.BottomCenter))
                     WelcomeDialog(showWelcome && !covered) { showWelcome = false }
                     WhatsNewOnUpdate(showWhatsNew && !covered) { showWhatsNew = false }
+                    CountMeDialog(!showWelcome && !showWhatsNew && !covered)
                     if (!covered) NotificationPermissionRequest()
                 }
                 if (settings) SettingsDialog(remember(ready) { ready?.let { r -> (r.items).map { it.port } }.orEmpty() }, onDismiss = { settings = false })

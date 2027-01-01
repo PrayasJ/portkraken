@@ -74,15 +74,16 @@ data class StylePalette(
     val onInstalled: Color = Color(0xFF00210E),
 )
 
+// Neon purple on black, soft corners.
 private val ConsoleDark = StylePalette(
-    accent = Color(0xFF7A55E6), onAccent = Color.White, night = Color.Black,
-    secondary = Color(0xFF4B3A86), text = Color(0xFFF5F2FF), muted = Color(0xFFB6AECB), corner = 14.dp,
-    ink = Color(0xFFF5F2FF), onSecondary = Color(0xFFF5F2FF), inkOnAccent = Color.White,
-    surface = Color(0xFF1A1724), raised = Color(0xFF2F2945), rail = Color(0xFF110F19),
-    accentEdge = Color(0xFF4A2DA3), raisedEdge = Color(0xFF1D182C),
-    railKey = Color(0xFF2F2945), railEdge = Color(0xFF1D182C),
-    alert = Color(0xFFFF6B78), onAlert = Color(0xFF2B0006), scrim = Color.Black.copy(alpha = 0.76f),
-    accentText = Color(0xFFB7A1FF),
+    accent = Color(0xFFA020FF), onAccent = Color.White, night = Color.Black,
+    secondary = Color(0xFF5B0FA8), text = Color(0xFFF3EFFF), muted = Color(0xFF9D8BC0), corner = 16.dp,
+    ink = Color(0xFFF3EFFF), onSecondary = Color.White, inkOnAccent = Color.White,
+    surface = Color(0xFF0E081D), raised = Color(0xFF1D0F3E), rail = Color(0xFF07040D),
+    accentEdge = Color(0xFF5B0FA8), raisedEdge = Color(0xFF0E081D),
+    railKey = Color(0xFF1D0F3E), railEdge = Color(0xFF0E081D),
+    alert = Color(0xFFFF3D81), onAlert = Color.White, scrim = Color.Black.copy(alpha = 0.76f),
+    accentText = Color(0xFFD28BFF),
 )
 
 private val ConsoleLight = StylePalette(

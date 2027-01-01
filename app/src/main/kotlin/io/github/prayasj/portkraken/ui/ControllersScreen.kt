@@ -97,7 +97,11 @@ internal fun ControllersScreen(onDismiss: () -> Unit) {
             ) {
                 ArtBanner(stringResource(R.string.pads_title), TuneIcon, Modifier.bleed(16.dp), onBack = onDismiss)
                 Text(stringResource(R.string.pads_help), style = MaterialTheme.typography.bodyMedium, color = p.muted)
-                if (pads.isEmpty()) NothingHere(stringResource(R.string.pads_none))
+                // With none connected there is still the drawing to look at.
+                if (pads.isEmpty()) {
+                    DrawnPad({ false })
+                    Text(stringResource(R.string.pads_none), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                }
                 pads.forEachIndexed { n, pad ->
                     KrakenPanel(Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -143,27 +147,12 @@ internal fun ControllersScreen(onDismiss: () -> Unit) {
 private fun shake(pad: InputDevice) =
     pad.vibratorManager.vibrate(CombinedVibration.createParallel(VibrationEffect.createOneShot(350, VibrationEffect.DEFAULT_AMPLITUDE)))
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Pressed(held: Held) {
-    val p = LocalPalette.current
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        KEYS.values.forEach { name ->
-            val on = name in held.buttons || name == "LT" && held.triggers.x > 0.1f || name == "RT" && held.triggers.y > 0.1f ||
-                name == "\u2190" && held.cross.x < -0.5f || name == "\u2192" && held.cross.x > 0.5f || name == "\u2191" && held.cross.y < -0.5f || name == "\u2193" && held.cross.y > 0.5f
-            Tag(name, color = if (on) p.accent else p.raised, textColor = if (on) p.onAccent else p.text)
-        }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) { Stick(held.left); Stick(held.right) }
-}
-
-@Composable
-private fun Stick(at: Offset) {
-    val p = LocalPalette.current
-    Canvas(Modifier.size(72.dp)) {
-        drawCircle(p.raised)
-        drawCircle(if (at.getDistance() > 0.15f) p.accent else p.muted, radius = size.width * 0.16f, center = center + at * (size.width * 0.34f))
-    }
+    DrawnPad({ name ->
+        name in held.buttons || name == "LT" && held.triggers.x > 0.1f || name == "RT" && held.triggers.y > 0.1f ||
+            name == "\u2190" && held.cross.x < -0.5f || name == "\u2192" && held.cross.x > 0.5f || name == "\u2191" && held.cross.y < -0.5f || name == "\u2193" && held.cross.y > 0.5f
+    }, held.left, held.right)
 }
 
 private val KEYS = linkedMapOf(

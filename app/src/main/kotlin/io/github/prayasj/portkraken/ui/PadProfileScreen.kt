@@ -59,6 +59,7 @@ internal fun PadProfileScreen(title: String, profile: PadProfile, onChange: (Pad
                     PickChip(stringResource(R.string.pcs_pad_plain), profile == PadProfile(), reveal = false) { onChange(PadProfile()) }
                     PickChip(stringResource(R.string.pcs_pad_keyboard), profile == PadProfile.KEYBOARD, reveal = false) { onChange(PadProfile.KEYBOARD) }
                 }
+                DrawnPad({ false })
                 KrakenPanel(Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.ppr_buttons), style = MaterialTheme.typography.titleMedium, color = p.text)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -388,19 +388,10 @@ private fun InstallError.needsUninstall() = this == InstallError.Downgrade || th
 
 @Composable
 internal fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(text) },
-        // The safe choice is the confirm slot, so a stray press of A does not go ahead.
-        confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onConfirm, modifier = Modifier.focusRing()) {
-                Text(confirm, color = MaterialTheme.colorScheme.error)
-            }
-        },
+    ArtDialog(
+        onDismiss, title, text,
+        keep = { TextButton(onClick = onDismiss, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) } },
+        go = { TextButton(onClick = onConfirm, modifier = Modifier.focusRing()) { Text(confirm) } },
     )
 }
 

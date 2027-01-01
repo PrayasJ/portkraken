@@ -87,9 +87,11 @@ fun PortDetailScreen(item: PortItem, onBack: () -> Unit) {
         val context = LocalContext.current
         val text = stringResource(R.string.share_port_text, port.name, sharePortUrl(port))
         val title = stringResource(R.string.share_port)
-        KrakenPortPage(item, favorite, onBack, onFavorite = { prefs.toggleFavorite(port.id) }) {
-            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, port.name).putExtra(Intent.EXTRA_TEXT, text)
-            runCatching { context.startActivity(Intent.createChooser(send, title)) }
+        androidx.compose.runtime.CompositionLocalProvider(LocalConfirmArt provides port) {
+            KrakenPortPage(item, favorite, onBack, onFavorite = { prefs.toggleFavorite(port.id) }) {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, port.name).putExtra(Intent.EXTRA_TEXT, text)
+                runCatching { context.startActivity(Intent.createChooser(send, title)) }
+            }
         }
         return
     }

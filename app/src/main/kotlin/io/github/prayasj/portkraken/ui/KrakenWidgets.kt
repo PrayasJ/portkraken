@@ -1,5 +1,8 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextOverflow
@@ -335,6 +338,33 @@ internal fun AlertDialog(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     CompositionLocalProvider(LocalTextKey provides KeyKind.PRIMARY, content = confirmButton)
                     dismissButton?.let { CompositionLocalProvider(LocalTextKey provides KeyKind.SECONDARY, content = it) }
+                }
+            }
+        }
+    }
+}
+
+/** The game a confirmation is about, when its screen has one: the dialog shows its art. */
+internal val LocalConfirmArt = staticCompositionLocalOf<io.github.prayasj.portkraken.core.catalog.Port?> { null }
+
+/** A confirmation: the game's art, the question, and two keys side by side. [keep] comes first, so a stray press stays safe. */
+@Composable
+internal fun ArtDialog(onDismissRequest: () -> Unit, title: String, text: String, keep: @Composable () -> Unit, go: @Composable () -> Unit) {
+    val p = LocalPalette.current
+    val art = LocalConfirmArt.current
+    Dialog(onDismissRequest, DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(
+            Modifier.padding(18.dp).popIn().widthIn(max = 340.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
+                .background(p.surface).border(1.dp, p.raisedEdge, RoundedCornerShape(24.dp)).verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (art != null) PortBackdrop(art, Modifier.fillMaxWidth().height(140.dp))
+            Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(title, style = MaterialTheme.typography.titleLarge, color = p.text, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text(text, style = MaterialTheme.typography.bodyMedium, color = p.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.weight(1f), propagateMinConstraints = true) { CompositionLocalProvider(LocalTextKey provides KeyKind.SECONDARY, content = keep) }
+                    Box(Modifier.weight(1f), propagateMinConstraints = true) { CompositionLocalProvider(LocalTextKey provides KeyKind.PRIMARY, content = go) }
                 }
             }
         }

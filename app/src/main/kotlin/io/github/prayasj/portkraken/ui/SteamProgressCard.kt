@@ -56,10 +56,12 @@ import java.util.Date
 
 private val IconShape = RoundedCornerShape(10.dp)
 
-/** Playtime and achievements of a game from the player's Steam account. Nothing until Steam answered. */
+/**
+ * Playtime and achievements of a game from the player's Steam account, as the last line of the Play
+ * tab's list ([divided] when there are lines over it). Nothing until Steam answered.
+ */
 @Composable
-internal fun SteamProgressCard(game: PcGame) {
-    val p = LocalPalette.current
+internal fun SteamProgressCard(game: PcGame, divided: Boolean) {
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as PortKrakenApplication }
     val id = game.id.toIntOrNull() ?: return
@@ -78,35 +80,16 @@ internal fun SteamProgressCard(game: PcGame) {
     val progress = all[id] ?: return
     if ((progress.minutes ?: 0) == 0 && progress.achievements.isEmpty()) return
     var open by remember(id) { mutableStateOf(false) }
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
     val any = progress.achievements.isNotEmpty()
-    Column(
-        Modifier.fillMaxWidth().widthIn(max = 900.dp).consoleRing(focused, p.corner).clip(CardShape).background(p.surface)
-            .then(if (any) Modifier.clickable(interaction, null, onClickLabel = stringResource(R.string.pcg_achievements_all), role = Role.Button) { open = true } else Modifier)
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(stringResource(R.string.pcg_progress), style = MaterialTheme.typography.titleLarge, color = p.text)
-                Text(
-                    listOfNotNull(
-                        progress.minutes?.takeIf { it > 0 }?.let { playedText(it) },
-                        if (any) stringResource(R.string.pcg_achievements_count, progress.unlocked, progress.achievements.size) else null,
-                    ).joinToString(" \u2022 "),
-                    style = MaterialTheme.typography.bodyMedium, color = p.muted,
-                )
-            }
-            if (any) Chevron()
-        }
-        if (any) {
-            Bar(progress)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                progress.shown.take(if (isPortrait()) 5 else 10).forEach { Picture(it, 48) }
-            }
-        }
-    }
+    if (divided) RowDivider()
+    PageRow(
+        MingIcons.Trophy, stringResource(if (any) R.string.gp_achievements else R.string.pcg_progress),
+        listOfNotNull(
+            progress.minutes?.takeIf { it > 0 }?.let { playedText(it) },
+            if (any) stringResource(R.string.pcg_achievements_count, progress.unlocked, progress.achievements.size) else null,
+        ).joinToString(" \u2022 "),
+        onClick = if (any) { { open = true } } else null,
+    )
     if (open) Achievements(game.title, progress) { open = false }
 }
 
@@ -137,14 +120,6 @@ internal fun StorePlayedCard(game: PcGame) {
 @Composable
 private fun playedText(minutes: Int): String =
     if (minutes < 60) stringResource(R.string.pcg_played_minutes, minutes) else stringResource(R.string.pcg_played_hours, minutes / 60f)
-
-@Composable
-private fun Bar(progress: SteamProgress) {
-    val p = LocalPalette.current
-    Box(Modifier.fillMaxWidth().height(8.dp).clip(ChipShape).background(p.raised)) {
-        Box(Modifier.fillMaxWidth(progress.unlocked.toFloat() / progress.achievements.size).fillMaxHeight().background(p.accent, ChipShape))
-    }
-}
 
 @Composable
 private fun Picture(one: SteamAchievement, size: Int) {

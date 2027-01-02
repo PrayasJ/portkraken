@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The game pages and the shared loading, empty and error states. -->
+<resources>
+    <string name="gp_files_sub">From your library or by hand</string>
+    <string name="gp_saves_sub">Copies, restore</string>
+    <string name="gp_cloud_sub">Cloud and copies</string>
+    <string name="gp_reports_sub">How it runs</string>
+    <string name="gp_rating_sub">Rate this version</string>
+    <string name="gp_pictures">Pictures</string>
+    <string name="gp_repo">Open its page</string>
+    <string name="gp_repo_sub">Repository</string>
+    <string name="gp_link">Already installed</string>
+    <string name="gp_warn">PortKraken doesn\’t include any games. You need your own copy.</string>
+    <string name="gp_settings_sub">Picture, fixes</string>
+    <string name="gp_controller">Controller</string>
+    <string name="gp_controller_sub">Buttons, aim</string>
+    <string name="gp_cheats_sub">Wand and yours</string>
+    <string name="gp_achievements">Achievements</string>
+    <string name="gp_about">About</string>
+    <string name="gp_about_sub">Trailer, facts</string>
+    <string name="gp_howran">How it ran</string>
+    <string name="gp_delete_title">Delete %1$s?</string>
+    <string name="gp_empty_title">Nothing here yet</string>
+    <string name="gp_empty_text">Connect a store or add a game to fill your library.</string>
+    <string name="gp_connect">Connect a store</string>
+    <string name="gp_loading">Loading your games</string>
+    <string name="gp_error">Couldn\’t load your library</string>
+    <string name="gp_diagnostics">Diagnostics</string>
+</resources>

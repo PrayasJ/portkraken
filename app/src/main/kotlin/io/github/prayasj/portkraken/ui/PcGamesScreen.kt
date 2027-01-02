@@ -212,24 +212,26 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
             }
         }
         if (games.isEmpty()) item(key = "none", span = { GridItemSpan(maxLineSpan) }) {
-            Column(Modifier.fillMaxWidth().padding(top = 60.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                val w = work
-                when {
-                    stores.isEmpty() && games.isEmpty() -> {
-                        Text(stringResource(R.string.pc_connect), style = MaterialTheme.typography.bodyLarge, color = p.muted)
-                        Button(onClick = LocalOpenAccounts.current, modifier = Modifier.focusRing()) { Text(stringResource(R.string.accounts_title)) }
-                    }
-                    w != null && !w.failed -> KrakenBusy(stringResource(R.string.pc_looking, w.done, w.total))
-                    ready == null -> KrakenBusy(stringResource(R.string.one_moment))
-                    w == null -> Text(stringResource(R.string.pc_none), style = MaterialTheme.typography.bodyLarge, color = p.muted)
+            val w = work
+            val openAccounts = LocalOpenAccounts.current
+            val modifier = Modifier.fillMaxWidth().padding(top = 30.dp)
+            when {
+                stores.isEmpty() && games.isEmpty() -> KrakenState(KrakenMood.SLEEP, stringResource(R.string.gp_empty_title), stringResource(R.string.pc_connect), modifier, scroll = false) {
+                    OutlinedButton(onClick = { adding = true }, modifier = Modifier.weight(1f).focusRing()) { Text(stringResource(R.string.own_add), maxLines = 1) }
+                    Button(onClick = openAccounts, modifier = Modifier.weight(1f).focusRing()) { Text(stringResource(R.string.gp_connect), maxLines = 1) }
                 }
+                w != null && !w.failed -> KrakenState(KrakenMood.WAVE, stringResource(R.string.gp_loading), stringResource(R.string.pc_looking, w.done, w.total), modifier, scroll = false)
+                ready == null -> KrakenState(KrakenMood.WAVE, stringResource(R.string.gp_loading), stringResource(R.string.one_moment), modifier, scroll = false)
+                w == null -> KrakenState(KrakenMood.SLEEP, stringResource(R.string.gp_empty_title), stringResource(R.string.pc_none), modifier, scroll = false)
             }
         }
         if (games.isNotEmpty() && shown.isEmpty()) item(key = "nothing", span = { GridItemSpan(maxLineSpan) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.pc_no_match), style = MaterialTheme.typography.bodyLarge, color = p.muted)
-                if (filter.count > 0) OutlinedButton(onClick = { change(PcFilter(sort = filter.sort)) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.pcf_clear)) }
-            }
+            KrakenState(
+                KrakenMood.SLEEP, stringResource(R.string.gp_empty_title), stringResource(R.string.pc_no_match), Modifier.fillMaxWidth(), scroll = false,
+                actions = if (filter.count > 0) {
+                    { Button(onClick = { change(PcFilter(sort = filter.sort)) }, modifier = Modifier.weight(1f).focusRing()) { Text(stringResource(R.string.pcf_clear)) } }
+                } else null,
+            )
         }
         if (free.isNotEmpty() && filter == PcFilter(sort = filter.sort) && query.isBlank()) item(key = "free", span = { GridItemSpan(maxLineSpan) }) { FreeGamesRow(free) }
         // Goes on with a game in one press; only over the whole list.

@@ -114,12 +114,14 @@ fun PortKrakenApp(
             PhoneTab.DOWNLOADS -> route = DOWNLOADS
             PhoneTab.GAMES -> {
                 route = null
+                back = null
                 section = AppSection.PORTS
             }
         }
     }
     var toRestore by remember { mutableStateOf<List<io.github.prayasj.portkraken.core.library.InstalledPort>?>(null) }
     CompositionLocalProvider(
+        LocalPickTab provides pickTab,
         LocalOpenAccounts provides { accounts = true },
         LocalOpenPc provides {
             route = null
@@ -146,13 +148,9 @@ fun PortKrakenApp(
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(Modifier.fillMaxSize()) {
                 if (accounts) {
-                    // Opened over a tab's screen, the tabs stay within reach; over a port's page they don't.
-                    val items = ready?.items.orEmpty()
-                    val dialog = @Composable { GameSourcesDialog(onDismiss = { accounts = false }) }
-                    if (settings || items.none { it.port.id == route }) {
-                        val tab = if (settings) PhoneTab.SETTINGS else if (route == DOWNLOADS || route == STORAGE) PhoneTab.DOWNLOADS else PhoneTab.GAMES
-                        WithPageNav(tab, items, pickTab, dialog)
-                    } else dialog()
+                    // Opened over a tab's screen or a port's page, the tabs stay within reach.
+                    val tab = if (settings) PhoneTab.SETTINGS else if (route == DOWNLOADS || route == STORAGE) PhoneTab.DOWNLOADS else PhoneTab.GAMES
+                    WithPageNav(tab, ready?.items.orEmpty(), pickTab) { GameSourcesDialog(onDismiss = { accounts = false }) }
                 }
                 if (route == DIAGNOSTICS) {
                     BackHandler { route = null }
@@ -167,7 +165,9 @@ fun PortKrakenApp(
                 }
                 if (selected != null && !settings) {
                     BackHandler { leave() }
-                    PortDetailScreen(item = selected, onBack = leave)
+                    PhoneFrame(isConsole, PhoneTab.GAMES, ready?.items.orEmpty().map { it.port }, pickTab, screen = route) {
+                        PortDetailScreen(item = selected, onBack = leave)
+                    }
                 } else PhoneFrame(
                     // Library, Activity and Settings: a bar along the bottom, or at the side when held across.
                     shown = isConsole,
@@ -176,7 +176,7 @@ fun PortKrakenApp(
                         route == DOWNLOADS || route == STORAGE -> PhoneTab.DOWNLOADS
                         else -> PhoneTab.GAMES
                     },
-                    items = ready?.items.orEmpty(),
+                    ports = ready?.items.orEmpty().map { it.port },
                     onPick = pickTab,
                     screen = if (settings) "settings" else route ?: section,
                 ) {
@@ -262,12 +262,12 @@ private fun WithPageNav(current: PhoneTab, items: List<PortItem>, pick: (PhoneTa
 
 /** [content] with the phone's bar under it, when it is [shown]. */
 @Composable
-private fun PhoneFrame(shown: Boolean, current: PhoneTab, items: List<PortItem>, onPick: (PhoneTab) -> Unit, screen: Any?, content: @Composable BoxScope.() -> Unit) {
+internal fun PhoneFrame(shown: Boolean, current: PhoneTab, ports: List<io.github.prayasj.portkraken.core.catalog.Port>, onPick: (PhoneTab) -> Unit, screen: Any?, content: @Composable BoxScope.() -> Unit) {
     val upright = !isPortrait()
     val bar: @Composable () -> Unit = {
         val installs = rememberInstallManager()
         val revision by installs.revision.collectAsStateWithLifecycle()
-        val updates = remember(items, revision) { installs.pendingUpdates(items.map { it.port }).size }
+        val updates = remember(ports, revision) { installs.pendingUpdates(ports).size }
         PhoneBar(current, updates, upright, onPick)
     }
     // The bar already keeps clear of the system's on its side: the screen beside it must not do it again.

@@ -34,10 +34,10 @@ import io.github.prayasj.portkraken.data.AndroidDevice
 import io.github.prayasj.portkraken.ui.theme.LocalPalette
 
 /** One section of a port's page: a titled block, or a tab in the styles that use tabs. */
-internal class PortTab(val title: String, val group: PortGroup = PortGroup.OVERVIEW, val content: @Composable () -> Unit)
+internal class PortTab(val title: String, val group: PortGroup, val content: @Composable () -> Unit)
 
-/** The tabs of the Console page, which gather those sections. */
-internal enum class PortGroup { OVERVIEW, FILES, MODS, SAVES, CONTROLS, VERSIONS, REPORTS, IMAGES }
+/** The lines of the Console page's tabs, which gather those sections. */
+internal enum class PortGroup { GAMES, FILES, MODS, SAVES, CONTROLS, VERSIONS, REQUIREMENTS, REPORTS, RATING, PROBLEM, IMAGES }
 
 /** The architectures of this device, to pick the APK of a release that publishes one per ABI. */
 @Composable
@@ -57,7 +57,7 @@ internal fun portTabs(item: PortItem, galleryHeight: Dp): List<PortTab> {
     val installed = remember(port, revision) { manager.installedFork(port) != null }
     return buildList {
         // A collection's games come first: each has its own files and reports.
-        if (port.isCollection) add(PortTab(stringResource(R.string.section_games)) { CollectionGamesSection(port) })
+        if (port.isCollection) add(PortTab(stringResource(R.string.section_games), PortGroup.GAMES) { CollectionGamesSection(port) })
         if (screenshots.isNotEmpty()) {
             add(PortTab(stringResource(R.string.section_gallery), PortGroup.IMAGES) { ScreenshotRow(screenshots, port.game, height = galleryHeight) })
         }
@@ -70,7 +70,7 @@ internal fun portTabs(item: PortItem, galleryHeight: Dp): List<PortTab> {
         if (game && (installed || !hasMods[port.id].isNullOrEmpty())) add(PortTab(stringResource(R.string.section_mods), PortGroup.MODS) { ModsSection(port) })
         if (game) add(PortTab(stringResource(R.string.section_controls), PortGroup.CONTROLS) { ControlsSection(port) })
         add(
-            PortTab(stringResource(R.string.section_requirements)) {
+            PortTab(stringResource(R.string.section_requirements), PortGroup.REQUIREMENTS) {
                 // With one APK per ABI, the requirements name them all, not only the port's own.
                 val published = fork.release?.takeIf { it.variants.isNotEmpty() }
                     ?.let(AbiChoice::supportedAbis)
@@ -91,9 +91,9 @@ internal fun portTabs(item: PortItem, galleryHeight: Dp): List<PortTab> {
             // Only in a collection: its reports there are the ones to show.
             if (port.collections.isNotEmpty()) add(PortTab(stringResource(R.string.section_reports), PortGroup.REPORTS) { CollectionReports(port) })
         } else {
-            if (!port.own) add(PortTab(stringResource(R.string.section_rating)) { RatingSection(item, fork) })
+            if (!port.own) add(PortTab(stringResource(R.string.section_rating), PortGroup.RATING) { RatingSection(item, fork) })
             // The shared reports don't know this port; its author's page does.
-            else add(PortTab(stringResource(R.string.own_problem)) {
+            else add(PortTab(stringResource(R.string.own_problem), PortGroup.PROBLEM) {
                 val context = LocalContext.current
                 Text(stringResource(R.string.own_problem_text), color = LocalPalette.current.muted)
                 androidx.compose.material3.OutlinedButton(

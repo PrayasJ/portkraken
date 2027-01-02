@@ -117,12 +117,9 @@ internal fun PcSavesCard(game: PcGame) {
         confirmButton = { TextButton(onClick = { picking = false }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) } },
     )
     restoring?.let { copy ->
-        AlertDialog(
-            onDismissRequest = { restoring = null },
-            title = { Text(stringResource(R.string.psv_restore)) },
-            text = { Text(stringResource(R.string.psv_restore_sure)) },
-            confirmButton = { Button(onClick = { restoring = null; app.pcSaves.restore(game, copy) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.psv_restore)) } },
-            dismissButton = { TextButton(onClick = { restoring = null }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) } },
+        ConfirmDialog(
+            stringResource(R.string.psv_restore), stringResource(R.string.psv_restore_sure), stringResource(R.string.psv_restore),
+            onConfirm = { restoring = null; app.pcSaves.restore(game, copy) }, onDismiss = { restoring = null },
         )
     }
 }

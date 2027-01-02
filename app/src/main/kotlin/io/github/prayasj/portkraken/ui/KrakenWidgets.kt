@@ -129,6 +129,9 @@ private val KeyEdge = 4.dp
 /** Every key and square button is this high, so those in a line sit level. */
 internal val KeyHeight = 48.dp
 
+/** Whether the keys here are flat, the main one in a sweep of the accent: on a game's page, its screens and states. */
+internal val LocalFlatKeys = staticCompositionLocalOf { false }
+
 /** A key. The main one has a darker lower edge, which it sinks into while pressed; the others are flat, so that one stands out. */
 @Composable
 internal fun Key(
@@ -146,12 +149,13 @@ internal fun Key(
     val p = LocalPalette.current
     val pressed by interaction.collectIsPressedAsState()
     val sink by animateDpAsState(if (pressed) KeyEdge - 1.dp else 0.dp, tween(100), label = "key")
+    val flat = LocalFlatKeys.current
     val top = face ?: when (kind) {
         KeyKind.PRIMARY -> p.accent
-        KeyKind.SECONDARY -> if (pressed) p.raisedEdge else p.raised
+        KeyKind.SECONDARY -> if (flat) { if (pressed || p.light) p.raised else p.surface } else if (pressed) p.raisedEdge else p.raised
         KeyKind.QUIET -> if (pressed) p.raised else Color.Transparent
     }
-    val raised = kind == KeyKind.PRIMARY
+    val raised = kind == KeyKind.PRIMARY && !flat
     val under = edge ?: when (kind) {
         KeyKind.PRIMARY -> p.accentEdge
         KeyKind.SECONDARY -> p.raisedEdge
@@ -164,11 +168,12 @@ internal fun Key(
                     .defaultMinSize(minWidth = 64.dp, minHeight = KeyHeight)
                     .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
                     .drawBehind {
-                        val radius = CornerRadius(12.dp.toPx())
+                        val radius = CornerRadius((if (flat) 10.dp else 12.dp).toPx())
                         val lip = if (raised) KeyEdge.toPx() else 0f
                         val down = sink.toPx().coerceAtMost(lip)
                         if (lip > 0f) drawRoundRect(under, Offset(0f, down), Size(size.width, size.height - down), radius)
-                        drawRoundRect(top, Offset(0f, down), Size(size.width, size.height - lip), radius)
+                        if (flat && kind == KeyKind.PRIMARY && face == null) drawRoundRect(p.sweep(), cornerRadius = radius, alpha = if (pressed) 0.85f else 1f)
+                        else drawRoundRect(top, Offset(0f, down), Size(size.width, size.height - lip), radius)
                     }
                     .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
                     .padding(contentPadding)
@@ -341,27 +346,31 @@ internal fun AlertDialog(
     }
 }
 
-/** The game a confirmation is about, when its screen has one: the dialog shows its art. */
-internal val LocalConfirmArt = staticCompositionLocalOf<io.github.prayasj.portkraken.core.catalog.Port?> { null }
+/** The art of the game a confirmation is about, when its screen has one. */
+internal val LocalConfirmArt = staticCompositionLocalOf<List<String>> { emptyList() }
 
-/** A confirmation: the game's art, the question, and two keys side by side. [keep] comes first, so a stray press stays safe. */
+/** A confirmation: the game's art (or a fan of covers), the question, and two keys side by side. [keep] comes first, so a stray press stays safe. */
 @Composable
 internal fun ArtDialog(onDismissRequest: () -> Unit, title: String, text: String, keep: @Composable () -> Unit, go: @Composable () -> Unit) {
     val p = LocalPalette.current
     val art = LocalConfirmArt.current
+    val shape = RoundedCornerShape(24.dp)
     Dialog(onDismissRequest, DialogProperties(usePlatformDefaultWidth = false)) {
+        (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setDimAmount(0.73f)
         Column(
-            Modifier.padding(18.dp).popIn().widthIn(max = 340.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
-                .background(p.surface).border(1.dp, p.raisedEdge, RoundedCornerShape(24.dp)).verticalScroll(rememberScrollState()),
+            Modifier.padding(18.dp).popIn().widthIn(max = 340.dp).fillMaxWidth().clip(shape)
+                .background(p.panel).border(1.dp, p.raised, shape).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (art != null) PortBackdrop(art, Modifier.fillMaxWidth().height(140.dp))
-            Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(title, style = MaterialTheme.typography.titleLarge, color = p.text, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                Text(text, style = MaterialTheme.typography.bodyMedium, color = p.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.weight(1f), propagateMinConstraints = true) { CompositionLocalProvider(LocalTextKey provides KeyKind.SECONDARY, content = keep) }
-                    Box(Modifier.weight(1f), propagateMinConstraints = true) { CompositionLocalProvider(LocalTextKey provides KeyKind.PRIMARY, content = go) }
+            if (art.isNotEmpty()) FallbackImage(art, Modifier.fillMaxWidth().height(if (isShort()) 90.dp else 150.dp).background(p.surface))
+            else CoverFan(Modifier.padding(top = 14.dp))
+            Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                StateWords(title, text)
+                CompositionLocalProvider(LocalFlatKeys provides true) {
+                    Row(Modifier.padding(top = if (isShort()) 6.dp else 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.weight(1f), propagateMinConstraints = true) { CompositionLocalProvider(LocalTextKey provides KeyKind.SECONDARY, content = keep) }
+                        Box(Modifier.weight(1f), propagateMinConstraints = true) { CompositionLocalProvider(LocalTextKey provides KeyKind.PRIMARY, content = go) }
+                    }
                 }
             }
         }
@@ -620,15 +629,12 @@ internal fun LineIcon(icon: androidx.compose.ui.graphics.vector.ImageVector) {
 @Composable
 internal fun Chevron() = Icon(MingIcons.Forward, contentDescription = null, tint = LocalPalette.current.muted, modifier = Modifier.size(24.dp))
 
-/** A screen with nothing on it yet: the kraken and why. */
+/** A screen with nothing on it yet: the sleeping kraken and why. */
 @Composable
 internal fun NothingHere(text: String, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}) {
-    val p = LocalPalette.current
-    Column(modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)) {
-        // The kraken floats, so an empty place does not look stuck.
-        val clock = rememberClock(waiting = false)
-        Kraken(120.dp, p.accent, p.night, Modifier.graphicsLayer { translationY = 6.dp.toPx() * kotlin.math.sin(clock.value * 2.5f); rotationZ = 3f * kotlin.math.sin(clock.value * 1.7f) })
-        Text(text, Modifier.widthIn(max = 360.dp), style = MaterialTheme.typography.bodyLarge, color = p.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    Column(modifier.fillMaxWidth().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
+        KrakenMark(KrakenMood.SLEEP)
+        StateWords(stringResource(R.string.gp_empty_title), text)
         action()
     }
 }

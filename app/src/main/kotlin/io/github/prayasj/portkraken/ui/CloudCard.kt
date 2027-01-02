@@ -35,7 +35,7 @@ import io.github.prayasj.portkraken.ui.theme.LocalPalette
 /** An installed game's saves here and in its store's cloud. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun CloudCard(game: PcGame) {
+internal fun CloudCard(game: PcGame, quiet: Boolean = false) {
     val p = LocalPalette.current
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as PortKrakenApplication }
@@ -60,6 +60,8 @@ internal fun CloudCard(game: PcGame) {
     val state = now?.state
     // Nothing to say of a game without cloud saves.
     if (now == null || state == State.NOTHING || state == null && now.trouble == null) return
+    // [quiet]: nothing while all is in step and nothing goes on.
+    if (quiet && state == State.SAME && now.trouble == null && (now.work == null || now.work == Work.LOOKING)) return
     var asking by remember(game.key) { mutableStateOf<Work?>(null) }
     LaunchedEffect(state) { asking = null }
     Column(

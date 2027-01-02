@@ -1,6 +1,13 @@
 package io.github.prayasj.portkraken.ui
 
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import io.github.prayasj.portkraken.install.InstallManager
+import io.github.prayasj.portkraken.core.device.AbiChoice
+import io.github.prayasj.portkraken.core.catalog.Fork
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.runtime.produceState
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -668,34 +675,37 @@ internal fun KrakenSkeleton() {
 internal enum class PageTab(val label: Int) { PLAY(R.string.tab_play), GAME(R.string.tab_game), MORE(R.string.tab_more) }
 
 private fun groupName(group: PortGroup) = when (group) {
-    PortGroup.OVERVIEW -> R.string.section_overview
+    PortGroup.GAMES -> R.string.section_games
     PortGroup.FILES -> R.string.section_files
     PortGroup.SAVES -> R.string.section_saves
     PortGroup.MODS -> R.string.section_mods
     PortGroup.CONTROLS -> R.string.section_controls
     PortGroup.VERSIONS -> R.string.section_versions
+    PortGroup.REQUIREMENTS -> R.string.section_requirements
     PortGroup.REPORTS -> R.string.section_reports
-    PortGroup.IMAGES -> R.string.section_gallery
+    PortGroup.RATING -> R.string.section_rating
+    PortGroup.PROBLEM -> R.string.own_problem
+    PortGroup.IMAGES -> R.string.gp_pictures
 }
 
-private fun groupIcon(group: PortGroup) = when (group) {
-    PortGroup.FILES -> MingIcons.Box
-    PortGroup.VERSIONS -> MingIcons.Code
-    PortGroup.MODS -> MingIcons.Layers
-    PortGroup.SAVES -> MingIcons.Download
-    PortGroup.CONTROLS -> MingIcons.Gear
-    else -> MingIcons.Star
-}
-
+/** A part of an option screen, on its own panel. */
 @Composable
-private fun SectionPanel(section: PortTab, named: Boolean) {
+private fun SectionPanel(title: String?, content: @Composable () -> Unit) {
     val p = LocalPalette.current
-    KrakenPanel(Modifier.fillMaxWidth(), spacing = 4.dp) {
-        if (named) {
-            Text(section.title, style = MaterialTheme.typography.titleLarge, color = p.text)
-            Spacer(Modifier.height(8.dp))
+    val shape = RoundedCornerShape(18.dp)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (title != null) Text(title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 15.sp, lineHeight = 20.sp), color = p.text)
+        Column(Modifier.fillMaxWidth().background(p.panel, shape).border(1.dp, p.raised, shape).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            CompositionLocalProvider(LocalSourceChipsInHeader provides true, LocalRider provides true) { content() }
         }
-        CompositionLocalProvider(LocalSourceChipsInHeader provides true, LocalRider provides true) { section.content() }
+    }
+}
+
+/** A port's art, cropped to its place, over its platform's colour while there is none. */
+@Composable
+private fun GameArt(port: Port, modifier: Modifier) {
+    Box(modifier.background(platformBrush(port.originalPlatform))) {
+        FallbackImage(port.art?.backdrops.orEmpty() + port.art?.covers.orEmpty(), modifier = Modifier.matchParentSize())
     }
 }
 
@@ -716,9 +726,9 @@ private fun Versions(port: Port) {
     val copies = remember(port, known, steam, gog, epic, here.keys) { app.pcLibrary.forPort(port, known) }
     if (copies.isEmpty()) return
     var open by rememberSaveable(port.id) { mutableStateOf<String?>(null) }
-    val native = stringResource(R.string.version_native)
-    val labels = listOf(native) + copies.map { stringResource(R.string.version_pc, storeName(it.source)) }
-    KrakenTabs(labels, 0, { if (it > 0) open = copies[it - 1].key })
+    val options = listOf(VersionOption(MingIcons.Bolt, stringResource(R.string.version_native))) +
+        copies.map { VersionOption(sourceIcon(paneOf(it.source)), storeName(it.source)) }
+    VersionSwitch(options, 0) { if (it > 0) open = copies[it - 1].key }
     val game = copies.firstOrNull { it.key == open } ?: return
     val infos by app.gameInfos.infos.collectAsStateWithLifecycle()
     val openPcScreen = LocalOpenPc.current
@@ -726,72 +736,61 @@ private fun Versions(port: Port) {
         PcGamePage(
             game, infos[game.key],
             onTag = { open = null; openPcScreen() },
-            versions = { KrakenTabs(labels, copies.indexOf(game) + 1, { open = copies.getOrNull(it - 1)?.key }) },
+            versions = { VersionSwitch(options, copies.indexOf(game) + 1) { open = copies.getOrNull(it - 1)?.key } },
         ) { open = null }
-    }
-}
-
-/** What the game is, and its numbers. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun PortAbout(item: PortItem, portrait: Boolean) {
-    val p = LocalPalette.current
-    val port = item.port
-    port.description?.let { KrakenPanel(Modifier.fillMaxWidth()) { Text(it, style = MaterialTheme.typography.bodyLarge, color = p.text) } }
-    val stats = portStats(item)
-    if (stats.isNotEmpty()) KrakenPanel(Modifier.fillMaxWidth()) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(if (portrait) 32.dp else 44.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            // The game's own files, beside the port's size.
-            gameSize(port)?.let { size ->
-                Column {
-                    if (size.bytes == null) Box(Modifier.padding(vertical = 5.dp).width(92.dp).height(26.dp).shimmer())
-                    else Text(sizeText(size.bytes), style = MaterialTheme.typography.headlineSmall, color = p.text, maxLines = 1)
-                    Text(stringResource(R.string.stat_game_size, storeName(size.source)), style = MaterialTheme.typography.bodyMedium, color = p.muted)
-                }
-            }
-            stats.forEach { stat ->
-                Column {
-                    Text(stat.value, style = MaterialTheme.typography.headlineSmall, color = p.text, maxLines = 1)
-                    Text(stat.label, style = MaterialTheme.typography.bodyMedium, color = p.muted)
-                }
-            }
-        }
     }
 }
 
 /** One part of a game's options on its own screen, under the game's art. */
 @Composable
-private fun OptionScreen(port: Port, name: String, sections: List<PortTab>, onBack: () -> Unit) =
-    ArtScreen(port.title, name, { PortBackdrop(port, it) }, onBack) {
-        sections.forEach { SectionPanel(it, named = sections.size > 1 && it.title != name) }
+private fun OptionScreen(port: Port, fork: Fork, group: PortGroup, sections: List<PortTab>, onBack: () -> Unit) {
+    val name = stringResource(groupName(group))
+    ArtScreen(port.title, name, { GameArt(port, it) }, onBack) {
+        if (group == PortGroup.VERSIONS && port.versions.size > 1) SectionPanel(null) { VersionPicker(port, fork) { PickedForks.pick(port, it) } }
+        sections.forEach { section -> SectionPanel(section.title.takeIf { sections.size > 1 && it != name }) { section.content() } }
     }
+}
 
 /** A screen of one game's options: its art on top, what it is about over the art. */
 @Composable
 internal fun ArtScreen(game: String, name: String, art: @Composable (Modifier) -> Unit, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    val p = LocalPalette.current
+    val leave = LocalLeaveGame.current
     Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(Modifier.fillMaxSize().background(p.night).verticalScroll(rememberScrollState())) {
-            Box(Modifier.fillMaxWidth().height(170.dp)) {
-                art(Modifier.matchParentSize())
-                IconButton(onClick = onBack, modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(12.dp).focusRing(KeyShape)) {
-                    Icon(MingIcons.ArrowBack, contentDescription = stringResource(R.string.back))
-                }
-                Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 18.dp, vertical = 10.dp)) {
-                    Text(game, style = MaterialTheme.typography.bodyMedium, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(name, style = MaterialTheme.typography.headlineSmall, color = p.text)
+        CompositionLocalProvider(LocalFlatKeys provides true) {
+            val p = LocalPalette.current
+            val scroll = rememberScrollState()
+            GameFrame(name, onBack, onLeave = { onBack(); leave() }, top = scroll) {
+                val low = isShort()
+                val side = gameSide()
+                val height = if (low) 96.dp else if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 700) 220.dp else 150.dp
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)) {
+                    Box(Modifier.fillMaxWidth().height(height).clipToBounds()) {
+                        art(Modifier.matchParentSize())
+                        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(p.night.copy(alpha = 0.2f), p.night))))
+                        Column(Modifier.align(Alignment.BottomStart).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(horizontal = side, vertical = 6.dp)) {
+                            Text(game, style = MaterialTheme.typography.bodyMedium, color = p.text.copy(alpha = 0.87f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(name, style = MaterialTheme.typography.headlineSmall.copy(fontSize = if (low) 19.sp else 26.sp, lineHeight = if (low) 23.sp else 31.sp), color = p.text)
+                        }
+                    }
+                    Column(
+                        Modifier.widthIn(max = 900.dp).fillMaxWidth().align(Alignment.CenterHorizontally).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                            .padding(start = side, end = side, top = 6.dp, bottom = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp), content = content,
+                    )
                 }
             }
-            Column(Modifier.widthIn(max = 720.dp).align(Alignment.CenterHorizontally).padding(18.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(18.dp), content = content)
         }
     }
 }
 
-/** A game's page: its art across the top, the cover over it, the actions beside, and tabs below. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * A game's page: its art across the top with the name on it, the switch between its versions, the
+ * main key beside favourite and share, its facts, and the Play, Game and More tabs.
+ */
 @Composable
 internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Unit, onFavorite: () -> Unit, onShare: () -> Unit) {
     val p = LocalPalette.current
+    val context = LocalContext.current
     val port = item.port
     val portrait = isPortrait()
     val scroll = rememberScrollState()
@@ -801,158 +800,160 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
     // The option screen that is open over the page.
     var opened by rememberSaveable(port.id) { mutableStateOf<PortGroup?>(null) }
 
-    // The page fades in while the cover flies from the library to its place here.
-    val from = remember(port.id) { CoverFlight.from.takeIf { CoverFlight.portId == port.id && animationsOn() }.also { CoverFlight.from = null } }
     val arrive = remember(port.id) { Animatable(0f) }
-    LaunchedEffect(port.id) { arrive.animateTo(1f, tween(360, easing = CubicBezierEasing(0.3f, 0.9f, 0.3f, 1f))) }
-    val settle = Modifier.graphicsLayer { alpha = arrive.value; translationY = (1 - arrive.value) * 26.dp.toPx() }
-    var place by remember(port.id) { mutableStateOf<Rect?>(null) }
-    val flying = Modifier.graphicsLayer {
-        val to = place
-        if (from == null || to == null || to.width <= 0f) {
-            alpha = arrive.value
-        } else {
-            val back = 1 - arrive.value
-            transformOrigin = TransformOrigin(0f, 0f)
-            scaleX = 1 + (from.width / to.width - 1) * back
-            scaleY = scaleX
-            translationX = (from.left - to.left) * back
-            translationY = (from.top - to.top) * back
-        }
+    LaunchedEffect(port.id) {
+        CoverFlight.from = null
+        arrive.animateTo(1f, tween(360, easing = CubicBezierEasing(0.3f, 0.9f, 0.3f, 1f)))
     }
+    val settle = Modifier.graphicsLayer { alpha = arrive.value; translationY = (1 - arrive.value) * 26.dp.toPx() }
 
-    Box(
-        Modifier.fillMaxSize().background(p.night).onPreviewKeyEvent { event ->
-            val step = when (event.key.nativeKeyCode) {
-                AndroidKeyEvent.KEYCODE_BUTTON_L1 -> -1
-                AndroidKeyEvent.KEYCODE_BUTTON_R1 -> 1
-                else -> return@onPreviewKeyEvent false
-            }
-            if (event.type == KeyEventType.KeyDown) picked = (picked + step).mod(PageTab.entries.size)
-            true
+    val manager = rememberInstallManager()
+    val revision by manager.revision.collectAsStateWithLifecycle()
+    val fork = pickedFork(port)
+    val status = remember(port, fork, revision) { manager.status(port, fork) }
+    val released = port.recommendedFork != null
+    val extra = if (released) installRows(item, fork, manager) else null
+
+    // What is on each tab.
+    fun line(group: PortGroup, icon: ImageVector, title: String, sub: String? = null) =
+        if (sections.none { it.group == group }) null else ListLine(icon, title, sub) { opened = group }
+    val play = listOfNotNull(
+        line(PortGroup.GAMES, MingIcons.Grid, stringResource(R.string.section_games)),
+        line(PortGroup.FILES, MingIcons.FolderOpen, stringResource(R.string.section_files), stringResource(R.string.gp_files_sub)),
+        line(
+            PortGroup.VERSIONS, MingIcons.Branch, stringResource(R.string.section_versions),
+            listOfNotNull(forkLabel(fork).takeIf { port.versions.size > 1 }, fork.release?.tag).joinToString(" · ").ifEmpty { null },
+        ),
+        line(PortGroup.MODS, MingIcons.Puzzle, stringResource(R.string.section_mods)),
+        line(PortGroup.SAVES, MingIcons.SaveDisk, stringResource(R.string.section_saves), stringResource(R.string.gp_saves_sub)),
+        line(PortGroup.CONTROLS, MingIcons.Pad, stringResource(R.string.section_controls)),
+        line(PortGroup.REQUIREMENTS, MingIcons.Checklist, stringResource(R.string.section_requirements)),
+    )
+    val reports = port.reportSummary()
+    val about = listOfNotNull(
+        line(
+            PortGroup.REPORTS, MingIcons.Chart, stringResource(R.string.section_reports),
+            if (reports.total > 0) "${reports.workingPercent}% ${stringResource(R.string.stat_working)} · ${reports.total} ${stringResource(R.string.stat_reports)}"
+            else stringResource(R.string.gp_reports_sub),
+        ),
+        line(PortGroup.RATING, MingIcons.Star, stringResource(R.string.section_rating), stringResource(R.string.gp_rating_sub)),
+        line(PortGroup.PROBLEM, MingIcons.Bug, stringResource(R.string.own_problem)),
+        line(PortGroup.IMAGES, MingIcons.Picture, stringResource(R.string.gp_pictures)),
+        if (fork.repo.isEmpty()) null else ListLine(MingIcons.Github, stringResource(R.string.gp_repo), stringResource(R.string.gp_repo_sub)) {
+            context.startSafely(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(fork.webUrl)))
         },
-    ) {
-        // Opened by touch, nothing holds the focus and L1/R1 would reach nobody: this unseen spot takes it.
-        val keysHere = remember { FocusRequester() }
-        var focused by remember { mutableStateOf(false) }
-        LaunchedEffect(port.id) {
-            kotlinx.coroutines.delay(450)
-            if (!focused) runCatching { keysHere.requestFocus() }
-            // Focusing the main button can nudge the page: it opens from its top.
-            if (scroll.value in 1..200) scroll.animateScrollTo(0)
-        }
-        Box(Modifier.size(1.dp).focusRequester(keysHere).focusTarget())
-        Column(Modifier.fillMaxSize().onFocusChanged { focused = it.hasFocus }.verticalScroll(scroll).dpadScroll(scroll)) {
-            val side = if (portrait) 18.dp else 36.dp
-            // A phone on its side is hardly higher than the banner of a tablet.
-            val low = !portrait && androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
-            val banner = if (portrait) 230.dp else if (low) 110.dp else 200.dp
-            val coverWidth = if (low) 150.dp else 224.dp
-            Box {
-                PortHero(port, Modifier.fillMaxWidth().height(banner).graphicsLayer { alpha = arrive.value }, Alignment.Center)
-                Row(
-                    Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)).padding(horizontal = side, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    IconButton(onClick = onBack, modifier = Modifier.focusRing(KeyShape)) { Icon(MingIcons.ArrowBack, contentDescription = stringResource(R.string.back)) }
-                    Spacer(Modifier.weight(1f))
-                    var choosing by rememberSaveable { mutableStateOf(false) }
-                    if (portrait) IconButton(onClick = { choosing = true }, modifier = Modifier.focusRing(KeyShape)) { Icon(MingIcons.Layers, contentDescription = stringResource(R.string.action_collections)) }
-                    else OutlinedButton(onClick = { choosing = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_collections)) }
-                    if (choosing) CollectionsDialog(port.id) { choosing = false }
-                    IconButton(onClick = onFavorite, modifier = Modifier.focusRing(KeyShape)) { Heart(favorite) }
-                    IconButton(onClick = onShare, modifier = Modifier.focusRing(KeyShape)) { Icon(MingIcons.Share, contentDescription = stringResource(R.string.share_port)) }
+    ) + extra?.game.orEmpty()
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    if (choosing) CollectionsDialog(port.id) { choosing = false }
+    val more = extra?.own.orEmpty() +
+        ListLine(MingIcons.FolderStar, stringResource(R.string.action_collections)) { choosing = true } +
+        listOfNotNull(extra?.uninstall)
+
+    CompositionLocalProvider(LocalFlatKeys provides true, LocalLeaveGame provides onBack) {
+        Box(
+            Modifier.fillMaxSize().background(p.night).onPreviewKeyEvent { event ->
+                val step = when (event.key.nativeKeyCode) {
+                    AndroidKeyEvent.KEYCODE_BUTTON_L1 -> -1
+                    AndroidKeyEvent.KEYCODE_BUTTON_R1 -> 1
+                    else -> return@onPreviewKeyEvent false
                 }
+                if (event.type == KeyEventType.KeyDown) picked = (picked + step).mod(PageTab.entries.size)
+                true
+            },
+        ) {
+            // Opened by touch, nothing holds the focus and L1/R1 would reach nobody: this unseen spot takes it.
+            val keysHere = remember { FocusRequester() }
+            var focused by remember { mutableStateOf(false) }
+            LaunchedEffect(port.id) {
+                kotlinx.coroutines.delay(450)
+                if (!focused) runCatching { keysHere.requestFocus() }
+                // Focusing the main button can nudge the page: it opens from its top.
+                if (scroll.value in 1..200) scroll.animateScrollTo(0)
             }
-            val facts: @Composable () -> Unit = {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!(port.isUtility && port.systems.isEmpty())) {
-                        Tag(if (port.isEmulator) platformLabel(port) else platformName(port.platformOf(pickedFork(port))))
-                    }
-                    Tag(if (port.isPortBuilder || port.isUtility) typeName(port) else typeName(pickedFork(port).type ?: port.type))
-                    port.genres.forEach { Tag(genreName(it)) }
-                    owned(item).forEach { text ->
-                        Tag(text, Modifier.focusRing().clickable { if (sections.any { it.group == PortGroup.FILES }) opened = PortGroup.FILES }, p.secondary, p.onSecondary)
-                    }
-                }
-            }
-            val title: @Composable () -> Unit = {
-                Text(port.title, style = MaterialTheme.typography.displaySmall.copy(fontSize = if (portrait || low) 30.sp else 42.sp, lineHeight = if (portrait || low) 34.sp else 46.sp),
-                    color = p.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                if (port.title != port.name) Text(stringResource(R.string.port_named, port.name), style = MaterialTheme.typography.bodyLarge, color = p.muted)
-            }
-            if (portrait) {
-                Column(settle.padding(horizontal = side, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    title()
-                    facts()
-                    Versions(item.port)
-                        CompositionLocalProvider(LocalRider provides true) { PortActions(item) }
-                }
-            } else {
-                Row(Modifier.padding(horizontal = side), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                    // Lifted over the banner without taking its space below.
-                    Box(Modifier.width(coverWidth).height(if (low) 190.dp else 260.dp)) {
-                        PortCover(
-                            port,
-                            // Taller than its place: it hangs from the top instead of being centred over it.
-                            Modifier.offset(y = if (low) (-36).dp else (-76).dp).wrapContentHeight(Alignment.Top, unbounded = true).width(coverWidth)
-                                .onGloballyPositioned { if (place == null) place = it.boundsInRoot() }
-                                .then(flying)
-                                .drawBehind {
-                                    val o = 6.dp.toPx()
-                                    drawRoundRect(p.night, androidx.compose.ui.geometry.Offset(-o, -o), androidx.compose.ui.geometry.Size(size.width + 2 * o, size.height + 2 * o),
-                                        androidx.compose.ui.geometry.CornerRadius(p.corner.toPx() + o))
-                                },
-                        )
-                    }
-                    Column(settle.weight(1f).padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        facts()
-                        title()
-                        Versions(item.port)
-                        CompositionLocalProvider(LocalRider provides true) { PortActions(item) }
-                    }
-                }
-            }
-            Column(settle.padding(horizontal = side).padding(top = if (portrait) 4.dp else 24.dp, bottom = 32.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                KrakenTabs(PageTab.entries.map { stringResource(it.label) }, picked, { picked = it })
-                @Composable
-                fun rows(list: List<PortGroup>) {
-                    val there = list.filter { g -> sections.any { it.group == g } }
-                    if (there.isNotEmpty()) LineGroup {
-                        there.forEach { g ->
-                            val inside = sections.filter { it.group == g }.map { it.title }
-                            val name = stringResource(groupName(g))
-                            GroupLine(name, inside.filter { it != name }.joinToString(" · ").ifEmpty { null }, { LineIcon(groupIcon(g)) }, onClick = { opened = g })
-                        }
-                    }
-                }
-                androidx.compose.animation.AnimatedContent(tab, label = "page", transitionSpec = {
-                    androidx.compose.animation.fadeIn(tween(200)) togetherWith androidx.compose.animation.fadeOut(tween(90))
-                }) { shown ->
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                        when (shown) {
-                            PageTab.PLAY -> rows(listOf(PortGroup.FILES, PortGroup.VERSIONS, PortGroup.MODS, PortGroup.SAVES, PortGroup.CONTROLS))
-                            PageTab.GAME -> {
-                                rows(listOf(PortGroup.REPORTS, PortGroup.IMAGES))
-                                PortAbout(item, portrait)
-                            }
-                            PageTab.MORE -> {
-                                var choosing by rememberSaveable { mutableStateOf(false) }
-                                if (choosing) CollectionsDialog(port.id) { choosing = false }
-                                LineGroup {
-                                    GroupLine(stringResource(R.string.action_collections), null, { LineIcon(MingIcons.Layers) }, onClick = { choosing = true })
-                                    GroupLine(stringResource(R.string.share_port), null, { LineIcon(MingIcons.Share) }, onClick = onShare)
+            Box(Modifier.size(1.dp).focusRequester(keysHere).focusTarget())
+            Box(Modifier.fillMaxSize().onFocusChanged { focused = it.hasFocus }) {
+                GameFrame("", onBack, top = scroll) {
+                    val side = gameSide()
+                    Column(Modifier.weight(1f).fillMaxWidth().then(settle).verticalScroll(scroll).dpadScroll(scroll)) {
+                        GameHero(port.title, if (port.title != port.name) stringResource(R.string.port_named, port.name) else null) { GameArt(port, it) }
+                        Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(start = side, end = side, bottom = 20.dp)) {
+                            Versions(port)
+                            item.issues.forEach { issue ->
+                                Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Icon(MingIcons.Warning, contentDescription = null, tint = p.alert)
+                                    Text(issueText(issue), color = p.alert, style = MaterialTheme.typography.bodyMedium)
                                 }
                             }
+                            val sides: @Composable () -> Unit = {
+                                SideKey(onFavorite) { Heart(favorite) }
+                                SideKey(onShare) { Icon(MingIcons.Share, contentDescription = stringResource(R.string.share_port), tint = p.text, modifier = Modifier.size(22.dp)) }
+                            }
+                            Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (released) InstallActions(item, fork, manager, bar = sides)
+                                else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(if (port.collections.isEmpty()) stringResource(R.string.no_release) else "", Modifier.weight(1f), color = p.muted)
+                                    sides()
+                                }
+                                // A game's page offers the collections that play it as one more way to play it.
+                                if (port.collections.isNotEmpty()) CollectionEntries(port)
+                            }
+                            FactChips(portFacts(item, fork, status, manager, revision) { opened = PortGroup.FILES.takeIf { g -> sections.any { it.group == g } } })
+                            PageTabs(tab) { picked = it.ordinal }
+                            androidx.compose.animation.AnimatedContent(tab, label = "page", transitionSpec = {
+                                androidx.compose.animation.fadeIn(tween(200)) togetherWith androidx.compose.animation.fadeOut(tween(90))
+                            }) { shown ->
+                                GameRows(
+                                    when (shown) {
+                                        PageTab.PLAY -> play
+                                        PageTab.GAME -> about
+                                        PageTab.MORE -> more
+                                    },
+                                )
+                            }
+                            PortAbout(item, fork, tab == PageTab.GAME)
                         }
-                        // What belongs to no group stays on the page it was on.
-                        if (shown == PageTab.GAME) sections.filter { it.group == PortGroup.OVERVIEW }.forEach { SectionPanel(it, named = true) }
                     }
                 }
             }
+            opened?.let { g -> OptionScreen(port, fork, g, sections.filter { it.group == g }) { opened = null } }
         }
-        opened?.let { g -> OptionScreen(port, stringResource(groupName(g)), sections.filter { it.group == g }) { opened = null } }
     }
+}
+
+/** The chips under the main key: what kind of port, its size, its stars, its downloads and where the player owns it. */
+@Composable
+private fun portFacts(item: PortItem, fork: Fork, status: PortStatus, manager: InstallManager, revision: Int, onOwned: () -> Unit): List<Fact> {
+    val port = item.port
+    val installed by produceState<Long?>(null, port, fork, revision) {
+        value = if (status.installed) withContext(Dispatchers.IO) { manager.installedSize(port, fork) } else null
+    }
+    val size = installed?.takeIf { status.installed } ?: fork.release?.let { AbiChoice.assetFor(it, deviceAbis())?.size }
+    val rating = fork.rating ?: port.rating
+    return buildList {
+        add(Fact(MingIcons.Bolt, if (port.isPortBuilder || port.isUtility) typeName(port) else typeName(fork.type ?: port.type)))
+        size?.let { add(Fact(MingIcons.Box, sizeText(it))) }
+        if (rating != null && rating.shown) add(Fact(MingIcons.Star, starText(rating.avg)))
+        port.downloads?.takeIf { it > 0 }?.let { add(Fact(MingIcons.Download, countText(it))) }
+        owned(item).forEach { add(Fact(null, it, onOwned)) }
+    }
+}
+
+/** Under the lines: what the game is, and for a port that needs the player's files, that none come with it. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PortAbout(item: PortItem, fork: Fork, whole: Boolean) {
+    val p = LocalPalette.current
+    val port = item.port
+    val small = MaterialTheme.typography.bodySmall
+    if (whole) {
+        val platform = if (port.isUtility && port.systems.isEmpty()) null else if (port.isEmulator) platformLabel(port) else platformName(port.platformOf(fork))
+        val genres = port.genres.map { genreName(it) }
+        val size = gameSize(port)?.let { s -> s.bytes?.let { sizeText(it) + " " + stringResource(R.string.stat_game_size, storeName(s.source)) } }
+        val line = (listOfNotNull(platform) + genres + listOfNotNull(size)).joinToString(" · ")
+        if (line.isNotEmpty()) Text(line, Modifier.padding(top = 12.dp), style = small, color = p.muted)
+    }
+    port.description?.let { Text(it, Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp), color = p.muted) }
+    if (!port.isEmulator && remember(port, fork) { port.assetsFor(fork).any { !it.optional } }) WarnBox(stringResource(R.string.gp_warn))
 }
 
 /** The heart fills and bounces once when a game becomes a favourite. */

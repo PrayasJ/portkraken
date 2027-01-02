@@ -81,7 +81,8 @@ fun PortDetailScreen(item: PortItem, onBack: () -> Unit) {
         val context = LocalContext.current
         val text = stringResource(R.string.share_port_text, port.name, sharePortUrl(port))
         val title = stringResource(R.string.share_port)
-        androidx.compose.runtime.CompositionLocalProvider(LocalConfirmArt provides port) {
+        val art = port.art?.backdrops.orEmpty() + port.art?.covers.orEmpty()
+        androidx.compose.runtime.CompositionLocalProvider(LocalConfirmArt provides art) {
             KrakenPortPage(item, favorite, onBack, onFavorite = { prefs.toggleFavorite(port.id) }) {
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, port.name).putExtra(Intent.EXTRA_TEXT, text)
                 runCatching { context.startActivity(Intent.createChooser(send, title)) }
@@ -336,7 +337,7 @@ private fun Section(title: String, content: @Composable () -> Unit) {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun VersionPicker(port: Port, selected: Fork, onPick: (Fork) -> Unit) {
+internal fun VersionPicker(port: Port, selected: Fork, onPick: (Fork) -> Unit) {
     val manager = rememberInstallManager()
     val revision by manager.revision.collectAsStateWithLifecycle()
     val installed = remember(port, revision) { manager.installedForks(port).map { it.repo }.toSet() }

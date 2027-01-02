@@ -137,8 +137,24 @@ fun CatalogScreen(
 ) {
     when (state) {
         is CatalogState.Ready -> Library(state, onOpen, onDiagnostics, onSettings, settingsOpen)
-        is CatalogState.Loading -> if (isConsole) KrakenSkeleton() else CatalogWait(state, onRetry, onDiagnostics, onSettings)
-        else -> CatalogWait(state, onRetry, onDiagnostics, onSettings)
+        else -> if (isConsole) LibraryWait(state, onRetry, onDiagnostics) else CatalogWait(state, onRetry, onDiagnostics, onSettings)
+    }
+}
+
+/** The catalog on its way, or why it did not arrive, under the library's bar. */
+@Composable
+private fun LibraryWait(state: CatalogState, onRetry: () -> Unit, onDiagnostics: () -> Unit) {
+    LibraryStateScreen { modifier ->
+        if (state is CatalogState.Failed) {
+            val message = when (state.reason) {
+                CatalogState.Reason.NETWORK -> R.string.error_network
+                CatalogState.Reason.NEWER_CATALOG -> R.string.error_newer_catalog
+            }
+            KrakenState(KrakenMood.BAD, stringResource(R.string.gp_error), stringResource(message), modifier) {
+                OutlinedButton(onClick = onDiagnostics, modifier = Modifier.weight(1f).focusRing()) { Text(stringResource(R.string.gp_diagnostics), maxLines = 1) }
+                Button(onClick = onRetry, modifier = Modifier.weight(1f).focusRing()) { Text(stringResource(R.string.retry), maxLines = 1) }
+            }
+        } else KrakenState(KrakenMood.WAVE, stringResource(R.string.gp_loading), stringResource(R.string.one_moment), modifier)
     }
 }
 
@@ -432,21 +448,22 @@ private fun Library(
             }
         },
         emptyState = { modifier ->
-            Column(
-                modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    stringResource(if (state.items.isEmpty()) R.string.empty_catalog else R.string.empty_filter),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (query.isNotBlank()) {
-                    TextButton(onClick = { suggesting = true }, modifier = Modifier.focusRing()) {
-                        Text(stringResource(R.string.suggest_missing))
+            var adding by rememberSaveable { mutableStateOf(false) }
+            if (adding) AddOwnGameDialog { adding = false }
+            val openAccounts = LocalOpenAccounts.current
+            val nothing = state.items.isEmpty()
+            KrakenState(
+                KrakenMood.SLEEP, stringResource(R.string.gp_empty_title),
+                stringResource(if (nothing) R.string.gp_empty_text else R.string.empty_filter), modifier.fillMaxSize(),
+                actions = if (nothing) {
+                    {
+                        OutlinedButton(onClick = { adding = true }, modifier = Modifier.weight(1f).focusRing()) { Text(stringResource(R.string.own_add), maxLines = 1) }
+                        Button(onClick = openAccounts, modifier = Modifier.weight(1f).focusRing()) { Text(stringResource(R.string.gp_connect), maxLines = 1) }
                     }
-                }
-            }
+                } else if (query.isNotBlank()) {
+                    { Button(onClick = { suggesting = true }, modifier = Modifier.weight(1f).focusRing()) { Text(stringResource(R.string.suggest_missing)) } }
+                } else null,
+            )
         },
     )
 

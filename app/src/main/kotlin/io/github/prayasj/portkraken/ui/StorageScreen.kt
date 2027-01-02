@@ -140,21 +140,17 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
     }
     var asking by remember { mutableStateOf<GameDownloads.Item?>(null) }
     asking?.let { item ->
-        AlertDialog(
-            onDismissRequest = { asking = null },
-            title = { Text(stringResource(R.string.storage_move_title, item.label)) },
-            text = { Text(stringResource(R.string.storage_move_text)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    moving = item.key
-                    asking = null
-                    runCatching {
-                        pickPlace.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION))
-                    }
-                }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.games_folder_pick)) }
+        ConfirmDialog(
+            stringResource(R.string.storage_move_title, item.label), stringResource(R.string.storage_move_text), stringResource(R.string.games_folder_pick),
+            onConfirm = {
+                moving = item.key
+                asking = null
+                runCatching {
+                    pickPlace.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION))
+                }
             },
-            dismissButton = { TextButton(onClick = { asking = null }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) } },
+            onDismiss = { asking = null },
         )
     }
     val portrait = isPortrait()

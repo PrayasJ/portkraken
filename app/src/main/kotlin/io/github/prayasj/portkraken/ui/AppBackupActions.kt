@@ -54,20 +54,17 @@ internal fun rememberAppBackupActions(ports: List<Port>): AppBackupActions {
         if (uri != null) scope.launch { app.appBackups.read(uri)?.let { found = it } ?: say(R.string.backup_err_read) }
     }
     found?.let { backup ->
-        AlertDialog(
-            onDismissRequest = { found = null },
-            title = { Text(stringResource(R.string.backup_restore)) },
-            text = { Text(stringResource(R.string.backup_restore_text, backup.favorites.size, backup.collections.size, backup.installed.size)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    found = null
-                    app.appBackups.apply(backup)
-                    say(R.string.backup_restored)
-                    // The games come back with the same screen that installs several at once.
-                    if (backup.installed.isNotEmpty()) openBatch(backup.installed)
-                }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.backup_restore_do)) }
+        ConfirmDialog(
+            stringResource(R.string.backup_restore), stringResource(R.string.backup_restore_text, backup.favorites.size, backup.collections.size, backup.installed.size),
+            stringResource(R.string.backup_restore_do),
+            onConfirm = {
+                found = null
+                app.appBackups.apply(backup)
+                say(R.string.backup_restored)
+                // The games come back with the same screen that installs several at once.
+                if (backup.installed.isNotEmpty()) openBatch(backup.installed)
             },
-            dismissButton = { TextButton(onClick = { found = null }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) } },
+            onDismiss = { found = null },
         )
     }
     return remember {

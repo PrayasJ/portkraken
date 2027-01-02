@@ -1,5 +1,7 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.heightIn
 import kotlinx.coroutines.launch
 import io.github.prayasj.portkraken.core.catalog.Port
 import io.github.prayasj.portkraken.sources.GameDownloads
@@ -85,10 +87,11 @@ fun rememberSecondScreen(): SecondScreen {
 
 /**
  * Install, update, open and uninstall buttons for [fork], the version of the port the player
- * picked, with progress and errors.
+ * picked, with progress and errors. With [bar], the keys that go beside the main one, it is the
+ * game page's: the other actions are left to its tabs (see [installRows]).
  */
 @Composable
-fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = rememberInstallManager()) {
+internal fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = rememberInstallManager(), bar: (@Composable () -> Unit)? = null) {
     val context = LocalContext.current
     val port = item.port
     val phases by manager.phases.collectAsStateWithLifecycle()
@@ -102,7 +105,6 @@ fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = remembe
     val phase = phases[port.id] ?: InstallPhase.Idle
     val linked = remember(port, fork, revision) { manager.isLinked(port, fork) }
     var picking by remember { mutableStateOf(false) }
-    var mismatch by remember { mutableStateOf<LinkCandidate?>(null) }
     var confirmAnyway by remember { mutableStateOf(false) }
     var confirmReinstall by remember { mutableStateOf(false) }
     var signatureTarget by remember { mutableStateOf<Release?>(null) }
@@ -145,29 +147,7 @@ fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = remembe
         )
     }
 
-    if (picking) {
-        LinkPickerDialog(
-            manager = manager,
-            onPick = { app ->
-                picking = false
-                // A build of another version is linked as that one.
-                val match = manager.matchingFork(port, app.packageName)
-                if (match != null) manager.link(port, match, app.packageName) else mismatch = app
-            },
-            onDismiss = { picking = false },
-        )
-    }
-    mismatch?.let { app ->
-        LinkMismatchDialog(
-            app = app,
-            portName = port.name,
-            onLinkAnyway = {
-                manager.link(port, fork, app.packageName)
-                mismatch = null
-            },
-            onDismiss = { mismatch = null },
-        )
-    }
+    LinkDialogs(manager, port, fork, picking) { picking = false }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (phase) {
@@ -266,34 +246,43 @@ fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = remembe
         val setup = if (status == PortStatus.NotInstalled && canInstall) setupFrom(port, fork) else null
         if (setup != null) SetupButton(port, fork, setup)
         SetupProgress(port)
+        val tall = if (bar != null) Modifier.heightIn(min = 50.dp) else Modifier
+        val update: @Composable (Modifier) -> Unit = { modifier ->
+            if (status is PortStatus.UpdateAvailable) Button(onClick = { manager.install(port, fork) }, enabled = canInstall, modifier = modifier.then(tall).focusRing()) {
+                Text(stringResource(R.string.action_update, status.tag))
+            }
+        }
+        // Beside favourite and share there is no room for two: updating goes over them.
+        if (bar != null) update(Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             when (status) {
                 PortStatus.NotInstalled -> if (setup != null) OutlinedButton(
                     onClick = { manager.install(port, fork) },
                     enabled = canInstall,
-                    modifier = Modifier.weight(1f).focusRing(),
+                    modifier = Modifier.weight(1f).then(tall).focusRing(),
                 ) { Text(stringResource(R.string.setup_only_port)) } else Button(
                     onClick = { manager.install(port, fork) },
                     enabled = canInstall,
-                    modifier = Modifier.weight(1f).focusRing(),
+                    modifier = Modifier.weight(1f).then(tall).focusRing(),
                 ) {
                     val size = fork.release?.let { AbiChoice.assetFor(it, deviceAbis()) }?.size
-                    Text(if (size != null) stringResource(R.string.action_install_size, sizeText(size)) else stringResource(R.string.action_install))
+                    // The bar's page says the size on a chip.
+                    if (bar != null) KeyLabel(MingIcons.Download, stringResource(R.string.action_install))
+                    else Text(if (size != null) stringResource(R.string.action_install_size, sizeText(size)) else stringResource(R.string.action_install))
                 }
                 is PortStatus.UpdateAvailable -> {
-                    Button(onClick = { manager.install(port, fork) }, enabled = canInstall, modifier = Modifier.weight(1f).focusRing()) {
-                        Text(stringResource(R.string.action_update, status.tag))
-                    }
-                    OpenButton(manager, item, fork, Modifier.weight(1f))
+                    if (bar == null) update(Modifier.weight(1f))
+                    OpenButton(manager, item, fork, Modifier.weight(1f).then(tall), game = bar != null)
                 }
                 PortStatus.UpToDate, PortStatus.UnknownSigner,
-                is PortStatus.SignatureChanged, is PortStatus.PackageChanged -> OpenButton(manager, item, fork, Modifier.weight(1f))
+                is PortStatus.SignatureChanged, is PortStatus.PackageChanged -> OpenButton(manager, item, fork, Modifier.weight(1f).then(tall), game = bar != null)
                 // The package is taken by another version: it has to go first.
                 is PortStatus.OtherFork -> OutlinedButton(
                     onClick = { manager.uninstallIntent(port, status.fork)?.let(context::startSafely) },
-                    modifier = Modifier.weight(1f).focusRing(),
+                    modifier = Modifier.weight(1f).then(tall).focusRing(),
                 ) { Text(stringResource(R.string.action_uninstall_other, forkLabel(status.fork))) }
             }
+            bar?.invoke()
         }
         // What the update brings: the notes of every release after the installed one.
         if (status is PortStatus.UpdateAvailable) {
@@ -319,7 +308,7 @@ fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = remembe
         }
         // With an SD card in, the port's page can send this port's download there or back.
         val offersUpdate = status == PortStatus.NotInstalled || status is PortStatus.UpdateAvailable
-        if (hasSd && offersUpdate && !busy && fork.release != null) {
+        if (bar == null && hasSd && offersUpdate && !busy && fork.release != null) {
             val choice = portStorage[port.id] ?: downloadStorage
             val other = if (choice == StorageChoice.SD) StorageChoice.INTERNAL else StorageChoice.SD
             TextButton(onClick = { prefs.setPortStorage(port.id, other) }, modifier = Modifier.focusRing()) {
@@ -346,12 +335,12 @@ fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = remembe
                 )
             }
         }
-        if (status == PortStatus.NotInstalled && !busy) {
+        if (bar == null && status == PortStatus.NotInstalled && !busy) {
             TextButton(onClick = { picking = true }, modifier = Modifier.focusRing(), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
                 Text(stringResource(R.string.action_link))
             }
         }
-        if (status.installed) {
+        if (bar == null && status.installed) {
             val installedSize by produceState<Long?>(null, port, fork, revision) {
                 value = withContext(Dispatchers.IO) { manager.installedSize(port, fork) }
             }
@@ -378,6 +367,81 @@ fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = remembe
             }
         }
     }
+}
+
+/** Picking an app the player installed themselves, to link it to this port. */
+@Composable
+private fun LinkDialogs(manager: InstallManager, port: Port, fork: Fork, picking: Boolean, onClose: () -> Unit) {
+    var mismatch by remember { mutableStateOf<LinkCandidate?>(null) }
+    if (picking) {
+        LinkPickerDialog(
+            manager = manager,
+            onPick = { app ->
+                onClose()
+                // A build of another version is linked as that one.
+                val match = manager.matchingFork(port, app.packageName)
+                if (match != null) manager.link(port, match, app.packageName) else mismatch = app
+            },
+            onDismiss = onClose,
+        )
+    }
+    mismatch?.let { app ->
+        LinkMismatchDialog(
+            app = app,
+            portName = port.name,
+            onLinkAnyway = {
+                manager.link(port, fork, app.packageName)
+                mismatch = null
+            },
+            onDismiss = { mismatch = null },
+        )
+    }
+}
+
+/** What [InstallActions] leaves to the game page's tabs: lines of the Game tab, of the More tab, and Uninstall, which goes last. */
+internal class InstallRows(val game: List<ListLine>, val own: List<ListLine>, val uninstall: ListLine?)
+
+@Composable
+internal fun installRows(item: PortItem, fork: Fork, manager: InstallManager): InstallRows {
+    val context = LocalContext.current
+    val port = item.port
+    val phases by manager.phases.collectAsStateWithLifecycle()
+    val revision by manager.revision.collectAsStateWithLifecycle()
+    val status = remember(port, fork, revision) { manager.status(port, fork) }
+    val phase = phases[port.id] ?: InstallPhase.Idle
+    val busy = phase !is InstallPhase.Idle && phase !is InstallPhase.Failed && phase != InstallPhase.NeedsPermission
+    val linked = remember(port, fork, revision) { manager.isLinked(port, fork) }
+    var picking by remember { mutableStateOf(false) }
+    LinkDialogs(manager, port, fork, picking) { picking = false }
+    val prefs = rememberUserPrefs()
+    val storage = rememberDownloadStorage()
+    val downloadStorage by prefs.downloadStorage.collectAsStateWithLifecycle()
+    val portStorage by prefs.portStorage.collectAsStateWithLifecycle()
+    val hasSd = remember(revision) { storage.hasSdCard() }
+    val sdLabel = remember(hasSd) { storage.sdLabel() }
+    val scope = rememberCoroutineScope()
+    val pins = remember { canPinShortcuts(context) }
+
+    val offersUpdate = status == PortStatus.NotInstalled || status is PortStatus.UpdateAvailable
+    val choice = portStorage[port.id] ?: downloadStorage
+    val game = listOfNotNull(
+        if (!hasSd || !offersUpdate || busy || fork.release == null) null
+        else ListLine(MingIcons.Transfer, stringResource(R.string.download_to, storageLabel(choice, sdLabel))) {
+            prefs.setPortStorage(port.id, if (choice == StorageChoice.SD) StorageChoice.INTERNAL else StorageChoice.SD)
+        },
+        if (status != PortStatus.NotInstalled || busy) null
+        else ListLine(MingIcons.LinkChain, stringResource(R.string.gp_link), stringResource(R.string.action_link)) { picking = true },
+    )
+    if (!status.installed) return InstallRows(game, emptyList(), null)
+    val own = listOfNotNull(
+        if (!pins) null else ListLine(MingIcons.Pin, stringResource(R.string.action_shortcut)) {
+            manager.packageName(port, fork)?.let { pkg -> scope.launch { pinShortcut(context, port, pkg) } }
+        },
+        ListLine(MingIcons.Info, stringResource(R.string.action_app_info)) { manager.appInfoIntent(port, fork)?.let(context::startSafely) },
+        if (!linked) null else ListLine(MingIcons.Unlink, stringResource(R.string.action_unlink)) { manager.unlink(port, fork) },
+    )
+    val uninstall = ListLine(MingIcons.Trash, stringResource(R.string.action_uninstall)) { manager.uninstallIntent(port, fork)?.let(context::startSafely) }
+    return InstallRows(game, own, uninstall)
 }
 
 private fun InstallError.canInstallAnyway() = this is InstallError.Check && ApkCheck.canOverride(result)
@@ -491,8 +555,11 @@ private fun SetupProgress(port: Port) {
 }
 
 @Composable
-private fun OpenButton(manager: InstallManager, item: PortItem, fork: Fork, modifier: Modifier) {
-    OutlinedButton(onClick = { manager.play(item.port, fork) }, modifier = modifier.focusRing()) {
+private fun OpenButton(manager: InstallManager, item: PortItem, fork: Fork, modifier: Modifier, game: Boolean) {
+    // On the game's page it is the main key; a tool or an emulator is opened, not played.
+    if (game) Button(onClick = { manager.play(item.port, fork) }, modifier = modifier.focusRing()) {
+        KeyLabel(MingIcons.PlayLine, stringResource(if (item.port.isUtility || item.port.isEmulator) R.string.action_open else R.string.pc_play))
+    } else OutlinedButton(onClick = { manager.play(item.port, fork) }, modifier = modifier.focusRing()) {
         Text(stringResource(R.string.action_open))
     }
 }

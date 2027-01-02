@@ -194,8 +194,16 @@ internal fun KrakenLibrary(ui: LibraryUi) {
         }
     }
     // Ports and PC games in one list: by name when the ports are, after them otherwise.
-    val entries: List<Any> = remember(ui.items, ui.pc, ui.sort) {
-        if (ui.sort != PortSort.DEFAULT && ui.sort != PortSort.GAME) ui.items + ui.pc else buildList {
+    val entries: List<Any> = remember(ui.items, ui.pc, ui.sort, ui.pcSort, ui.pcInfos) {
+        if (ui.pcSort == PcSort.SMALLEST || ui.pcSort == PcSort.BIGGEST) {
+            // Sizes are known of both, so they take one order; what has none goes last.
+            fun size(entry: Any) = if (entry is PortItem) entry.port.bytes else ui.pcInfos[(entry as PcGame).key]?.bytes ?: 0
+            val (known, unknown) = (ui.items + ui.pc).partition { size(it) > 0 }
+            (if (ui.pcSort == PcSort.SMALLEST) known.sortedBy(::size) else known.sortedByDescending(::size)) + unknown
+        } else if (ui.pcSort != PcSort.NAME) {
+            // Only PC games have reviews and a year.
+            ui.pc + ui.items
+        } else if (ui.sort != PortSort.DEFAULT && ui.sort != PortSort.GAME) ui.items + ui.pc else buildList {
             var next = 0
             ui.items.forEach { item ->
                 val name = if (ui.sort == PortSort.GAME) item.port.title else item.port.name
@@ -281,7 +289,7 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                                 entry is PcGame && rows -> GameRow(
                                     entry.title, storeName(entry.source), entry.key in ui.pcWhole, { PcCover(entry, ui.pcInfos[entry.key], Modifier.width(44.dp)) }, here,
                                 ) { openPc = entry.key }
-                                entry is PcGame -> GameTile(entry, ui.pcInfos[entry.key], PcSort.NAME, entry.key in ui.pcWhole, here) { openPc = entry.key }
+                                entry is PcGame -> GameTile(entry, ui.pcInfos[entry.key], ui.pcSort, entry.key in ui.pcWhole, here) { openPc = entry.key }
                             }
                         }
                     }
@@ -811,28 +819,26 @@ private fun OptionScreen(port: Port, fork: Fork, group: PortGroup, sections: Lis
 internal fun ArtScreen(game: String, name: String, art: @Composable (Modifier) -> Unit, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val leave = LocalLeaveGame.current
     Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        CompositionLocalProvider(LocalFlatKeys provides true) {
-            val p = LocalPalette.current
-            val scroll = rememberScrollState()
-            GameFrame(name, onBack, onLeave = { onBack(); leave() }, top = scroll) {
-                val low = isShort()
-                val side = gameSide()
-                val height = if (low) 96.dp else if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 700) 220.dp else 150.dp
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)) {
-                    Box(Modifier.fillMaxWidth().height(height).clipToBounds()) {
-                        art(Modifier.matchParentSize())
-                        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(p.night.copy(alpha = 0.2f), p.night))))
-                        Column(Modifier.align(Alignment.BottomStart).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(horizontal = side, vertical = 6.dp)) {
-                            Text(game, style = MaterialTheme.typography.bodyMedium, color = p.text.copy(alpha = 0.87f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(name, style = MaterialTheme.typography.headlineSmall.copy(fontSize = if (low) 19.sp else 26.sp, lineHeight = if (low) 23.sp else 31.sp), color = p.text)
-                        }
+        val p = LocalPalette.current
+        val scroll = rememberScrollState()
+        GameFrame(name, onBack, onLeave = { onBack(); leave() }, top = scroll) {
+            val low = isShort()
+            val side = gameSide()
+            val height = if (low) 96.dp else if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 700) 220.dp else 150.dp
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)) {
+                Box(Modifier.fillMaxWidth().height(height).clipToBounds()) {
+                    art(Modifier.matchParentSize())
+                    Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(p.night.copy(alpha = 0.2f), p.night))))
+                    Column(Modifier.align(Alignment.BottomStart).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(horizontal = side, vertical = 6.dp)) {
+                        Text(game, style = MaterialTheme.typography.bodyMedium, color = p.text.copy(alpha = 0.87f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(name, style = MaterialTheme.typography.headlineSmall.copy(fontSize = if (low) 19.sp else 26.sp, lineHeight = if (low) 23.sp else 31.sp), color = p.text)
                     }
-                    Column(
-                        Modifier.widthIn(max = 900.dp).fillMaxWidth().align(Alignment.CenterHorizontally).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                            .padding(start = side, end = side, top = 6.dp, bottom = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp), content = content,
-                    )
                 }
+                Column(
+                    Modifier.widthIn(max = 900.dp).fillMaxWidth().align(Alignment.CenterHorizontally).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                        .padding(start = side, end = side, top = 6.dp, bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp), content = content,
+                )
             }
         }
     }
@@ -904,7 +910,7 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
         ListLine(MingIcons.FolderStar, stringResource(R.string.action_collections)) { choosing = true } +
         listOfNotNull(extra?.uninstall)
 
-    CompositionLocalProvider(LocalFlatKeys provides true, LocalLeaveGame provides onBack) {
+    CompositionLocalProvider(LocalLeaveGame provides onBack) {
         Box(
             Modifier.fillMaxSize().background(p.night).onPreviewKeyEvent { event ->
                 val step = when (event.key.nativeKeyCode) {

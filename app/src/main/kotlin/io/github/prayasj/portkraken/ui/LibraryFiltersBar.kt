@@ -12,18 +12,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,22 +33,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.prayasj.portkraken.R
 import io.github.prayasj.portkraken.core.catalog.PortSort
+import io.github.prayasj.portkraken.core.library.PcSort
 import io.github.prayasj.portkraken.ui.theme.LocalPalette
 
 /**
  * The search pill with every way of narrowing the list behind one "Filters" key, and under them what
  * is picked, each to take off with a press. The shoulder buttons still step through the filters.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FiltersBar(ui: LibraryUi, modifier: Modifier) {
     val p = LocalPalette.current
     var open by rememberSaveable { mutableStateOf(false) }
-    val picked = buildList {
-        if (ui.filter != Filter.ALL) add(stringResource(ui.filter.label) to { ui.onFilter(Filter.ALL) })
-        ui.platform?.let { add(platformName(it) to { ui.onPlatform(null) }) }
-        ui.genre?.let { add(genreName(it) to { ui.onGenre(null) }) }
-    }
+    val picked = pickedChips(ui)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Searching or not, the field and the key share the line.
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -81,25 +73,34 @@ internal fun FiltersBar(ui: LibraryUi, modifier: Modifier) {
             }
         }
     }
-    if (open) ModalBottomSheet(onDismissRequest = { open = false }, containerColor = p.surface) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 24.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            @Composable
-            fun part(title: Int, chips: List<Triple<String, Boolean, () -> Unit>>) {
-                Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = p.muted, modifier = Modifier.padding(top = 8.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    chips.forEach { (label, on, pick) -> PickChip(label, on, reveal = false, onClick = pick) }
-                }
-            }
-            part(R.string.filters_show, ui.filters.map { f -> Triple(stringResource(f.label), f == ui.filter) { ui.onFilter(f) } })
-            part(R.string.filters_platform, (listOf<String?>(null) + ui.platforms.map { it.first }).map { code ->
-                Triple(code?.let { platformName(it) } ?: stringResource(R.string.list_all_platforms), code == ui.platform) { ui.onPlatform(code) }
-            })
-            if (ui.genres.isNotEmpty() || ui.genre != null) part(R.string.genre_title, (listOf<String?>(null) + ui.genres.map { it.first }).map { genre ->
-                Triple(genre?.let { genreName(it) } ?: stringResource(R.string.genre_all), genre == ui.genre) { ui.onGenre(genre) }
-            })
-            part(R.string.sort_title, PortSort.entries.map { sort -> Triple(stringResource(sort.label), sort == ui.sort) { ui.onSort(sort) } })
-        }
-    }
+    if (open) LibraryPanel(ui) { open = false }
+}
+
+/** What is picked, each by its name and how to take it off. */
+@Composable
+private fun pickedChips(ui: LibraryUi): List<Pair<String, () -> Unit>> {
+    val data = ui.panel
+    val picks = data.picks
+    val pc = picks.pc
+    fun to(next: LibraryPicks): () -> Unit = { data.change(next) }
+    fun filtered(next: io.github.prayasj.portkraken.core.library.PcFilter) = to(picks.copy(pc = next))
+    val chips = mutableListOf<Pair<String, () -> Unit>>()
+    if (picks.store.isNotEmpty()) chips += (data.stores.firstOrNull { it.id == picks.store }?.name ?: picks.store) to to(picks.copy(store = ""))
+    picks.only.forEach { chips += stringResource(it.label) to to(picks.copy(only = picks.only - it)) }
+    picks.types.forEach { chips += typeName(it) to to(picks.copy(types = picks.types - it)) }
+    picks.platforms.forEach { chips += platformName(it) to to(picks.copy(platforms = picks.platforms - it)) }
+    pc.family?.let { chips += stringResource(if (it) R.string.pcf_family else R.string.pcf_yours) to filtered(pc.copy(family = null)) }
+    data.lists.firstOrNull { it.first == pc.list }?.let { chips += it.second to filtered(pc.copy(list = "")) }
+    pc.with.forEach { chips += it to filtered(pc.copy(with = pc.with - it)) }
+    pc.without.forEach { chips += stringResource(R.string.panel_not, it) to filtered(pc.copy(without = pc.without - it)) }
+    pc.sizes.forEach { chips += stringResource(sizeName(it)) to to(picks.sized(it)) }
+    pc.modes.forEach { chips += it to filtered(pc.copy(modes = pc.modes - it)) }
+    if (pc.controller) chips += stringResource(R.string.pcf_controller) to filtered(pc.copy(controller = false))
+    if (pc.score > 0) chips += stringResource(R.string.pcf_at_least, pc.score) to filtered(pc.copy(score = 0))
+    pc.ages.forEach { chips += ageName(it) to filtered(pc.copy(ages = pc.ages - it)) }
+    if (pc.sort != PcSort.NAME) chips += stringResource(sortName(pc.sort)) to filtered(pc.copy(sort = PcSort.NAME))
+    else if (ui.sort != PortSort.DEFAULT) chips += stringResource(ui.sort.label) to { ui.onSort(PortSort.DEFAULT) }
+    return chips
 }
 
 @Composable

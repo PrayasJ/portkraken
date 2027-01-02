@@ -115,7 +115,7 @@ internal fun KrakenState(
         ) {
             KrakenMark(mood)
             StateWords(title, text)
-            if (actions != null) CompositionLocalProvider(LocalFlatKeys provides true) {
+            if (actions != null) {
                 Row(Modifier.padding(top = if (isShort()) 6.dp else 14.dp).widthIn(max = 340.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), content = actions)
             }
         }

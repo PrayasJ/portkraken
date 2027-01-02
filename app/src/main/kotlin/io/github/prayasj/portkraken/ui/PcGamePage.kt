@@ -126,7 +126,7 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
     val settings = remember(game.key) { mutableStateOf(false) }
     val arranging = remember(game.key) { mutableStateOf(false) }
     val choosingFiles = remember(game.key) { mutableStateOf(false) }
-    CompositionLocalProvider(LocalFlatKeys provides true, LocalLeaveGame provides onBack, LocalConfirmArt provides art) {
+    CompositionLocalProvider(LocalLeaveGame provides onBack, LocalConfirmArt provides art) {
         GameFrame("", onBack, top = scroll) {
             val side = gameSide()
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).dpadScroll(scroll)) {

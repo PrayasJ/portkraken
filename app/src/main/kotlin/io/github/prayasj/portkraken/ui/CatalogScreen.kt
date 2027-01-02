@@ -99,6 +99,10 @@ import io.github.prayasj.portkraken.core.sources.LibraryFilters
 import io.github.prayasj.portkraken.PortKrakenApplication
 import io.github.prayasj.portkraken.core.catalog.NewPorts
 import io.github.prayasj.portkraken.core.catalog.Genres
+import io.github.prayasj.portkraken.core.library.PcEntry
+import io.github.prayasj.portkraken.core.library.PcFilter
+import io.github.prayasj.portkraken.core.library.PcSort
+import io.github.prayasj.portkraken.core.sources.FileSource
 import io.github.prayasj.portkraken.core.catalog.PortSearch
 import io.github.prayasj.portkraken.core.install.PortStatus
 import io.github.prayasj.portkraken.ui.theme.Accent
@@ -259,9 +263,10 @@ private fun Library(
     val filesReady = remember(readyMarks, gameFiles) { readyMarks + gameFiles }
     val installedIds = remember(statuses) { statuses.filterValues { it != PortStatus.NotInstalled }.keys }
 
-    var filter by rememberSaveable { mutableStateOf(Filter.ALL) }
-    var platform by rememberSaveable { mutableStateOf<String?>(null) }
-    var genre by rememberSaveable { mutableStateOf<String?>(null) }
+    var picksText by rememberSaveable { mutableStateOf("") }
+    val picks = remember(picksText) { LibraryPicks.decode(picksText) }
+    fun change(next: LibraryPicks) { picksText = next.encode() }
+    val filter = picks.only.firstOrNull() ?: Filter.ALL
     var query by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
     var suggesting by rememberSaveable { mutableStateOf(false) }
@@ -290,26 +295,25 @@ private fun Library(
     // Compatible ports first, then the chosen order (the sort is stable).
     val sorted = remember(state.items, sort) { sort.sort(state.items) { it.port }.sortedBy { !it.compatible } }
     val names = remember(state.items) { PortSearch.Names() }
-    val searched = remember(sorted, filter, query, installedIds, favorites, newIds, bySource, filesReady) {
+    val collections by app.collections.all.collectAsStateWithLifecycle()
+    val listed = remember(collections, picks.pc.list) { collections.firstOrNull { it.id == picks.pc.list }?.ports.orEmpty().toSet() }
+    val genreNames = Genres.ALL.associateWith { genreName(it) }
+    val searched = remember(sorted, picks, query, installedIds, favorites, newIds, bySource, filesReady, listed) {
         val search = PortSearch.Query(query)
-        sorted.filter { inFilter(it, filter) && search.matches(it.port, names) }
+        sorted.filter { item ->
+            picks.only.all { inFilter(item, it) } && search.matches(item.port, names) &&
+                picks.accepts(item.port, bySource[picks.store].orEmpty(), genreNames, listed)
+        }
     }
-    val genres = remember(searched) { Genres.counts(searched.map { it.port }) }
-    // A genre with no ports in the current list is dropped, like a platform.
-    val activeGenre = genre?.takeIf { id -> genres.any { it.first == id } }
-    LaunchedEffect(activeGenre) { genre = activeGenre }
-    val inList = remember(searched, activeGenre) { searched.filter { activeGenre == null || activeGenre in it.port.genres } }
     // Platforms of the current list, the most common first and "other" last.
     // A port counts once under each platform its versions come from.
-    val platforms = remember(inList) {
-        inList.flatMap { it.port.platforms }.groupingBy { it }.eachCount().entries
+    val platforms = remember(searched) {
+        searched.flatMap { it.port.platforms }.groupingBy { it }.eachCount().entries
             .sortedWith(compareBy({ it.key == "other" }, { -it.value }))
             .map { it.key to it.value }
     }
-    // A platform with no ports in the current list (say, after switching to Installed) is dropped.
-    val activePlatform = platform?.takeIf { code -> platforms.any { it.first == code } }
-    LaunchedEffect(activePlatform) { platform = activePlatform }
-    val visible = remember(inList, activePlatform) { inList.filter { activePlatform == null || activePlatform in it.port.platforms } }
+    val activePlatform = picks.platforms.singleOrNull()
+    val visible = remember(searched, picks.platforms) { searched.filter { item -> picks.platforms.isEmpty() || item.port.platforms.any { it in picks.platforms } } }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     // A new order starts at the top of the list (with Select, the sort button or Settings);
     // staying on the same port could jump from the start to the end of the list.
@@ -342,7 +346,7 @@ private fun Library(
     val filters = availableFilters(hasNew = newIds.isNotEmpty(), hasDual = hasDual, hasMali = hasMali, hasSources = gameNativeFolder != null || steamLogin != null || gogLogin != null || epicLogin != null || readyIds.isNotEmpty())
 
     val played by app.playLog.last.collectAsStateWithLifecycle()
-    val plain = filter == Filter.ALL && activePlatform == null && activeGenre == null && !searching
+    val plain = picks.none && !searching
     val byPort = remember(state.items) { state.items.associateBy { it.port.id } }
     val recent = remember(byPort, played, installedIds) { Shelves.recent(played, installedIds).mapNotNull(byPort::get) }
     val ownedGames = remember(sorted, bySource, installedIds) {
@@ -355,7 +359,6 @@ private fun Library(
             .maxByOrNull { item -> item.port.recommendedFork!!.reports.sumOf { it.great + it.playable } }
     }
 
-    val collections by app.collections.all.collectAsStateWithLifecycle()
     val inviteAccounts by prefs.accountsInvite.collectAsStateWithLifecycle()
     // PC games are only looked at when one was played or is in a collection: their keys have the store's name in front.
     val pcGames = if (played.keys.any { ':' in it } || collections.any { c -> c.ports.any { ':' in it } }) rememberPcGames() else emptyMap()
@@ -369,17 +372,50 @@ private fun Library(
 
     val catalogPorts = remember(state.items) { state.items.map { it.port } }
     val allPc = rememberLibraryPc(catalogPorts)
-    // A PC game has no platform, genre or catalog status: it shows where the list is not narrowed by one.
-    val pcListed = remember(allPc, filter, activePlatform, activeGenre, query, pcWhole) {
-        if (activePlatform != null || activeGenre != null || filter != Filter.ALL && filter != Filter.INSTALLED) emptyList()
-        else allPc.filter { (query.isBlank() || it.title.contains(query.trim(), ignoreCase = true)) && (filter != Filter.INSTALLED || it.key in pcWhole) }
+    // PC games pass what the panel asks the same way; what only ports have leaves them out.
+    val family by app.steam.family.collectAsStateWithLifecycle()
+    val entries = remember(allPc, pcInfos, pcWhole, favorites, collections, family) {
+        allPc.map { g ->
+            PcEntry(g.key, g.title, g.source.id, g.key in pcWhole, pcInfos[g.key], g.key in favorites,
+                collections.filter { g.key in it.ports }.map { it.id }.toSet(), g.source == FileSource.STEAM && g.id.toIntOrNull() in family)
+        }
     }
+    val pcListed = remember(allPc, entries, picks, query) {
+        val byKey = allPc.associateBy { it.key }
+        val found = if (query.isBlank()) entries else entries.filter { it.title.contains(query.trim(), ignoreCase = true) }
+        picks.apply(found).mapNotNull { byKey[it.key] }
+    }
+    val connected = connectedSources()
+    val stores = buildList {
+        add(PanelStore("", stringResource(R.string.panel_all), MingIcons.Grid, state.items.size + allPc.size))
+        listOf(FileSource.STEAM to SteamIcon, FileSource.EPIC to EpicIcon, FileSource.GOG to GogIcon, FileSource.OWN to FolderIcon).forEach { (source, icon) ->
+            val games = bySource[source.id].orEmpty().size + allPc.count { it.source == source }
+            if (source in connected || source == FileSource.OWN && games > 0) add(PanelStore(source.id, if (source == FileSource.EPIC) stringResource(R.string.set_epic) else storeName(source), icon, games))
+        }
+        add(PanelStore(LibraryPicks.PORTS, stringResource(R.string.panel_ports), HugeIcons.Box, state.items.size))
+    }
+    val panel = LibraryPanelData(
+        picks = picks,
+        change = ::change,
+        stores = stores,
+        family = entries.any { it.family },
+        lists = collections.map { it.id to it.name },
+        genres = remember(entries, genreNames) {
+            (PcFilter.genres(entries).map { it.first } + Genres.counts(catalogPorts).mapNotNull { genreNames[it.first] }).distinct()
+        },
+        tags = remember(entries) { PcFilter.tags(entries).map { it.first } },
+        modes = remember(entries) { PcFilter.modes(entries).map { it.first } },
+        platforms = remember(catalogPorts) {
+            catalogPorts.flatMap { it.platforms }.groupingBy { it }.eachCount().entries.sortedWith(compareBy({ it.key == "other" }, { -it.value })).map { it.key }
+        },
+        shown = visible.size + pcListed.size,
+        games = allPc,
+    )
     val ui = LibraryUi(
         pc = pcListed,
         pcInfos = pcInfos,
         pcWhole = pcWhole,
         items = visible,
-        listCount = inList.size,
         catalogEmpty = state.items.isEmpty(),
         selected = selected,
         featured = if (selectedId == null && plain) recent.firstOrNull() ?: ownedGames.firstOrNull() ?: praised else selected,
@@ -390,19 +426,13 @@ private fun Library(
         newIds = newIds,
         filter = filter,
         filters = filters,
-        filterCounts = remember(state.items, statuses, favorites, newIds, bySource, filesReady) {
-            filters.associateWith { f -> state.items.count { inFilter(it, f) } }
-        },
-        onFilter = { filter = it },
+        onFilter = { change(picks.copy(only = if (it == Filter.ALL) emptySet() else setOf(it))) },
         platforms = platforms,
         platform = activePlatform,
-        onPlatform = { platform = it },
-        genres = genres,
-        genreTotal = searched.size,
-        genre = activeGenre,
-        onGenre = { genre = it },
+        onPlatform = { change(picks.copy(platforms = setOfNotNull(it))) },
         sort = sort,
-        onNextSort = nextSort,
+        pcSort = picks.pc.sort,
+        panel = panel,
         onSort = { prefs.setSort(it) },
         offline = state.fromCache,
         updates = updates.size,
@@ -471,16 +501,19 @@ private fun Library(
         Modifier.fillMaxSize().onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             when (event.key.nativeKeyCode) {
-                AndroidKeyEvent.KEYCODE_BUTTON_L1 -> filter = filter.cycle(-1, filters)
-                AndroidKeyEvent.KEYCODE_BUTTON_R1 -> filter = filter.cycle(1, filters)
+                AndroidKeyEvent.KEYCODE_BUTTON_L1 -> ui.onFilter(filter.cycle(-1, filters))
+                AndroidKeyEvent.KEYCODE_BUTTON_R1 -> ui.onFilter(filter.cycle(1, filters))
                 AndroidKeyEvent.KEYCODE_BUTTON_L2, AndroidKeyEvent.KEYCODE_BUTTON_R2 -> {
                     val options = listOf(null) + platforms.map { it.first }
                     val step = if (event.key.nativeKeyCode == AndroidKeyEvent.KEYCODE_BUTTON_L2) -1 else 1
-                    platform = options[(options.indexOf(activePlatform) + step).mod(options.size)]
+                    ui.onPlatform(options[(options.indexOf(activePlatform) + step).mod(options.size)])
                 }
                 AndroidKeyEvent.KEYCODE_BUTTON_Y -> selected?.let { prefs.toggleFavorite(it.port.id) }
                 AndroidKeyEvent.KEYCODE_BUTTON_X -> searching = true
-                AndroidKeyEvent.KEYCODE_BUTTON_SELECT -> nextSort()
+                AndroidKeyEvent.KEYCODE_BUTTON_SELECT -> {
+                    change(picks.copy(pc = picks.pc.copy(sort = PcSort.NAME)))
+                    nextSort()
+                }
                 AndroidKeyEvent.KEYCODE_BUTTON_START -> onSettings()
                 else -> return@onPreviewKeyEvent false
             }

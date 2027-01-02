@@ -131,8 +131,6 @@ private fun withPicked(left: List<Pair<String, Int>>, every: List<Pair<String, I
     return every.filter { (it.first in filter.with || it.first in filter.without) && it.first !in names }.map { it.first to 0 } + left
 }
 
-private fun <T> Set<T>.flip(item: T) = if (item in this) this - item else this + item
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Group(title: Int, help: Int? = null, content: @Composable () -> Unit) {
@@ -170,7 +168,7 @@ internal fun sortName(sort: PcSort) = when (sort) {
     PcSort.BIGGEST -> R.string.pcf_by_biggest
 }
 
-private fun sizeName(size: PcSize) = when (size) {
+internal fun sizeName(size: PcSize) = when (size) {
     PcSize.TINY -> R.string.pcf_size_tiny
     PcSize.SMALL -> R.string.pcf_size_small
     PcSize.MEDIUM -> R.string.pcf_size_medium
@@ -179,7 +177,7 @@ private fun sizeName(size: PcSize) = when (size) {
 }
 
 @Composable
-private fun ageName(age: PcAge) = when (age) {
+internal fun ageName(age: PcAge) = when (age) {
     PcAge.OLD -> stringResource(R.string.pcf_before_2000)
     PcAge.Y2020 -> stringResource(R.string.pcf_since_2020)
     else -> "${age.from}\u2013${age.until - 1}"

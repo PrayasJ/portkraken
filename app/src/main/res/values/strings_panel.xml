@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The library's Filters panel. -->
+    <string name="panel_on">%1$d on</string>
+    <string name="panel_sort">Sort</string>
+    <string name="panel_game">Game</string>
+    <string name="panel_ports">Ports</string>
+    <string name="panel_store">Store</string>
+    <string name="panel_only">Only</string>
+    <string name="panel_native">Native ports</string>
+    <string name="panel_library">Library</string>
+    <string name="panel_lists">Collections</string>
+    <string name="panel_type">Port type</string>
+    <string name="panel_fewer">Show fewer</string>
+    <string name="panel_all_platforms">All %1$d platforms</string>
+    <string name="panel_all">All</string>
+    <string name="panel_not">Not %1$s</string>
+</resources>

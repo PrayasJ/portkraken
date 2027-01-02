@@ -124,15 +124,10 @@ internal enum class KeyKind { PRIMARY, SECONDARY, QUIET }
 /** What a TextButton is in its place: in a pop-up the answers are keys, elsewhere it is only text. */
 private val LocalTextKey = staticCompositionLocalOf { KeyKind.QUIET }
 
-private val KeyEdge = 4.dp
-
 /** Every key and square button is this high, so those in a line sit level. */
 internal val KeyHeight = 48.dp
 
-/** Whether the keys here are flat, the main one in a sweep of the accent: on a game's page, its screens and states. */
-internal val LocalFlatKeys = staticCompositionLocalOf { false }
-
-/** A key. The main one has a darker lower edge, which it sinks into while pressed; the others are flat, so that one stands out. */
+/** A flat key. The main one is a sweep of the accent, so that it stands out. */
 @Composable
 internal fun Key(
     onClick: () -> Unit,
@@ -141,25 +136,16 @@ internal fun Key(
     kind: KeyKind = KeyKind.PRIMARY,
     contentPadding: PaddingValues = PaddingValues(horizontal = 24.dp),
     face: Color? = null,
-    edge: Color? = null,
     arrangement: Arrangement.Horizontal = Arrangement.Center,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
     content: @Composable RowScope.() -> Unit,
 ) {
     val p = LocalPalette.current
     val pressed by interaction.collectIsPressedAsState()
-    val sink by animateDpAsState(if (pressed) KeyEdge - 1.dp else 0.dp, tween(100), label = "key")
-    val flat = LocalFlatKeys.current
     val top = face ?: when (kind) {
         KeyKind.PRIMARY -> p.accent
-        KeyKind.SECONDARY -> if (flat) { if (pressed || p.light) p.raised else p.surface } else if (pressed) p.raisedEdge else p.raised
+        KeyKind.SECONDARY -> if (pressed || p.light) p.raised else p.surface
         KeyKind.QUIET -> if (pressed) p.raised else Color.Transparent
-    }
-    val raised = kind == KeyKind.PRIMARY && !flat
-    val under = edge ?: when (kind) {
-        KeyKind.PRIMARY -> p.accentEdge
-        KeyKind.SECONDARY -> p.raisedEdge
-        KeyKind.QUIET -> Color.Transparent
     }
     CompositionLocalProvider(LocalContentColor provides if (kind == KeyKind.PRIMARY) p.onAccent else p.text) {
         ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold)) {
@@ -168,41 +154,19 @@ internal fun Key(
                     .defaultMinSize(minWidth = 64.dp, minHeight = KeyHeight)
                     .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
                     .drawBehind {
-                        val radius = CornerRadius((if (flat) 10.dp else 12.dp).toPx())
-                        val lip = if (raised) KeyEdge.toPx() else 0f
-                        val down = sink.toPx().coerceAtMost(lip)
-                        if (lip > 0f) drawRoundRect(under, Offset(0f, down), Size(size.width, size.height - down), radius)
-                        if (flat && kind == KeyKind.PRIMARY && face == null) drawRoundRect(p.sweep(), cornerRadius = radius, alpha = if (pressed) 0.85f else 1f)
-                        else drawRoundRect(top, Offset(0f, down), Size(size.width, size.height - lip), radius)
+                        val radius = CornerRadius(10.dp.toPx())
+                        if (kind == KeyKind.PRIMARY && face == null) drawRoundRect(p.sweep(), cornerRadius = radius, alpha = if (pressed) 0.85f else 1f)
+                        else drawRoundRect(top, cornerRadius = radius)
                     }
                     .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
                     .padding(contentPadding)
-                    .padding(top = 8.dp, bottom = 8.dp + if (raised) KeyEdge else 0.dp)
-                    .offset(y = if (raised) sink else 0.dp),
+                    .padding(vertical = 8.dp),
                 horizontalArrangement = arrangement,
                 verticalAlignment = Alignment.CenterVertically,
                 content = content,
             )
         }
     }
-}
-
-/** The picture of a key, for a line that is pressed as a whole. */
-@Composable
-internal fun KeyFace(label: String, pressed: Boolean, main: Boolean, modifier: Modifier = Modifier) {
-    val p = LocalPalette.current
-    val sink by animateDpAsState(if (pressed) KeyEdge - 1.dp else 0.dp, tween(100), label = "key")
-    Text(
-        label, maxLines = 1, color = if (main) p.onAccent else p.text,
-        style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
-        modifier = modifier.drawBehind {
-            val radius = CornerRadius(12.dp.toPx())
-            val lip = KeyEdge.toPx()
-            val down = sink.toPx()
-            drawRoundRect(if (main) p.accentEdge else p.raisedEdge, Offset(0f, down), Size(size.width, size.height - down), radius)
-            drawRoundRect(if (main) p.accent else p.raised, Offset(0f, down), Size(size.width, size.height - lip), radius)
-        }.padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 12.dp + KeyEdge).offset(y = sink),
-    )
 }
 
 @Composable
@@ -366,11 +330,9 @@ internal fun ArtDialog(onDismissRequest: () -> Unit, title: String, text: String
             else CoverFan(Modifier.padding(top = 14.dp))
             Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 StateWords(title, text)
-                CompositionLocalProvider(LocalFlatKeys provides true) {
-                    Row(Modifier.padding(top = if (isShort()) 6.dp else 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier.weight(1f), propagateMinConstraints = true) { CompositionLocalProvider(LocalTextKey provides KeyKind.SECONDARY, content = keep) }
-                        Box(Modifier.weight(1f), propagateMinConstraints = true) { CompositionLocalProvider(LocalTextKey provides KeyKind.PRIMARY, content = go) }
-                    }
+                Row(Modifier.padding(top = if (isShort()) 6.dp else 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.weight(1f), propagateMinConstraints = true) { CompositionLocalProvider(LocalTextKey provides KeyKind.SECONDARY, content = keep) }
+                    Box(Modifier.weight(1f), propagateMinConstraints = true) { CompositionLocalProvider(LocalTextKey provides KeyKind.PRIMARY, content = go) }
                 }
             }
         }

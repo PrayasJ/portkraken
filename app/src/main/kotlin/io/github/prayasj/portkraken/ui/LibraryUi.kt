@@ -58,8 +58,6 @@ internal class LibraryUi(
     val pcWhole: Set<String> = emptySet(),
     /** Ports in the current filter, platform and search, in the order of [sort]. */
     val items: List<PortItem>,
-    /** Ports in the current filter, genre and search, before picking a platform. */
-    val listCount: Int,
     val catalogEmpty: Boolean,
     val selected: PortItem?,
     /** The game shown big: the selected one or, until something is, one worth showing. */
@@ -73,23 +71,17 @@ internal class LibraryUi(
     val filter: Filter,
     /** The filters on offer: New and Dual screen are left out when no port has them (see availableFilters). */
     val filters: List<Filter>,
-    /** How many ports of the whole catalog each filter has. */
-    val filterCounts: Map<Filter, Int>,
     val onFilter: (Filter) -> Unit,
     /** Original platforms of the current list with their counts, the most common first. */
     val platforms: List<Pair<String, Int>>,
     val platform: String?,
     val onPlatform: (String?) -> Unit,
-    /** Genres of the current filter and search with their counts, in the catalog's order. */
-    val genres: List<Pair<String, Int>>,
-    /** How many ports the current filter and search have, whatever their genre. */
-    val genreTotal: Int,
-    val genre: String?,
-    val onGenre: (String?) -> Unit,
     val sort: PortSort,
-    /** Moves on to the next order, like the Select button. */
-    val onNextSort: () -> Unit,
-    /** Picks an order, from the sort button's menu. */
+    /** The order only PC games have, over [sort] when it is not by name. */
+    val pcSort: io.github.prayasj.portkraken.core.library.PcSort,
+    /** What the Filters panel shows and changes. */
+    val panel: LibraryPanelData,
+    /** Picks an order. */
     val onSort: (PortSort) -> Unit,
     val offline: Boolean,
     val updates: Int,
@@ -207,85 +199,6 @@ internal fun CornerBadge(text: String, color: Color, modifier: Modifier = Modifi
 }
 
 /**
- * The library's actions as icons: update all (when there are updates), search, suggest a port,
- * settings and diagnostics.
- */
-@Composable
-internal fun LibraryActions(
-    ui: LibraryUi,
-    tint: Color = Ink,
-    container: Color = Color.Transparent,
-    /**
-     * Icons only for the sort and update-all buttons (the update one with its count), for
-     * styles whose header has no room for their labels; they name the order elsewhere.
-     */
-    compact: Boolean = false,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        val context = LocalContext.current
-        if (ui.offline) Pill(
-            stringResource(R.string.offline_badge),
-        )
-        if (compact && (ui.updates > 0 || ui.updatingAll)) {
-            IconButton(onClick = ui.onUpdateAll, enabled = !ui.updatingAll, modifier = Modifier.focusRing(CircleShape)) {
-                Box {
-                    Icon(
-                        MingIcons.Refresh,
-                        contentDescription = if (ui.updatingAll) stringResource(R.string.updating_all) else stringResource(R.string.update_all, ui.updates),
-                        tint = Accent,
-                    )
-                    if (!ui.updatingAll) {
-                        Text(
-                            "${ui.updates}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = OnAccent,
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .offset(x = 8.dp, y = (-6).dp)
-                                .background(Accent, CircleShape)
-                                .padding(horizontal = 4.dp),
-                        )
-                    }
-                }
-            }
-        } else if (ui.updates > 0 || ui.updatingAll) {
-            TextButton(onClick = ui.onUpdateAll, enabled = !ui.updatingAll, modifier = Modifier.focusRing()) {
-                Icon(MingIcons.Refresh, contentDescription = null, tint = Accent)
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    if (ui.updatingAll) stringResource(R.string.updating_all) else stringResource(R.string.update_all, ui.updates),
-                    color = Accent,
-                    maxLines = 1,
-                )
-            }
-        }
-        if (ui.signatureBreakCount > 0) SignatureBreaksButton(ui.signatureBreakCount) { ui.onFilter(Filter.INSTALLED) }
-        val colors = IconButtonDefaults.iconButtonColors(containerColor = container, contentColor = tint)
-        if (compact) {
-            SortButton(ui.sort, ui.onSort, tint, iconOnly = true)
-        } else {
-            SortButton(ui.sort, ui.onSort, tint)
-        }
-        if (ui.genres.isNotEmpty() || ui.genre != null) GenreButton(ui, tint, iconOnly = compact)
-        IconButton(onClick = ui.onSearch, colors = colors, modifier = Modifier.focusRing(CircleShape)) {
-            Icon(MingIcons.Search, contentDescription = stringResource(R.string.search))
-        }
-        IconButton(onClick = ui.onSuggest, colors = colors, modifier = Modifier.focusRing(CircleShape)) {
-            Icon(MingIcons.Add, contentDescription = stringResource(R.string.suggest_title))
-        }
-        IconButton(onClick = ui.onSettings, colors = colors, modifier = Modifier.focusRing(CircleShape)) {
-            Icon(MingIcons.Gear, contentDescription = stringResource(R.string.settings_title))
-        }
-        // Diagnostics (hashes and signers of installed apps) only in nightlies, not in releases.
-        if (BuildConfig.DEBUG) {
-            IconButton(onClick = ui.onDiagnostics, colors = colors, modifier = Modifier.focusRing(CircleShape)) {
-                Icon(MingIcons.Info, contentDescription = stringResource(R.string.diagnostics_title))
-            }
-        }
-    }
-}
-
-/**
  * The ports whose new version needs an uninstall, as a warning icon with their count: a label
  * here pushed the header's other icons out of place, so the full text is only the description.
  */
@@ -352,104 +265,6 @@ internal val PortSort.label: Int
         PortSort.DOWNLOADS -> R.string.sort_downloads
     }
 
-/**
- * Shows the library's order (or just its icon, with [iconOnly]) and opens a small menu right
- * there to pick another. Select on the gamepad still moves on to the next one.
- */
-@Composable
-internal fun SortButton(sort: PortSort, onPick: (PortSort) -> Unit, tint: Color = Ink, iconOnly: Boolean = false) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        val description = stringResource(R.string.sort_title) + ": " + stringResource(sort.label)
-        if (iconOnly) {
-            IconButton(onClick = { open = true }, modifier = Modifier.focusRing(CircleShape)) {
-                Icon(MingIcons.Sort, contentDescription = description, tint = tint)
-            }
-        } else {
-            ListKey({ open = true }) {
-                Icon(MingIcons.Sort, contentDescription = stringResource(R.string.sort_title), tint = tint)
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(sort.label), color = tint, maxLines = 1, style = MaterialTheme.typography.labelLarge)
-            }
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            Text(
-                stringResource(R.string.sort_title),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            )
-            PortSort.entries.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(option.label)) },
-                    onClick = {
-                        open = false
-                        if (option != sort) onPick(option)
-                    },
-                    leadingIcon = {
-                        Icon(
-                            MingIcons.Check,
-                            contentDescription = null,
-                            tint = if (option == sort) Accent else Color.Transparent,
-                        )
-                    },
-                    modifier = Modifier.focusRing(),
-                )
-            }
-        }
-    }
-}
-
-/**
- * Shows the genre the library is limited to (or just an icon, with [iconOnly]; lit when a genre
- * is picked) and opens a menu to pick another, with how many ports each has.
- */
-@Composable
-internal fun GenreButton(ui: LibraryUi, tint: Color = Ink, iconOnly: Boolean = false) {
-    var open by remember { mutableStateOf(false) }
-    val picked = ui.genre
-    val label = picked?.let { genreName(it) } ?: stringResource(R.string.genre_title)
-    Box {
-        if (iconOnly) {
-            IconButton(onClick = { open = true }, modifier = Modifier.focusRing(CircleShape)) {
-                Icon(GenreIcon, contentDescription = stringResource(R.string.genre_title) + ": " + label, tint = if (picked != null) Accent else tint)
-            }
-        } else {
-            ListKey({ open = true }) {
-                Icon(GenreIcon, contentDescription = null, tint = if (picked != null) Accent else tint)
-                Spacer(Modifier.width(6.dp))
-                Text(label, color = if (picked != null) Accent else tint, maxLines = 1, style = MaterialTheme.typography.labelLarge)
-            }
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            val options = listOf<Pair<String?, Int>>(null to ui.genreTotal) + ui.genres
-            options.forEach { (genre, count) ->
-                DropdownMenuItem(
-                    text = { Text((genre?.let { genreName(it) } ?: stringResource(R.string.genre_all)) + " · " + count) },
-                    onClick = {
-                        open = false
-                        if (genre != picked) ui.onGenre(genre)
-                    },
-                    leadingIcon = {
-                        Icon(MingIcons.Check, contentDescription = null, tint = if (genre == picked) Accent else Color.Transparent)
-                    },
-                    modifier = Modifier.focusRing(),
-                )
-            }
-        }
-    }
-}
-
-/** Shapes of different kinds (Material's "category"), for the genre button. */
-internal val GenreIcon: ImageVector by lazy {
-    ImageVector.Builder("Genre", 24.dp, 24.dp, 24f, 24f)
-        .addPath(
-            addPathNodes("M12,2l-5.5,9h11L12,2zM17.5,13c-2.49,0 -4.5,2.01 -4.5,4.5s2.01,4.5 4.5,4.5 4.5,-2.01 4.5,-4.5 -2.01,-4.5 -4.5,-4.5zM3,21.5h8v-8H3v8z"),
-            fill = SolidColor(Color.Black),
-        )
-        .build()
-}
-
 /** The order after this one, as Select and the sort button cycle them. */
 internal fun PortSort.next(): PortSort = PortSort.entries[(ordinal + 1) % PortSort.entries.size]
 
@@ -469,8 +284,3 @@ internal fun ButtonHint(button: String, label: String, color: Color = Ink) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = color.copy(alpha = 0.85f))
     }
 }
-
-/** The key that opens the order or the genres: a solid one in the Console look, only text in the others. */
-@Composable
-private fun ListKey(onClick: () -> Unit, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) =
-    if (isConsole) OutlinedButton(onClick, Modifier.focusRing(), content = content) else TextButton(onClick, Modifier.focusRing(), content = content)

@@ -46,6 +46,85 @@ Fixes and features are batched; nothing is published until the maintainer says s
   - No scraping: ModDB has a bot check, and I found no documented public API.
   - Installer-style mods and full patch packages need to run inside the game's Windows setup.
 
+## From DirectGames (The412Banner/DirectGames, GPL-3.0)
+
+Read from its README, release notes, docs and Amazon code; none of it tried. Check each file's licence and
+credit what is taken.
+
+Small and useful first:
+
+- [ ] **Keyboard by itself**: Wine tells the app a text box is in use, and the phone keyboard opens
+  (launcher sign-ins).
+- [ ] **Mali speed**: they keep graphics buffers in ordinary memory (5 to 71-96 fps reported on Mali-G720);
+  check ours.
+- [ ] **Smoothness**: show the newest frame at the last moment, choice of CPU cores. (Shaders are already
+  recorded and rebuilt before play.)
+- [ ] **Per-game fixes**: compare their list from Proton's start script with ours.
+- [ ] **Logs**: compare what they strip before sharing (tokens, names, mail, cookies, addresses) with ours.
+
+Bigger:
+
+- [ ] **Amazon Games**: sign-in (Amazon's page, PKCE, registers a device), library, install by manifest with
+  SHA-256 checks, fuel.json to start, and Amazon's SDK DLLs in the prefix. Their code rests on nile (GPL-3.0).
+  They call the install still unconfirmed; online games using FuelPump may not work.
+- [ ] **WineDirect**: their Wine display driver that gives finished frames to Android without copying (no X11).
+  LGPL-2.1+, Mesa part MIT. Measure what our display path costs first; it means a driver build per Wine.
+- [ ] **Mali textures**: MaliBridge shaders (GPL-3.0).
+- [ ] **Anti-cheat**: Valve's Easy Anti-Cheat and BattlEye runtimes, unmodified, from the player's Steam
+  account; only for games whose developers allow Linux. DirectGames needs an x86-64 Wine for Easy Anti-Cheat
+  and limits it to Adreno 600 and newer. First find out whether accounts get banned for it, and tell players
+  the risk. Nothing that hides from or fools the anti-cheat.
+
+Later, if asked for: frame generation beyond Snapdragon (ours needs it); .rar mods (.zip and .7z work, and PC games already move to the SD
+card); sharing on-screen button layouts.
+
+Not taken: stand-ins that answer in place of a game's launcher.
+
+## Engine updates
+
+From the projects' release notes, January 2027; none built or tried. Rebuild, test on a device, then update
+the table in docs/ENGINE.md.
+
+- [ ] **FEX 2612.1** (we pin `727948a`): fixes a hang tied to its disk cache. FEX-2612 drops its Wine
+  ARM64EC AVX patch, so check that our Wine pairs with it. Low risk.
+- [ ] **Mesa Turnip 26.3.3** (we pin 26.3.1): crash and timing fixes, some for Adreno 7xx/8xx. Low risk.
+- [ ] **vkd3d-proton 3.2** (we pin `30b0eb9`): large speed gain on Turnip in some cases. Check Turnip's
+  descriptor heap support first.
+- [ ] **DXVK 3.2.1** (we pin `9e57fa0`): fix for Unity games on Turnip. Same check.
+
+## From GameNative (utkarshdalal/GameNative, GPL-3.0)
+
+From commit titles and fix files, January 2027; nothing built or tried. Their Wine is LGPL, their FEX
+changes MIT.
+
+- [ ] **Per-game fixes** missing from `pc-settings-gamenative.json`: Stardew Valley (`icu=n`), Moonlighter
+  (Visual C++), Jazz Jackrabbit (launch options), Final Fantasy XII (empty saves; needs Microsoft's
+  ucrtbase beside the program and the Wine change that uses it), Half-Life 2 VR (turns off
+  `VK_EXT_fragment_density_map`). Refresh the file from their current `gamefixes`.
+- [ ] **Userspace ntsync** in Wine (GameNative/proton-wine, `proton_11.0-3`): may be faster than fsync.
+- [ ] **Case-insensitive lookup shortcut** (same branch): quicker loading.
+- [ ] **Heap pointer tagging off** in Wine processes (same branch): crashes.
+- [ ] **winedmo with FFmpeg on ARM64EC** (same branch): see cutscenes above.
+- [ ] **FEX freeze fixes** (GameNative/FEX, `gamenative`): stale NoExec deadlock, no heap under the
+  thread-creation lock. Try against the occasional Rockstar hang.
+- [ ] **Red Dead Redemption 2**: their experimental branch `codex/rdr2-network-service-in-process`, far
+  behind their main one; a lead only.
+- Their list of games that fail (gamenative-compat) is about their app; use it to pick test games.
+
+## From Mac and Linux projects
+
+From READMEs and release notes, January 2027; none tried.
+
+- [ ] **"Game won't start?" helper** (first of these): try again with safer settings, one change at a time, and
+  keep what works (Madeira has a similar flow).
+- [ ] **Settings tied to the game's version**, so a game update doesn't silently break a fix (CrossOver).
+- [ ] **Per-game speed switches** (DXVK `d3d11.relaxedBarriers`, Proton's `PROTON_NO_WRITE_WATCH`): may cause
+  graphics faults, so test each game.
+- [ ] **Low-latency Vulkan layer** (Korthos-Software/low_latency_layer): not shown to work on Turnip.
+- [ ] **Share wine-mono and gecko between games** (Gcenx's Mac builds); first check what we do now.
+- Still to read: CrossOver's per-game compatibility database, and the low-latency forks of DXVK and
+  vkd3d-proton (netborg-afps).
+
 ## Asked for on Reddit (the 1.7.2 announcement threads)
 
 - [ ] Rockstar and other launchers. Promised in a reply for the next release (asked about Red Dead Redemption 2).

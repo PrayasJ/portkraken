@@ -62,6 +62,10 @@ sources:
   path: elements/wine/patches/ubisoft-launcher-frames.patch
 - kind: patch
   path: elements/wine/patches/rest-in-waiting-loops.patch
+- kind: patch
+  path: elements/wine/patches/heap-pointer-tagging-off.patch
+- kind: patch
+  path: elements/wine/patches/case-folding-lookup-shortcut.patch
 
 environment:
   TARGET_TRIPLE: "%{target-triple}"

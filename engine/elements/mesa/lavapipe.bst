@@ -1,7 +1,7 @@
 kind: manual
 
 description: |
-  Lavapipe: Mesa 26.3.1's software Vulkan driver (llvmpipe + lavapipe) built
+  Lavapipe: Mesa 26.3.3's software Vulkan driver (llvmpipe + lavapipe) built
   as an Android aarch64 Vulkan HAL module (libvulkan_lvp.so and vulkan.lvp.so,
   exporting HMI) with static LLVM 20.1.8 and static libdrm. Used by cloud
   device-smoke CI; not part of runtime.bst (Amphora's release runtime uses
@@ -21,8 +21,8 @@ depends:
 
 sources:
 - kind: tar
-  url: mesa:mesa-26.3.1.tar.xz
-  ref: 4e4e438eac7b840a9383988cbb7c08dad8041da544b9319fc26d319fa7348961
+  url: mesa:mesa-26.3.3.tar.xz
+  ref: 36d5dd6f96244ceb3ab27e93cd20da63c8c57800151d032955d4d7adc81df025
 - kind: patch
   path: elements/mesa/patches-lvp/lavapipe-anb-alias-layout.patch
 - kind: patch
@@ -37,7 +37,7 @@ environment:
   LVP_PREFIX: /opt/lavapipe
   INSTALL_ROOT: "%{install-root}"
   JOBS: "%{max-jobs}"
-  MESA_VERSION: 26.3.1
+  MESA_VERSION: 26.3.3
 
 environment-nocache:
 - JOBS

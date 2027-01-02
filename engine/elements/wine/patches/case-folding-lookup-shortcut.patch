@@ -1,0 +1,157 @@
+ntdll: do not search a folder for a name its case-folding volume already missed
+
+From GameNative/proton-wine proton_11.0-3, commits c5be294 and 96a587e (Joshua Tam)
+and ad1a826 (Utkarsh Dalal): android/patches/common/
+dlls_ntdll_unix_file_c_case_insensitive.patch, unchanged. LGPL-2.1 or later, as Wine.
+
+It does nothing unless WINE_FS_CASE_INSENSITIVE names a folder on such a volume.
+
+diff --git a/dlls/ntdll/unix/file.c b/dlls/ntdll/unix/file.c
+index 964752c..93a7465 100644
+--- a/dlls/ntdll/unix/file.c
++++ b/dlls/ntdll/unix/file.c
+@@ -3025,6 +3025,107 @@ NTSTATUS WINAPI NtQueryDirectoryFile( HANDLE handle, HANDLE event, PIO_APC_ROUTI
+ }
+ 
+ 
++/* MediaProvider serves /storage/<uuid> from a FUSE mount over exFAT/FAT: the
++ * kernel lookup folds case, so a name that misses the exact-case lookup in
++ * find_file_in_dir() is absent and the directory walk cannot find it. Wine
++ * does not know that (get_dir_case_sensitivity() recognises only
++ * EXT4_CASEFOLD_FL and .ciopfs).
++ * The launcher names a directory on such a volume in WINE_FS_CASE_INSENSITIVE.
++ * The claim is checked once: a directory on that device must answer to its
++ * case-toggled name with the same inode, and the device must not hold the
++ * prefix or wine's own DLLs (their on-disk names are lowercase while PE
++ * imports ask for SHELL32.dll etc). */
++static dev_t case_fold_dev;
++static BOOL case_fold_enabled;
++static pthread_once_t case_fold_once = PTHREAD_ONCE_INIT;
++
++static void init_case_fold_dev(void)
++{
++    const char *env = getenv( "WINE_FS_CASE_INSENSITIVE" );
++    const char *preload = getenv( "FFP_ENABLE" );
++    const char *own = NULL;
++    struct stat st, dir_st, parent_st, toggled_st;
++    char *path, *p, *q;
++    unsigned int i;
++
++    if (!env) return;
++    if (env[0] != '/')
++    {
++        WARN( "not used: %s is not an absolute path\n", debugstr_a(env) );
++        return;
++    }
++    if (preload && preload[0] == '1')
++    {
++        /* its misses come from a cache; the walk is what corrects a stale one */
++        WARN( "not used: the preload answers lookups from a cache\n" );
++        return;
++    }
++    if (stat( env, &st ) || !S_ISDIR( st.st_mode ))
++    {
++        WARN( "not used: %s is not a directory\n", debugstr_a(env) );
++        return;
++    }
++    if (config_dir && !stat( config_dir, &dir_st ) && dir_st.st_dev == st.st_dev) own = config_dir;
++    if (data_dir && !stat( data_dir, &dir_st ) && dir_st.st_dev == st.st_dev) own = data_dir;
++    for (i = 0; dll_paths && dll_paths[i]; i++)
++        if (!stat( dll_paths[i], &dir_st ) && dir_st.st_dev == st.st_dev) own = dll_paths[i];
++    if (own)
++    {
++        WARN( "not used for %s: %s is on the same device\n", debugstr_a(env), debugstr_a(own) );
++        return;
++    }
++    if (!(path = strdup( env ))) return;
++
++    for (;;)
++    {
++        BOOL has_letter = FALSE;
++        int ret;
++
++        p = path + strlen( path );
++        while (p > path + 1 && p[-1] == '/') *--p = 0;
++        if (!(p = strrchr( path, '/' )) || !p[1]) break;
++        if (lstat( path, &dir_st ) || !S_ISDIR( dir_st.st_mode ) || dir_st.st_dev != st.st_dev) break;
++        *p = 0;
++        ret = stat( p == path ? "/" : path, &parent_st );
++        *p = '/';
++        if (ret || parent_st.st_dev != st.st_dev) break;  /* the lookup of this name is on another device */
++
++        for (q = p + 1; *q; q++)
++        {
++            if (*q >= 'a' && *q <= 'z') *q -= 'a' - 'A';
++            else if (*q >= 'A' && *q <= 'Z') *q += 'a' - 'A';
++            else continue;
++            has_letter = TRUE;
++        }
++        if (has_letter)
++        {
++            if (!lstat( path, &toggled_st ) && toggled_st.st_dev == dir_st.st_dev &&
++                toggled_st.st_ino == dir_st.st_ino)
++            {
++                case_fold_dev = st.st_dev;
++                case_fold_enabled = TRUE;
++            }
++            break;
++        }
++        if (p == path) break;
++        *p = 0;  /* no letter in this name, try the parent's */
++    }
++    free( path );
++
++    if (case_fold_enabled) WARN( "used: lookups on the device of %s fold case\n", debugstr_a(env) );
++    else WARN( "not used for %s: no directory there answers to its case-toggled name\n", debugstr_a(env) );
++}
++
++/* check if the kernel lookup in a directory is known to fold case */
++static BOOL dir_folds_case( int root_fd, const char *dir )
++{
++    struct stat st;
++
++    pthread_once( &case_fold_once, init_case_fold_dev );
++    if (!case_fold_enabled) return FALSE;
++    return !fstatat( root_fd, dir, &st, 0 ) && st.st_dev == case_fold_dev;
++}
++
+ /***********************************************************************
+  *           find_file_in_dir
+  *
+@@ -3036,11 +3137,11 @@ static NTSTATUS find_file_in_dir( int root_fd, char *unix_name, int pos, const W
+                                   BOOLEAN check_case )
+ {
+     WCHAR buffer[MAX_DIR_ENTRY_LEN];
+-    BOOLEAN is_name_8_dot_3;
++    BOOLEAN is_name_8_dot_3, exact_miss = FALSE;
+     DIR *dir;
+     struct dirent *de;
+     struct stat st;
+-    int fd, ret;
++    int fd, ret, i;
+ 
+     /* try a shortcut for this directory */
+ 
+@@ -3050,6 +3151,7 @@ static NTSTATUS find_file_in_dir( int root_fd, char *unix_name, int pos, const W
+     {
+         unix_name[pos + ret] = 0;
+         if (!fstatat( root_fd, unix_name, &st, 0 )) return STATUS_SUCCESS;
++        exact_miss = (errno == ENOENT);
+     }
+     if (check_case) goto not_found;  /* we want an exact match */
+ 
+@@ -3063,6 +3165,14 @@ static NTSTATUS find_file_in_dir( int root_fd, char *unix_name, int pos, const W
+     is_name_8_dot_3 = is_name_8_dot_3 && length >= 8 && name[4] == '~';
+ #endif
+ 
++    /* the exact lookup already folded case: only one of our hashed short names can still match */
++    for (i = 0; exact_miss && i < length; i++) if (name[i] >= 0x80) exact_miss = FALSE;
++    if (exact_miss && dir_folds_case( root_fd, unix_name ))
++    {
++        is_name_8_dot_3 = is_name_8_dot_3 && length >= 8 && name[4] == '~';
++        if (!is_name_8_dot_3) goto not_found;
++    }
++
+     if (!is_name_8_dot_3 && !get_dir_case_sensitivity( root_fd, unix_name )) goto not_found;
+ 
+     /* now look for it through the directory */

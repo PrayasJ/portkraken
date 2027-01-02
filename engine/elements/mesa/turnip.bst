@@ -1,7 +1,7 @@
 kind: manual
 
 description: |
-  Turnip: Mesa 26.3.1's Vulkan driver for Adreno, on the KGSL kernel
+  Turnip: Mesa 26.3.3's Vulkan driver for Adreno, on the KGSL kernel
   interface Android has, the only GPU driver the runtime uses. Built as an
   Android Vulkan HAL module (libvulkan_freedreno.so, the one export is
   HMI); Wine's Android driver opens it itself instead of the platform's
@@ -34,8 +34,8 @@ depends:
 
 sources:
 - kind: tar
-  url: mesa:mesa-26.3.1.tar.xz
-  ref: 4e4e438eac7b840a9383988cbb7c08dad8041da544b9319fc26d319fa7348961
+  url: mesa:mesa-26.3.3.tar.xz
+  ref: 36d5dd6f96244ceb3ab27e93cd20da63c8c57800151d032955d4d7adc81df025
 - kind: patch
   path: elements/mesa/patches/gralloc-fallback-qcom-ubwc-without-gmsm.patch
 - kind: patch
@@ -55,7 +55,7 @@ environment:
   INSTALL_ROOT: "%{install-root}"
   JOBS: "%{max-jobs}"
   # Checked against the source's VERSION file.
-  MESA_VERSION: 26.3.1
+  MESA_VERSION: 26.3.3
 
 environment-nocache:
 - JOBS

@@ -3,7 +3,7 @@ kind: manual
 description: |
   Mesa WGL (desktop OpenGL over Vulkan via Zink) built as Windows PE DLLs
   (opengl32.dll + libgallium_wgl.dll) for 32-bit x86 (WoW64) and ARM64EC,
-  from the same Mesa 26.3.1 tarball as Turnip.
+  from the same Mesa 26.3.3 tarball as Turnip.
 
   At runtime Zink loads vulkan-1.dll dynamically, routing desktop OpenGL and
   WineD3D through winevulkan and wineandroid.drv's AHB swapchain directly to
@@ -17,8 +17,8 @@ depends:
 
 sources:
 - kind: tar
-  url: mesa:mesa-26.3.1.tar.xz
-  ref: 4e4e438eac7b840a9383988cbb7c08dad8041da544b9319fc26d319fa7348961
+  url: mesa:mesa-26.3.3.tar.xz
+  ref: 36d5dd6f96244ceb3ab27e93cd20da63c8c57800151d032955d4d7adc81df025
 - kind: patch
   path: elements/mesa/patches-wgl/detect-arch-mingw-arm64ec.patch
 - kind: patch
@@ -37,7 +37,7 @@ environment:
   INSTALL_ROOT: "%{install-root}"
   JOBS: "%{max-jobs}"
   # Checked against the source's VERSION file and kept equal to mesa/turnip.bst.
-  MESA_VERSION: 26.3.1
+  MESA_VERSION: 26.3.3
 
 environment-nocache:
 - JOBS

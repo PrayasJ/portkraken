@@ -1,12 +1,12 @@
 kind: manual
 
 description: |
-  FEX, the x86 translator Wine loads on ARM64, at the commit Proton pins for
-  the Wine tag we follow (Proton experimental-11.0-20261123b, submodule FEX:
-  727948a, FEX-2611-79). Nothing newer and no fixes from FEX's main on top:
-  what runs here is what runs on Steam, so a problem can be compared with
-  one there. A fix goes in as a patch once a test on the device shows the
-  problem it fixes.
+  FEX, the x86 translator Wine loads on ARM64, at the release FEX-2612.1
+  (89de358). Proton's tag experimental-11.0-20261123b pins an older commit
+  (727948a); PortKraken takes the later release. It needs Wine's own ARM64EC
+  AVX support (CONTEXT_ARM64_FLOATING_POINT_LOW/HIGH), which our Wine has.
+  A fix goes in as a patch once a test on the device shows the problem it
+  fixes, or when the fault is plain from the code.
   Builds libarm64ecfex.dll (x86_64), libwow64fex.dll (32-bit x86) and their
   unix libraries; scripts/fex.sh.
 
@@ -20,8 +20,8 @@ depends:
 sources:
 - kind: git
   url: github:FEX-Emu/FEX.git
-  track: main
-  ref: 727948a503f1d90fcfb08c4194a18fdeb3f6a6d0
+  track: FEX-2612.1
+  ref: 89de358992ff7d14a789010f320d067866d9697d
   # Only what the mingw build compiles; the rest (tests, thunks, the glibc
   # allocator, profilers, disassemblers) is not fetched.
   checkout-submodules: false
@@ -52,6 +52,9 @@ sources:
 # exiting threads in ThreadTerm (InSyscallCallback = 1) do not AB-BA deadlock.
 - kind: patch
   path: elements/fex/patches/suspend-all-threads-unlock.patch
+# PortKraken's own changes (docs/ENGINE.md).
+- kind: patch
+  path: elements/fex/patches/no-heap-under-thread-creation-lock.patch
 - kind: local
   path: scripts/fex.sh
   directory: .bst/scripts
@@ -66,8 +69,8 @@ environment:
   # Must match the git source ref (BuildStream strips .git, so the build
   # cannot ask). ci/lint/check-pins.py enforces it. FEX_DESCRIBE is
   # `git describe --abbrev=7` of that commit, what Proton passes to FEX.
-  FEX_COMMIT: 727948a503f1d90fcfb08c4194a18fdeb3f6a6d0
-  FEX_DESCRIBE: FEX-2611-79-g727948a
+  FEX_COMMIT: 89de358992ff7d14a789010f320d067866d9697d
+  FEX_DESCRIBE: FEX-2612.1
 
 environment-nocache:
 - JOBS

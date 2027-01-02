@@ -1,0 +1,64 @@
+ntdll, server: turn off heap pointer tagging in Wine processes
+
+Bionic tags every heap pointer with a 0xB4 top byte. GPU drivers return heap
+pointers as Vulkan non-dispatchable handles, and Wine passes them to the Windows
+program unchanged, so they read as negative 64-bit values (RimWorld 1.7 then
+skips every draw and stays black).
+
+From GameNative/proton-wine proton_11.0-3, commit 058a97e, by Utkarsh Dalal
+(android/patches/common/loader_main_c_heap_tagging.patch and
+server_main_c_heap_tagging.patch). LGPL-2.1 or later, as Wine.
+
+diff --git a/loader/main.c b/loader/main.c
+index e9f5589..f92af68 100644
+--- a/loader/main.c
++++ b/loader/main.c
+@@ -31,6 +31,9 @@
+ #include <unistd.h>
+ #include <dlfcn.h>
+ #include <limits.h>
++#ifdef __ANDROID__
++#include <malloc.h>
++#endif
+ #ifdef HAVE_SYS_SYSCTL_H
+ # include <sys/sysctl.h>
+ #endif
+@@ -193,6 +196,13 @@ int main( int argc, char *argv[] )
+ {
+     void *handle;
+ 
++#if defined(__ANDROID__) && defined(M_BIONIC_SET_HEAP_TAGGING_LEVEL)
++    /* Untagged heap pointers, as on desktop Linux: GPU drivers return heap pointers as
++     * Vulkan handles, and a tagged one reads as negative to the Windows program.
++     * Pointers allocated earlier keep their tag, so this runs first. */
++    mallopt( M_BIONIC_SET_HEAP_TAGGING_LEVEL, M_HEAP_TAGGING_LEVEL_NONE );
++#endif
++
+     init_reserved_areas();
+ 
+     if ((handle = try_dlopen( get_self_exe() )) ||
+diff --git a/server/main.c b/server/main.c
+index 7f6912b..0cd0b73 100644
+--- a/server/main.c
++++ b/server/main.c
+@@ -28,6 +28,9 @@
+ #include <stdlib.h>
+ #include <sys/time.h>
+ #include <unistd.h>
++#ifdef __ANDROID__
++#include <malloc.h>
++#endif
+ #ifdef HAVE_SYS_RESOURCE_H
+ # include <sys/resource.h>
+ #endif
+@@ -246,6 +249,10 @@ static void init_limits(void)
+ 
+ int main( int argc, char *argv[] )
+ {
++#if defined(__ANDROID__) && defined(M_BIONIC_SET_HEAP_TAGGING_LEVEL)
++    /* untagged heap pointers, as in the Wine processes */
++    mallopt( M_BIONIC_SET_HEAP_TAGGING_LEVEL, M_HEAP_TAGGING_LEVEL_NONE );
++#endif
+     setvbuf( stderr, NULL, _IOLBF, 0 );
+     server_argv0 = argv[0];
+     parse_options( argc, argv, "d::fhk::p::vw", long_options, option_callback );

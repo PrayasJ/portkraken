@@ -11,9 +11,12 @@ PC games run on the runtime built by
 | Wine (Proton 11) | `amphora-dev/proton-wine`, branch `amphora/exp-11.0-20261123b` | `ef4ea8d32f17a30949a59df1d9bc826ae853fd27` |
 | Toolchain and SDK | `amphora-dev/buildstream-sdk` | `57e13bcd17040d04b0f886f3d7abb738bddf52a0` |
 | Compiler for Windows parts | `mstorsjo/llvm-mingw` | `20260721` |
-| FEX | pinned by the recipes | `727948a` |
+| FEX | `FEX-Emu/FEX` release, later than upstream's `727948a` | FEX-2612.1 (`89de358`) |
 | DXVK / vkd3d-proton | pinned by the recipes | `9e57fa0` / `30b0eb9` |
-| Mesa Turnip | pinned by the recipes | 26.3.1 |
+| Mesa Turnip | `archive.mesa3d.org`, later than upstream's 26.3.1 | 26.3.3 |
+
+The table says what the recipes build. The published runtime (below) still holds
+FEX `727948a` and Turnip 26.3.1.
 
 The runtime the app downloads is named in `wine/src/main/assets/amphora/recipe.json`.
 
@@ -40,6 +43,19 @@ that changes more than Wine's binaries should take a new name.
 
 Wine fixes that may matter to us are also in upstream Wine, in
 `dlls/ntdll/signal_arm64ec.c`.
+
+## Looked at and not taken (January 2027)
+
+- **vkd3d-proton 3.2 and DXVK 3.2.1**: held. Mesa 26.3.3's Turnip has no
+  `VK_EXT_descriptor_heap`. Both have other paths, so this is caution, not a known fault;
+  their Turnip fixes (speed in vkd3d, a Unity crash in DXVK) are waiting with them.
+- **Userspace ntsync** (GameNative/proton-wine): needs a separate Rust library
+  (`GameNative/ntsync-android`) shared between all Wine processes, and one of the patches
+  does not apply to our Wine.
+- **Stale NoExec deadlock** (GameNative/FEX): the deadlock is in a retry that their own
+  anti-tamper patch (0001) adds. Neither FEX-2612.1 nor our build has that retry.
+- **winedmo with FFmpeg on ARM64EC**: our Wine already builds `winedmo` with FFmpeg 7.1
+  and reorders big-endian sound itself.
 
 ## Our changes
 
@@ -69,8 +85,18 @@ The recipes are in `engine/`, copied from the commit above.
     a window of another process, so Ubisoft's launcher stayed white. It gets one now.
   - `ubisoft-launcher-frames.patch`: Ubisoft's launcher stopped showing new frames after a
     while. `kernelbase` starts `UplayWebCore.exe` without DirectComposition and GPU vsync.
-  - All of them are in the published runtime `engine-1` (below).
+  - `heap-pointer-tagging-off.patch`: Bionic marks heap pointers in their top byte, and GPU
+    drivers' Vulkan handles then read as negative numbers to the Windows program. The loader
+    and wineserver now turn that off. From GameNative (`058a97e`). Not in `engine-1`.
+  - `case-folding-lookup-shortcut.patch`: on a volume that ignores case (SD cards), a
+    missing file no longer makes Wine read the whole folder. From GameNative (`c5be294`,
+    `96a587e`, `ad1a826`). It does nothing until `WINE_FS_CASE_INSENSITIVE` names a folder
+    on that volume, which the app does not set yet. Not in `engine-1`.
+  - Except where said otherwise, they are in the published runtime `engine-1` (below).
 - FEX (MIT) changes are patch files in `engine/elements/fex/patches/`, listed in
-  `engine/elements/fex/fex.bst` beside upstream's own two (none of ours yet).
+  `engine/elements/fex/fex.bst` beside upstream's own two:
+  - `no-heap-under-thread-creation-lock.patch`: starting a program could freeze, one thread
+    holding the Windows heap and waiting for FEX's thread lock while another held the lock and
+    waited for the heap. From GameNative/FEX (their patch 0025). Not in `engine-1`.
 - `engine/dev-ntdll.sh`, ours: builds only Wine's `ntdll.dll` on this machine, to try a
   fix on a device.

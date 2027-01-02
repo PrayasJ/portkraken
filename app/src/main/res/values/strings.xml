@@ -441,7 +441,6 @@
     <string name="version_pc">PC · %1$s</string>
     <string name="filters_title">Filters</string>
     <string name="filters_remove">Remove</string>
-    <string name="filters_show">Show</string>
     <string name="filters_platform">Platform</string>
     <string name="shortcut_collections">Collections</string>
     <string name="shortcut_collections_hint">Your lists</string>

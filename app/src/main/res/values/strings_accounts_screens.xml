@@ -10,6 +10,7 @@
         <item quantity="one">%d game marked “shared by your family”</item>
         <item quantity="other">%d games marked “shared by your family”</item>
     </plurals>
+    <string name="acct_sign_out_title">Sign out?</string>
     <string name="acct_sign_out_ask">Sign out of %1$s on this device?</string>
     <string name="acct_agreements">Agreements</string>
     <string name="acct_eula_help">Epic asks you to accept it before signing in</string>

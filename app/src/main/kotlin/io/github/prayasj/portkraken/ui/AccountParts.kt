@@ -271,14 +271,9 @@ internal fun KrakenLink(icon: ImageVector, title: String, state: String) {
 @Composable
 internal fun rememberSignOut(store: String, onSignOut: () -> Unit): @Composable () -> Unit {
     var asking by rememberSaveable { mutableStateOf(false) }
-    if (asking) AlertDialog(
-        onDismissRequest = { asking = false },
-        title = { Text(stringResource(R.string.steam_sign_out)) },
-        text = { Text(stringResource(R.string.acct_sign_out_ask, store)) },
-        confirmButton = {
-            TextButton(onClick = { asking = false; onSignOut() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_out)) }
-        },
-        dismissButton = { TextButton(onClick = { asking = false }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) } },
+    if (asking) ConfirmDialog(
+        stringResource(R.string.acct_sign_out_title), stringResource(R.string.acct_sign_out_ask, store),
+        stringResource(R.string.steam_sign_out), onConfirm = { asking = false; onSignOut() }, onDismiss = { asking = false },
     )
     val label = stringResource(R.string.steam_sign_out)
     return { PageRow(HugeIcons.Logout, label, onClick = { asking = true }) }

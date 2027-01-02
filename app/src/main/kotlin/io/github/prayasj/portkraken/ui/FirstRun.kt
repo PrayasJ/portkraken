@@ -215,7 +215,7 @@ private fun Welcome(onStart: () -> Unit, onSkip: () -> Unit) {
                 StartButton(start, onStart, Modifier.fillMaxWidth(), arrow = true)
                 StartButton(skip, onSkip, Modifier.fillMaxWidth(), primary = false)
             }
-            Text(stringResource(R.string.gp_warn), style = MaterialTheme.typography.bodySmall, color = p.muted, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.welcome_files), style = MaterialTheme.typography.bodySmall, color = p.muted, textAlign = TextAlign.Center)
         }
     }
 }

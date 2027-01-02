@@ -111,7 +111,7 @@ internal fun BatchScreen(state: CatalogState, restore: List<InstalledPort>?, onB
         when {
             state !is CatalogState.Ready -> Column(Modifier.padding(side)) { SearchWait(stringResource(R.string.loading_apps)) }
             lines.isEmpty() -> NothingHere(stringResource(if (restore != null) R.string.batch_restore_none else R.string.batch_none), Modifier.weight(1f))
-            else -> LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = side), contentPadding = PaddingValues(bottom = 26.dp)) {
+            else -> LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = side), contentPadding = PaddingValues(bottom = 26.dp + LocalBarRoom.current)) {
                 item { Text(stringResource(R.string.batch_help), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyMedium, color = p.muted) }
                 items(lines, key = { it.item.port.id }) { line ->
                     val id = line.item.port.id

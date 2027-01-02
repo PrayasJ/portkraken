@@ -171,7 +171,7 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
             NothingHere(stringResource(R.string.storage_none), Modifier.weight(1f))
         } else LazyColumn(
             Modifier.weight(1f).fillMaxWidth().padding(horizontal = side),
-            verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 6.dp, bottom = 26.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 6.dp, bottom = 26.dp + LocalBarRoom.current),
         ) {
             if (rest.isNotEmpty()) item(key = "rest") {
                 KrakenPanel(Modifier.fillMaxWidth()) {

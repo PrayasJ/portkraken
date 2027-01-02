@@ -358,7 +358,7 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
     ) {
         TitleBar(side, onBack.takeIf { !isConsole })
         val page = Modifier.weight(1f).fillMaxWidth().focusRequester(first).focusGroup().verticalScroll(rememberScrollState())
-            .padding(start = side, end = side, top = 8.dp, bottom = 22.dp)
+            .padding(start = side, end = side, top = 8.dp, bottom = 22.dp + LocalBarRoom.current)
         if (!portrait && (!quiet || nothing)) Row(page, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1.2f)) { if (nothing) none() else downloads() }
             Column(Modifier.weight(1f)) { rest(true) }

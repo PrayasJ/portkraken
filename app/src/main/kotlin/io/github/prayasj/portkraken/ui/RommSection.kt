@@ -170,7 +170,7 @@ fun RommSection() {
                 }
             }
         }
-        RommConnect.Step.Finishing -> KrakenBusy(stringResource(R.string.steam_finishing))
+        RommConnect.Step.Finishing -> SignInWait(stringResource(R.string.steam_finishing))
     }
 }
 

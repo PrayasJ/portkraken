@@ -60,7 +60,7 @@ fun EpicSection(owned: Int) {
     fun message(e: Throwable) = if (e is EpicException && e.reason == EpicException.Reason.UNREACHABLE) unreachable else failed
 
     note?.let { PageNote(it) }
-    if (busy) KrakenBusy(stringResource(R.string.steam_finishing))
+    if (busy) SignInWait(stringResource(R.string.steam_finishing))
     val current = login
     if (current == null || current.expired) {
         if (current?.expired == true) PageWarn(stringResource(R.string.epic_expired))

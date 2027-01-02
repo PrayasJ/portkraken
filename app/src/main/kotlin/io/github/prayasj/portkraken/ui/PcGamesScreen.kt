@@ -153,7 +153,7 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
         GridCells.Adaptive(if (isPortrait()) 104.dp else 150.dp),
         Modifier.fillMaxSize().background(p.night).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
         state = grid,
-        contentPadding = PaddingValues(start = side, end = side, top = 8.dp, bottom = 40.dp),
+        contentPadding = PaddingValues(start = side, end = side, top = 8.dp, bottom = 40.dp + LocalBarRoom.current),
         horizontalArrangement = Arrangement.spacedBy(if (isPortrait()) 12.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item(key = "top", span = { GridItemSpan(maxLineSpan) }) {

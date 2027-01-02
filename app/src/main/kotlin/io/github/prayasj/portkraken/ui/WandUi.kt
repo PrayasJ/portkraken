@@ -86,7 +86,7 @@ internal fun WandSection() {
 
     val google by app.wand.google.collectAsStateWithLifecycle()
     if (google == Google.Waiting || google == Google.Sending) {
-        KrakenBusy(stringResource(if (google == Google.Waiting) R.string.wand_google_waiting else R.string.wand_signing_in))
+        SignInWait(stringResource(if (google == Google.Waiting) R.string.wand_google_waiting else R.string.wand_signing_in))
         if (google == Google.Waiting) PageButtons { PageButton(stringResource(R.string.cancel), { app.wand.forgetGoogle() }, Modifier.weight(1f)) }
         return
     }
@@ -168,7 +168,7 @@ internal fun WandSection() {
             }
             PageButtons { PageButton(stringResource(R.string.cancel), { step = WandStep.TYPING }, Modifier.weight(1f)) }
         }
-        WandStep.SENDING -> KrakenBusy(stringResource(R.string.wand_signing_in))
+        WandStep.SENDING -> SignInWait(stringResource(R.string.wand_signing_in))
     }
 }
 

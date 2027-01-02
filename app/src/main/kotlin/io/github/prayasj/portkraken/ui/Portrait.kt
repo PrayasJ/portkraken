@@ -1,5 +1,14 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -44,9 +53,9 @@ internal fun ProvidePortrait(content: @Composable () -> Unit) {
 @Composable
 internal fun isWide(): Boolean = LocalWide.current ?: (LocalConfiguration.current.screenWidthDp >= WIDE.value)
 
-/** Whether the tabs lie under the screen: only held upright and narrow. Otherwise they stand at its side. */
+/** Whether the tabs float under the screen: held upright, whatever the width. Otherwise they stand at its side. */
 @Composable
-internal fun hasBottomBar(): Boolean = isPortrait() && !isWide()
+internal fun hasBottomBar(): Boolean = isPortrait()
 
 /** The room left and right of a tab's page. */
 @Composable
@@ -55,3 +64,17 @@ internal fun tabSide(): Dp = if (isWide()) 22.dp else if (isPortrait()) 12.dp el
 /** The same for the title bar over it, which on a wide screen runs nearer the edges than the page. */
 @Composable
 internal fun barSide(): Dp = if (isWide()) 10.dp else tabSide()
+
+/** How much of the screen's foot the floating tabs cover: lists leave this much under their last line. */
+internal val LocalBarRoom = compositionLocalOf { 0.dp }
+
+/** [content] over the whole screen, with [bar] floating over its foot. */
+@Composable
+internal fun FloatingBar(bar: (@Composable () -> Unit)?, content: @Composable BoxScope.() -> Unit) {
+    var height by remember { mutableStateOf(0) }
+    val room = if (bar == null) 0.dp else with(LocalDensity.current) { height.toDp() }
+    Box(Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalBarRoom provides room) { content() }
+        if (bar != null) Box(Modifier.align(Alignment.BottomCenter).onSizeChanged { height = it.height }) { bar() }
+    }
+}

@@ -146,25 +146,20 @@ internal fun PageScreen(
                 CompositionLocalProvider(LocalOpenDownloads provides { onClose(); open() }) { DownloadKey() }
             }
         }
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp), content = content)
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp + LocalBarRoom.current), content = content)
     } }
 }
 
-/** [content] with [bar] at its side, or under it when held upright; [content] gets what keeps it off the bar's insets. */
+/** [content] with [bar] at its side, or floating over its foot when held upright; [content] gets what keeps it off the bar's insets. */
 @Composable
 private fun Beside(bar: (@Composable () -> Unit)?, content: @Composable (Modifier) -> Unit) {
-    if (bar == null) return content(Modifier)
-    val upright = !hasBottomBar()
-    val taken = Modifier.consumeWindowInsets(
-        if (upright) WindowInsets.safeDrawing.only(WindowInsetsSides.Start) else WindowInsets.navigationBars,
-    )
-    if (upright) Row(Modifier.fillMaxSize()) {
+    // No tabs here, so no room to leave for any the screen underneath has.
+    if (bar == null) return FloatingBar(null) { content(Modifier) }
+    if (!hasBottomBar()) Row(Modifier.fillMaxSize()) {
         bar()
+        val taken = Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
         Box(Modifier.weight(1f).fillMaxHeight()) { content(taken) }
-    } else Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth()) { content(taken) }
-        bar()
-    }
+    } else FloatingBar(bar) { content(Modifier) }
 }
 
 /** What is under the art: in the middle, not wider than reads well. */
@@ -295,6 +290,21 @@ internal fun PagePanel(content: @Composable ColumnScope.() -> Unit) {
             Modifier.fillMaxWidth().background(panelColor(), PanelShape).padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp), content = content,
         )
+    }
+}
+
+/** A panel to type in: its boxes a shade lighter than it, so they show. */
+@Composable
+internal fun PageForm(content: @Composable ColumnScope.() -> Unit) {
+    val ground = lerp(panelColor(), LocalPalette.current.raised, 0.7f)
+    PagePanel { CompositionLocalProvider(LocalPanelColor provides ground) { content() } }
+}
+
+/** Waiting for a store to answer: the kraken on a panel over what it waits for. */
+@Composable
+internal fun SignInWait(text: String) {
+    PagePanel {
+        Box(Modifier.fillMaxWidth().padding(vertical = 14.dp), contentAlignment = Alignment.Center) { KrakenWait(text, size = 120.dp) }
     }
 }
 

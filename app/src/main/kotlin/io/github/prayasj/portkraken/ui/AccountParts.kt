@@ -150,8 +150,8 @@ internal fun SourceHeader(pane: SourcePane, title: String, status: String, on: B
 internal fun QrPanel(link: String, description: String, steps: List<String>, under: @Composable () -> Unit) {
     BrightWhileShown()
     val qr = remember(link) { QrCode.encodeText(link, QrCode.Ecc.MEDIUM) }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val beside = maxWidth >= 560.dp
+    PagePanel { BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.TopCenter) {
+        val beside = maxWidth >= 520.dp
         val side = if (beside) min(320.dp, maxWidth * 0.46f) else min(320.dp, maxWidth)
         val code: @Composable () -> Unit = {
             Canvas(
@@ -169,10 +169,10 @@ internal fun QrPanel(link: String, description: String, steps: List<String>, und
             Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 steps.forEachIndexed { i, step ->
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Box(Modifier.size(28.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-                            Text("${i + 1}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                        Box(Modifier.size(28.dp).background(LocalPalette.current.accent, CircleShape), contentAlignment = Alignment.Center) {
+                            Text("${i + 1}", style = MaterialTheme.typography.titleSmall, color = LocalPalette.current.onAccent)
                         }
-                        Text(step, Modifier.weight(1f).padding(top = 3.dp), style = MaterialTheme.typography.bodyLarge)
+                        Text(step, Modifier.weight(1f).padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = LocalPalette.current.text)
                     }
                 }
                 under()
@@ -185,7 +185,7 @@ internal fun QrPanel(link: String, description: String, steps: List<String>, und
             code()
             text(Modifier.fillMaxWidth())
         }
-    }
+    } }
 }
 
 @Composable

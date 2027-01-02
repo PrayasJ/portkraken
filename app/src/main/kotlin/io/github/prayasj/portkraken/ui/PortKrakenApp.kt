@@ -272,15 +272,12 @@ internal fun PhoneFrame(shown: Boolean, current: PhoneTab, ports: List<io.github
         val updates = remember(ports, revision) { installs.pendingUpdates(ports).size }
         PhoneBar(current, updates, upright, onPick)
     }
-    // The bar already keeps clear of the system's on its side: the screen beside it must not do it again.
-    val taken = if (!shown) Modifier else Modifier.consumeWindowInsets(
-        if (upright) WindowInsets.safeDrawing.only(WindowInsetsSides.Start) else WindowInsets.navigationBars,
-    )
     if (upright) Row(Modifier.fillMaxSize()) {
         if (shown) bar()
+        // The bar already keeps clear of the system's on its side: the screen beside it must not do it again.
+        val taken = if (!shown) Modifier else Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
         Box(Modifier.weight(1f).fillMaxHeight().then(taken).screenIn(screen), content = content)
-    } else Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth().then(taken).screenIn(screen), content = content)
-        if (shown) bar()
+    } else FloatingBar(bar.takeIf { shown }) {
+        Box(Modifier.fillMaxSize().screenIn(screen), content = content)
     }
 }

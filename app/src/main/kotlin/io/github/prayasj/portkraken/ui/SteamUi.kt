@@ -141,6 +141,7 @@ fun SteamSection(owned: Int, family: Int) {
 
     when (val s = step) {
         SteamConnect.Step.Idle, is SteamConnect.Step.Done -> {
+            PageForm {
             PageNote(stringResource(R.string.steam_help))
             PageButtons {
                 if (steamHere) {
@@ -151,9 +152,10 @@ fun SteamSection(owned: Int, family: Int) {
                     PageButton(stringResource(R.string.steam_sign_in_password), { connect.showCredentials() }, Modifier.weight(1f))
                 }
             }
+            }
         }
-        SteamConnect.Step.Starting -> KrakenBusy(stringResource(R.string.steam_starting))
-        SteamConnect.Step.Finishing -> KrakenBusy(stringResource(R.string.steam_finishing))
+        SteamConnect.Step.Starting -> SignInWait(stringResource(R.string.steam_starting))
+        SteamConnect.Step.Finishing -> SignInWait(stringResource(R.string.steam_finishing))
         is SteamConnect.Step.Qr -> {
             QrPanel(
                 s.url, stringResource(R.string.steam_qr_description),
@@ -167,7 +169,7 @@ fun SteamSection(owned: Int, family: Int) {
                 PageButton(stringResource(R.string.cancel), { connect.cancel() }, Modifier.weight(1f))
             }
         }
-        SteamConnect.Step.Credentials -> {
+        SteamConnect.Step.Credentials -> PageForm {
             PageField(name, { name = it }, stringResource(R.string.steam_account_name))
             PageField(password, { password = it }, stringResource(R.string.steam_password),
                 visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
@@ -178,7 +180,7 @@ fun SteamSection(owned: Int, family: Int) {
                 PageButton(stringResource(R.string.cancel), { connect.cancel() }, Modifier.weight(1f))
             }
         }
-        is SteamConnect.Step.Code -> {
+        is SteamConnect.Step.Code -> PageForm {
             PageNote(if (s.email != null) stringResource(R.string.steam_code_email, s.email.ifEmpty { "…" }) else stringResource(R.string.steam_code_app))
             if (s.wrongBefore) PageWarn(stringResource(R.string.steam_code_wrong))
             PageField(code, { code = it.uppercase(Locale.ROOT) }, stringResource(R.string.steam_code))
@@ -187,7 +189,7 @@ fun SteamSection(owned: Int, family: Int) {
             }
         }
         is SteamConnect.Step.ApproveInApp -> {
-            KrakenBusy(stringResource(if (steamHere) R.string.steam_approve_here else R.string.steam_approve))
+            SignInWait(stringResource(if (steamHere) R.string.steam_approve_here else R.string.steam_approve))
             PageButtons {
                 if (steamHere) PageButton(stringResource(R.string.steam_open_app), { SteamApp.open(context) }, Modifier.weight(1f), primary = true)
                 if (s.codeAllowed) PageButton(stringResource(R.string.steam_use_code), { connect.useCodeInstead() }, Modifier.weight(1f))

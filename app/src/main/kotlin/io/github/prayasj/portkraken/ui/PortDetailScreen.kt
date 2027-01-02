@@ -161,6 +161,7 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
                 .verticalScroll(scroll)
                 .dpadScroll(scroll)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(bottom = LocalBarRoom.current)
                 .padding(horizontal = 24.dp),
         ) {
             Row(Modifier.padding(top = 8.dp)) { header() }

@@ -117,15 +117,15 @@ internal fun LibraryPanel(ui: LibraryUi, onClose: () -> Unit) {
     // The store stays as picked on the page: it is neither counted nor cleared here.
     val any = picks != LibraryPicks(picks.store) || ui.sort != PortSort.DEFAULT
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        BoxWithConstraints(
-            Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClick = onClose),
-            contentAlignment = if (portrait) Alignment.BottomCenter else Alignment.CenterEnd,
-        ) {
-            val shape = if (portrait) RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp) else RoundedCornerShape(topStart = 22.dp, bottomStart = 22.dp)
-            val size = if (portrait) Modifier.widthIn(max = 560.dp).fillMaxWidth().height(maxHeight * 0.88f) else Modifier.width(minOf(520.dp, maxWidth * 0.72f)).fillMaxHeight()
+        BoxWithConstraints(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClick = onClose)) {
+            // Beside the list, under the key that opened it; only a phone held upright has no room for that.
+            val side = !portrait || maxWidth >= 600.dp
+            val shape = if (side) RoundedCornerShape(topStart = 22.dp, bottomStart = 22.dp) else RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+            val size = if (side) Modifier.align(Alignment.CenterEnd).width(minOf(420.dp, maxWidth * 0.72f)).fillMaxHeight()
+            else Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(maxHeight * 0.88f)
             Column(
                 size.background(p.rail, shape).border(1.dp, p.line, shape).clickable(remember { MutableInteractionSource() }, null) {}
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(if (portrait) WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal else WindowInsetsSides.Vertical + WindowInsetsSides.End)),
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(if (side) WindowInsetsSides.Vertical + WindowInsetsSides.End else WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
             ) {
                 Row(Modifier.padding(start = 18.dp, end = 8.dp, top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.filters_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, lineHeight = 24.sp), color = p.text)
@@ -209,6 +209,7 @@ private fun Choice(label: String, picked: Boolean, out: Boolean = false, onClick
         color = if (picked) p.onAccent else if (out) p.alert else p.muted,
         textDecoration = if (out) TextDecoration.LineThrough else null, maxLines = 1,
         modifier = Modifier.focusRing().background(if (picked) p.accent else p.surface, CircleShape)
+            .border(1.dp, if (picked) p.accent else if (out) p.alert else p.raisedEdge, CircleShape)
             .clickable(remember { MutableInteractionSource() }, null, onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp),
     )
 }

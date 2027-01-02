@@ -44,7 +44,7 @@ fun GogSection(owned: Int) {
     val signedOut = stringResource(R.string.gog_signed_out)
 
     note?.let { PageNote(it) }
-    if (busy) KrakenBusy(stringResource(R.string.steam_finishing))
+    if (busy) SignInWait(stringResource(R.string.steam_finishing))
     val current = login
     if (current == null || current.expired) {
         if (current?.expired == true) PageWarn(stringResource(R.string.gog_expired))

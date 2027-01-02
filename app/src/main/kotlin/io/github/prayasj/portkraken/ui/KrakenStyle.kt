@@ -261,7 +261,7 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                     LazyVerticalGrid(
                         GridCells.Fixed(columns),
                         state = state,
-                        contentPadding = PaddingValues(start = side, end = side, top = 6.dp, bottom = 26.dp),
+                        contentPadding = PaddingValues(start = side, end = side, top = 6.dp, bottom = 26.dp + LocalBarRoom.current),
                         horizontalArrangement = Arrangement.spacedBy(gap),
                         // Cards sit close under one another; covers add their own room below. Rows touch, so
                         // what stands over them brings its own room.
@@ -1175,8 +1175,9 @@ internal fun PhoneBar(current: PhoneTab, badge: Int, upright: Boolean = false, o
 
     if (upright) Box(Modifier.fillMaxHeight().background(p.night).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)).padding(start = 8.dp, end = if (isWide()) 8.dp else 0.dp), contentAlignment = Alignment.Center) {
         Column(Modifier.width(68.dp).then(pill)) { PhoneTab.entries.forEach { Tab(it, Modifier.fillMaxWidth().height(66.dp)) } }
-    } else Box(Modifier.fillMaxWidth().background(p.night).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp)) {
-        Row(Modifier.fillMaxWidth().then(pill)) { PhoneTab.entries.forEach { Tab(it, Modifier.weight(1f).height(48.dp)) } }
+    } else Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp)) {
+        // No wider than a hand needs, so that on a tablet it floats in the middle.
+        Row(Modifier.align(Alignment.Center).widthIn(max = 440.dp).fillMaxWidth().then(pill)) { PhoneTab.entries.forEach { Tab(it, Modifier.weight(1f).height(48.dp)) } }
     }
 }
 

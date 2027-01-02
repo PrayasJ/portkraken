@@ -65,7 +65,7 @@ internal fun ShortcutCards(onSuggest: () -> Unit) {
     if (collections) CollectionsScreen { collections = false }
     if (adding) AddOwnGameDialog { adding = false }
     // All four in a line where there is room; held upright they run on past the edge.
-    val upright = hasBottomBar()
+    val upright = isPortrait() && !isWide()
     Row(if (upright) Modifier.horizontalScroll(rememberScrollState()) else Modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val each = if (upright) Modifier.width(116.dp) else Modifier.weight(1f)
         Shortcut(MingIcons.Grid, R.string.shortcut_collections, R.string.shortcut_collections_hint, each) { collections = true }

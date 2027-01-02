@@ -127,7 +127,7 @@ fun VersionsSection(item: PortItem, fork: Fork) {
     }
 }
 
-/** A release: pressing its row installs it; its notes, when there are any, have a key of their own beside it. */
+/** A release, with a key that installs it and one for its notes. Only the keys act: a stray tap on a row starts nothing. */
 @Composable
 private fun VersionRow(
     release: Release,
@@ -139,32 +139,23 @@ private fun VersionRow(
 ) {
     val p = LocalPalette.current
     val about = listOfNotNull(release.publishedAt?.take(10), if (latest) stringResource(R.string.version_latest) else null)
+    @Composable
+    fun Key(text: String, color: Color, enabled: Boolean, onClick: () -> Unit) = Box(
+        Modifier.padding(horizontal = 4.dp).pressable(10.dp, enabled = enabled, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = color) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             PageRow(
                 MingIcons.Branch, release.name.ifBlank { release.tag }, about.joinToString(" · ").ifEmpty { null },
-                if (installed || enabled) Modifier else Modifier.semantics(mergeDescendants = true) { disabled() },
-                onClick = onInstall.takeIf { enabled && !installed },
-                end = {
-                    if (installed) {
-                        Pill(stringResource(R.string.status_installed), color = MaterialTheme.colorScheme.secondary, textColor = OnSecondary)
-                    } else {
-                        Text(
-                            stringResource(R.string.version_install),
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = if (enabled) p.accentText else p.muted.copy(alpha = 0.5f),
-                        )
-                    }
-                },
+                end = { if (installed) Pill(stringResource(R.string.status_installed), color = MaterialTheme.colorScheme.secondary, textColor = OnSecondary) },
             )
         }
+        if (!installed) Key(stringResource(R.string.version_install), if (enabled) p.accentText else p.muted.copy(alpha = 0.5f), enabled, onInstall)
         // Only releases the catalog has notes for: no key that opens an empty window.
         if (release.notes) {
             Box(Modifier.size(1.dp, 30.dp).background(p.raised))
-            Box(
-                Modifier.padding(horizontal = 4.dp).pressable(10.dp, onClick = onNotes).heightIn(min = 48.dp).padding(horizontal = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) { Text(stringResource(R.string.version_notes), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = p.text) }
+            Key(stringResource(R.string.version_notes), p.text, true, onNotes)
         }
     }
 }

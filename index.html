@@ -3,94 +3,142 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PortKraken: recompiled games on Android</title>
-<meta name="description" content="Install native Android ports of PC and console games, and bring your own files from Steam, GOG and Epic Games. Free and open source.">
+<title>PortKraken: native ports and PC games on Android</title>
+<meta name="description" content="Install native Android ports of PC and console games, and play the PC games you own from Steam, GOG, Epic Games and Amazon Games. Free and open source.">
 <link rel="canonical" href="https://prayasj.github.io/portkraken/">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <meta name="theme-color" content="#000000">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://prayasj.github.io/portkraken/">
-<meta property="og:title" content="PortKraken: recompiled games on Android">
-<meta property="og:description" content="Install native Android ports of PC and console games, and bring your own files from Steam, GOG and Epic Games.">
+<meta property="og:title" content="PortKraken: native ports and PC games on Android">
+<meta property="og:description" content="Install native Android ports of PC and console games, and play the PC games you own.">
 <meta property="og:image" content="https://prayasj.github.io/portkraken/img/library.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{document.documentElement.dataset.theme=localStorage.theme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<script>document.documentElement.classList.add("js")</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="sea" aria-hidden="true"><i style="--x:6%;--s:10px;--t:22s;--w:0s"></i><i style="--x:17%;--s:6px;--t:18s;--w:5s"></i><i style="--x:31%;--s:14px;--t:27s;--w:2s"></i><i style="--x:48%;--s:8px;--t:20s;--w:9s"></i><i style="--x:63%;--s:12px;--t:24s;--w:4s"></i><i style="--x:76%;--s:7px;--t:19s;--w:11s"></i><i style="--x:88%;--s:16px;--t:30s;--w:7s"></i><i style="--x:95%;--s:9px;--t:23s;--w:13s"></i></div>
 <header class="wrap top">
   <a class="brand" href="./"><svg class="kraken" viewBox="0 0 100 100" aria-hidden="true"><g class="body"><path class="mid" d="M50 56V84" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><g class="l"><path class="o" d="M25.58,53.06 25.41,54.75 25.09,56.27 24.61,57.75 23.97,59.18 23.17,60.56 22.15,61.93 21.24,62.86 20.19,63.67 19.2,64.25 18.12,64.71 17,65.05 15.74,65.27 14.47,65.19 13.89,65.01 13.24,64.7 12.64,64.27 12.11,63.74 11.67,63.11 11.38,62.51 11.17,61.86 11.05,61.06 11.07,60.25 11.2,59.5 11.49,58.98 11.98,58.62 12.56,58.46 13.16,58.51 13.73,58.78 14.18,59.21 14.46,59.73 14.58,60.39A2,2 0 0 0 18.58,60.4L18.6,59.76 18.52,58.86 18.09,57.42 17.75,56.74 17.24,55.98 16.14,54.89 14.81,54.09 13.92,53.77 13.15,53.6 11.55,53.55 9.98,53.88 8.79,54.41 7.6,55.27 6.61,56.38 5.88,57.65 5.3,59.48 5.05,61.28 5.11,63.1 5.48,64.91 5.82,65.91 6.39,67.12 7.1,68.25 7.77,69.1 8.72,70.06 9.57,70.75 10.71,71.5 11.7,72 12.73,72.4 13.79,72.7 14.88,72.9 16,72.99 17.68,72.97 19.11,72.83 20.51,72.58 21.89,72.22 24.24,71.33 25.53,70.67 26.77,69.91 27.94,69.05 29.05,68.11 31.11,65.94 32.89,63.53 34.38,60.9 35.55,58.09 36.42,54.94Z"/><path class="i" d="M38.25,53.97 38.43,59.9 38.28,65.54 37.75,71.74 37.32,75.04 37,76.49 36.36,77.99 35.42,79.36 34.22,80.52 33.38,81.12 32.86,81.35 31.98,81.5 31.14,81.37 30.35,80.98 29.69,80.35 29.4,79.89 29.17,79.31 29.05,78.74 29.14,78.39 29.47,78.07 29.95,77.99 30.39,78.16 30.7,78.54A1.8,1.8 0 0 0 33.94,76.97L33.63,76.34 33.24,75.77 32.77,75.27 32.23,74.84 31.62,74.49 30.97,74.23 30.29,74.07 29.58,74.01 28.88,74.05 28.18,74.2 27.5,74.45 26.87,74.79 26.29,75.22 25.78,75.74 25.05,76.86 24.64,78.15 24.58,79.5 24.78,80.89 25.3,82.37 26.12,83.73 27.05,84.78 28.16,85.65 29.41,86.32 30.96,86.81 32.6,86.97 34.25,86.81 35.79,86.34 37.8,85.28 39.54,83.97 41.08,82.42 42.37,80.64 43.39,78.67 43.99,76.96 44.86,73.62 45.72,69.76 46.44,65.86 47.02,61.93 47.43,58.28 47.75,54.03Z"/></g><g transform="translate(100 0) scale(-1 1)"><g class="l"><path class="o" d="M25.58,53.06 25.41,54.75 25.09,56.27 24.61,57.75 23.97,59.18 23.17,60.56 22.15,61.93 21.24,62.86 20.19,63.67 19.2,64.25 18.12,64.71 17,65.05 15.74,65.27 14.47,65.19 13.89,65.01 13.24,64.7 12.64,64.27 12.11,63.74 11.67,63.11 11.38,62.51 11.17,61.86 11.05,61.06 11.07,60.25 11.2,59.5 11.49,58.98 11.98,58.62 12.56,58.46 13.16,58.51 13.73,58.78 14.18,59.21 14.46,59.73 14.58,60.39A2,2 0 0 0 18.58,60.4L18.6,59.76 18.52,58.86 18.09,57.42 17.75,56.74 17.24,55.98 16.14,54.89 14.81,54.09 13.92,53.77 13.15,53.6 11.55,53.55 9.98,53.88 8.79,54.41 7.6,55.27 6.61,56.38 5.88,57.65 5.3,59.48 5.05,61.28 5.11,63.1 5.48,64.91 5.82,65.91 6.39,67.12 7.1,68.25 7.77,69.1 8.72,70.06 9.57,70.75 10.71,71.5 11.7,72 12.73,72.4 13.79,72.7 14.88,72.9 16,72.99 17.68,72.97 19.11,72.83 20.51,72.58 21.89,72.22 24.24,71.33 25.53,70.67 26.77,69.91 27.94,69.05 29.05,68.11 31.11,65.94 32.89,63.53 34.38,60.9 35.55,58.09 36.42,54.94Z"/><path class="i" d="M38.25,53.97 38.43,59.9 38.28,65.54 37.75,71.74 37.32,75.04 37,76.49 36.36,77.99 35.42,79.36 34.22,80.52 33.38,81.12 32.86,81.35 31.98,81.5 31.14,81.37 30.35,80.98 29.69,80.35 29.4,79.89 29.17,79.31 29.05,78.74 29.14,78.39 29.47,78.07 29.95,77.99 30.39,78.16 30.7,78.54A1.8,1.8 0 0 0 33.94,76.97L33.63,76.34 33.24,75.77 32.77,75.27 32.23,74.84 31.62,74.49 30.97,74.23 30.29,74.07 29.58,74.01 28.88,74.05 28.18,74.2 27.5,74.45 26.87,74.79 26.29,75.22 25.78,75.74 25.05,76.86 24.64,78.15 24.58,79.5 24.78,80.89 25.3,82.37 26.12,83.73 27.05,84.78 28.16,85.65 29.41,86.32 30.96,86.81 32.6,86.97 34.25,86.81 35.79,86.34 37.8,85.28 39.54,83.97 41.08,82.42 42.37,80.64 43.39,78.67 43.99,76.96 44.86,73.62 45.72,69.76 46.44,65.86 47.02,61.93 47.43,58.28 47.75,54.03Z"/></g></g><path d="M32 8 H68 A8 8 0 0 1 76 16 V23 H73 A1.5 1.5 0 0 0 71.5 24.5 V30.5 A1.5 1.5 0 0 0 73 32 H76 V60 H24 V32 H27 A1.5 1.5 0 0 0 28.5 30.5 V24.5 A1.5 1.5 0 0 0 27 23 H24 V16 A8 8 0 0 1 32 8Z"/><rect x="32" y="19" width="36" height="31" rx="8" class="screen"/><g class="face"><path d="M41 26.8V36.2M36.3 31.5H45.7" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/><circle cx="59" cy="31.5" r="5.2"/><path d="M45.5 43H54.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></g></g></svg><span>PortKraken</span></a>
   <nav>
+    <a href="#features">Features</a>
+    <a href="#screens">Screens</a>
+    <a href="#worked">What runs</a>
     <a href="#install">Install</a>
     <a href="https://github.com/PrayasJ/portkraken">Source code</a>
     <a href="https://ko-fi.com/percyx">Ko-fi</a>
-    <button type="button" id="theme" class="key small" aria-pressed="false">Light gray</button>
+    <button type="button" id="theme" class="key small">Light gray</button>
   </nav>
 </header>
 
 <main>
   <section class="wrap hero">
-    <div>
-      <h1>Recompiled games on Android, with the copies you already own</h1>
-      <p class="lead">PortKraken installs native ports of PC and console games, then brings their files from your Steam, GOG or Epic Games library.</p>
-      <p class="keys"><a class="key main" href="https://github.com/PrayasJ/portkraken/releases">Download the APK</a></p>
+    <div class="rise">
+      <div class="mascot"><svg class="kraken" viewBox="0 0 100 100" aria-hidden="true"><g class="body"><path class="mid" d="M50 56V84" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><g class="l"><path class="o" d="M25.58,53.06 25.41,54.75 25.09,56.27 24.61,57.75 23.97,59.18 23.17,60.56 22.15,61.93 21.24,62.86 20.19,63.67 19.2,64.25 18.12,64.71 17,65.05 15.74,65.27 14.47,65.19 13.89,65.01 13.24,64.7 12.64,64.27 12.11,63.74 11.67,63.11 11.38,62.51 11.17,61.86 11.05,61.06 11.07,60.25 11.2,59.5 11.49,58.98 11.98,58.62 12.56,58.46 13.16,58.51 13.73,58.78 14.18,59.21 14.46,59.73 14.58,60.39A2,2 0 0 0 18.58,60.4L18.6,59.76 18.52,58.86 18.09,57.42 17.75,56.74 17.24,55.98 16.14,54.89 14.81,54.09 13.92,53.77 13.15,53.6 11.55,53.55 9.98,53.88 8.79,54.41 7.6,55.27 6.61,56.38 5.88,57.65 5.3,59.48 5.05,61.28 5.11,63.1 5.48,64.91 5.82,65.91 6.39,67.12 7.1,68.25 7.77,69.1 8.72,70.06 9.57,70.75 10.71,71.5 11.7,72 12.73,72.4 13.79,72.7 14.88,72.9 16,72.99 17.68,72.97 19.11,72.83 20.51,72.58 21.89,72.22 24.24,71.33 25.53,70.67 26.77,69.91 27.94,69.05 29.05,68.11 31.11,65.94 32.89,63.53 34.38,60.9 35.55,58.09 36.42,54.94Z"/><path class="i" d="M38.25,53.97 38.43,59.9 38.28,65.54 37.75,71.74 37.32,75.04 37,76.49 36.36,77.99 35.42,79.36 34.22,80.52 33.38,81.12 32.86,81.35 31.98,81.5 31.14,81.37 30.35,80.98 29.69,80.35 29.4,79.89 29.17,79.31 29.05,78.74 29.14,78.39 29.47,78.07 29.95,77.99 30.39,78.16 30.7,78.54A1.8,1.8 0 0 0 33.94,76.97L33.63,76.34 33.24,75.77 32.77,75.27 32.23,74.84 31.62,74.49 30.97,74.23 30.29,74.07 29.58,74.01 28.88,74.05 28.18,74.2 27.5,74.45 26.87,74.79 26.29,75.22 25.78,75.74 25.05,76.86 24.64,78.15 24.58,79.5 24.78,80.89 25.3,82.37 26.12,83.73 27.05,84.78 28.16,85.65 29.41,86.32 30.96,86.81 32.6,86.97 34.25,86.81 35.79,86.34 37.8,85.28 39.54,83.97 41.08,82.42 42.37,80.64 43.39,78.67 43.99,76.96 44.86,73.62 45.72,69.76 46.44,65.86 47.02,61.93 47.43,58.28 47.75,54.03Z"/></g><g transform="translate(100 0) scale(-1 1)"><g class="l"><path class="o" d="M25.58,53.06 25.41,54.75 25.09,56.27 24.61,57.75 23.97,59.18 23.17,60.56 22.15,61.93 21.24,62.86 20.19,63.67 19.2,64.25 18.12,64.71 17,65.05 15.74,65.27 14.47,65.19 13.89,65.01 13.24,64.7 12.64,64.27 12.11,63.74 11.67,63.11 11.38,62.51 11.17,61.86 11.05,61.06 11.07,60.25 11.2,59.5 11.49,58.98 11.98,58.62 12.56,58.46 13.16,58.51 13.73,58.78 14.18,59.21 14.46,59.73 14.58,60.39A2,2 0 0 0 18.58,60.4L18.6,59.76 18.52,58.86 18.09,57.42 17.75,56.74 17.24,55.98 16.14,54.89 14.81,54.09 13.92,53.77 13.15,53.6 11.55,53.55 9.98,53.88 8.79,54.41 7.6,55.27 6.61,56.38 5.88,57.65 5.3,59.48 5.05,61.28 5.11,63.1 5.48,64.91 5.82,65.91 6.39,67.12 7.1,68.25 7.77,69.1 8.72,70.06 9.57,70.75 10.71,71.5 11.7,72 12.73,72.4 13.79,72.7 14.88,72.9 16,72.99 17.68,72.97 19.11,72.83 20.51,72.58 21.89,72.22 24.24,71.33 25.53,70.67 26.77,69.91 27.94,69.05 29.05,68.11 31.11,65.94 32.89,63.53 34.38,60.9 35.55,58.09 36.42,54.94Z"/><path class="i" d="M38.25,53.97 38.43,59.9 38.28,65.54 37.75,71.74 37.32,75.04 37,76.49 36.36,77.99 35.42,79.36 34.22,80.52 33.38,81.12 32.86,81.35 31.98,81.5 31.14,81.37 30.35,80.98 29.69,80.35 29.4,79.89 29.17,79.31 29.05,78.74 29.14,78.39 29.47,78.07 29.95,77.99 30.39,78.16 30.7,78.54A1.8,1.8 0 0 0 33.94,76.97L33.63,76.34 33.24,75.77 32.77,75.27 32.23,74.84 31.62,74.49 30.97,74.23 30.29,74.07 29.58,74.01 28.88,74.05 28.18,74.2 27.5,74.45 26.87,74.79 26.29,75.22 25.78,75.74 25.05,76.86 24.64,78.15 24.58,79.5 24.78,80.89 25.3,82.37 26.12,83.73 27.05,84.78 28.16,85.65 29.41,86.32 30.96,86.81 32.6,86.97 34.25,86.81 35.79,86.34 37.8,85.28 39.54,83.97 41.08,82.42 42.37,80.64 43.39,78.67 43.99,76.96 44.86,73.62 45.72,69.76 46.44,65.86 47.02,61.93 47.43,58.28 47.75,54.03Z"/></g></g><path d="M32 8 H68 A8 8 0 0 1 76 16 V23 H73 A1.5 1.5 0 0 0 71.5 24.5 V30.5 A1.5 1.5 0 0 0 73 32 H76 V60 H24 V32 H27 A1.5 1.5 0 0 0 28.5 30.5 V24.5 A1.5 1.5 0 0 0 27 23 H24 V16 A8 8 0 0 1 32 8Z"/><rect x="32" y="19" width="36" height="31" rx="8" class="screen"/><g class="face"><path d="M41 26.8V36.2M36.3 31.5H45.7" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/><circle cx="59" cy="31.5" r="5.2"/><path d="M45.5 43H54.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></g></g></svg></div>
+      <h1>Your games, <span class="word" aria-live="off">native ports</span><br>on Android</h1>
+      <p class="lead">PortKraken installs native ports of PC and console games, brings their files from the stores you use, and runs the PC games that have no port yet.</p>
+      <p class="keys"><a class="key main" href="https://github.com/PrayasJ/portkraken/releases/latest">Download the APK</a> <a class="key" href="#screens">See the screens</a></p>
       <p class="muted">Free and open source. Android 8.0 or later.</p>
     </div>
-    <svg class="kraken" viewBox="0 0 100 100" aria-hidden="true"><g class="body"><path class="mid" d="M50 56V84" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><g class="l"><path class="o" d="M25.58,53.06 25.41,54.75 25.09,56.27 24.61,57.75 23.97,59.18 23.17,60.56 22.15,61.93 21.24,62.86 20.19,63.67 19.2,64.25 18.12,64.71 17,65.05 15.74,65.27 14.47,65.19 13.89,65.01 13.24,64.7 12.64,64.27 12.11,63.74 11.67,63.11 11.38,62.51 11.17,61.86 11.05,61.06 11.07,60.25 11.2,59.5 11.49,58.98 11.98,58.62 12.56,58.46 13.16,58.51 13.73,58.78 14.18,59.21 14.46,59.73 14.58,60.39A2,2 0 0 0 18.58,60.4L18.6,59.76 18.52,58.86 18.09,57.42 17.75,56.74 17.24,55.98 16.14,54.89 14.81,54.09 13.92,53.77 13.15,53.6 11.55,53.55 9.98,53.88 8.79,54.41 7.6,55.27 6.61,56.38 5.88,57.65 5.3,59.48 5.05,61.28 5.11,63.1 5.48,64.91 5.82,65.91 6.39,67.12 7.1,68.25 7.77,69.1 8.72,70.06 9.57,70.75 10.71,71.5 11.7,72 12.73,72.4 13.79,72.7 14.88,72.9 16,72.99 17.68,72.97 19.11,72.83 20.51,72.58 21.89,72.22 24.24,71.33 25.53,70.67 26.77,69.91 27.94,69.05 29.05,68.11 31.11,65.94 32.89,63.53 34.38,60.9 35.55,58.09 36.42,54.94Z"/><path class="i" d="M38.25,53.97 38.43,59.9 38.28,65.54 37.75,71.74 37.32,75.04 37,76.49 36.36,77.99 35.42,79.36 34.22,80.52 33.38,81.12 32.86,81.35 31.98,81.5 31.14,81.37 30.35,80.98 29.69,80.35 29.4,79.89 29.17,79.31 29.05,78.74 29.14,78.39 29.47,78.07 29.95,77.99 30.39,78.16 30.7,78.54A1.8,1.8 0 0 0 33.94,76.97L33.63,76.34 33.24,75.77 32.77,75.27 32.23,74.84 31.62,74.49 30.97,74.23 30.29,74.07 29.58,74.01 28.88,74.05 28.18,74.2 27.5,74.45 26.87,74.79 26.29,75.22 25.78,75.74 25.05,76.86 24.64,78.15 24.58,79.5 24.78,80.89 25.3,82.37 26.12,83.73 27.05,84.78 28.16,85.65 29.41,86.32 30.96,86.81 32.6,86.97 34.25,86.81 35.79,86.34 37.8,85.28 39.54,83.97 41.08,82.42 42.37,80.64 43.39,78.67 43.99,76.96 44.86,73.62 45.72,69.76 46.44,65.86 47.02,61.93 47.43,58.28 47.75,54.03Z"/></g><g transform="translate(100 0) scale(-1 1)"><g class="l"><path class="o" d="M25.58,53.06 25.41,54.75 25.09,56.27 24.61,57.75 23.97,59.18 23.17,60.56 22.15,61.93 21.24,62.86 20.19,63.67 19.2,64.25 18.12,64.71 17,65.05 15.74,65.27 14.47,65.19 13.89,65.01 13.24,64.7 12.64,64.27 12.11,63.74 11.67,63.11 11.38,62.51 11.17,61.86 11.05,61.06 11.07,60.25 11.2,59.5 11.49,58.98 11.98,58.62 12.56,58.46 13.16,58.51 13.73,58.78 14.18,59.21 14.46,59.73 14.58,60.39A2,2 0 0 0 18.58,60.4L18.6,59.76 18.52,58.86 18.09,57.42 17.75,56.74 17.24,55.98 16.14,54.89 14.81,54.09 13.92,53.77 13.15,53.6 11.55,53.55 9.98,53.88 8.79,54.41 7.6,55.27 6.61,56.38 5.88,57.65 5.3,59.48 5.05,61.28 5.11,63.1 5.48,64.91 5.82,65.91 6.39,67.12 7.1,68.25 7.77,69.1 8.72,70.06 9.57,70.75 10.71,71.5 11.7,72 12.73,72.4 13.79,72.7 14.88,72.9 16,72.99 17.68,72.97 19.11,72.83 20.51,72.58 21.89,72.22 24.24,71.33 25.53,70.67 26.77,69.91 27.94,69.05 29.05,68.11 31.11,65.94 32.89,63.53 34.38,60.9 35.55,58.09 36.42,54.94Z"/><path class="i" d="M38.25,53.97 38.43,59.9 38.28,65.54 37.75,71.74 37.32,75.04 37,76.49 36.36,77.99 35.42,79.36 34.22,80.52 33.38,81.12 32.86,81.35 31.98,81.5 31.14,81.37 30.35,80.98 29.69,80.35 29.4,79.89 29.17,79.31 29.05,78.74 29.14,78.39 29.47,78.07 29.95,77.99 30.39,78.16 30.7,78.54A1.8,1.8 0 0 0 33.94,76.97L33.63,76.34 33.24,75.77 32.77,75.27 32.23,74.84 31.62,74.49 30.97,74.23 30.29,74.07 29.58,74.01 28.88,74.05 28.18,74.2 27.5,74.45 26.87,74.79 26.29,75.22 25.78,75.74 25.05,76.86 24.64,78.15 24.58,79.5 24.78,80.89 25.3,82.37 26.12,83.73 27.05,84.78 28.16,85.65 29.41,86.32 30.96,86.81 32.6,86.97 34.25,86.81 35.79,86.34 37.8,85.28 39.54,83.97 41.08,82.42 42.37,80.64 43.39,78.67 43.99,76.96 44.86,73.62 45.72,69.76 46.44,65.86 47.02,61.93 47.43,58.28 47.75,54.03Z"/></g></g><path d="M32 8 H68 A8 8 0 0 1 76 16 V23 H73 A1.5 1.5 0 0 0 71.5 24.5 V30.5 A1.5 1.5 0 0 0 73 32 H76 V60 H24 V32 H27 A1.5 1.5 0 0 0 28.5 30.5 V24.5 A1.5 1.5 0 0 0 27 23 H24 V16 A8 8 0 0 1 32 8Z"/><rect x="32" y="19" width="36" height="31" rx="8" class="screen"/><g class="face"><path d="M41 26.8V36.2M36.3 31.5H45.7" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/><circle cx="59" cy="31.5" r="5.2"/><path d="M45.5 43H54.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></g></g></svg>
+    <figure class="shot float rise"><img class="" loading="lazy" src="img/library.jpg" width="1600" height="965" alt="The PortKraken library"></figure>
   </section>
 
-  <figure class="wrap shot"><img data-shot="library" src="img/library.jpg" width="1600" height="988" alt="The library: platforms at the side, a featured game and rows of covers"></figure>
+  <section class="wrap numbers reveal">
+    <div><b data-count="1200" data-more="+">1200+</b><span>ports in the catalog</span></div>
+    <div><b data-count="100" data-more="+">100+</b><span>games with ready fixes</span></div>
+    <div><b data-count="4">4</b><span>stores to sign in to</span></div>
+    <div><b data-count="6">6</b><span>looks for touch buttons</span></div>
+  </section>
 
+  <div class="tide" aria-hidden="true"><ul><li>PC</li><li>Xbox 360</li><li>Xbox</li><li>Switch</li><li>GameCube</li><li>Wii</li><li>PlayStation</li><li>PlayStation 2</li><li>Nintendo 64</li><li>Dreamcast</li><li>Game Boy Advance</li><li>Mega Drive</li><li>PC</li><li>Xbox 360</li><li>Xbox</li><li>Switch</li><li>GameCube</li><li>Wii</li><li>PlayStation</li><li>PlayStation 2</li><li>Nintendo 64</li><li>Dreamcast</li><li>Game Boy Advance</li><li>Mega Drive</li></ul></div>
+
+  <section class="wrap steps">
+    <h2 class="reveal">Three steps to playing</h2>
+    <ol>
+      <li class="reveal"><b>Connect</b><span>Sign in to Steam, GOG, Epic or Amazon, or point it at your own folder. Or skip this and browse.</span></li>
+      <li class="reveal" style="--d:.15s"><b>Pick</b><span>Choose a port, or a PC game you own. The page says what it needs and how it ran for others.</span></li>
+      <li class="reveal" style="--d:.3s"><b>Play</b><span>PortKraken downloads, checks and sets it up. Press play.</span></li>
+    </ol>
+  </section>
+
+  <div id="features"></div>
   <section class="wrap split">
-    <div>
-      <h2>Your games go straight to their ports</h2>
-      <p>Most ports need files from the original game. Sign in to your store and PortKraken finds the games you own, downloads what the port asks for and puts it in place. For many ports, one button does it all.</p>
-      <ul class="tags"><li>Steam</li><li>GOG</li><li class="new">Epic Games</li><li>RomM server</li><li>Local folder</li></ul>
-      <p class="muted">Downloads can be paused, checked and repaired. Your sign-in stays encrypted on your device.</p>
-    </div>
-    <figure class="shot"><img loading="lazy" data-shot="game" src="img/game.jpg" width="1600" height="988" alt="A game's page with its cover, the ports to choose from and tabs for files, versions and reports"></figure>
+    <div class="reveal"><h2>One library for everything</h2><p>Native ports and the games you own sit side by side. What is ready to play comes first, then your own games, then what others are playing. A tab for each store, and filters for genre, size, players, reviews, year and platform.</p><ul class="tags"><li>Steam</li><li>GOG</li><li>Epic Games</li><li>Amazon Games</li><li>RomM server</li><li>Local folder</li></ul></div>
+    <figure class="shot tilt reveal"><img class="" loading="lazy" src="img/library.jpg" width="1600" height="965" alt="The library, with installed games first and your own games below"></figure>
   </section>
-
   <section class="wrap split flip">
-    <div>
-      <h2>No port yet? Play the PC game</h2>
-      <p>Games you own on Steam, GOG or Epic that nobody has ported can be installed whole and run inside PortKraken, on Wine built for Android. They start at your screen’s full resolution, with known fixes for more than 100 games already applied and missing DirectX, Visual C++, .NET and PhysX components fetched for them. An on-screen controller shows up when no real one is connected, with buttons you can move and six themes. Connect several to play together, and choose who is which player. Swiping back opens a menu with an FPS display and a keyboard. A smaller picture is enlarged sharply, and on many Snapdragon devices frame generation makes movement smoother. Games from a folder, an archive or an installer work too, with no store. Steam games that bring the Rockstar Games Launcher or Ubisoft Connect run it too.</p>
-      <p>Each game has a page with its description, trailers, tags and size, and you can filter and sort them all.</p>
-      <p class="muted">Needs Android 12 and a Snapdragon with an Adreno 7xx or 8xx. The Windows engine is one separate download of about 82 MB. Not every game runs, and a game’s page tells you before the download when it is known not to.</p>
-    </div>
-    <figure class="shot"><img loading="lazy" data-shot="pc" src="img/pc.jpg" width="1600" height="988" alt="PC games you own, with their covers, genres and filters"></figure>
+    <div class="reveal"><h2>Your copy goes straight to the port</h2><p>Most ports need files from the original game. PortKraken finds the games you own, downloads what the port asks for and puts it in place. It checks each APK against its author’s signature before installing, and keeps it up to date.</p><p class="muted">For many ports, one button does it all.</p></div>
+    <figure class="shot tilt reveal"><img class="" loading="lazy" src="img/port.jpg" width="1600" height="965" alt="A port’s page with Install and what it needs"></figure>
+  </section>
+  <section class="wrap split">
+    <div class="reveal"><h2>No port yet? Play the PC game</h2><p>Install a game you own whole and run it inside PortKraken, on Wine built for Android. Known fixes are applied for more than 100 games, missing DirectX, Visual C++, .NET and PhysX parts are fetched, and “Game won’t start?” tries one safer setting at a time. Games from a folder, an archive or an installer work too.</p><p class="muted">Not every game runs. A game’s page says before the download when it is known not to.</p></div>
+    <figure class="shot tilt reveal"><img class="" loading="lazy" src="img/pc.jpg" width="1600" height="965" alt="A PC game’s page with Play, settings and controller"></figure>
+  </section>
+  <section class="wrap split flip">
+    <div class="reveal"><h2>Play with touch or a controller</h2><p>An on-screen controller appears when no real one is connected. Move, resize and hide its buttons for each game, pick one of six looks, or connect up to four controllers. A swipe back opens the menu with an FPS display, scaling and a keyboard.</p></div>
+    <figure class="shot tilt reveal"><img class="" loading="lazy" src="img/touch.jpg" width="1600" height="965" alt="A PC game running with the on-screen controller"></figure>
+  </section>
+  <section class="wrap split">
+    <div class="reveal"><h2>Downloads that look after themselves</h2><p>The current download takes the top of Activity, with how far it is, the speed and the time left. Pause it, verify it, repair it, or hold it for Wi-Fi, charging or night time. It carries on with the screen off.</p></div>
+    <figure class="shot tilt reveal"><img class="" loading="lazy" src="img/activity.jpg" width="1600" height="965" alt="Activity with a large card for the current download"></figure>
+  </section>
+  <section class="wrap split flip">
+    <div class="reveal"><h2>Know where your space went</h2><p>Storage shows your device’s room as a ring and what each game takes. Delete what you don’t need, or move PC games to an SD card.</p></div>
+    <figure class="shot tilt reveal"><img class="" loading="lazy" src="img/storage.jpg" width="1600" height="965" alt="Storage with a ring and the games by size"></figure>
   </section>
 
-  <section class="wrap facts">
-    <div><h3>Made for thumbs and gamepads</h3><p>Big keys, platforms at the side, and tabs that L1 and R1 switch. On a phone, everything moves to a bar at the bottom.</p></div>
-    <div><h3>Pick up where you left off</h3><p>The games you opened last are the first row of the library, and any of them can go on your home screen.</p></div>
-    <div><h3>Keep your saves</h3><p>Copy a port's save folder to one you choose, before each update or whenever you like, and go back to any of the last five copies.</p></div>
-    <div><h3>Free some space</h3><p>See what each game and its files take up, and delete what you don't need.</p></div>
-    <div><h3>Checked before installing</h3><p>Each APK comes from its author's page. Its SHA-256 and signature must match the catalog.</p></div>
-    <div><h3>Kept up to date</h3><p>Update every port at once, or go back to an earlier version when a new one breaks something.</p></div>
-    <div><h3>Ports others miss</h3><p>66 more ports that the shared catalog doesn't have, from SuperTuxKart to Fable.</p></div>
-    <div><h3>Know what runs</h3><p>See how a port does on other people's devices before you download it.</p></div>
-    <div><h3>Cloud saves</h3><p>Saves for your PC games from Steam, GOG and Epic are synced before a game starts and after it ends.</p></div>
-    <div><h3>Mods and cheats</h3><p>Add mods and turn them off again, or use Cheat Engine tables, trainers and Wand's cheats in games you play alone.</p></div>
-    <div><h3>Your frontend</h3><p>Add your PC games to ES-DE or Pegasus.</p></div>
-    <div><h3>Between devices</h3><p>Copy a game or its saves to another device over Wi-Fi.</p></div>
+  <section class="wrap gallery reveal" id="screens">
+    <h2>Have a look around</h2>
+    <div class="tabs" role="tablist"><button type="button" role="tab" data-n="welcome" data-alt="First start" aria-selected="true">First start</button><button type="button" role="tab" data-n="library" data-alt="Library" aria-selected="false">Library</button><button type="button" role="tab" data-n="game" data-alt="Your games" aria-selected="false">Your games</button><button type="button" role="tab" data-n="rows" data-alt="List view" aria-selected="false">List view</button><button type="button" role="tab" data-n="filters" data-alt="Filters" aria-selected="false">Filters</button><button type="button" role="tab" data-n="port" data-alt="Port page" aria-selected="false">Port page</button><button type="button" role="tab" data-n="pc" data-alt="PC game" aria-selected="false">PC game</button><button type="button" role="tab" data-n="activity" data-alt="Activity" aria-selected="false">Activity</button><button type="button" role="tab" data-n="storage" data-alt="Storage" aria-selected="false">Storage</button><button type="button" role="tab" data-n="settings" data-alt="Settings" aria-selected="false">Settings</button><button type="button" role="tab" data-n="add" data-alt="Add a game" aria-selected="false">Add a game</button><button type="button" role="tab" data-n="controllers" data-alt="Controllers" aria-selected="false">Controllers</button><button type="button" role="tab" data-n="downloads" data-alt="Download rules" aria-selected="false">Download rules</button><button type="button" role="tab" data-n="backup" data-alt="Backup" aria-selected="false">Backup</button></div>
+    <figure class="shot big"><img class="" loading="lazy" src="img/welcome.jpg" width="1600" height="965" alt="First start"></figure>
   </section>
 
-  <section class="wrap install" id="install">
+  <section class="wrap phones">
+    <h2 class="reveal">Made for the phone too</h2>
+    <div><figure class="phone reveal" style="--d:0.0s"><img class="" loading="lazy" src="img/phone-library.jpg" width="900" height="1540" alt="Library on a phone"><figcaption>Library</figcaption></figure><figure class="phone reveal" style="--d:0.12s"><img class="" loading="lazy" src="img/phone-pc.jpg" width="900" height="1540" alt="PC game on a phone"><figcaption>PC game</figcaption></figure><figure class="phone reveal" style="--d:0.24s"><img class="" loading="lazy" src="img/phone-storage.jpg" width="900" height="1540" alt="Storage on a phone"><figcaption>Storage</figcaption></figure><figure class="phone reveal" style="--d:0.36s"><img class="" loading="lazy" src="img/phone-settings.jpg" width="900" height="1540" alt="Settings on a phone"><figcaption>Settings</figcaption></figure></div>
+  </section>
+
+  <section class="wrap">
+    <h2 class="reveal">And the rest</h2>
+    <div class="cards"><div class="card reveal" style="--d:0.0s"><h3>Kept up to date</h3><p>Update every port at once, or go back to an earlier version when a new one breaks something.</p></div><div class="card reveal" style="--d:0.08s"><h3>Cloud saves</h3><p>Saves for your PC games from Steam, GOG and Epic are synced before a game starts and after it ends.</p></div><div class="card reveal" style="--d:0.16s"><h3>Mods</h3><p>Add a .zip, a .7z or loose files, reorder them and turn any off: the game’s own files come back.</p></div><div class="card reveal" style="--d:0.24s"><h3>Cheats, alone</h3><p>Cheat Engine tables, trainers and Wand’s cheats. Games with an anti-cheat are left out.</p></div><div class="card reveal" style="--d:0.0s"><h3>Files</h3><p>Browse a PC game’s folder, add files, unpack archives and edit its settings files.</p></div><div class="card reveal" style="--d:0.08s"><h3>Keep your saves</h3><p>Copies of a port’s save folder before each update, and a way back to any of the last five.</p></div><div class="card reveal" style="--d:0.16s"><h3>Your frontend</h3><p>Add your PC games to ES-DE or Pegasus, or read the library from your own launcher.</p></div><div class="card reveal" style="--d:0.24s"><h3>Between devices</h3><p>Copy a game or its saves to another device over Wi-Fi.</p></div><div class="card reveal" style="--d:0.0s"><h3>Free games</h3><p>See what Epic and GOG give away right now, and add it in a tap.</p></div><div class="card reveal" style="--d:0.08s"><h3>Runs cooler</h3><p>New PC games are held to 60 frames a second, and pause when you leave them.</p></div><div class="card reveal" style="--d:0.16s"><h3>Ports others miss</h3><p>66 more ports than the shared catalog has, from SuperTuxKart to Fable.</p></div><div class="card reveal" style="--d:0.24s"><h3>Know what runs</h3><p>See how a port or a game did on other people’s devices before you download it.</p></div></div>
+  </section>
+
+  <section class="wrap worked" id="worked">
+    <h2>Settings that worked for others</h2>
+    <p class="muted">PC games that ran for at least three players with the same graphics chip, as they set them. Sent by players from the app, and read live from our server.</p>
+    <ul></ul>
+    <p class="empty">No game has three reports yet. Played one? Press <b>Share how it ran</b> on its page in the app.</p>
+  </section>
+
+  <section class="wrap needs reveal">
+    <h2>What it needs</h2>
+    <table>
+      <tr><th scope="row">Native ports</th><td>Android 8.0. Single ports may need more.</td></tr>
+      <tr><th scope="row">PC games</th><td>Android 12 and a Snapdragon with an Adreno 7xx or 8xx. Other 64-bit chips are let in untested.</td></tr>
+      <tr><th scope="row">PC game engine</th><td>A separate download of about 82 MB, made once.</td></tr>
+      <tr><th scope="row">Amazon Games</th><td>New and little tried. No cloud saves.</td></tr>
+    </table>
+  </section>
+
+  <section class="wrap faq"><h2 class="reveal">Questions</h2><details class="reveal"><summary>Are games included?</summary><p>No. PortKraken includes no games, ROMs or game files. You need your own legitimate copy of each.</p></details><details class="reveal"><summary>Is it safe to sign in?</summary><p>GOG, Epic and Amazon open their own sign-in pages. Steam uses a QR code, or your password with approval in the Steam app. The password goes only to Steam and is never stored, and the tokens stay encrypted on your device.</p></details><details class="reveal"><summary>Why does Play Protect warn me?</summary><p>Android often warns about apps that install other apps. Each release is built in the open from the source on GitHub.</p></details><details class="reveal"><summary>Will my PC game run?</summary><p>Many do, some don’t, and demanding ones need a powerful device. Online games with an anti-cheat usually don’t work.</p></details><details class="reveal"><summary>What does it send home?</summary><p>Only if you agree: a random number, the app’s version, your device’s model, graphics chip and Android version, and the country. No IP address is kept. Reports go only when you press the button for them.</p></details></section>
+
+  <section class="wrap install reveal" id="install">
     <h2>Install it</h2>
     <ol>
-      <li>On your Android device, open the <a href="https://github.com/PrayasJ/portkraken/releases">releases page</a> and download <code>portkraken.apk</code>.</li>
+      <li>On your Android device, open the <a href="https://github.com/PrayasJ/portkraken/releases/latest">latest release</a> and download <code>portkraken.apk</code>.</li>
       <li>Open the file and let Android install apps from your browser or file manager.</li>
-      <li>Pick a port and press Install. Its “Files you need” tab does the rest.</li>
+      <li>Open PortKraken, connect your stores and pick a game.</li>
     </ol>
+    <p class="keys"><a class="key main" href="https://github.com/PrayasJ/portkraken/releases/latest">Download the APK</a></p>
     <p class="muted">PortKraken includes no games. You need your own legitimate copy of each one.</p>
   </section>
-
 </main>
 
 <footer class="wrap">
   <p>PortKraken is free. If you like it, <a href="https://ko-fi.com/percyx">support it on Ko-fi</a>.</p>
-  <p>GPL-3.0 (<a href="https://github.com/PrayasJ/portkraken/blob/main/NOTICE">notice</a>). Not affiliated with Valve, GOG, Epic Games or any game's publisher. Trademarks belong to their owners.</p>
+  <p>GPL-3.0 (<a href="https://github.com/PrayasJ/portkraken/blob/main/NOTICE">notice</a>). Not affiliated with Valve, GOG, Epic Games, Amazon or any game's publisher. Trademarks belong to their owners.</p>
 </footer>
 <script src="app.js"></script>
 </body>

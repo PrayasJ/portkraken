@@ -415,6 +415,7 @@ private fun Library(
         pc = pcListed,
         pcInfos = pcInfos,
         pcWhole = pcWhole,
+        owners = bySource,
         items = visible,
         catalogEmpty = state.items.isEmpty(),
         selected = selected,

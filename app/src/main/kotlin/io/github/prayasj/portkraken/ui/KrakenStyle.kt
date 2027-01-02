@@ -1,6 +1,9 @@
 package io.github.prayasj.portkraken.ui
 
 
+import io.github.prayasj.portkraken.core.sources.FileSource
+import io.github.prayasj.portkraken.sources.GameDownloads
+import io.github.prayasj.portkraken.install.InstallPhase
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -215,6 +218,7 @@ internal fun KrakenLibrary(ui: LibraryUi) {
             addAll(ui.pc.subList(next, ui.pc.size))
         }
     }
+    val connected = connectedSources()
     BoxWithConstraints(Modifier.fillMaxSize().background(p.night)) {
         val short = maxHeight < 600.dp
         val width = maxWidth
@@ -259,19 +263,21 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                         state = state,
                         contentPadding = PaddingValues(start = side, end = side, top = 6.dp, bottom = 26.dp),
                         horizontalArrangement = Arrangement.spacedBy(gap),
-                        // Cards sit close under one another; covers add their own room below.
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        // Cards sit close under one another; covers add their own room below. Rows touch, so
+                        // what stands over them brings its own room.
+                        verticalArrangement = Arrangement.spacedBy(if (rows) 0.dp else 8.dp),
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                     ) {
                         // Lists, adding a game, free games and suggesting a port.
-                        item(key = "pc", span = { GridItemSpan(maxLineSpan) }) { ShortcutCards(ui.onSuggest) }
-                        if (updating) item(key = "updates", span = { GridItemSpan(maxLineSpan) }) { UpdateCard(ui) }
+                        val apart = Modifier.padding(bottom = if (rows) 8.dp else 0.dp)
+                        item(key = "pc", span = { GridItemSpan(maxLineSpan) }) { Column(apart) { ShortcutCards(ui.onSuggest) } }
+                        if (updating) item(key = "updates", span = { GridItemSpan(maxLineSpan) }) { Box(apart) { UpdateCard(ui) } }
                         shelves.forEach { (id, ports) ->
-                            item(key = "shelf-$id", span = { GridItemSpan(maxLineSpan) }) { ContinueCard(ui, ports.first(), focused = shelf?.first == id) { onShelf = id } }
+                            item(key = "shelf-$id", span = { GridItemSpan(maxLineSpan) }) { Box(apart) { ContinueCard(ui, ports.first(), focused = shelf?.first == id) { onShelf = id } } }
                         }
-                        if (invite) item(key = "accounts", span = { GridItemSpan(maxLineSpan) }) { AccountsInvite(ui.onHideAccounts) }
+                        if (invite) item(key = "accounts", span = { GridItemSpan(maxLineSpan) }) { Box(apart) { AccountsInvite(ui.onHideAccounts) } }
                         if (headed) item(key = "ports", span = { GridItemSpan(maxLineSpan) }) {
-                            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(apart.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(ui.platform?.let { platformName(it) } ?: stringResource(if (ui.filter == Filter.ALL) R.string.shelf_games else ui.filter.label),
                                     Modifier.weight(1f), style = MaterialTheme.typography.titleLarge.copy(fontSize = 15.sp, lineHeight = 20.sp), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text("${entries.size}", Modifier.padding(end = 10.dp), style = MaterialTheme.typography.bodySmall, color = p.muted)
@@ -284,14 +290,17 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                             span = { _, _ -> GridItemSpan(if (rows) maxLineSpan else 1) },
                         ) { index, entry ->
                             val here = Modifier.onFocusChanged { if (it.hasFocus) onShelf = null }.padding(bottom = if (rows) 0.dp else 6.dp)
+                            val stores = if (entry is PortItem) ownedIn(entry.port.id, ui.owners, connected) else emptyList()
                             when {
                                 entry is PortItem && rows -> GameRow(
-                                    entry.port.title, platformName(entry.port.originalPlatform), ui.statuses[entry.port.id].let { it != null && it != PortStatus.NotInstalled },
-                                    { PortCover(entry.port, Modifier.width(44.dp)) }, if (shelf == null && entry == ui.selected) here.focusRequester(ui.focusTarget) else here,
+                                    entry.port.title, true, stores, ui.statuses[entry.port.id].let { it != null && it != PortStatus.NotInstalled },
+                                    { portProgress(entry.port.id) },
+                                    { PortCover(entry.port, Modifier.fillMaxSize()) }, if (shelf == null && entry == ui.selected) here.focusRequester(ui.focusTarget) else here,
                                 ) { ui.onOpen(entry) }
-                                entry is PortItem -> KrakenCover(latest, entry, coverMark(ui, entry), ui.isFavorite(entry), shelf == null && entry == ui.selected, here.riseIn(index, entering && index < 16))
+                                entry is PortItem -> KrakenCover(latest, entry, coverMark(ui, entry), ui.isFavorite(entry), stores, shelf == null && entry == ui.selected, here.riseIn(index, entering && index < 16))
                                 entry is PcGame && rows -> GameRow(
-                                    entry.title, storeName(entry.source), entry.key in ui.pcWhole, { PcCover(entry, ui.pcInfos[entry.key], Modifier.width(44.dp)) }, here,
+                                    entry.title, false, listOf(entry.source), entry.key in ui.pcWhole, { pcProgress(entry.key) },
+                                    { PcCover(entry, ui.pcInfos[entry.key], Modifier.fillMaxSize()) }, here,
                                 ) { openPc = entry.key }
                                 entry is PcGame -> GameTile(entry, ui.pcInfos[entry.key], ui.pcSort, entry.key in ui.pcWhole, here) { openPc = entry.key }
                             }
@@ -319,22 +328,84 @@ private fun ViewSwitch(rows: Boolean, pick: (Boolean) -> Unit) {
     }
 }
 
-/** One game as a row: its cover small, its name, where it is from and whether it is on the device. */
+/** The stores, of those connected, where the player owns the game of a port. */
+private fun ownedIn(port: String, owners: Map<String, Set<String>>, connected: Set<FileSource>): List<FileSource> =
+    listOf(FileSource.STEAM, FileSource.GOG, FileSource.EPIC).filter { it in connected && port in owners[it.id].orEmpty() }
+
+/** The marks of the stores a game is owned in. */
 @Composable
-private fun GameRow(name: String, from: String, installed: Boolean, cover: @Composable () -> Unit, modifier: Modifier, onClick: () -> Unit) {
+private fun StoreMarks(stores: List<FileSource>, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        stores.forEach { store -> sourceIcon(paneOf(store))?.let { Icon(it, contentDescription = storeName(store), tint = p.muted, modifier = Modifier.size(13.dp)) } }
+    }
+}
+
+/** How far a port's download is; null when none runs, negative while its size is unknown. */
+@Composable
+private fun portProgress(port: String): Float? {
+    val phases by rememberInstallManager().phases.collectAsStateWithLifecycle()
+    val phase = phases[port] as? InstallPhase.Downloading ?: return null
+    return phase.progress ?: -1f
+}
+
+/** The same for a PC game. */
+@Composable
+private fun pcProgress(key: String): Float? {
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as PortKrakenApplication }
+    val files by app.gameDownloads.items.collectAsStateWithLifecycle()
+    val status = files[WindowsGames.PREFIX + key]?.status as? GameDownloads.Status.Running ?: return null
+    val total = status.total
+    return if (total != null && total > 0) (status.bytes.toFloat() / total).coerceIn(0f, 1f) else -1f
+}
+
+/**
+ * One game as a short row: its cover small, its name, what it is and where it is owned, and at
+ * the end whether it is on the device, on its way or to be fetched.
+ */
+@Composable
+private fun GameRow(
+    name: String, native: Boolean, stores: List<FileSource>, installed: Boolean, progress: @Composable () -> Float?,
+    cover: @Composable () -> Unit, modifier: Modifier, onClick: () -> Unit,
+) {
     val p = LocalPalette.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     Row(
-        modifier.fillMaxWidth().consoleRing(focused, p.corner).background(p.surface, CardShape).clickable(interaction, null, role = Role.Button, onClick = onClick).padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+        modifier.fillMaxWidth().consoleRing(focused, p.corner).clickable(interaction, null, role = Role.Button, onClick = onClick)
+            .drawBehind {
+                val line = 1.dp.toPx()
+                drawRect(p.line, Offset(0f, size.height - line), Size(size.width, line))
+                // The bar at the start of what is on the device.
+                if (installed) {
+                    val wide = 3.dp.toPx()
+                    val x = if (layoutDirection == LayoutDirection.Rtl) size.width - wide else 0f
+                    drawRoundRect(p.installed, Offset(x, 10.dp.toPx()), Size(wide, size.height - 20.dp.toPx()), CornerRadius(wide))
+                }
+            }
+            .heightIn(min = 50.dp).padding(start = 10.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        cover()
-        Column(Modifier.weight(1f)) {
-            Text(name, style = MaterialTheme.typography.titleMedium, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(from, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1)
+        val small = RoundedCornerShape(5.dp)
+        Box(Modifier.size(28.dp, 40.dp).clip(small)) { CompositionLocalProvider(LocalCoverShape provides small) { cover() } }
+        Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp, lineHeight = 18.sp), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (native) Icon(MingIcons.Bolt, contentDescription = stringResource(R.string.badge_native), tint = p.accentText, modifier = Modifier.size(16.dp))
+        StoreMarks(stores)
+        val coming = progress()
+        Box(Modifier.size(32.dp).background(if (installed && coming == null) p.installed else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
+            if (coming != null) Canvas(Modifier.size(20.dp)) {
+                val w = 3.dp.toPx()
+                val at = Offset(w / 2, w / 2)
+                val box = Size(size.width - w, size.height - w)
+                drawArc(p.line, 0f, 360f, false, at, box, style = Stroke(w))
+                drawArc(p.accentText, -90f, 360f * coming.coerceAtLeast(0.08f), false, at, box, style = Stroke(w))
+            } else Icon(
+                if (installed) MingIcons.Play else MingIcons.Download,
+                contentDescription = if (installed) stringResource(R.string.status_installed) else null,
+                tint = if (installed) p.onInstalled else p.muted, modifier = Modifier.size(16.dp),
+            )
         }
-        if (installed) Tag(stringResource(R.string.pcf_installed), color = p.installed, textColor = p.onInstalled)
     }
 }
 
@@ -523,7 +594,7 @@ private fun Shelf(ui: LibraryUi, id: String, games: List<ShelfGame>, focused: Bo
                     val item = (shelved as ShelfGame.OfPort).item
                     val fork = if (playing) manager.installedFork(item.port) else null
                     KrakenCover(
-                        latest, item, coverMark(ui, item), ui.isFavorite(item), focused && item == target, Modifier,
+                        latest, item, coverMark(ui, item), ui.isFavorite(item), emptyList(), focused && item == target, Modifier,
                         onLong = { latest.value.onOpen(item) },
                         onClick = fork?.let { { manager.play(item.port, it) } },
                     )
@@ -633,7 +704,7 @@ private fun coverMark(ui: LibraryUi, item: PortItem): CoverMark? {
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun KrakenCover(latest: State<LibraryUi>, item: PortItem, mark: CoverMark?, favorite: Boolean, target: Boolean, modifier: Modifier, onLong: (() -> Unit)? = null, onClick: (() -> Unit)? = null) {
+private fun KrakenCover(latest: State<LibraryUi>, item: PortItem, mark: CoverMark?, favorite: Boolean, stores: List<FileSource>, target: Boolean, modifier: Modifier, onLong: (() -> Unit)? = null, onClick: (() -> Unit)? = null) {
     val p = LocalPalette.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -681,6 +752,7 @@ private fun KrakenCover(latest: State<LibraryUi>, item: PortItem, mark: CoverMar
             }
         }
         CoverName(item.port.title, if (unavailable) p.muted else p.text)
+        if (stores.isNotEmpty()) StoreMarks(stores, Modifier.padding(horizontal = 2.dp))
     }
 }
 

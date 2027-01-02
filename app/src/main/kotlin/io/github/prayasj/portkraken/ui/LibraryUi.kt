@@ -79,6 +79,8 @@ internal class LibraryUi(
     val sort: PortSort,
     /** The order only PC games have, over [sort] when it is not by name. */
     val pcSort: io.github.prayasj.portkraken.core.library.PcSort,
+    /** For each store, the ports whose game the player owns there. */
+    val owners: Map<String, Set<String>>,
     /** What the Filters panel shows and changes. */
     val panel: LibraryPanelData,
     /** Picks an order. */

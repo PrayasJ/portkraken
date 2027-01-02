@@ -69,7 +69,10 @@ import io.github.prayasj.portkraken.ui.theme.Night
 
 /** Corners of covers, which follow the style: rounded, or square in the flat ones. */
 val CoverShape: Shape
-    @Composable @ReadOnlyComposable get() = RoundedCornerShape(LocalPalette.current.corner)
+    @Composable @ReadOnlyComposable get() = LocalCoverShape.current ?: RoundedCornerShape(LocalPalette.current.corner)
+
+/** Other corners for the covers under it, where they are drawn too small for the style's. */
+internal val LocalCoverShape = androidx.compose.runtime.compositionLocalOf<Shape?> { null }
 
 /** Translucent background for text that sits on top of art. */
 val Panel: Color

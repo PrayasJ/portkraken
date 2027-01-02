@@ -106,7 +106,18 @@ fun PortKrakenApp(
     val whatsNewDue = rememberWhatsNewDue()
     var showWhatsNew by rememberSaveable { mutableStateOf(whatsNewDue) }
     var accounts by rememberSaveable { mutableStateOf(false) }
-    if (accounts) GameSourcesDialog(onDismiss = { accounts = false })
+    // Library, Activity and Settings, from the bar under a screen or beside one opened from a tab.
+    val pickTab: (PhoneTab) -> Unit = { tab ->
+        if (tab != PhoneTab.SETTINGS) settings = false
+        when (tab) {
+            PhoneTab.SETTINGS -> settings = true
+            PhoneTab.DOWNLOADS -> route = DOWNLOADS
+            PhoneTab.GAMES -> {
+                route = null
+                section = AppSection.PORTS
+            }
+        }
+    }
     var toRestore by remember { mutableStateOf<List<io.github.prayasj.portkraken.core.library.InstalledPort>?>(null) }
     CompositionLocalProvider(
         LocalOpenAccounts provides { accounts = true },
@@ -134,6 +145,15 @@ fun PortKrakenApp(
         // Surface sets the default text colour; without it, text outside a Scaffold is black.
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(Modifier.fillMaxSize()) {
+                if (accounts) {
+                    // Opened over a tab's screen, the tabs stay within reach; over a port's page they don't.
+                    val items = ready?.items.orEmpty()
+                    val dialog = @Composable { GameSourcesDialog(onDismiss = { accounts = false }) }
+                    if (settings || items.none { it.port.id == route }) {
+                        val tab = if (settings) PhoneTab.SETTINGS else if (route == DOWNLOADS || route == STORAGE) PhoneTab.DOWNLOADS else PhoneTab.GAMES
+                        WithPageNav(tab, items, pickTab, dialog)
+                    } else dialog()
+                }
                 if (route == DIAGNOSTICS) {
                     BackHandler { route = null }
                     DiagnosticsScreen(onBack = { route = null })
@@ -157,28 +177,20 @@ fun PortKrakenApp(
                         else -> PhoneTab.GAMES
                     },
                     items = ready?.items.orEmpty(),
-                    onPick = { tab ->
-                        if (tab != PhoneTab.SETTINGS) settings = false
-                        when (tab) {
-                            PhoneTab.SETTINGS -> settings = true
-                            PhoneTab.DOWNLOADS -> route = DOWNLOADS
-                            PhoneTab.GAMES -> {
-                                route = null
-                                section = AppSection.PORTS
-                            }
-                        }
-                    },
+                    onPick = pickTab,
                     screen = if (settings) "settings" else route ?: section,
                 ) {
                     if (settings) {
-                        SettingsScreen(
-                            remember(ready) { ready?.let { r -> r.items.map { it.port } }.orEmpty() },
-                            onDiagnostics = {
-                                settings = false
-                                route = DIAGNOSTICS
-                            },
-                            onDismiss = { settings = false },
-                        )
+                        WithPageNav(PhoneTab.SETTINGS, ready?.items.orEmpty(), pickTab) {
+                            SettingsScreen(
+                                remember(ready) { ready?.let { r -> r.items.map { it.port } }.orEmpty() },
+                                onDiagnostics = {
+                                    settings = false
+                                    route = DIAGNOSTICS
+                                },
+                                onDismiss = { settings = false },
+                            )
+                        }
                         return@PhoneFrame
                     }
                     if (route == BATCH) {
@@ -236,6 +248,16 @@ fun PortKrakenApp(
             }
         }
     }
+}
+
+/** Lets the screens [content] opens over itself keep the tabs' bar. */
+@Composable
+private fun WithPageNav(current: PhoneTab, items: List<PortItem>, pick: (PhoneTab) -> Unit, content: @Composable () -> Unit) {
+    val installs = rememberInstallManager()
+    val revision by installs.revision.collectAsStateWithLifecycle()
+    val updates = remember(items, revision) { installs.pendingUpdates(items.map { it.port }).size }
+    val nav = if (isConsole) PageNav(current, updates, pick) else null
+    CompositionLocalProvider(LocalPageNav provides nav, content = content)
 }
 
 /** [content] with the phone's bar under it, when it is [shown]. */

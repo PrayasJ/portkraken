@@ -16,6 +16,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -104,6 +108,11 @@ internal fun PageDialog(onDismissRequest: () -> Unit, content: @Composable () ->
     }
 }
 
+/** The tabs' bar, where a screen opened straight from a tab keeps it beside itself. */
+internal data class PageNav(val current: PhoneTab, val badge: Int, val pick: (PhoneTab) -> Unit)
+
+internal val LocalPageNav = compositionLocalOf<PageNav?> { null }
+
 /** The bar with the way back and the screen's name, and under it the page, which scrolls. */
 @Composable
 internal fun PageScreen(
@@ -114,7 +123,12 @@ internal fun PageScreen(
 ) {
     val p = LocalPalette.current
     val side = if (isPortrait()) 10.dp else 22.dp
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+    // A screen that keeps Downloads out of reach (a layout being changed) keeps the tabs out too.
+    val nav = LocalPageNav.current?.takeIf { downloads }
+    val bar: (@Composable () -> Unit)? = nav?.let { n ->
+        { PhoneBar(n.current, n.badge, !isPortrait()) { onClose(); n.pick(it) } }
+    }
+    Beside(bar) { taken -> Column(taken.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(
             Modifier.padding(start = side, end = side, top = 8.dp, bottom = 6.dp).fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.raisedEdge, CircleShape)
                 .heightIn(min = 56.dp).padding(horizontal = 6.dp),
@@ -131,6 +145,23 @@ internal fun PageScreen(
             }
         }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp), content = content)
+    } }
+}
+
+/** [content] with [bar] at its side, or under it when held upright; [content] gets what keeps it off the bar's insets. */
+@Composable
+private fun Beside(bar: (@Composable () -> Unit)?, content: @Composable (Modifier) -> Unit) {
+    if (bar == null) return content(Modifier)
+    val upright = !isPortrait()
+    val taken = Modifier.consumeWindowInsets(
+        if (upright) WindowInsets.safeDrawing.only(WindowInsetsSides.Start) else WindowInsets.navigationBars,
+    )
+    if (upright) Row(Modifier.fillMaxSize()) {
+        bar()
+        Box(Modifier.weight(1f).fillMaxHeight()) { content(taken) }
+    } else Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) { content(taken) }
+        bar()
     }
 }
 

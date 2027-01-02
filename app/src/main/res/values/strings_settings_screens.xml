@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_accounts">Accounts</string>
+    <string name="set_playing">Playing</string>
+    <string name="set_app">App</string>
+    <string name="set_epic" translatable="false">Epic</string>
+    <plurals name="set_games">
+        <item quantity="one">%d game</item>
+        <item quantity="other">%d games</item>
+    </plurals>
+    <string name="set_not_connected">Not connected</string>
+    <string name="set_wand_help">Trainers</string>
+    <string name="set_copies">Your own copies</string>
+    <string name="set_copies_help">Local and GameNative folders</string>
+    <string name="set_controllers">Controllers</string>
+    <string name="set_controllers_help">Players, vibrate, on-screen</string>
+    <string name="set_engine">Windows engine</string>
+    <string name="set_engine_ready">Ready for your PC games.</string>
+    <string name="set_engine_missing">It is downloaded with your first PC game.</string>
+    <string name="set_engine_get">Download now</string>
+    <string name="set_engine_get_size">Download now (%1$s)</string>
+    <string name="set_downloads_help">Wi-Fi, charging, night</string>
+    <string name="set_theme">Theme</string>
+    <string name="set_notifications">Notifications</string>
+    <string name="set_home">Home screen</string>
+    <string name="set_home_help">Launcher</string>
+    <string name="set_home_help_second">Launcher, second screen</string>
+    <string name="set_data_help">Backup and restore</string>
+</resources>

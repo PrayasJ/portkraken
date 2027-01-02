@@ -145,18 +145,20 @@ fun PortKrakenApp(
                     route = back
                     back = null
                 }
-                if (selected != null) {
+                if (selected != null && !settings) {
                     BackHandler { leave() }
                     PortDetailScreen(item = selected, onBack = leave)
                 } else PhoneFrame(
                     // Library, Activity and Settings: a bar along the bottom, or at the side when held across.
                     shown = isConsole,
                     current = when {
+                        settings -> PhoneTab.SETTINGS
                         route == DOWNLOADS || route == STORAGE -> PhoneTab.DOWNLOADS
                         else -> PhoneTab.GAMES
                     },
                     items = ready?.items.orEmpty(),
                     onPick = { tab ->
+                        if (tab != PhoneTab.SETTINGS) settings = false
                         when (tab) {
                             PhoneTab.SETTINGS -> settings = true
                             PhoneTab.DOWNLOADS -> route = DOWNLOADS
@@ -166,8 +168,19 @@ fun PortKrakenApp(
                             }
                         }
                     },
-                    screen = route ?: section,
+                    screen = if (settings) "settings" else route ?: section,
                 ) {
+                    if (settings) {
+                        SettingsScreen(
+                            remember(ready) { ready?.let { r -> r.items.map { it.port } }.orEmpty() },
+                            onDiagnostics = {
+                                settings = false
+                                route = DIAGNOSTICS
+                            },
+                            onDismiss = { settings = false },
+                        )
+                        return@PhoneFrame
+                    }
                     if (route == BATCH) {
                         BackHandler { leave() }
                         BatchScreen(state, toRestore, onBack = leave)
@@ -218,7 +231,6 @@ fun PortKrakenApp(
                     CountMeDialog(!showWelcome && !showWhatsNew && !covered)
                     if (!covered) NotificationPermissionRequest()
                 }
-                if (settings) SettingsDialog(remember(ready) { ready?.let { r -> (r.items).map { it.port } }.orEmpty() }, onDismiss = { settings = false })
                 NoticeOnOpen(notices, enabled = !showWhatsNew && !showWelcome && !covered)
                 CriticalNoticeBanner(notices, Modifier.align(Alignment.TopCenter))
             }

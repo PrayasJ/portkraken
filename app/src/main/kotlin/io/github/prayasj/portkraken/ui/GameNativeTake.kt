@@ -9,7 +9,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -79,7 +78,6 @@ fun gameNativeOffered(port: Port, asset: Asset): Boolean {
  * gives its files to the port as it wants them: the folder to choose in the port (in-app picker),
  * a copy into the port's folder, or a .zip that then goes the usual way ([onZipReady]).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GameNativeTake(port: Port, asset: Asset, onZipReady: (File, String) -> Unit) {
     val context = LocalContext.current
@@ -142,32 +140,21 @@ fun GameNativeTake(port: Port, asset: Asset, onZipReady: (File, String) -> Unit)
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (val current = step) {
             GnStep.Idle -> Unit
-            GnStep.Searching -> {
-                SearchWait(stringResource(R.string.gn_searching))
-            }
-            GnStep.Linux -> Text(stringResource(R.string.gn_linux), color = MaterialTheme.colorScheme.error)
-            GnStep.Failed -> Text(stringResource(R.string.gn_read_failed), color = MaterialTheme.colorScheme.error)
-            GnStep.NotFound -> {
-                Text(stringResource(R.string.gn_not_found), style = MaterialTheme.typography.bodySmall)
-                OutlinedButton(onClick = { pickByHand.launch(source.pickGameFolderIntent()) }, modifier = Modifier.focusRing()) {
-                    Text(stringResource(R.string.gn_pick_by_hand))
-                }
-            }
+            GnStep.Searching -> PagePanel { SearchWait(stringResource(R.string.gn_searching)) }
+            GnStep.Linux -> PageWarn(stringResource(R.string.gn_linux))
+            GnStep.Failed -> PageWarn(stringResource(R.string.gn_read_failed))
+            GnStep.NotFound -> PageNote(stringResource(R.string.gn_not_found))
             is GnStep.Candidates -> {
-                Text(stringResource(R.string.gn_confirm), style = MaterialTheme.typography.bodySmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PageNote(stringResource(R.string.gn_confirm))
+                PageList(buildList {
                     current.matches.forEach { match ->
-                        OutlinedButton(onClick = { chooseMatch(match) }, modifier = Modifier.focusRing()) {
-                            Text("${match.title} (${match.detail})")
-                        }
+                        add { PageRow(HugeIcons.FolderOpen, match.title, match.detail, onClick = { chooseMatch(match) }) }
                     }
-                    TextButton(onClick = { pickByHand.launch(source.pickGameFolderIntent()) }, modifier = Modifier.focusRing()) {
-                        Text(stringResource(R.string.gn_pick_by_hand))
-                    }
-                }
+                    add { PageRow(HugeIcons.Search, stringResource(R.string.gn_pick_by_hand), onClick = { pickByHand.launch(source.pickGameFolderIntent()) }) }
+                })
             }
             is GnStep.Chosen -> Chosen(port, asset, current, copy, context,
                 onOpenPort = {
@@ -191,29 +178,34 @@ fun GameNativeTake(port: Port, asset: Asset, onZipReady: (File, String) -> Unit)
         }
 
         if (step == GnStep.Idle || step == GnStep.NotFound || step == GnStep.Failed) {
-            OutlinedButton(
-                modifier = Modifier.focusRing(),
-                onClick = {
-                    if (PcSourceRules.needsLinuxBuild(asset)) {
-                        step = GnStep.Linux
-                        return@OutlinedButton
-                    }
-                    step = GnStep.Searching
-                    scope.launch {
-                        val found = source.find(port, asset)
-                        val exact = found.firstOrNull { it.exact }
-                        when {
-                            exact != null -> chooseMatch(exact)
-                            found.isNotEmpty() -> step = GnStep.Candidates(found.take(5))
-                            else -> step = GnStep.NotFound
+            PageList(buildList {
+                if (step == GnStep.NotFound) add {
+                    PageRow(HugeIcons.Search, stringResource(R.string.gn_pick_by_hand), onClick = { pickByHand.launch(source.pickGameFolderIntent()) })
+                }
+                add {
+                    PageRow(HugeIcons.FolderOpen, stringResource(R.string.gn_take), onClick = {
+                        if (PcSourceRules.needsLinuxBuild(asset)) {
+                            step = GnStep.Linux
+                        } else {
+                            step = GnStep.Searching
+                            scope.launch {
+                                val found = source.find(port, asset)
+                                val exact = found.firstOrNull { it.exact }
+                                when {
+                                    exact != null -> chooseMatch(exact)
+                                    found.isNotEmpty() -> step = GnStep.Candidates(found.take(5))
+                                    else -> step = GnStep.NotFound
+                                }
+                            }
                         }
-                    }
-                },
-            ) { Text(stringResource(R.string.gn_take)) }
+                    })
+                }
+            })
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Chosen(
     port: Port,
@@ -228,59 +220,56 @@ private fun Chosen(
     onOther: () -> Unit,
 ) {
     val choice = chosen.choice
-    Text(stringResource(R.string.gn_found, choice.title, choice.store.label), color = OkGreen)
+    PageNote(stringResource(R.string.gn_found, choice.title, choice.store.label))
     val plan = chosen.plan
     if (plan == null) {
-        KrakenBusy(stringResource(R.string.gn_reading), ::reading)
+        PagePanel { KrakenBusy(stringResource(R.string.gn_reading), ::reading) }
         return
     }
-    if (plan.missingRequired.isNotEmpty()) {
-        Text(stringResource(R.string.gn_missing, plan.missingRequired.joinToString(", ")), color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.bodySmall)
-    }
+    if (plan.missingRequired.isNotEmpty()) PageWarn(stringResource(R.string.gn_missing, plan.missingRequired.joinToString(", ")))
     val zip = asset.pcFiles?.delivery == "zip"
     val running = copy?.status == PcCopier.Status.Running
     when {
         copy != null && running -> {
             val p = copy.progress
-            Text(
-                stringResource(R.string.copy_progress, p.files, p.totalFiles,
-                    Formatter.formatShortFileSize(context, p.bytes), Formatter.formatShortFileSize(context, p.totalBytes)),
-                style = MaterialTheme.typography.bodySmall,
-            )
-            if (p.bytesPerSecond > 0) {
+            PagePanel {
                 Text(
-                    stringResource(R.string.gn_speed, Formatter.formatShortFileSize(context, p.bytesPerSecond),
-                        p.secondsLeft?.let { DateUtils.formatElapsedTime(it) } ?: "–"),
+                    stringResource(R.string.copy_progress, p.files, p.totalFiles,
+                        Formatter.formatShortFileSize(context, p.bytes), Formatter.formatShortFileSize(context, p.totalBytes)),
                     style = MaterialTheme.typography.bodySmall,
                 )
+                if (p.bytesPerSecond > 0) {
+                    Text(
+                        stringResource(R.string.gn_speed, Formatter.formatShortFileSize(context, p.bytesPerSecond),
+                            p.secondsLeft?.let { DateUtils.formatElapsedTime(it) } ?: "–"),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                LinearProgressIndicator(progress = { p.fraction }, modifier = Modifier.fillMaxWidth())
             }
-            LinearProgressIndicator(progress = { p.fraction }, modifier = Modifier.fillMaxWidth())
-            OutlinedButton(onClick = onCancel, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
+            PageButtons { PageButton(stringResource(R.string.cancel), onCancel, Modifier.weight(1f)) }
             return
         }
-        copy?.status is PcCopier.Status.NoSpace -> Text(
+        copy?.status is PcCopier.Status.NoSpace -> PageWarn(
             stringResource(R.string.gn_no_space, Formatter.formatShortFileSize(context, (copy.status as PcCopier.Status.NoSpace).missingBytes)),
-            color = MaterialTheme.colorScheme.error,
         )
-        copy?.status == PcCopier.Status.Failed -> Text(stringResource(R.string.gn_copy_failed), color = MaterialTheme.colorScheme.error)
-        copy?.status == PcCopier.Status.Cancelled -> Text(stringResource(R.string.gn_copy_cancelled), style = MaterialTheme.typography.bodySmall)
-        copy?.status == PcCopier.Status.Done -> Text(stringResource(R.string.gn_copied), color = OkGreen)
+        copy?.status == PcCopier.Status.Failed -> PageWarn(stringResource(R.string.gn_copy_failed))
+        copy?.status == PcCopier.Status.Cancelled -> PageNote(stringResource(R.string.gn_copy_cancelled))
+        copy?.status == PcCopier.Status.Done -> ReadyBox { Text(stringResource(R.string.gn_copied), color = OkGreen) }
     }
-    @OptIn(ExperimentalLayoutApi::class)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    PageList(buildList {
         when {
-            zip -> OutlinedButton(onClick = { onMakeZip(plan) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.gn_make_zip)) }
+            zip -> add { PageRow(MingIcons.Package, stringResource(R.string.gn_make_zip), onClick = { onMakeZip(plan) }) }
             asset.delivery.mode == DeliveryMode.SHARED_FOLDER && asset.pcFiles != null ->
-                OutlinedButton(onClick = onCopyToFolder, modifier = Modifier.focusRing()) { Text(stringResource(R.string.gn_copy_folder)) }
-            else -> {
-                // The port reads the folder itself: say which one to choose in it.
-                Text(stringResource(R.string.gn_pick_path, folderPath(context, choice, plan.root)), style = MaterialTheme.typography.bodySmall)
-                OutlinedButton(onClick = onOpenPort, modifier = Modifier.focusRing()) { Text(stringResource(R.string.gn_open_port)) }
+                add { PageRow(MingIcons.Transfer, stringResource(R.string.gn_copy_folder), onClick = onCopyToFolder) }
+            // The port reads the folder itself: say which one to choose in it.
+            else -> add {
+                PageRow(MingIcons.Play, stringResource(R.string.gn_open_port),
+                    stringResource(R.string.gn_pick_path, folderPath(context, choice, plan.root)), onClick = onOpenPort)
             }
         }
-        TextButton(onClick = onOther, modifier = Modifier.focusRing()) { Text(stringResource(R.string.gn_other)) }
-    }
+        add { PageRow(HugeIcons.Swap, stringResource(R.string.gn_other), onClick = onOther) }
+    })
 }
 
 /**

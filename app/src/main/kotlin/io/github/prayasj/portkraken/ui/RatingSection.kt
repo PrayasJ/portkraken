@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -77,91 +76,73 @@ fun RatingSection(item: PortItem, fork: Fork) {
     var bugOpen by rememberSaveable { mutableStateOf(false) }
     val canVote = installed || mine != null
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (rating != null && rating.n >= 1) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    if (rating.shown) starText(rating.avg) else "–",
-                    style = MaterialTheme.typography.headlineMedium,
-                )
-                Spacer(Modifier.width(10.dp))
-                Column {
-                    Text(starRow(rating.avg), style = MaterialTheme.typography.titleMedium, color = AccentText)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PagePanel {
+            if (rating != null && rating.n >= 1) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        pluralStringResource(R.plurals.rating_this_version, rating.n, rating.n),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        if (rating.shown) starText(rating.avg) else "–",
+                        style = MaterialTheme.typography.headlineMedium,
                     )
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text(starRow(rating.avg), style = MaterialTheme.typography.titleMedium, color = AccentText)
+                        Text(
+                            pluralStringResource(R.plurals.rating_this_version, rating.n, rating.n),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
+                Histogram(rating)
+            } else {
+                Text(
+                    pluralStringResource(R.plurals.rating_this_version, 0, 0),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            Histogram(rating)
-        } else {
-            Text(
-                pluralStringResource(R.plurals.rating_this_version, 0, 0),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (port.forks.size > 1 && portRating != null && portRating.n >= 1) {
-            Text(
-                stringResource(R.string.rating_all_versions, starText(portRating.avg), portRating.n),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (port.forks.size > 1 && portRating != null && portRating.n >= 1) {
+                Text(
+                    stringResource(R.string.rating_all_versions, starText(portRating.avg), portRating.n),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
 
-        Text(stringResource(R.string.rating_yours), style = MaterialTheme.typography.titleSmall)
-        Row {
-            (1..5).forEach { star ->
-                val filled = (mine?.stars ?: 0) >= star
-                IconButton(
-                    onClick = { if (canVote) catalog.vote(port, fork, star) },
-                    enabled = canVote,
-                    modifier = Modifier.size(48.dp).focusRing(),
-                ) {
-                    Icon(
-                        if (filled) MingIcons.StarFilled else MingIcons.Star,
-                        contentDescription = pluralStringResource(R.plurals.rating_star_cd, star, star),
-                        tint = if (filled) Accent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                    )
+        PageHeading(stringResource(R.string.rating_yours))
+        PagePanel {
+            Row {
+                (1..5).forEach { star ->
+                    val filled = (mine?.stars ?: 0) >= star
+                    IconButton(
+                        onClick = { if (canVote) catalog.vote(port, fork, star) },
+                        enabled = canVote,
+                        modifier = Modifier.size(48.dp).focusRing(),
+                    ) {
+                        Icon(
+                            if (filled) MingIcons.StarFilled else MingIcons.Star,
+                            contentDescription = pluralStringResource(R.plurals.rating_star_cd, star, star),
+                            tint = if (filled) Accent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                        )
+                    }
                 }
             }
         }
-        if (!canVote) {
-            Text(
-                stringResource(R.string.rating_install_first),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (mine?.pending == true) {
-            Text(stringResource(R.string.rating_pending), style = MaterialTheme.typography.bodySmall)
-        }
-        if ((mine?.stars ?: 0) > 0) {
-            TextButton(onClick = { catalog.vote(port, fork, 0) }, modifier = Modifier.focusRing()) {
-                Text(stringResource(R.string.rating_remove))
-            }
+        if (!canVote) PageNote(stringResource(R.string.rating_install_first))
+        if (mine?.pending == true) PageNote(stringResource(R.string.rating_pending))
+        if ((mine?.stars ?: 0) > 0) PageOne {
+            PageRow(MingIcons.Trash, stringResource(R.string.rating_remove), onClick = { catalog.vote(port, fork, 0) })
         }
 
         if (fork.knownIssues.isNotEmpty()) {
-            Text(stringResource(R.string.known_issues), style = MaterialTheme.typography.titleSmall)
-            fork.knownIssues.forEach { issue ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                    Icon(MingIcons.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                    Spacer(Modifier.width(8.dp))
-                    Text(issue.text, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
+            PageHeading(stringResource(R.string.known_issues))
+            fork.knownIssues.forEach { PageWarn(it.text) }
         }
 
-        OutlinedButton(
-            onClick = { bugOpen = true },
-            modifier = Modifier.padding(top = 8.dp).focusRing(),
-        ) { Text(stringResource(R.string.bug_report)) }
-        Text(
-            stringResource(R.string.bug_help),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        PageOne {
+            PageRow(MingIcons.Bug, stringResource(R.string.bug_report), stringResource(R.string.bug_help), onClick = { bugOpen = true })
+        }
     }
 
     if (bugOpen) {

@@ -3,13 +3,15 @@ package io.github.prayasj.portkraken.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +44,7 @@ import io.github.prayasj.portkraken.core.catalog.Port
 import io.github.prayasj.portkraken.core.rom.RomMatch
 import io.github.prayasj.portkraken.sdk.SdkApps
 import io.github.prayasj.portkraken.sdk.SdkFiles
+import io.github.prayasj.portkraken.ui.theme.LocalPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.io.File
@@ -74,7 +77,7 @@ fun AssetWizard(port: Port, assets: List<Asset> = port.assets) {
         val app = context.applicationContext as PortKrakenApplication
         AssetFiles(app) { port -> app.storage.baseDir(app.prefs.storageFor(port.id)) }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Where the player has the game, in one row; not again when the page's header shows it.
         if (!LocalSourceChipsInHeader.current) {
             @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -87,11 +90,7 @@ fun AssetWizard(port: Port, assets: List<Asset> = port.assets) {
             }
         }
         assets.forEach { AssetCard(port, it, files) }
-        Text(
-            stringResource(R.string.files_disclaimer),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        PageNote(stringResource(R.string.files_disclaimer))
     }
 }
 
@@ -170,61 +169,61 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
         ReadyStore.save(files.workDir(port), asset, step)
     }
 
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(asset.label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f, fill = false))
-                // Extras (a DLC): the game plays without them.
-                if (asset.optional) Pill(stringResource(R.string.asset_optional))
-            }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+            Box(Modifier.weight(1f, fill = false)) { PageHeading(asset.label) }
+            // Extras (a DLC): the game plays without them.
+            if (asset.optional) Pill(stringResource(R.string.asset_optional))
+        }
 
-            UpdateNotice(port, asset)
-            // Downloaded from Steam, GOG or Epic into a folder: ready, and nothing else to choose.
-            val stored = downloads[key]?.takeIf { (it.plan.source == "steam" || it.plan.source == "gog" || it.plan.source == "epic") && it.zip == null }
-            if (stored?.status == GameDownloads.Status.Done) {
-                ReadyFromStore(port, asset, stored)
-                return@Column
-            }
+        UpdateNotice(port, asset)
+        // Downloaded from Steam, GOG or Epic into a folder: ready, and nothing else to choose.
+        val stored = downloads[key]?.takeIf { (it.plan.source == "steam" || it.plan.source == "gog" || it.plan.source == "epic") && it.zip == null }
+        if (stored?.status == GameDownloads.Status.Done) {
+            ReadyFromStore(port, asset, stored)
+            return@Column
+        }
 
-            if (!asset.manual) when (val current = step) {
-                AssetStep.Idle -> Unit
-                AssetStep.Working -> {
-                    KrakenBusy(stringResource(R.string.asset_working), ::reading)
+        if (!asset.manual) when (val current = step) {
+            AssetStep.Idle -> Unit
+            AssetStep.Working -> PagePanel { KrakenBusy(stringResource(R.string.asset_working), ::reading) }
+            is AssetStep.Ready -> ReadyBox {
+                if (current.verified) {
+                    Text(stringResource(R.string.asset_verified, current.fileName), color = OkGreen, style = MaterialTheme.typography.titleSmall)
+                } else {
+                    Text(stringResource(R.string.asset_unverifiable, current.fileName), style = MaterialTheme.typography.titleSmall)
+                    current.sha1?.let { Sha1(it) }
                 }
-                is AssetStep.Ready -> ReadyBox {
-                    if (current.verified) {
-                        Text(stringResource(R.string.asset_verified, current.fileName), color = OkGreen, style = MaterialTheme.typography.titleSmall)
-                    } else {
-                        Text(stringResource(R.string.asset_unverifiable, current.fileName), style = MaterialTheme.typography.titleSmall)
-                        current.sha1?.let { Sha1(it) }
-                    }
-                    if (current.keptForSdk) {
-                        Text(stringResource(R.string.sdk_kept, port.name), style = MaterialTheme.typography.bodySmall, color = OkGreen)
-                    }
-                    current.sdkNoSpace?.let {
-                        Text(stringResource(R.string.sdk_no_space, android.text.format.Formatter.formatFileSize(context, it)),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                    }
-                    deliveryHint(asset)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                if (current.keptForSdk) {
+                    Text(stringResource(R.string.sdk_kept, port.name), style = MaterialTheme.typography.bodySmall, color = OkGreen)
                 }
-                is AssetStep.WrongVersion -> {
-                    Text(stringResource(R.string.asset_wrong_version), color = MaterialTheme.colorScheme.error)
-                    Sha1(current.sha1)
+                current.sdkNoSpace?.let {
+                    Text(stringResource(R.string.sdk_no_space, android.text.format.Formatter.formatFileSize(context, it)),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
-                AssetStep.BadArchive -> Text(
-                    stringResource(if (asset.zipOk) R.string.asset_empty_zip else R.string.asset_no_zip),
-                    color = MaterialTheme.colorScheme.error,
-                )
-                AssetStep.Failed -> Text(stringResource(R.string.asset_failed), color = MaterialTheme.colorScheme.error)
-                is AssetStep.Delivered -> ReadyBox {
-                    Text(stringResource(R.string.asset_delivered, current.ready.fileName), color = OkGreen, style = MaterialTheme.typography.titleSmall)
-                }
+                deliveryHint(asset)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
-            val ready = (step as? AssetStep.Ready) ?: (step as? AssetStep.Delivered)?.ready
-            val working = step == AssetStep.Working
-            if (ready != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(enabled = !working, modifier = Modifier.focusRing(), onClick = {
+            is AssetStep.WrongVersion -> {
+                PageWarn(stringResource(R.string.asset_wrong_version))
+                PagePanel { Sha1(current.sha1) }
+            }
+            AssetStep.BadArchive -> PageWarn(stringResource(if (asset.zipOk) R.string.asset_empty_zip else R.string.asset_no_zip))
+            AssetStep.Failed -> PageWarn(stringResource(R.string.asset_failed))
+            is AssetStep.Delivered -> ReadyBox {
+                Text(stringResource(R.string.asset_delivered, current.ready.fileName), color = OkGreen, style = MaterialTheme.typography.titleSmall)
+            }
+        }
+        val ready = (step as? AssetStep.Ready) ?: (step as? AssetStep.Delivered)?.ready
+        val working = step == AssetStep.Working
+        if (ready != null) {
+            PageList(listOf(
+                {
+                    val icon = when (asset.delivery.mode) {
+                        DeliveryMode.IN_APP_PICKER -> MingIcons.SaveDisk
+                        DeliveryMode.SHARED_FOLDER -> MingIcons.FolderOpen
+                        DeliveryMode.INTENT -> MingIcons.Send
+                    }
+                    PageRow(icon, stringResource(deliverLabel(asset.delivery.mode)), enabled = !working, onClick = {
                         when (asset.delivery.mode) {
                             DeliveryMode.IN_APP_PICKER -> saveFile.launch(ready.fileName)
                             DeliveryMode.SHARED_FOLDER -> pickFolder.launch(null)
@@ -233,8 +232,10 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
                                 AssetStep.Delivered(ready)
                             }
                         }
-                    }) { Text(stringResource(deliverLabel(asset.delivery.mode))) }
-                    DeleteFilesButton {
+                    })
+                },
+                {
+                    DeleteFilesButton(row = true) {
                         val size = ready.file.length()
                         ready.file.delete()
                         // A .zip made from a Steam, GOG or Epic download: that job goes too.
@@ -243,70 +244,72 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
                         step = AssetStep.Idle
                         size
                     }
+                },
+            ))
+        }
+
+        // Where the player has the game: Steam, GOG, Epic, RomM, the local folder; only those that have it.
+        val card = FileSources.card(have, connected)
+        if (ready == null && !working) {
+            val pc = PcSourceRules.canTakeFromInstall(port, asset)
+            card.shown.forEach { source ->
+                when (source) {
+                    FileSource.STEAM, FileSource.GOG, FileSource.EPIC -> if (pc) StoreTake(source, port, asset, onFileReady)
+                    FileSource.ROMM -> if (rommFits(asset)) {
+                        RommSuggestion(port, asset, files.workDir(port))
+                        RommTake(port, asset, files.workDir(port)) { file, name -> launchStep { stepOf(files.prepareFile(port, asset, file, name)) } }
+                    }
+                    FileSource.LOCAL -> if (gameNativeOffered(port, asset)) GameNativeTake(port, asset, onFileReady)
+                    FileSource.OWN -> Unit
                 }
             }
+            // A download already started from a store that no longer shows (signed out...): its progress.
+            stored?.let { s -> FileSource.entries.firstOrNull { it.id == s.plan.source }?.takeIf { it !in card.shown }?.let { StoreTake(it, port, asset, onFileReady) } }
+            if (searchRomm) RommTake(port, asset, files.workDir(port)) { file, name -> launchStep { stepOf(files.prepareFile(port, asset, file, name)) } }
+            if (searchLocal) GameNativeTake(port, asset, onFileReady)
+            if (card.connectHint) PageNote(stringResource(R.string.sources_connect_hint))
+        }
 
-            // Where the player has the game: Steam, GOG, Epic, RomM, the local folder; only those that have it.
-            val card = FileSources.card(have, connected)
+        // The port's own steps: open when nothing here can do it for the player.
+        val instructions = instructionsText(asset)
+        val sourceCanDoIt = card.shown.isNotEmpty() || stored != null
+        var instructionsOpen by remember(key, ready == null && !sourceCanDoIt) { mutableStateOf(ready == null && !sourceCanDoIt) }
+        // The quieter ways: search a source that isn't known to have it, pick by hand, the steps.
+        val ways = buildList<@Composable () -> Unit> {
             if (ready == null && !working) {
-                val pc = PcSourceRules.canTakeFromInstall(port, asset)
-                card.shown.forEach { source ->
-                    when (source) {
-                        FileSource.STEAM, FileSource.GOG, FileSource.EPIC -> if (pc) StoreTake(source, port, asset, onFileReady)
-                        FileSource.ROMM -> if (rommFits(asset)) {
-                            RommSuggestion(port, asset, files.workDir(port))
-                            RommTake(port, asset, files.workDir(port)) { file, name -> launchStep { stepOf(files.prepareFile(port, asset, file, name)) } }
-                        }
-                        FileSource.LOCAL -> if (gameNativeOffered(port, asset)) GameNativeTake(port, asset, onFileReady)
-                        FileSource.OWN -> Unit
+                if (FileSource.ROMM in connected && FileSource.ROMM !in card.shown && rommFits(asset) && !searchRomm) {
+                    add { PageRow(HugeIcons.Search, stringResource(R.string.romm_search_in), onClick = { searchRomm = true }) }
+                }
+                if (FileSource.LOCAL in connected && FileSource.LOCAL !in card.shown && gameNativeOffered(port, asset) && !searchLocal) {
+                    add { PageRow(HugeIcons.FolderOpen, stringResource(R.string.local_search_in), onClick = { searchLocal = true }) }
+                }
+                if (FileSource.EPIC in connected && PcSourceRules.canTakeFromInstall(port, asset) && !PcSourceRules.needsLinuxBuild(asset) && stored == null) {
+                    add {
+                        PageRow(HugeIcons.Grid, stringResource(if (FileSource.EPIC in card.shown) R.string.epic_choose_other else R.string.epic_choose),
+                            onClick = { choosingEpic = true })
                     }
                 }
-                // A download already started from a store that no longer shows (signed out...): its progress.
-                stored?.let { s -> FileSource.entries.firstOrNull { it.id == s.plan.source }?.takeIf { it !in card.shown }?.let { StoreTake(it, port, asset, onFileReady) } }
-                if (searchRomm) RommTake(port, asset, files.workDir(port)) { file, name -> launchStep { stepOf(files.prepareFile(port, asset, file, name)) } }
-                if (searchLocal) GameNativeTake(port, asset, onFileReady)
                 if (card.connectHint) {
-                    Text(stringResource(R.string.sources_connect_hint), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    add { PageRow(MingIcons.Account, stringResource(R.string.sources_title), onClick = { showingSettings = true }) }
                 }
             }
-
-            // The port's own steps: open when nothing here can do it for the player.
-            val instructions = instructionsText(asset)
-            val sourceCanDoIt = card.shown.isNotEmpty() || stored != null
-            var instructionsOpen by remember(key, ready == null && !sourceCanDoIt) { mutableStateOf(ready == null && !sourceCanDoIt) }
-            // The quieter ways, in one row: search a source that isn't known to have it, pick by hand, the steps.
-            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (ready == null && !working) {
-                    if (FileSource.ROMM in connected && FileSource.ROMM !in card.shown && rommFits(asset) && !searchRomm) {
-                        TextButton(onClick = { searchRomm = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_search_in)) }
-                    }
-                    if (FileSource.LOCAL in connected && FileSource.LOCAL !in card.shown && gameNativeOffered(port, asset) && !searchLocal) {
-                        TextButton(onClick = { searchLocal = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.local_search_in)) }
-                    }
-                    if (FileSource.EPIC in connected && PcSourceRules.canTakeFromInstall(port, asset) && !PcSourceRules.needsLinuxBuild(asset) && stored == null) {
-                        TextButton(onClick = { choosingEpic = true }, modifier = Modifier.focusRing()) {
-                            Text(stringResource(if (FileSource.EPIC in card.shown) R.string.epic_choose_other else R.string.epic_choose))
-                        }
-                    }
-                    if (card.connectHint) {
-                        TextButton(onClick = { showingSettings = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.sources_title)) }
-                    }
-                }
-                if (!asset.manual) {
-                    val pickLabel = stringResource(if (ready == null) R.string.asset_pick else R.string.asset_pick_other)
-                    TextButton(onClick = { pickFile.launch(arrayOf("*/*")) }, enabled = !working, modifier = Modifier.focusRing()) { Text(pickLabel) }
-                }
-                if (instructions.isNotEmpty()) {
-                    TextButton(onClick = { instructionsOpen = !instructionsOpen }, modifier = Modifier.focusRing(), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-                        Text((if (instructionsOpen) "▾ " else "▸ ") + stringResource(R.string.asset_instructions))
-                    }
-                }
+            if (!asset.manual) add {
+                PageRow(HugeIcons.Document, stringResource(if (ready == null) R.string.asset_pick else R.string.asset_pick_other),
+                    enabled = !working, onClick = { pickFile.launch(arrayOf("*/*")) })
             }
-            if (instructionsOpen && instructions.isNotEmpty()) {
-                Text(markdownLite(instructions), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (instructions.isNotEmpty()) add {
+                PageRow(
+                    HugeIcons.Info, stringResource(R.string.asset_instructions), onClick = { instructionsOpen = !instructionsOpen },
+                    end = {
+                        Icon(if (instructionsOpen) MingIcons.Up else MingIcons.Down, contentDescription = null,
+                            tint = LocalPalette.current.text, modifier = Modifier.size(16.dp))
+                    },
+                )
             }
+        }
+        if (ways.isNotEmpty()) PageList(ways)
+        if (instructionsOpen && instructions.isNotEmpty()) {
+            PagePanel { Text(markdownLite(instructions), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
     if (showingSettings) GameSourcesDialog(onDismiss = { showingSettings = false })

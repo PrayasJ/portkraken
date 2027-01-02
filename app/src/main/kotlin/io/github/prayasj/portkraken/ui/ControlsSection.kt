@@ -34,7 +34,6 @@ import io.github.prayasj.portkraken.core.library.ControlLayout
 import io.github.prayasj.portkraken.core.library.ControlLayouts
 
 /** What each button does in a game: the player's own notes, else the ones shared with everybody. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ControlsSection(port: Port) {
     val context = LocalContext.current
@@ -45,29 +44,27 @@ internal fun ControlsSection(port: Port) {
     val own = mine[port.id]
     val layout = own ?: shared[port.id]
     var editing by rememberSaveable(port.id) { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (layout == null) Text(stringResource(R.string.controls_none), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (layout == null) PageNote(stringResource(R.string.controls_none))
         else {
-            ControlLayouts.BUTTONS.forEach { b ->
-                layout.actions[b]?.let { action ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text(buttonName(b), Modifier.width(120.dp), style = MaterialTheme.typography.titleSmall)
-                        Text(action, Modifier.weight(1f))
-                    }
-                }
+            val noted = ControlLayouts.BUTTONS.mapNotNull { b -> layout.actions[b]?.let { b to it } }
+            if (noted.isNotEmpty()) PageList(noted.map { (b, action) -> @Composable { PageRow(null, buttonName(b), action) } })
+            if (layout.notes.isNotEmpty()) PagePanel { Text(layout.notes, style = MaterialTheme.typography.bodyMedium) }
+            if (own == null && layout.by.isNotEmpty()) PageNote(stringResource(R.string.controls_by, layout.by))
+        }
+        PageList(buildList {
+            add {
+                PageRow(MingIcons.Pencil, stringResource(if (layout == null) R.string.controls_write else R.string.controls_edit), onClick = { editing = true })
             }
-            if (layout.notes.isNotEmpty()) Text(layout.notes)
-            if (own == null && layout.by.isNotEmpty()) Text(stringResource(R.string.controls_by, layout.by), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { editing = true }, modifier = Modifier.focusRing()) { Text(stringResource(if (layout == null) R.string.controls_write else R.string.controls_edit)) }
-            if (own != null) TextButton(onClick = {
-                val url = Uri.parse("https://github.com/PrayasJ/portkraken/issues/new").buildUpon()
-                    .appendQueryParameter("title", "Controls: ${port.name}")
-                    .appendQueryParameter("body", "```json\n${ControlLayouts.encode(own)}\n```").build()
-                context.startSafely(Intent(Intent.ACTION_VIEW, url))
-            }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.controls_share)) }
-        }
+            if (own != null) add {
+                PageRow(MingIcons.Github, stringResource(R.string.controls_share), onClick = {
+                    val url = Uri.parse("https://github.com/PrayasJ/portkraken/issues/new").buildUpon()
+                        .appendQueryParameter("title", "Controls: ${port.name}")
+                        .appendQueryParameter("body", "```json\n${ControlLayouts.encode(own)}\n```").build()
+                    context.startSafely(Intent(Intent.ACTION_VIEW, url))
+                })
+            }
+        })
     }
     if (editing) EditControls(layout ?: ControlLayout(port.id), { store.set(it.copy(port = port.id, by = "")) }) { editing = false }
 }

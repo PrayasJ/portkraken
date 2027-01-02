@@ -827,19 +827,6 @@ private fun groupName(group: PortGroup) = when (group) {
     PortGroup.IMAGES -> R.string.gp_pictures
 }
 
-/** A part of an option screen, on its own panel. */
-@Composable
-private fun SectionPanel(title: String?, content: @Composable () -> Unit) {
-    val p = LocalPalette.current
-    val shape = RoundedCornerShape(18.dp)
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (title != null) Text(title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 15.sp, lineHeight = 20.sp), color = p.text)
-        Column(Modifier.fillMaxWidth().background(p.panel, shape).border(1.dp, p.raised, shape).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            CompositionLocalProvider(LocalSourceChipsInHeader provides true, LocalRider provides true) { content() }
-        }
-    }
-}
-
 /** A port's art, cropped to its place, over its platform's colour while there is none. */
 @Composable
 private fun GameArt(port: Port, modifier: Modifier) {
@@ -885,10 +872,15 @@ private fun Versions(port: Port) {
 private fun OptionScreen(port: Port, fork: Fork, group: PortGroup, sections: List<PortTab>, onBack: () -> Unit) {
     val name = stringResource(groupName(group))
     ArtScreen(port.title, name, { GameArt(port, it) }, onBack) {
-        if (group == PortGroup.VERSIONS && port.versions.size > 1) SectionPanel(null) { VersionPicker(port, fork) { PickedForks.pick(port, it) } }
-        // The saves and the mods are rows on panels of their own.
-        if (group == PortGroup.SAVES || group == PortGroup.MODS) sections.forEach { it.content() }
-        else sections.forEach { section -> SectionPanel(section.title.takeIf { sections.size > 1 && it != name }) { section.content() } }
+        CompositionLocalProvider(LocalSourceChipsInHeader provides true, LocalRider provides true) {
+            val picker = group == PortGroup.VERSIONS && port.versions.size > 1
+            if (picker) VersionPicker(port, fork) { PickedForks.pick(port, it) }
+            sections.forEach { section ->
+                // Named where something else on the screen could be taken for it.
+                if (sections.size > 1 && (picker || section.title != name)) PageHeading(section.title)
+                section.content()
+            }
+        }
     }
 }
 

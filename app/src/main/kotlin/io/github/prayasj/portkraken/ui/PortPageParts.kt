@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.prayasj.portkraken.R
+import io.github.prayasj.portkraken.core.catalog.Fork
 import io.github.prayasj.portkraken.core.catalog.Port
 import io.github.prayasj.portkraken.core.device.AbiChoice
 import io.github.prayasj.portkraken.data.AndroidDevice
@@ -69,22 +71,7 @@ internal fun portTabs(item: PortItem, galleryHeight: Dp): List<PortTab> {
         // Mods outlive the port: they stay in reach to take their files out.
         if (game && (installed || !hasMods[port.id].isNullOrEmpty())) add(PortTab(stringResource(R.string.section_mods), PortGroup.MODS) { ModsSection(port) })
         if (game) add(PortTab(stringResource(R.string.section_controls), PortGroup.CONTROLS) { ControlsSection(port) })
-        add(
-            PortTab(stringResource(R.string.section_requirements), PortGroup.REQUIREMENTS) {
-                // With one APK per ABI, the requirements name them all, not only the port's own.
-                val published = fork.release?.takeIf { it.variants.isNotEmpty() }
-                    ?.let(AbiChoice::supportedAbis)
-                val abis = if (!published.isNullOrEmpty()) published.toList() else port.requirements.abi
-                if (abis.isNotEmpty()) {
-                    Text(stringResource(R.string.req_abi, abis.joinToString()))
-                }
-                // A port builder needs the game too: say so before the technical lines.
-                if (port.isPortBuilder) Text(stringResource(R.string.port_builder_note))
-                Text(stringResource(R.string.req_sdk, AndroidDevice.versionName(port.requirements.minSdk)))
-                if (port.requirements.vulkan) Text(stringResource(R.string.req_vulkan))
-                if (fork.signature?.unstable == true) Text(stringResource(R.string.sig_unstable_info))
-            },
-        )
+        add(PortTab(stringResource(R.string.section_requirements), PortGroup.REQUIREMENTS) { RequirementsSection(port, fork) })
         // The picked version's releases and reports (see PortActions).
         if (fork.release != null) add(PortTab(stringResource(R.string.section_versions), PortGroup.VERSIONS) { VersionsSection(item, fork) })
         if (port.forks.isEmpty()) {
@@ -93,21 +80,47 @@ internal fun portTabs(item: PortItem, galleryHeight: Dp): List<PortTab> {
         } else {
             if (!port.own) add(PortTab(stringResource(R.string.section_rating), PortGroup.RATING) { RatingSection(item, fork) })
             // The shared reports don't know this port; its author's page does.
-            else add(PortTab(stringResource(R.string.own_problem), PortGroup.PROBLEM) {
-                val context = LocalContext.current
-                Text(stringResource(R.string.own_problem_text), color = LocalPalette.current.muted)
-                androidx.compose.material3.OutlinedButton(
-                    onClick = { context.startSafely(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/${fork.repo}/issues"))) },
-                    modifier = Modifier.padding(top = 10.dp).focusRing(),
-                ) { Text(stringResource(R.string.own_problem_open)) }
-            })
+            else add(PortTab(stringResource(R.string.own_problem), PortGroup.PROBLEM) { ProblemSection(fork) })
             if (!port.own) add(PortTab(stringResource(R.string.section_reports), PortGroup.REPORTS) { ReportsSection(port, fork) })
         }
         if (port.forks.isNotEmpty()) add(
             PortTab(stringResource(R.string.section_forks), PortGroup.VERSIONS) {
-                port.forks.forEach { fork -> ForkRow(fork, recommended = fork == recommendedOnPage(port)) }
+                PageList(port.forks.map { fork -> @Composable { ForkRow(fork, recommended = fork == recommendedOnPage(port)) } })
             },
         )
+    }
+}
+
+/** What the picked version asks of the device. */
+@Composable
+private fun RequirementsSection(port: Port, fork: Fork) {
+    // With one APK per ABI, the requirements name them all, not only the port's own.
+    val published = fork.release?.takeIf { it.variants.isNotEmpty() }
+        ?.let(AbiChoice::supportedAbis)
+    val abis = if (!published.isNullOrEmpty()) published.toList() else port.requirements.abi
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // A port builder needs the game too: say so before the technical lines.
+        if (port.isPortBuilder) PageNote(stringResource(R.string.port_builder_note))
+        PageList(buildList {
+            if (abis.isNotEmpty()) add { PageRow(HugeIcons.Chip, stringResource(R.string.req_abi, abis.joinToString())) }
+            add { PageRow(MingIcons.Layers, stringResource(R.string.req_sdk, AndroidDevice.versionName(port.requirements.minSdk))) }
+            if (port.requirements.vulkan) add { PageRow(MingIcons.Box, stringResource(R.string.req_vulkan)) }
+        })
+        if (fork.signature?.unstable == true) PageWarn(stringResource(R.string.sig_unstable_info))
+    }
+}
+
+/** For a port of the player's own: where to tell its author. */
+@Composable
+private fun ProblemSection(fork: Fork) {
+    val context = LocalContext.current
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PageNote(stringResource(R.string.own_problem_text))
+        PageOne {
+            PageRow(MingIcons.Github, stringResource(R.string.own_problem_open), onClick = {
+                context.startSafely(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/${fork.repo}/issues")))
+            })
+        }
     }
 }
 

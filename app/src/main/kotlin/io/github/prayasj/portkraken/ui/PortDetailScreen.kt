@@ -1,5 +1,11 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.foundation.layout.size
 import io.github.prayasj.portkraken.ui.theme.AccentText
 import io.github.prayasj.portkraken.ui.theme.Ink
 import io.github.prayasj.portkraken.ui.theme.OnSecondary
@@ -268,9 +274,7 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
                 portTabs(item, galleryHeight = if (wide) 160.dp else 120.dp).forEach { tab ->
                     val mod = if (tab.title == filesTitle) Modifier.bringIntoViewRequester(filesView) else Modifier
                     Column(mod) {
-                        // The mods' rows must stand out from the card they are on.
-                        val rows = if (tab.group == PortGroup.MODS) androidx.compose.ui.graphics.lerp(LocalPalette.current.surface, LocalPalette.current.raised, 0.5f) else LocalPanelColor.current
-                        androidx.compose.runtime.CompositionLocalProvider(LocalSourceChipsInHeader provides true, LocalPanelColor provides rows) { Section(tab.title) { tab.content() } }
+                        CompositionLocalProvider(LocalSourceChipsInHeader provides true, LocalPanelColor provides raisedRows()) { Section(tab.title) { tab.content() } }
                     }
                 }
             }
@@ -291,13 +295,18 @@ internal fun PortActions(item: PortItem) {
         }
         if (item.port.recommendedFork != null) {
             val fork = pickedFork(item.port)
+            val picker: @Composable () -> Unit = {
+                CompositionLocalProvider(LocalPanelColor provides raisedRows()) {
+                    Box(Modifier.widthIn(max = 520.dp)) { VersionPicker(item.port, fork) { PickedForks.pick(item.port, it) } }
+                }
+            }
             if (item.port.versions.size > 1) androidx.compose.foundation.layout.BoxWithConstraints {
                 // Side by side where they fit, so the tabs under them stay in sight.
                 if (maxWidth >= 720.dp) Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                    Box(Modifier.weight(1f, fill = false)) { VersionPicker(item.port, fork) { PickedForks.pick(item.port, it) } }
-                    Box(Modifier.width(280.dp).padding(top = 46.dp)) { InstallActions(item, fork) }
+                    Box(Modifier.weight(1f, fill = false)) { picker() }
+                    Box(Modifier.width(280.dp).padding(top = 70.dp)) { InstallActions(item, fork) }
                 } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    VersionPicker(item.port, fork) { PickedForks.pick(item.port, it) }
+                    picker()
                     Box(Modifier.widthIn(max = 520.dp)) { InstallActions(item, fork) }
                 }
             } else Box(Modifier.widthIn(max = 420.dp)) { InstallActions(item, fork) }
@@ -318,6 +327,10 @@ private fun Description(text: String) {
         modifier = Modifier.widthIn(max = 640.dp),
     )
 }
+
+/** Rows on a section's card or over art must stand out from it. */
+@Composable
+private fun raisedRows(): Color = lerp(LocalPalette.current.surface, LocalPalette.current.raised, 0.5f)
 
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
@@ -345,52 +358,34 @@ internal fun VersionPicker(port: Port, selected: Fork, onPick: (Fork) -> Unit) {
     val revision by manager.revision.collectAsStateWithLifecycle()
     val installed = remember(port, revision) { manager.installedForks(port).map { it.repo }.toSet() }
     val recommended = recommendedOnPage(port)
-    Column(Modifier.widthIn(max = 520.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.versions_pick_title), style = MaterialTheme.typography.titleSmall)
-        Text(
-            stringResource(R.string.versions_pick_help),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        port.versions.forEach { fork ->
-            val shape = RoundedCornerShape(12.dp)
-            val chosen = fork.repo == selected.repo
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .focusRing(shape)
-                    .clip(shape)
-                    .background(if (chosen) Accent.copy(alpha = 0.18f) else Ink.copy(alpha = 0.05f))
-                    .border(1.dp, if (chosen) Accent else Color.Transparent, shape)
-                    .selectable(selected = chosen, role = Role.RadioButton, onClick = { onPick(fork) })
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected = chosen, onClick = null)
-                Spacer(Modifier.width(8.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(forkLabel(fork), style = MaterialTheme.typography.bodyLarge)
-                    val details = listOfNotNull(
-                        fork.repo.takeIf { fork.name != null },
-                        fork.type?.takeIf { it != port.type }?.let { typeName(it) },
-                        fork.originalPlatform?.takeIf { it != port.originalPlatform }?.let { platformName(it) },
-                        fork.release?.tag,
-                        ratingText(fork),
-                    )
-                    Text(
-                        details.joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (fork == recommended) Pill(stringResource(R.string.fork_recommended), color = Accent, textColor = OnAccent)
-                    if (fork.repo in installed) {
-                        Pill(stringResource(R.string.status_installed), color = MaterialTheme.colorScheme.secondary, textColor = OnSecondary)
-                    }
-                }
+    Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        PageHeading(stringResource(R.string.versions_pick_title))
+        PageNote(stringResource(R.string.versions_pick_help))
+        PageList(port.versions.map { fork ->
+            @Composable {
+                val chosen = fork.repo == selected.repo
+                val details = listOfNotNull(
+                    fork.repo.takeIf { fork.name != null },
+                    fork.type?.takeIf { it != port.type }?.let { typeName(it) },
+                    fork.originalPlatform?.takeIf { it != port.originalPlatform }?.let { platformName(it) },
+                    fork.release?.tag,
+                    ratingText(fork),
+                )
+                PageRow(
+                    null, forkLabel(fork), details.joinToString(" · "),
+                    Modifier.semantics { this.selected = chosen }, Role.RadioButton, { onPick(fork) },
+                    mark = { RadioButton(selected = chosen, onClick = null) },
+                    end = {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (fork == recommended) Pill(stringResource(R.string.fork_recommended), color = Accent, textColor = OnAccent)
+                            if (fork.repo in installed) {
+                                Pill(stringResource(R.string.status_installed), color = MaterialTheme.colorScheme.secondary, textColor = OnSecondary)
+                            }
+                        }
+                    },
+                )
             }
-        }
+        })
     }
 }
 
@@ -451,52 +446,39 @@ internal fun pickedFork(port: Port): Fork {
 @Composable
 internal fun ForkRow(fork: Fork, recommended: Boolean) {
     val context = LocalContext.current
-    val shape = RoundedCornerShape(12.dp)
-    // The whole row opens the fork's repo, so players can check where the APK comes from.
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .focusRing(shape)
-            .clip(shape)
-            .clickable(onClickLabel = stringResource(R.string.fork_open_repo)) {
-                context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(fork.webUrl)))
-            }
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .padding(end = 12.dp)
-                .width(8.dp)
-                .height(8.dp)
-                .background(if (recommended) Accent else Ink.copy(alpha = 0.2f), CircleShape),
-        )
-        Column(Modifier.weight(1f)) {
-            fork.name?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            Text("${fork.repo} ↗", style = MaterialTheme.typography.bodyLarge, color = AccentText)
-            val release = fork.release
-            val asset = release?.let { AbiChoice.assetFor(it, deviceAbis()) }
-            Text(
-                if (release == null || asset == null) stringResource(R.string.no_release)
-                else stringResource(R.string.fork_release, release.tag, asset.name),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    val release = fork.release
+    val asset = release?.let { AbiChoice.assetFor(it, deviceAbis()) }
+    val tags = buildList {
+        if (fork.official) add(stringResource(R.string.fork_official))
+        if ((fork.release?.sdk ?: 0) >= 1) add(stringResource(R.string.fork_sdk))
+        if (fork.dualScreen) add(stringResource(R.string.dual_screen))
+        when (fork.mali) {
+            "good" -> add(stringResource(R.string.fork_mali_good))
+            "partial" -> add(stringResource(R.string.fork_mali_partial))
+            "untested" -> add(stringResource(R.string.fork_mali_untested))
+            "unsupported" -> add(stringResource(R.string.fork_mali_unsupported))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (recommended) Pill(stringResource(R.string.fork_recommended), color = Accent, textColor = OnAccent)
-            if (fork.official) Pill(stringResource(R.string.fork_official))
-            if ((fork.release?.sdk ?: 0) >= 1) Pill(stringResource(R.string.fork_sdk))
-            if (fork.dualScreen) Pill(stringResource(R.string.dual_screen))
-            when (fork.mali) {
-                "good" -> Pill(stringResource(R.string.fork_mali_good))
-                "partial" -> Pill(stringResource(R.string.fork_mali_partial))
-                "untested" -> Pill(stringResource(R.string.fork_mali_untested))
-                "unsupported" -> Pill(stringResource(R.string.fork_mali_unsupported))
-            }
-            if (fork.testedOn.isNotEmpty()) Pill(stringResource(R.string.fork_tested_on, fork.testedOn.joinToString()))
-        }
+        if (fork.testedOn.isNotEmpty()) add(stringResource(R.string.fork_tested_on, fork.testedOn.joinToString()))
     }
+    val link = "${fork.repo} ↗"
+    val about = listOfNotNull(
+        link.takeIf { fork.name != null },
+        if (release == null || asset == null) stringResource(R.string.no_release)
+        else stringResource(R.string.fork_release, release.tag, asset.name),
+        tags.joinToString(" · ").ifEmpty { null },
+    )
+    val opens = stringResource(R.string.fork_open_repo)
+    // The whole row opens the fork's repo, so players can check where the APK comes from.
+    PageRow(
+        null, fork.name ?: link, about.joinToString("\n"),
+        Modifier.semantics(mergeDescendants = true) { onClick(label = opens, action = null) },
+        onClick = { context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(fork.webUrl))) },
+        mark = { Box(Modifier.size(8.dp).background(if (recommended) Accent else Ink.copy(alpha = 0.2f), CircleShape)) },
+        end = {
+            if (recommended) Pill(stringResource(R.string.fork_recommended), color = Accent, textColor = OnAccent)
+            else Icon(HugeIcons.Forward, contentDescription = null, tint = LocalPalette.current.text, modifier = Modifier.size(16.dp))
+        },
+    )
 }
 
 @Composable

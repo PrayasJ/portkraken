@@ -1,6 +1,5 @@
 package io.github.prayasj.portkraken.ui
 
-import io.github.prayasj.portkraken.ui.theme.AccentText
 import android.content.Context
 import android.content.Intent
 import android.provider.DocumentsContract
@@ -13,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -170,7 +170,6 @@ private fun portFolderIntent(path: String?): Intent = Intent(Intent.ACTION_OPEN_
  * has the game there: planned once (to tell the size), then downloaded where the port wants it
  * (games folder, the port's folder, or a .zip that goes on as a picked file: [onZipReady]).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StoreTake(source: FileSource, port: Port, asset: Asset, onZipReady: (File, String) -> Unit) {
     val context = LocalContext.current
@@ -198,45 +197,66 @@ fun StoreTake(source: FileSource, port: Port, asset: Asset, onZipReady: (File, S
         if (item?.status == GameDownloads.Status.Done && zip != null && zip.exists()) onZipReady(zip, zip.name)
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (expired == true) {
-            Text(stringResource(when (source) {
+            PageWarn(stringResource(when (source) {
                 FileSource.STEAM -> R.string.steam_expired
                 FileSource.EPIC -> R.string.epic_expired
                 else -> R.string.gog_expired
-            }),
-                color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = { showingSettings = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.sources_title)) }
+            }))
+            AccountsRow { showingSettings = true }
         }
         if (item != null && item.status != GameDownloads.Status.Done) {
-            DownloadProgress(context, item, stringResource(R.string.store_downloading, storeName(source)),
-                stringResource(R.string.store_paused, storeName(source)), app.gameDownloads, key)
+            PagePanel {
+                DownloadProgress(context, item, stringResource(R.string.store_downloading, storeName(source)),
+                    stringResource(R.string.store_paused, storeName(source)), app.gameDownloads, key, paged = true)
+            }
             return@Column
         }
         when (val s = state) {
-            StorePlans.State.Planning -> {
-                SearchWait(stringResource(R.string.store_planning, storeName(source)))
-            }
+            StorePlans.State.Planning -> PagePanel { SearchWait(stringResource(R.string.store_planning, storeName(source))) }
             is StorePlans.State.Error -> {
-                Text(stringResource(s.message), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = { app.storePlans.request(source, port, asset, again = true) }, modifier = Modifier.focusRing()) {
-                    Text(stringResource(R.string.store_retry))
+                PageWarn(stringResource(s.message))
+                PageOne {
+                    PageRow(HugeIcons.Reload, stringResource(R.string.store_retry), onClick = { app.storePlans.request(source, port, asset, again = true) })
                 }
             }
             is StorePlans.State.Ready -> if (item?.status != GameDownloads.Status.Done) {
-                note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                OutlinedButton(onClick = { starter.start(s.planned) }, modifier = Modifier.focusRing()) {
-                    Text(stringResource(R.string.store_download, storeName(source), Formatter.formatShortFileSize(context, s.planned.plan.totalBytes ?: 0)))
+                PageOne {
+                    PageRow(
+                        sourceIcon(paneOf(source)),
+                        stringResource(R.string.store_download, storeName(source), Formatter.formatShortFileSize(context, s.planned.plan.totalBytes ?: 0)),
+                        note, onClick = { starter.start(s.planned) },
+                    )
                 }
             }
             null -> Unit
         }
         if (starter.missing == StorePlans.Where.NeedGamesFolder) {
-            Text(stringResource(R.string.steam_need_folder), style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = { showingSettings = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.sources_title)) }
+            PageNote(stringResource(R.string.steam_need_folder))
+            AccountsRow { showingSettings = true }
         }
     }
     if (showingSettings) GameSourcesDialog(onDismiss = { showingSettings = false })
+}
+
+/** The way to the accounts, where a sign-in or a folder is missing. */
+@Composable
+internal fun AccountsRow(open: () -> Unit) = PageOne {
+    PageRow(MingIcons.Account, stringResource(R.string.sources_title), onClick = open)
+}
+
+/** The keys of a download: on a page of rows, drawn as the page's keys. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DownloadKeys(paged: Boolean, main: Pair<String, () -> Unit>?, other: Pair<String, () -> Unit>?) {
+    if (paged) PageButtons {
+        main?.let { (text, act) -> PageButton(text, act, Modifier.weight(1f), primary = true) }
+        other?.let { (text, act) -> PageButton(text, act, Modifier.weight(1f)) }
+    } else FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        main?.let { (text, act) -> OutlinedButton(onClick = act, modifier = Modifier.focusRing()) { Text(text) } }
+        other?.let { (text, act) -> TextButton(onClick = act, modifier = Modifier.focusRing()) { Text(text) } }
+    }
 }
 
 /** The button that ends the wait. */
@@ -253,9 +273,11 @@ internal fun waitText(reason: io.github.prayasj.portkraken.core.library.Download
 })
 
 /** A download under way, paused or stopped: its progress, Pause / Resume and Cancel. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DownloadProgress(context: Context, item: GameDownloads.Item, running: String, paused: String, downloads: GameDownloads, key: String) {
+internal fun DownloadProgress(
+    context: Context, item: GameDownloads.Item, running: String, paused: String, downloads: GameDownloads, key: String,
+    paged: Boolean = false,
+) {
     // Cancel deletes the files: not offered while a finished game is being repaired.
     val repairing = remember(key, item.status::class) { downloads.isRepairing(key) }
     when (val st = item.status) {
@@ -265,10 +287,9 @@ internal fun DownloadProgress(context: Context, item: GameDownloads.Item, runnin
             if (fraction != null) LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
             else LinearProgressIndicator(Modifier.fillMaxWidth())
             PaceNumbers(st.bytes, st.total, st.pace)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedButton(onClick = { downloads.pause(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_pause)) }
-                if (!repairing) TextButton(onClick = { downloads.cancel(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
-            }
+            val cancel = stringResource(R.string.cancel)
+            DownloadKeys(paged, stringResource(R.string.romm_pause) to { downloads.pause(key) },
+                if (repairing) null else cancel to { downloads.cancel(key) })
         }
         is GameDownloads.Status.Checking -> {
             if (isConsole) KrakenBusy(stringResource(R.string.files_checking), ::reading)
@@ -276,7 +297,7 @@ internal fun DownloadProgress(context: Context, item: GameDownloads.Item, runnin
             val fraction = st.total?.takeIf { it > 0 }?.let { st.bytes.toFloat() / it }
             if (fraction != null) LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
             else LinearProgressIndicator(Modifier.fillMaxWidth())
-            TextButton(onClick = { downloads.pause(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.files_check_stop)) }
+            DownloadKeys(paged, null, stringResource(R.string.files_check_stop) to { downloads.pause(key) })
         }
         is GameDownloads.Status.Zipping -> {
             Text(stringResource(R.string.store_zipping), style = MaterialTheme.typography.bodySmall)
@@ -287,17 +308,15 @@ internal fun DownloadProgress(context: Context, item: GameDownloads.Item, runnin
         GameDownloads.Status.Queued -> ShortWait(stringResource(R.string.romm_dl_queued))
         is GameDownloads.Status.Waiting -> {
             Text(waitText(st.reason), style = MaterialTheme.typography.bodySmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedButton(onClick = { downloads.resume(key) }, modifier = Modifier.focusRing()) { Text(stringResource(waitNow(st.reason))) }
-                if (!repairing) TextButton(onClick = { downloads.cancel(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
-            }
+            val cancel = stringResource(R.string.cancel)
+            DownloadKeys(paged, stringResource(waitNow(st.reason)) to { downloads.resume(key) },
+                if (repairing) null else cancel to { downloads.cancel(key) })
         }
         is GameDownloads.Status.Paused -> {
             Text(paused, style = MaterialTheme.typography.bodySmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedButton(onClick = { downloads.resume(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_resume)) }
-                if (!repairing) TextButton(onClick = { downloads.cancel(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
-            }
+            val cancel = stringResource(R.string.cancel)
+            DownloadKeys(paged, stringResource(R.string.romm_resume) to { downloads.resume(key) },
+                if (repairing) null else cancel to { downloads.cancel(key) })
         }
         is GameDownloads.Status.NoSpace, is GameDownloads.Status.Failed -> {
             Text(
@@ -309,10 +328,9 @@ internal fun DownloadProgress(context: Context, item: GameDownloads.Item, runnin
                 color = MaterialTheme.colorScheme.error,
             )
             // Carries on from what is already there (a damaged file is fetched again).
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedButton(onClick = { downloads.resume(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.store_retry)) }
-                if (!repairing) TextButton(onClick = { downloads.cancel(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
-            }
+            val cancel = stringResource(R.string.cancel)
+            DownloadKeys(paged, stringResource(R.string.store_retry) to { downloads.resume(key) },
+                if (repairing) null else cancel to { downloads.cancel(key) })
         }
         GameDownloads.Status.Done -> Unit
     }
@@ -323,7 +341,6 @@ internal fun DownloadProgress(context: Context, item: GameDownloads.Item, runnin
  * (choose that folder in the port, or nothing more when it went into the port's own folder), and
  * Delete files.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReadyFromStore(port: Port, asset: Asset, item: GameDownloads.Item) {
     val context = LocalContext.current
@@ -332,7 +349,7 @@ fun ReadyFromStore(port: Port, asset: Asset, item: GameDownloads.Item) {
     val target = item.target as? GameDownloads.Target.Tree ?: return
     val ownFolder = asset.delivery.mode == DeliveryMode.SHARED_FOLDER
     val where = gamesFolderLabel(context, target.uri.toUri()) + (if (target.base.isNotBlank()) " > " + target.base else "")
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ReadyBox {
             Text(stringResource(R.string.files_ready_in, where), color = ReadyGreen, style = MaterialTheme.typography.titleSmall)
             if (!ownFolder) {
@@ -343,22 +360,20 @@ fun ReadyFromStore(port: Port, asset: Asset, item: GameDownloads.Item) {
                 else Text(stringResource(R.string.gn_pick_path, where), style = MaterialTheme.typography.bodySmall)
             }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (!ownFolder) {
-                Button(onClick = {
+        PageList(buildList {
+            if (!ownFolder) add {
+                PageRow(MingIcons.Play, stringResource(R.string.gn_open_port), onClick = {
                     (manager.installedFork(port) ?: port.recommendedFork)?.let { manager.play(port, it) }
-                }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.gn_open_port)) }
+                })
             }
-            RepairButton { app.gameDownloads.repair(item.key) }
-            DeleteFilesButton { app.gameDownloads.deleteFiles(item.key, keepFolder = ownFolder) }
-        }
+            add { RepairRow { app.gameDownloads.repair(item.key) } }
+            add { DeleteFilesButton(row = true) { app.gameDownloads.deleteFiles(item.key, keepFolder = ownFolder) } }
+        })
         val repairs by app.gameDownloads.repairs.collectAsStateWithLifecycle()
         when (val r = repairs[item.key]) {
-            is GameDownloads.Repair.Found -> Text(
-                if (r.files == 0) stringResource(R.string.files_all_good) else pluralStringResource(R.plurals.files_repaired, r.files, r.files),
-                style = MaterialTheme.typography.bodySmall)
-            GameDownloads.Repair.CouldNotCheck -> Text(stringResource(R.string.files_check_failed), color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall)
+            is GameDownloads.Repair.Found -> PageNote(
+                if (r.files == 0) stringResource(R.string.files_all_good) else pluralStringResource(R.plurals.files_repaired, r.files, r.files))
+            GameDownloads.Repair.CouldNotCheck -> PageWarn(stringResource(R.string.files_check_failed))
             null -> Unit
         }
     }
@@ -366,9 +381,9 @@ fun ReadyFromStore(port: Port, asset: Asset, item: GameDownloads.Item) {
 
 /** "Check and repair", after saying that changed files go back to the store's. */
 @Composable
-private fun RepairButton(repair: () -> Unit) {
+private fun RepairRow(repair: () -> Unit) {
     var asking by remember { mutableStateOf(false) }
-    TextButton(onClick = { asking = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.files_repair)) }
+    PageRow(MingIcons.Refresh, stringResource(R.string.files_repair), onClick = { asking = true })
     if (asking) {
         AlertDialog(
             onDismissRequest = { asking = false },
@@ -382,20 +397,24 @@ private fun RepairButton(repair: () -> Unit) {
     }
 }
 
-/** "Delete files", with a confirmation, then how much room it freed. */
+/** "Delete files", with a confirmation, then how much room it freed. As a [row] of a page's panel, or a button. */
 @Composable
-fun DeleteFilesButton(delete: () -> Long) {
+fun DeleteFilesButton(row: Boolean = false, delete: () -> Long) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var asking by remember { mutableStateOf(false) }
     var freed by remember { mutableStateOf<Long?>(null) }
     var deleting by remember { mutableStateOf(false) }
     if (deleting) {
-        ShortWait(stringResource(R.string.files_deleting))
+        ShortWait(stringResource(R.string.files_deleting), if (row) Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp) else Modifier)
         return
     }
-    freed?.let { Text(stringResource(R.string.files_freed, Formatter.formatShortFileSize(context, it)), style = MaterialTheme.typography.bodySmall) }
-    OutlinedButton(onClick = { asking = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.files_delete)) }
+    val done = freed?.let { stringResource(R.string.files_freed, Formatter.formatShortFileSize(context, it)) }
+    if (row) PageRow(MingIcons.Trash, stringResource(R.string.files_delete), done, onClick = { asking = true })
+    else {
+        done?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        OutlinedButton(onClick = { asking = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.files_delete)) }
+    }
     if (asking) {
         AlertDialog(
             onDismissRequest = { asking = false },
@@ -417,7 +436,6 @@ fun DeleteFilesButton(delete: () -> Long) {
 }
 
 /** "There's a new version of the game on Steam": Update (only the changed files) or Not now. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun UpdateNotice(port: Port, asset: Asset) {
     val context = LocalContext.current
@@ -428,20 +446,24 @@ fun UpdateNotice(port: Port, asset: Asset) {
     val scope = rememberCoroutineScope()
     var failed by remember(key) { mutableStateOf(false) }
     var busy by remember(key) { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.game_update_available, storeName(source)), color = AccentText)
-        if (failed) Text(stringResource(R.string.update_failed, storeName(source)), color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.bodySmall)
-        if (busy) ShortWait(stringResource(R.string.one_moment))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedButton(enabled = !busy, onClick = {
-                busy = true
-                scope.launch {
-                    failed = !app.storePlans.update(source, port, asset)
-                    busy = false
-                }
-            }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.update_now)) }
-            TextButton(onClick = { app.updateFlags.dismiss(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_not_now)) }
-        }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (failed) PageWarn(stringResource(R.string.update_failed, storeName(source)))
+        if (busy) PagePanel { ShortWait(stringResource(R.string.one_moment)) }
+        PageList(listOf(
+            {
+                PageRow(
+                    MingIcons.CircleUp, stringResource(R.string.update_now), stringResource(R.string.game_update_available, storeName(source)),
+                    enabled = !busy,
+                    onClick = {
+                        busy = true
+                        scope.launch {
+                            failed = !app.storePlans.update(source, port, asset)
+                            busy = false
+                        }
+                    },
+                )
+            },
+            { PageRow(MingIcons.Close, stringResource(R.string.romm_not_now), onClick = { app.updateFlags.dismiss(key) }) },
+        ))
     }
 }

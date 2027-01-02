@@ -41,6 +41,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -64,6 +65,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -261,6 +263,8 @@ internal fun PageList(rows: List<@Composable () -> Unit>) {
 internal fun PageRow(
     icon: ImageVector?, title: String, help: String? = null, modifier: Modifier = Modifier, role: Role = Role.Button, onClick: (() -> Unit)? = null,
     mark: (@Composable () -> Unit)? = null, alert: Boolean = false, enabled: Boolean = true,
+    /** For a name that stands out from its neighbours'. */
+    titleColor: Color = Color.Unspecified,
     end: @Composable () -> Unit = { if (onClick != null) Icon(HugeIcons.Forward, contentDescription = null, tint = LocalPalette.current.text, modifier = Modifier.size(16.dp)) },
 ) {
     val p = LocalPalette.current
@@ -271,10 +275,26 @@ internal fun PageRow(
     ) {
         if (mark != null) mark() else if (icon != null) Icon(icon, contentDescription = null, tint = p.accentText, modifier = Modifier.size(22.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = p.text)
+            Text(title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = titleColor.takeOrElse { p.text })
             if (help != null) Text(help, style = MaterialTheme.typography.bodySmall, color = if (alert) p.alert else p.muted)
         }
         end()
+    }
+}
+
+/** One row on a panel of its own. */
+@Composable
+internal fun PageOne(row: @Composable () -> Unit) = PageList(listOf(row))
+
+/** What isn't a row (a wait, a bar, a few lines) on a panel of its own. */
+@Composable
+internal fun PagePanel(content: @Composable ColumnScope.() -> Unit) {
+    val p = LocalPalette.current
+    CompositionLocalProvider(LocalContentColor provides p.text) {
+        Column(
+            Modifier.fillMaxWidth().background(panelColor(), PanelShape).padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp), content = content,
+        )
     }
 }
 

@@ -2,14 +2,18 @@ package io.github.prayasj.portkraken.ui
 
 import io.github.prayasj.portkraken.ui.theme.OnAccent
 import io.github.prayasj.portkraken.ui.theme.OnSecondary
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +28,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -37,7 +45,7 @@ import io.github.prayasj.portkraken.data.AndroidDevice
 import io.github.prayasj.portkraken.install.InstallError
 import io.github.prayasj.portkraken.install.InstallPhase
 import io.github.prayasj.portkraken.ui.theme.Accent
-import io.github.prayasj.portkraken.ui.theme.Night
+import io.github.prayasj.portkraken.ui.theme.LocalPalette
 
 /**
  * The picked version's latest release and the earlier ones the catalog keeps, to go back
@@ -62,49 +70,44 @@ fun VersionsSection(item: PortItem, fork: Fork) {
     var notesOf by remember { mutableStateOf<Pair<List<Release>, Int>?>(null) }
     val currentLine = listOf(latest) + fork.history
 
-    Text(
-        stringResource(R.string.versions_help),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    if (phase is InstallPhase.Failed && phase.error == InstallError.Downgrade) {
-        Text(stringResource(R.string.error_downgrade), color = MaterialTheme.colorScheme.error)
-    }
-    currentLine.forEachIndexed { at, release ->
-        VersionRow(
-            release = release,
-            latest = release == latest,
-            installed = status.installed && release.tag == installedTag,
-            enabled = canPick,
-            onInstall = { manager.install(port, fork, release) },
-            onNotes = { notesOf = currentLine to at },
-        )
-    }
-    if (fork.formerLines.isNotEmpty()) {
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.versions_former_title), style = MaterialTheme.typography.titleSmall)
-        Text(
-            stringResource(R.string.versions_former_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        val installedLine = (status as? PortStatus.SignatureChanged)?.line
-            ?: (status as? PortStatus.PackageChanged)?.line
-        fork.formerLines.forEach { line ->
-            val lineReleases = listOfNotNull(line.release) + line.history
-            lineReleases.forEachIndexed { at, release ->
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PageNote(stringResource(R.string.versions_help))
+        if (phase is InstallPhase.Failed && phase.error == InstallError.Downgrade) PageWarn(stringResource(R.string.error_downgrade))
+        PageList(currentLine.mapIndexed { at, release ->
+            @Composable {
                 VersionRow(
                     release = release,
-                    latest = false,
+                    latest = release == latest,
                     installed = status.installed && release.tag == installedTag,
-                    enabled = item.compatible && !busy,
-                    onInstall = {
-                        val normal = status is PortStatus.NotInstalled ||
-                            (installedLine != null && installedLine.signerSha256.equals(line.signerSha256, ignoreCase = true))
-                        if (normal) manager.install(port, fork, release) else signatureTarget = release
-                    },
-                    onNotes = { notesOf = lineReleases to at },
+                    enabled = canPick,
+                    onInstall = { manager.install(port, fork, release) },
+                    onNotes = { notesOf = currentLine to at },
                 )
+            }
+        })
+        if (fork.formerLines.isNotEmpty()) {
+            PageHeading(stringResource(R.string.versions_former_title))
+            PageNote(stringResource(R.string.versions_former_note))
+            val installedLine = (status as? PortStatus.SignatureChanged)?.line
+                ?: (status as? PortStatus.PackageChanged)?.line
+            fork.formerLines.forEach { line ->
+                val lineReleases = listOfNotNull(line.release) + line.history
+                if (lineReleases.isNotEmpty()) PageList(lineReleases.mapIndexed { at, release ->
+                    @Composable {
+                        VersionRow(
+                            release = release,
+                            latest = false,
+                            installed = status.installed && release.tag == installedTag,
+                            enabled = item.compatible && !busy,
+                            onInstall = {
+                                val normal = status is PortStatus.NotInstalled ||
+                                    (installedLine != null && installedLine.signerSha256.equals(line.signerSha256, ignoreCase = true))
+                                if (normal) manager.install(port, fork, release) else signatureTarget = release
+                            },
+                            onNotes = { notesOf = lineReleases to at },
+                        )
+                    }
+                })
             }
         }
     }
@@ -124,6 +127,7 @@ fun VersionsSection(item: PortItem, fork: Fork) {
     }
 }
 
+/** A release: pressing its row installs it; its notes, when there are any, have a key of their own beside it. */
 @Composable
 private fun VersionRow(
     release: Release,
@@ -133,30 +137,34 @@ private fun VersionRow(
     onInstall: () -> Unit,
     onNotes: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(release.name.ifBlank { release.tag }, style = MaterialTheme.typography.bodyLarge)
-            // On the date's line, where a narrow row still has room for the whole word.
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                release.publishedAt?.take(10)?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (latest) Pill(stringResource(R.string.version_latest), color = Accent, textColor = OnAccent)
-            }
+    val p = LocalPalette.current
+    val about = listOfNotNull(release.publishedAt?.take(10), if (latest) stringResource(R.string.version_latest) else null)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) {
+            PageRow(
+                MingIcons.Branch, release.name.ifBlank { release.tag }, about.joinToString(" · ").ifEmpty { null },
+                if (installed || enabled) Modifier else Modifier.semantics(mergeDescendants = true) { disabled() },
+                onClick = onInstall.takeIf { enabled && !installed },
+                end = {
+                    if (installed) {
+                        Pill(stringResource(R.string.status_installed), color = MaterialTheme.colorScheme.secondary, textColor = OnSecondary)
+                    } else {
+                        Text(
+                            stringResource(R.string.version_install),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = if (enabled) p.accentText else p.muted.copy(alpha = 0.5f),
+                        )
+                    }
+                },
+            )
         }
-        // Only releases the catalog has notes for: no button that opens an empty window.
+        // Only releases the catalog has notes for: no key that opens an empty window.
         if (release.notes) {
-            TextButton(onClick = onNotes, modifier = Modifier.focusRing()) {
-                Text(stringResource(R.string.version_notes))
-            }
-            Spacer(Modifier.width(4.dp))
-        }
-        if (installed) {
-            Pill(stringResource(R.string.status_installed), color = MaterialTheme.colorScheme.secondary, textColor = OnSecondary)
-        } else {
-            OutlinedButton(onClick = onInstall, enabled = enabled, modifier = Modifier.focusRing()) {
-                Text(stringResource(R.string.version_install))
-            }
+            Box(Modifier.size(1.dp, 30.dp).background(p.raised))
+            Box(
+                Modifier.padding(horizontal = 4.dp).pressable(10.dp, onClick = onNotes).heightIn(min = 48.dp).padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(stringResource(R.string.version_notes), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = p.text) }
         }
     }
 }
@@ -165,6 +173,7 @@ private fun VersionRow(
  * How [fork], the picked version of the port, runs on players' devices, this device first,
  * and a button to add a report about it.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReportsSection(port: Port, fork: Fork) {
     val context = LocalContext.current
@@ -197,67 +206,50 @@ fun ReportsSection(port: Port, fork: Fork) {
         )
     }
 
-    if (perFork) {
-        Text(
-            stringResource(R.string.reports_for_fork, forkLabel(fork)),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (perFork) PageNote(stringResource(R.string.reports_for_fork, forkLabel(fork)))
 
-    // A game's page also says how its game runs in the collections that have it.
-    if (port.collections.isNotEmpty()) CollectionReports(port)
-    if (reports.isEmpty()) {
-        Text(stringResource(R.string.reports_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    reports.take(shown).forEach { report ->
-        val mine = report.device.equals(device, ignoreCase = true)
-        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(
+        // A game's page also says how its game runs in the collections that have it.
+        if (port.collections.isNotEmpty()) CollectionReports(port)
+        if (reports.isEmpty()) PageNote(stringResource(R.string.reports_empty))
+        else PageList(reports.take(shown).map { report ->
+            @Composable {
+                val mine = report.device.equals(device, ignoreCase = true)
+                PageRow(
+                    null,
                     if (mine) stringResource(R.string.reports_this_device, report.device) else report.device,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (mine) Accent else MaterialTheme.colorScheme.onSurface,
+                    report.lastTag?.let { stringResource(R.string.reports_last_tag, it) },
+                    titleColor = if (mine) Accent else Color.Unspecified,
+                    end = {
+                        FlowRow(Modifier.widthIn(max = 220.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (report.great > 0) Pill(stringResource(R.string.reports_great, report.great), color = MaterialTheme.colorScheme.secondary, textColor = OnSecondary)
+                            if (report.playable > 0) Pill(stringResource(R.string.reports_playable, report.playable), color = Accent, textColor = OnAccent)
+                            if (report.broken > 0) {
+                                Pill(
+                                    stringResource(R.string.reports_broken, report.broken),
+                                    color = MaterialTheme.colorScheme.errorContainer,
+                                    textColor = MaterialTheme.colorScheme.onErrorContainer,
+                                )
+                            }
+                        }
+                    },
                 )
-                report.lastTag?.let {
-                    Text(
-                        stringResource(R.string.reports_last_tag, it),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (report.great > 0) Pill(stringResource(R.string.reports_great, report.great), color = MaterialTheme.colorScheme.secondary, textColor = OnSecondary)
-                if (report.playable > 0) Pill(stringResource(R.string.reports_playable, report.playable), color = Accent, textColor = OnAccent)
-                if (report.broken > 0) {
-                    Pill(
-                        stringResource(R.string.reports_broken, report.broken),
-                        color = MaterialTheme.colorScheme.errorContainer,
-                        textColor = MaterialTheme.colorScheme.onErrorContainer,
-                    )
-                }
-            }
+        })
+        val remaining = reports.size - shown
+        if (remaining > 0) PageOne {
+            PageRow(MingIcons.Down, pluralStringResource(R.plurals.reports_more, remaining, remaining), onClick = { shown += 10 })
         }
+        PageButtons {
+            PageButton(
+                stringResource(R.string.reports_add),
+                {
+                    if (feedbackUrls.isNotEmpty()) reporting = true
+                    else Toast.makeText(context, R.string.feedback_failed, Toast.LENGTH_SHORT).show()
+                },
+                Modifier.weight(1f), primary = true,
+            )
+        }
+        PageNote(stringResource(R.string.reports_help_direct))
     }
-    val remaining = reports.size - shown
-    if (remaining > 0) {
-        OutlinedButton(
-            onClick = { shown += 10 },
-            modifier = Modifier.padding(top = 8.dp).focusRing(),
-        ) { Text(pluralStringResource(R.plurals.reports_more, remaining, remaining)) }
-    }
-    OutlinedButton(
-        onClick = {
-            if (feedbackUrls.isNotEmpty()) reporting = true
-            else Toast.makeText(context, R.string.feedback_failed, Toast.LENGTH_SHORT).show()
-        },
-        modifier = Modifier.padding(top = 8.dp).focusRing(),
-    ) { Text(stringResource(R.string.reports_add)) }
-    Text(
-        stringResource(R.string.reports_help_direct),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }
-

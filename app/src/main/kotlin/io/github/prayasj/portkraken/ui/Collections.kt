@@ -15,8 +15,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +39,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,7 +51,7 @@ import io.github.prayasj.portkraken.R
 import io.github.prayasj.portkraken.core.catalog.DeviceReport
 import io.github.prayasj.portkraken.core.catalog.Game
 import io.github.prayasj.portkraken.core.catalog.Port
-import io.github.prayasj.portkraken.ui.theme.Accent
+import io.github.prayasj.portkraken.ui.theme.LocalPalette
 import io.github.prayasj.portkraken.ui.theme.Night
 
 /*
@@ -90,56 +92,32 @@ private fun goodAndBroken(rows: List<DeviceReport>): Pair<Int, Int> =
 internal fun gameAssets(game: Game) = game.collectionAssets
 
 /**
- * «Games included»: a card per game of the collection with its cover, name, platform (when
- * not the collection's), the files it asks for and how players rate it. A card opens the
- * files wizard for that game; its own page, when it has one, is a button away.
+ * «Games included»: a row per game of the collection with its cover, name, platform (when
+ * not the collection's), the files it asks for and how players rate it. A row opens the
+ * files wizard for that game; its own page, when it has one, is a row away.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CollectionGamesSection(port: Port) {
     var open by rememberSaveable(port.id) { mutableStateOf<String?>(null) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        port.games.forEach { game -> GameCard(port, game, onOpen = { open = game.id }) }
-    }
+    if (port.games.isNotEmpty()) PageList(port.games.map { game -> @Composable { GameRow(port, game) { open = game.id } } })
     port.game(open)?.let { game -> GameFilesDialog(port, game) { open = null } }
 }
 
 @Composable
-private fun GameCard(port: Port, game: Game, onOpen: () -> Unit) {
-    val shape = RoundedCornerShape(12.dp)
-    Row(
-        Modifier
-            .widthIn(min = 260.dp, max = 420.dp)
-            .focusRing(shape)
-            .clip(shape)
-            .background(Ink.copy(alpha = 0.06f))
-            .clickable(onClickLabel = stringResource(R.string.game_files_open, game.name), onClick = onOpen)
-            .padding(10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        GameCover(game, port, Modifier.width(72.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(game.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            val platform = game.originalPlatform?.takeIf { it != port.originalPlatform }
-            if (platform != null || game.dualScreen == true) {
-                Text(
-                    listOfNotNull(platform?.let { platformName(it) },
-                        if (game.dualScreen == true) stringResource(R.string.dual_screen) else null).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            gameFilesLines(game).forEach { line ->
-                Text(line, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            }
-            val (good, broken) = goodAndBroken(game.reports)
-            Text(
-                if (good + broken == 0) stringResource(R.string.game_no_reports) else stringResource(R.string.game_reports, good, broken),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
+private fun GameRow(port: Port, game: Game, onOpen: () -> Unit) {
+    val platform = game.originalPlatform?.takeIf { it != port.originalPlatform }
+    val about = listOfNotNull(platform?.let { platformName(it) },
+        if (game.dualScreen == true) stringResource(R.string.dual_screen) else null).joinToString(" · ")
+    val files = gameFilesLines(game)
+    val (good, broken) = goodAndBroken(game.reports)
+    val reports = if (good + broken == 0) stringResource(R.string.game_no_reports) else stringResource(R.string.game_reports, good, broken)
+    val does = stringResource(R.string.game_files_open, game.name)
+    PageRow(
+        null, game.name, (listOfNotNull(about.ifEmpty { null }) + files + reports).joinToString("\n"),
+        Modifier.semantics(mergeDescendants = true) { onClick(label = does, action = null) },
+        onClick = onOpen,
+        mark = { GameCover(game, port, Modifier.width(48.dp)) },
+    )
 }
 
 /** What [game] asks for: «Files: …» and «Optional: …», or «Ready» when it needs nothing. */
@@ -230,16 +208,18 @@ private fun GameFilesDialog(port: Port, game: Game, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.game_files_open, game.name)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val assets = port.assets + gameAssets(game)
-                if (assets.isEmpty()) Text(stringResource(R.string.game_ready))
-                else AssetWizard(port, assets)
-                game.knownIssues.forEach { issue ->
-                    Text("⚠ " + issue.text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                }
-                game.port?.let { page ->
-                    OutlinedButton(onClick = { onDismiss(); openPort(page) }, modifier = Modifier.focusRing()) {
-                        Text(stringResource(R.string.game_page_open))
+            val p = LocalPalette.current
+            // The dialog is the usual panel colour, so what lies on it is a shade lighter.
+            CompositionLocalProvider(LocalPanelColor provides lerp(p.surface, p.raised, 0.5f)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val assets = port.assets + gameAssets(game)
+                    if (assets.isEmpty()) PageNote(stringResource(R.string.game_ready))
+                    else AssetWizard(port, assets)
+                    game.knownIssues.forEach { PageWarn(it.text) }
+                    game.port?.let { page ->
+                        PageOne {
+                            PageRow(MingIcons.Forward, stringResource(R.string.game_page_open), onClick = { onDismiss(); openPort(page) })
+                        }
                     }
                 }
             }
@@ -302,15 +282,11 @@ internal fun CollectionEntries(page: Port) {
 /** On a game's own page, under its reports: how its game runs in each collection that has it. */
 @Composable
 internal fun CollectionReports(page: Port) {
-    collectionsOf(page).forEach { (collection, game) ->
+    val rows = collectionsOf(page).mapNotNull { (collection, game) ->
         val (good, broken) = goodAndBroken(game.reports)
-        if (good + broken > 0) {
-            Text(
-                stringResource(R.string.collection_reports, collection.name, good, broken),
-                style = MaterialTheme.typography.bodySmall,
-                color = Accent,
-                modifier = Modifier.clickable { openPort(collection.id) }.padding(vertical = 2.dp),
-            )
-        }
+        if (good + broken > 0) collection.id to stringResource(R.string.collection_reports, collection.name, good, broken) else null
     }
+    if (rows.isNotEmpty()) PageList(rows.map { (id, line) ->
+        @Composable { PageRow(MingIcons.Grid, line, onClick = { openPort(id) }) }
+    })
 }

@@ -122,7 +122,7 @@ internal fun GameFrame(title: String, onBack: () -> Unit, onLeave: () -> Unit = 
 @Composable
 private fun GameHeader(title: String, onBack: () -> Unit, top: ScrollState?, onDownloads: () -> Unit) {
     val p = LocalPalette.current
-    val side = if (isPortrait()) 12.dp else 26.dp
+    val side = barSide()
     val scope = rememberCoroutineScope()
     Row(
         Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))

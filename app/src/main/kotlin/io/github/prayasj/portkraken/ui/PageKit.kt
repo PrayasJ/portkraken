@@ -122,11 +122,11 @@ internal fun PageScreen(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val p = LocalPalette.current
-    val side = if (isPortrait()) 10.dp else 22.dp
+    val side = if (isPortrait() || isWide()) 10.dp else 22.dp
     // A screen that keeps Downloads out of reach (a layout being changed) keeps the tabs out too.
     val nav = LocalPageNav.current?.takeIf { downloads }
     val bar: (@Composable () -> Unit)? = nav?.let { n ->
-        { PhoneBar(n.current, n.badge, !isPortrait()) { onClose(); n.pick(it) } }
+        { PhoneBar(n.current, n.badge, !hasBottomBar()) { onClose(); n.pick(it) } }
     }
     Beside(bar) { taken -> Column(taken.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(
@@ -152,7 +152,7 @@ internal fun PageScreen(
 @Composable
 private fun Beside(bar: (@Composable () -> Unit)?, content: @Composable (Modifier) -> Unit) {
     if (bar == null) return content(Modifier)
-    val upright = !isPortrait()
+    val upright = !hasBottomBar()
     val taken = Modifier.consumeWindowInsets(
         if (upright) WindowInsets.safeDrawing.only(WindowInsetsSides.Start) else WindowInsets.navigationBars,
     )
@@ -168,7 +168,7 @@ private fun Beside(bar: (@Composable () -> Unit)?, content: @Composable (Modifie
 /** What is under the art: in the middle, not wider than reads well. */
 @Composable
 internal fun ColumnScope.PageBody(content: @Composable ColumnScope.() -> Unit) {
-    val side = if (isPortrait()) 14.dp else 22.dp
+    val side = if (hasBottomBar()) 14.dp else 22.dp
     Column(
         Modifier.align(Alignment.CenterHorizontally).widthIn(max = 760.dp + side * 2).fillMaxWidth().padding(horizontal = side),
         verticalArrangement = Arrangement.spacedBy(8.dp), content = content,

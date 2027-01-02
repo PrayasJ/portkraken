@@ -15,4 +15,5 @@
     <string name="panel_all_platforms">All %1$d platforms</string>
     <string name="panel_all">All</string>
     <string name="panel_not">Not %1$s</string>
+    <string name="search_games">Search games</string>
 </resources>

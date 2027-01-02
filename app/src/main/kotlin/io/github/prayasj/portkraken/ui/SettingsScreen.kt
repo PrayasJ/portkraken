@@ -112,7 +112,7 @@ fun SettingsScreen(ports: List<Port> = emptyList(), onDiagnostics: () -> Unit, o
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as PortKrakenApplication }
     val portrait = isPortrait()
-    val side = if (portrait) 12.dp else 26.dp
+    val side = tabSide()
     val two = LocalConfiguration.current.screenWidthDp >= 900
     var sub by rememberSaveable { mutableStateOf<Sub?>(null) }
     var source by rememberSaveable { mutableStateOf<SourcePane?>(null) }
@@ -129,14 +129,14 @@ fun SettingsScreen(ports: List<Port> = emptyList(), onDiagnostics: () -> Unit, o
     }
     Column(
         Modifier.fillMaxSize().background(p.night)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(if (portrait) WindowInsetsSides.Horizontal + WindowInsetsSides.Top else WindowInsetsSides.Vertical + WindowInsetsSides.End)),
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(if (hasBottomBar()) WindowInsetsSides.Horizontal + WindowInsetsSides.Top else WindowInsetsSides.Vertical + WindowInsetsSides.End)),
     ) {
         Row(
-            Modifier.padding(start = side, end = side, top = 8.dp).fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.line, CircleShape)
+            Modifier.padding(start = barSide(), end = barSide(), top = 8.dp).fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.line, CircleShape)
                 .heightIn(min = 56.dp).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (portrait) KrakenTile()
+            if (hasBottomBar()) KrakenTile()
             Text(stringResource(R.string.settings_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 22.sp), color = p.text, maxLines = 1)
             DownloadKey()
         }

@@ -263,7 +263,7 @@ private fun WithPageNav(current: PhoneTab, items: List<PortItem>, pick: (PhoneTa
 /** [content] with the phone's bar under it, when it is [shown]. */
 @Composable
 internal fun PhoneFrame(shown: Boolean, current: PhoneTab, ports: List<io.github.prayasj.portkraken.core.catalog.Port>, onPick: (PhoneTab) -> Unit, screen: Any?, content: @Composable BoxScope.() -> Unit) {
-    val upright = !isPortrait()
+    val upright = !hasBottomBar()
     val bar: @Composable () -> Unit = {
         val installs = rememberInstallManager()
         val revision by installs.revision.collectAsStateWithLifecycle()

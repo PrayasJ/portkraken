@@ -55,7 +55,7 @@ internal fun FiltersBar(ui: LibraryUi, modifier: Modifier) {
             ) {
                 Icon(HugeIcons.Search, contentDescription = null, tint = p.muted, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.search), style = MaterialTheme.typography.titleSmall, color = p.muted)
+                Text(stringResource(R.string.search_games), style = MaterialTheme.typography.titleSmall, color = p.muted)
             }
             Row(Modifier.focusRing().background(p.surface, CircleShape).border(1.dp, p.line, CircleShape).press { open = true }.heightIn(min = 48.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(HugeIcons.Filter, contentDescription = null, tint = p.text, modifier = Modifier.size(20.dp))

@@ -154,17 +154,17 @@ internal fun CoverFan(modifier: Modifier = Modifier) {
 internal fun LibraryStateScreen(content: @Composable (Modifier) -> Unit) {
     val p = LocalPalette.current
     val portrait = isPortrait()
-    val side = if (portrait) 12.dp else 26.dp
+    val side = tabSide()
     Column(
         Modifier.fillMaxSize().background(p.night)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(if (portrait) WindowInsetsSides.Horizontal + WindowInsetsSides.Top else WindowInsetsSides.Vertical + WindowInsetsSides.End)),
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(if (hasBottomBar()) WindowInsetsSides.Horizontal + WindowInsetsSides.Top else WindowInsetsSides.Vertical + WindowInsetsSides.End)),
     ) {
         Row(
-            Modifier.padding(start = side, end = side, top = 8.dp).fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.line, CircleShape)
+            Modifier.padding(start = barSide(), end = barSide(), top = 8.dp).fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.line, CircleShape)
                 .heightIn(min = 56.dp).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (portrait) {
+            if (hasBottomBar()) {
                 KrakenTile()
                 Spacer(Modifier.width(10.dp))
             }

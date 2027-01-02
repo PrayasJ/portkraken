@@ -178,6 +178,8 @@ private object Entrance {
 internal fun KrakenLibrary(ui: LibraryUi) {
     val p = LocalPalette.current
     val portrait = isPortrait()
+    val under = hasBottomBar()
+    val wide = isWide()
     // What a press does is read when it happens, so a new selection redraws two covers and not all.
     val latest = rememberUpdatedState(ui)
     val gridState = rememberLazyGridState()
@@ -217,15 +219,16 @@ internal fun KrakenLibrary(ui: LibraryUi) {
         val short = maxHeight < 600.dp
         val width = maxWidth
         Row(Modifier.fillMaxSize()) {
-            Column(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(if (portrait) WindowInsetsSides.Horizontal + WindowInsetsSides.Top else WindowInsetsSides.Vertical + WindowInsetsSides.End))) {
-                val side = if (portrait) 12.dp else 26.dp
+            Column(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(if (under) WindowInsetsSides.Horizontal + WindowInsetsSides.Top else WindowInsetsSides.Vertical + WindowInsetsSides.End))) {
+                val side = tabSide()
+                val edge = barSide()
                 // The title in its own bar, with what is downloading at its end.
                 Row(
-                    Modifier.padding(start = side, end = side, top = 8.dp).fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.line, CircleShape)
+                    Modifier.padding(start = edge, end = edge, top = 8.dp).fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.line, CircleShape)
                         .heightIn(min = 56.dp).padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    if (portrait) KrakenTile()
+                    if (under) KrakenTile()
                     Text(stringResource(R.string.library_tab), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 22.sp), color = p.text, maxLines = 1)
                     LibraryKeys(ui)
                 }
@@ -244,8 +247,9 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                     // The gamepad comes back to the row it left: a shelf, or the grid under them.
                     var onShelf by rememberSaveable { mutableStateOf<String?>(CONTINUE) }
                     val shelf = shelves.firstOrNull { it.first == onShelf } ?: shelves.firstOrNull().takeIf { onShelf != null }
-                    val least = if (width >= 700.dp && !short) 136.dp else 112.dp
-                    val columns = ((width - side * 2 + 10.dp) / (least + 10.dp)).toInt().coerceIn(3, 9)
+                    val least = if (wide && !short) 136.dp else 112.dp
+                    val gap = if (wide) 12.dp else 10.dp
+                    val columns = ((width - side * 2 + gap) / (least + gap)).toInt().coerceIn(3, 9)
                     // On the first row the featured game stays in sight over it.
                     FocusSelectedOnChange(ui, portrait) { state.scrollToItem(if (shelf != null || it < columns && shelves.isEmpty()) 0 else (ui.items.getOrNull(it)?.let { item -> entries.indexOf(item as Any) } ?: 0).coerceAtLeast(0) + over) }
                     val entering = remember { !Entrance.done }
@@ -254,7 +258,7 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                         GridCells.Fixed(columns),
                         state = state,
                         contentPadding = PaddingValues(start = side, end = side, top = 6.dp, bottom = 26.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(gap),
                         // Cards sit close under one another; covers add their own room below.
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -1070,12 +1074,15 @@ internal fun PhoneBar(current: PhoneTab, badge: Int, upright: Boolean = false, o
     val pill = Modifier.background(p.rail, CircleShape).border(1.dp, p.line, CircleShape).padding(5.dp).drawBehind {
         val n = PhoneTab.entries.size
         val round = CornerRadius(minOf(size.width, size.height) / 2)
-        if (upright) drawRoundRect(p.accent, Offset(0f, size.height / n * at), Size(size.width, size.height / n), round)
-        else {
-            val w = size.width / n
-            val x = if (layoutDirection == LayoutDirection.Rtl) size.width - w * (at + 1) else w * at
-            drawRoundRect(p.accent, Offset(x, 0f), Size(w, size.height), round)
+        val tab = if (upright) Size(size.width, size.height / n) else Size(size.width / n, size.height)
+        val from = if (upright) Offset(0f, tab.height * at)
+        else Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - tab.width * (at + 1) else tab.width * at, 0f)
+        // The glow around the tab in use: faint rings, each a little further out.
+        for (ring in 1..5) {
+            val out = (ring * 2).dp.toPx()
+            drawRoundRect(p.accent.copy(alpha = 0.085f), from - Offset(out, out), Size(tab.width + out * 2, tab.height + out * 2), CornerRadius(round.x + out))
         }
+        drawRoundRect(p.accent, from, tab, round)
     }
 
     @Composable
@@ -1100,8 +1107,8 @@ internal fun PhoneBar(current: PhoneTab, badge: Int, upright: Boolean = false, o
         }
     }
 
-    if (upright) Box(Modifier.fillMaxHeight().background(p.night).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)).padding(start = 10.dp), contentAlignment = Alignment.Center) {
-        Column(Modifier.width(66.dp).then(pill)) { PhoneTab.entries.forEach { Tab(it, Modifier.fillMaxWidth().height(62.dp)) } }
+    if (upright) Box(Modifier.fillMaxHeight().background(p.night).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)).padding(start = 8.dp, end = if (isWide()) 8.dp else 0.dp), contentAlignment = Alignment.Center) {
+        Column(Modifier.width(68.dp).then(pill)) { PhoneTab.entries.forEach { Tab(it, Modifier.fillMaxWidth().height(66.dp)) } }
     } else Box(Modifier.fillMaxWidth().background(p.night).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp)) {
         Row(Modifier.fillMaxWidth().then(pill)) { PhoneTab.entries.forEach { Tab(it, Modifier.weight(1f).height(48.dp)) } }
     }

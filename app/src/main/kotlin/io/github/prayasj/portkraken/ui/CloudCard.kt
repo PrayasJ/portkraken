@@ -1,15 +1,9 @@
 package io.github.prayasj.portkraken.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,13 +24,10 @@ import io.github.prayasj.portkraken.core.sources.FileSource
 import io.github.prayasj.portkraken.sources.PcGame
 import io.github.prayasj.portkraken.sources.CloudSaves.Trouble
 import io.github.prayasj.portkraken.sources.CloudSaves.Work
-import io.github.prayasj.portkraken.ui.theme.LocalPalette
 
 /** An installed game's saves here and in its store's cloud. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CloudCard(game: PcGame, quiet: Boolean = false) {
-    val p = LocalPalette.current
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as PortKrakenApplication }
     val steam by app.steam.login.collectAsStateWithLifecycle()
@@ -64,51 +55,70 @@ internal fun CloudCard(game: PcGame, quiet: Boolean = false) {
     if (quiet && state == State.SAME && now.trouble == null && (now.work == null || now.work == Work.LOOKING)) return
     var asking by remember(game.key) { mutableStateOf<Work?>(null) }
     LaunchedEffect(state) { asking = null }
-    Column(
-        Modifier.fillMaxWidth().widthIn(max = 900.dp).background(p.surface, CardShape).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(stringResource(R.string.cloud_title, store), style = MaterialTheme.typography.titleLarge, color = p.text)
-        val told = when (now.work) {
-            Work.LOOKING -> null
-            Work.GETTING -> R.string.cloud_getting
-            Work.SENDING -> R.string.cloud_sending
-            Work.SYNCING -> R.string.cloud_syncing
-            Work.UNDOING -> R.string.cloud_undoing
-            null -> when (now.trouble) {
-                Trouble.OFFLINE -> R.string.cloud_offline
-                Trouble.SIGNED_OUT -> R.string.cloud_signed_out
-                Trouble.RUNNING -> R.string.cloud_running
-                Trouble.FAILED -> R.string.cloud_failed
-                null -> null
-            }
-        } ?: when (state) {
-            State.SAME -> R.string.cloud_same
-            State.CLOUD_NEWER -> R.string.cloud_newer
-            State.HERE_NEWER -> R.string.cloud_here_newer
-            State.BOTH -> R.string.cloud_both
-            State.STORE_ONLY -> R.string.cloud_store_only
-            else -> R.string.one_moment
+    val told = when (now.work) {
+        Work.LOOKING -> null
+        Work.GETTING -> R.string.cloud_getting
+        Work.SENDING -> R.string.cloud_sending
+        Work.SYNCING -> R.string.cloud_syncing
+        Work.UNDOING -> R.string.cloud_undoing
+        null -> when (now.trouble) {
+            Trouble.OFFLINE -> R.string.cloud_offline
+            Trouble.SIGNED_OUT -> R.string.cloud_signed_out
+            Trouble.RUNNING -> R.string.cloud_running
+            Trouble.FAILED -> R.string.cloud_failed
+            null -> null
         }
-        Text(stringResource(told, store), style = MaterialTheme.typography.bodyMedium, color = p.muted)
-        if (now.work != null && now.work != Work.LOOKING) return@Column
-        val free = now.work == null
-        asking?.let { what ->
-            Text(stringResource(if (what == Work.GETTING) R.string.cloud_get_sure else R.string.cloud_send_sure, store), style = MaterialTheme.typography.bodyMedium, color = p.text)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = { asking = null; if (what == Work.GETTING) app.cloudSaves.get(game) else app.cloudSaves.send(game) }, enabled = free, modifier = Modifier.focusRing()) {
-                    Text(stringResource(if (what == Work.GETTING) R.string.cloud_get else R.string.cloud_send, store))
+    } ?: when (state) {
+        State.SAME -> R.string.cloud_same
+        State.CLOUD_NEWER -> R.string.cloud_newer
+        State.HERE_NEWER -> R.string.cloud_here_newer
+        State.BOTH -> R.string.cloud_both
+        State.STORE_ONLY -> R.string.cloud_store_only
+        else -> R.string.one_moment
+    }
+    val working = now.work != null && now.work != Work.LOOKING
+    val free = now.work == null
+    Column(Modifier.fillMaxWidth().widthIn(max = 900.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        PageHeading(stringResource(R.string.cloud_title, store))
+        PageList(buildList {
+            add {
+                val icon = when {
+                    working -> MingIcons.Refresh
+                    now.trouble != null -> HugeIcons.Warning
+                    state == State.SAME -> MingIcons.CircleCheck
+                    else -> MingIcons.Info
                 }
-                TextButton(onClick = { asking = null }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
+                PageRow(icon, stringResource(told, store))
             }
-            return@Column
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (working || asking != null) return@buildList
             // Over saves that went on by themselves, only after a second word.
-            if (now.get > 0) OutlinedButton(onClick = { if (state == State.CLOUD_NEWER) app.cloudSaves.get(game) else asking = Work.GETTING }, enabled = free, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cloud_get, store)) }
-            if (now.send > 0) OutlinedButton(onClick = { if (state == State.HERE_NEWER) app.cloudSaves.send(game) else asking = Work.SENDING }, enabled = free, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cloud_send, store)) }
-            if (now.trouble != null) OutlinedButton(onClick = { app.cloudSaves.look(game) }, enabled = free, modifier = Modifier.focusRing()) { Text(stringResource(R.string.wand_cheats_again)) }
-            if (now.copies > 0) TextButton(onClick = { app.cloudSaves.undo(game) }, enabled = free, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cloud_undo)) }
+            if (now.get > 0) add {
+                SaveRow(MingIcons.Download, stringResource(R.string.cloud_get, store), stringResource(R.string.cur_saves_get_help), free) {
+                    if (state == State.CLOUD_NEWER) app.cloudSaves.get(game) else asking = Work.GETTING
+                }
+            }
+            if (now.send > 0) add {
+                SaveRow(MingIcons.CircleUp, stringResource(R.string.cloud_send, store), stringResource(R.string.cur_saves_send_help), free) {
+                    if (state == State.HERE_NEWER) app.cloudSaves.send(game) else asking = Work.SENDING
+                }
+            }
+            if (now.trouble != null) add {
+                SaveRow(MingIcons.Refresh, stringResource(R.string.wand_cheats_again), stringResource(R.string.cur_saves_again_help), free) { app.cloudSaves.look(game) }
+            }
+            if (now.copies > 0) add {
+                SaveRow(HugeIcons.Restore, stringResource(R.string.cloud_undo), stringResource(R.string.cur_saves_undo_help), free) { app.cloudSaves.undo(game) }
+            }
+        })
+        if (!working) asking?.let { what ->
+            PageWarn(stringResource(if (what == Work.GETTING) R.string.cloud_get_sure else R.string.cloud_send_sure, store))
+            PageButtons {
+                PageButton(
+                    stringResource(if (what == Work.GETTING) R.string.cloud_get else R.string.cloud_send, store),
+                    onClick = { asking = null; if (what == Work.GETTING) app.cloudSaves.get(game) else app.cloudSaves.send(game) },
+                    modifier = Modifier.weight(1f), primary = true, enabled = free,
+                )
+                PageButton(stringResource(R.string.cancel), onClick = { asking = null }, modifier = Modifier.weight(1f))
+            }
         }
     }
 }

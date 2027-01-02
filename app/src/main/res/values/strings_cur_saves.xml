@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cur_saves_get_help">Replaces the saves on this device. A copy of them is kept.</string>
+    <string name="cur_saves_send_help">Replaces the saves in the cloud. A copy of them is kept here.</string>
+    <string name="cur_saves_undo_help">What is there now is kept as a copy too.</string>
+    <string name="cur_saves_again_help">Look here and in the cloud once more.</string>
+    <string name="cur_saves_restore_help">Have your saves as they were earlier.</string>
+    <string name="cur_saves_give_help">Over Wi-Fi, to your other device.</string>
+    <string name="cur_saves_take_help">Over Wi-Fi, from the device that has them.</string>
+    <string name="cur_saves_write_help">The newest copy, as a zip file.</string>
+    <string name="cur_saves_open_help">Puts the saves from a file in place. What is here is copied first.</string>
+    <string name="cur_saves_no_copies">No copies yet.</string>
+    <plurals name="cur_saves_copies">
+        <item quantity="one">%1$d copy kept.</item>
+        <item quantity="other">%1$d copies kept.</item>
+    </plurals>
+</resources>

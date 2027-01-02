@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,9 +20,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,6 +36,7 @@ import io.github.prayasj.portkraken.PortKrakenApplication
 import io.github.prayasj.portkraken.core.catalog.Port
 import io.github.prayasj.portkraken.core.library.SaveCopy
 import io.github.prayasj.portkraken.data.SaveBackups
+import io.github.prayasj.portkraken.ui.theme.LocalPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.format.DateTimeFormatter
@@ -58,33 +66,39 @@ internal fun SavesSection(port: Port) {
     }
     val picker = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(READ_WRITE or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.saves_help), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        FolderRow(stringResource(R.string.saves_from), saves[port.id]?.toUri(), !busy) { runCatching { pickSaves.launch(picker) } }
-        FolderRow(stringResource(R.string.saves_to), folder?.toUri(), !busy) { runCatching { pickFolder.launch(picker) } }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        PageHeading(stringResource(R.string.psv_title))
+        PageNote(stringResource(R.string.saves_help))
         when (state) {
             SaveBackups.State.BackingUp, SaveBackups.State.Restoring -> SearchWait(stringResource(if (state == SaveBackups.State.Restoring) R.string.saves_restoring else R.string.saves_backing_up))
-            is SaveBackups.State.Saved -> Text(pluralStringResource(R.plurals.saves_saved, state.files, state.files))
-            is SaveBackups.State.Restored -> Text(pluralStringResource(R.plurals.saves_restored, state.files, state.files))
-            is SaveBackups.State.Failed -> Text(
+            is SaveBackups.State.Saved -> PageNote(pluralStringResource(R.plurals.saves_saved, state.files, state.files))
+            is SaveBackups.State.Restored -> PageNote(pluralStringResource(R.plurals.saves_restored, state.files, state.files))
+            is SaveBackups.State.Failed -> PageWarn(
                 stringResource(when (state.problem) {
                     SaveBackups.Problem.NO_SAVES -> R.string.saves_err_none
                     SaveBackups.Problem.TOO_BIG -> R.string.saves_err_big
                     SaveBackups.Problem.BAD_COPY -> R.string.saves_err_copy
                     SaveBackups.Problem.FOLDER -> R.string.saves_err_folder
                 }),
-                color = MaterialTheme.colorScheme.error,
             )
             null -> Unit
         }
         val ready = saves[port.id] != null && folder != null
-        if (ready) Button(onClick = { backups.backUp(port.id) }, enabled = !busy, modifier = Modifier.focusRing()) { Text(stringResource(R.string.saves_back_up)) }
-        if (saves[port.id] != null) copies.forEach { copy ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(whenText(copy), Modifier.weight(1f))
-                TextButton(onClick = { restoring = copy }, enabled = !busy, modifier = Modifier.focusRing()) { Text(stringResource(R.string.saves_restore)) }
+        PageList(buildList {
+            add { FolderPickRow(MingIcons.FolderOpen, stringResource(R.string.saves_from), saves[port.id]?.toUri(), !busy) { runCatching { pickSaves.launch(picker) } } }
+            add { FolderPickRow(MingIcons.FolderStar, stringResource(R.string.saves_to), folder?.toUri(), !busy) { runCatching { pickFolder.launch(picker) } } }
+            if (ready) add {
+                val have = if (copies.isEmpty()) stringResource(R.string.cur_saves_no_copies) else pluralStringResource(R.plurals.cur_saves_copies, copies.size, copies.size)
+                SaveRow(MingIcons.SaveDisk, stringResource(R.string.saves_back_up), have, !busy) { backups.backUp(port.id) }
             }
-        }
+        })
+        if (saves[port.id] != null && copies.isNotEmpty()) PageList(
+            copies.map { copy ->
+                @Composable {
+                    SaveRow(HugeIcons.Restore, whenText(copy), null, !busy, end = { RowWord(stringResource(R.string.saves_restore)) }) { restoring = copy }
+                }
+            },
+        )
     }
     restoring?.let { copy ->
         ConfirmDialog(
@@ -98,6 +112,34 @@ internal fun SavesSection(port: Port) {
             onDismiss = { restoring = null },
         )
     }
+}
+
+/** A row that acts; greyed and out of reach while something else goes on with the saves. */
+@Composable
+internal fun SaveRow(
+    icon: ImageVector, title: String, help: String?, enabled: Boolean,
+    end: @Composable () -> Unit = { Icon(HugeIcons.Forward, contentDescription = null, tint = LocalPalette.current.text, modifier = Modifier.size(16.dp)) },
+    onClick: () -> Unit,
+) {
+    PageRow(
+        icon, title, help,
+        if (enabled) Modifier else Modifier.graphicsLayer { alpha = 0.45f }.semantics(mergeDescendants = true) { disabled() },
+        onClick = onClick.takeIf { enabled }, end = end,
+    )
+}
+
+/** What pressing a row does, in a word at its end. */
+@Composable
+private fun RowWord(text: String) {
+    Text(text, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = LocalPalette.current.accentText)
+}
+
+/** A folder the player chooses: the row shows which one it is. */
+@Composable
+private fun FolderPickRow(icon: ImageVector, label: String, tree: Uri?, enabled: Boolean, onPick: () -> Unit) {
+    val context = LocalContext.current
+    val chosen = tree?.let { runCatching { gamesFolderLabel(context, it) }.getOrNull() } ?: stringResource(R.string.saves_not_chosen)
+    SaveRow(icon, label, chosen, enabled, end = { RowWord(stringResource(if (tree == null) R.string.saves_choose else R.string.saves_change)) }, onClick = onPick)
 }
 
 private fun whenText(copy: SaveCopy): String = copy.at.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT))

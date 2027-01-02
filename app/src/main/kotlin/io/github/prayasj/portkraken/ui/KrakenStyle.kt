@@ -1,6 +1,10 @@
 package io.github.prayasj.portkraken.ui
 
 
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.compose.currentStateAsState
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
 import androidx.compose.ui.draw.rotate
 import androidx.compose.runtime.derivedStateOf
 import io.github.prayasj.portkraken.core.sources.FileSource
@@ -178,21 +182,25 @@ import io.github.prayasj.portkraken.ui.theme.LocalPalette
 internal fun KrakenTile() {
     val p = LocalPalette.current
     Box(Modifier.size(38.dp).background(p.accent, RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
-        // It says hello once each time the app is opened, when the opening has gone.
-        val hello = remember { !Hello.said && animationsOn() }
-        var now by remember { mutableStateOf(false) }
-        if (hello) LaunchedEffect(Unit) {
-            kotlinx.coroutines.delay((SPLASH_SECONDS * 1000).toLong())
-            Hello.said = true
-            now = true
+        // It waves hello each time it comes into view: on opening, once the opening has gone,
+        // on coming back to the screen it heads, and on coming back to the app.
+        val state by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+        val shown = state.isAtLeast(Lifecycle.State.RESUMED) && !Hello.covered
+        val t = remember { Animatable(0f) }
+        LaunchedEffect(shown) {
+            t.snapTo(0f)
+            if (!shown || !animationsOn()) return@LaunchedEffect
+            kotlinx.coroutines.delay(HELLO_PAUSE)
+            t.animateTo(HELLO_SECONDS, tween((HELLO_SECONDS * 1000).toInt(), easing = LinearEasing))
         }
-        val clock = rememberClock(running = now, waiting = false)
-        Kraken(31.dp, p.onAccent, p.accent, pose = { waving(minOf(clock.value, HELLO_SECONDS)) })
+        Kraken(31.dp, p.onAccent, p.accent, pose = { waving(t.value) })
     }
 }
 
-/** Whether the header's kraken has waved since the app started. */
-private object Hello { var said = false }
+private const val HELLO_PAUSE = 400L
+
+/** Whether the opening still lies over the header, so that its kraken waits to say hello. */
+private object Hello { var covered by mutableStateOf(false) }
 
 /** The kraken beside the name. */
 @Composable
@@ -1444,6 +1452,10 @@ internal fun Splash(onDone: () -> Unit) {
     val clock = rememberClock()
     val moving = remember { animationsOn() }
     val leaving = remember { Animatable(1f) }
+    DisposableEffect(Unit) {
+        Hello.covered = true
+        onDispose { Hello.covered = false }
+    }
     LaunchedEffect(Unit) {
         // Animations off: no opening at all.
         if (moving) {

@@ -451,11 +451,12 @@ private fun InstallError.needsUninstall() = this == InstallError.Downgrade || th
     this is InstallError.Check && result is ApkCheckResult.ConflictsWithInstalled
 
 @Composable
-internal fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit, keep: String = stringResource(R.string.cancel)) {
+internal fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit, keep: String = stringResource(R.string.cancel), logo: Boolean = false) {
     ArtDialog(
         onDismiss, title, text,
         keep = { TextButton(onClick = onDismiss, modifier = Modifier.focusRing()) { Text(keep) } },
         go = { TextButton(onClick = onConfirm, modifier = Modifier.focusRing()) { Text(confirm) } },
+        logo = logo,
     )
 }
 

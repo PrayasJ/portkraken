@@ -444,6 +444,8 @@ class GameDownloads(
         runCatching { DownloadCodec.decodeState(File(dir(key), "state.json").readText()) }.getOrDefault(DownloadState())
 
     private fun writeState(key: String, state: DownloadState) = runCatching {
+        // A download that was cancelled is still stopping: it must not leave its folder behind again.
+        if (_items.value[key] == null) return@runCatching
         File(dir(key).apply { mkdirs() }, "state.json").writeText(DownloadCodec.encodeState(state))
     }
 

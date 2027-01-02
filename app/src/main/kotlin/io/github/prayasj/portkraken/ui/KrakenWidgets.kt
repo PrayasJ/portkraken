@@ -315,7 +315,7 @@ internal val LocalConfirmArt = staticCompositionLocalOf<List<String>> { emptyLis
 
 /** A confirmation: the game's art (or a fan of covers), the question, and two keys side by side. [keep] comes first, so a stray press stays safe. */
 @Composable
-internal fun ArtDialog(onDismissRequest: () -> Unit, title: String, text: String, keep: @Composable () -> Unit, go: @Composable () -> Unit) {
+internal fun ArtDialog(onDismissRequest: () -> Unit, title: String, text: String, keep: @Composable () -> Unit, go: @Composable () -> Unit, logo: Boolean = false) {
     val p = LocalPalette.current
     val art = LocalConfirmArt.current
     val shape = RoundedCornerShape(24.dp)
@@ -326,7 +326,10 @@ internal fun ArtDialog(onDismissRequest: () -> Unit, title: String, text: String
                 .background(p.panel).border(1.dp, p.raised, shape).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (art.isNotEmpty()) FallbackImage(art, Modifier.fillMaxWidth().height(if (isShort()) 90.dp else 150.dp).background(p.surface))
+            if (logo) Box(Modifier.padding(top = 20.dp, bottom = 6.dp).size(84.dp).background(p.accent, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
+                Kraken(70.dp, p.onAccent, p.accent)
+            }
+            else if (art.isNotEmpty()) FallbackImage(art, Modifier.fillMaxWidth().height(if (isShort()) 90.dp else 150.dp).background(p.surface))
             else CoverFan(Modifier.padding(top = 14.dp))
             Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 StateWords(title, text)

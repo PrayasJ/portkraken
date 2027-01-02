@@ -20,6 +20,8 @@ class GameFiles(private val root: File) {
 
     /** What is in the folder at [path], folders first, each by name. */
     fun list(path: String): List<Entry> = file(path)?.listFiles().orEmpty()
+        // PortKraken's own notes in the folder are not the game's.
+        .filterNot { it.name.startsWith(".portkraken") }
         .map { Entry(it.name, join(path, it.name), it.isDirectory, if (it.isFile) it.length() else 0L) }
         .sortedWith(compareBy<Entry> { !it.folder }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
 

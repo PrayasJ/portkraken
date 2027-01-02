@@ -23,7 +23,7 @@ class GameFilesTest {
 
     @Test
     fun listsFoldersFirst() {
-        put("b.txt"); put("a.txt"); put("Data/x.pak")
+        put("b.txt"); put("a.txt"); put("Data/x.pak"); put(".portkraken-synced-1")
         assertEquals(listOf("Data", "a.txt", "b.txt"), files.list("").map { it.name })
         assertEquals("Data/x.pak", files.list("Data").single().path)
     }

@@ -339,7 +339,7 @@ private enum class PcOption(val title: Int, val icon: ImageVector, val help: Int
     CHEATS(R.string.section_cheats, MingIcons.Magic, R.string.gp_cheats_sub),
     MODS(R.string.section_mods, MingIcons.Puzzle),
     SAVES(R.string.section_saves, MingIcons.SaveDisk, R.string.gp_cloud_sub),
-    FILES(R.string.section_files, MingIcons.FolderOpen, R.string.files_sub),
+    FILES(R.string.section_game_files, MingIcons.FolderOpen, R.string.files_sub),
     ABOUT(R.string.gp_about, MingIcons.Info),
     HOWRAN(R.string.gp_howran, MingIcons.Speed),
 }

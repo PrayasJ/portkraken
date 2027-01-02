@@ -374,6 +374,8 @@ private fun Library(
 
     val catalogPorts = remember(state.items) { state.items.map { it.port } }
     val allPc = rememberLibraryPc(catalogPorts)
+    // Their covers and details: what is kept from before, and what isn't known yet is asked for.
+    LaunchedEffect(allPc) { if (allPc.isNotEmpty()) app.gameInfos.refresh(allPc) }
     // PC games pass what the panel asks the same way; what only ports have leaves them out.
     val family by app.steam.family.collectAsStateWithLifecycle()
     val entries = remember(allPc, pcInfos, pcWhole, favorites, collections, family) {

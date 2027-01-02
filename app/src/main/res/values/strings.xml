@@ -433,6 +433,7 @@
     <string name="order_yours">Yours</string>
     <string name="order_popular">Popular</string>
     <string name="order_rest">More to discover</string>
+    <string name="section_game_files">Files</string>
     <string name="files_sub">Look through the game\'s folder</string>
     <string name="files_help">The files of this game. What you replace or delete isn\'t kept: to try a mod and take it out again, add it under Mods instead.</string>
     <string name="files_locked">This game has an anti-cheat, so its files can be looked at and copied, not changed.</string>

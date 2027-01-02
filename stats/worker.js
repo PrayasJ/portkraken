@@ -8,7 +8,8 @@ const AGREE = 3;
 /** A problem report may carry the end of a log. */
 const MOST_BUG = 80_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const GAME = /^(steam|gog|epic):[0-9A-Za-z_-]{1,64}$/;
+// Amazon's ids have dots in them, as in amzn1.adg.product.1234.
+const GAME = /^((steam|gog|epic):[0-9A-Za-z_-]{1,64}|amazon:[0-9A-Za-z_.-]{1,80})$/;
 
 const text = (v, most = 80) => (typeof v === "string" ? v.slice(0, most) : "");
 const number = (v, low, high) => (Number.isFinite(v) && v >= low && v <= high ? v : null);

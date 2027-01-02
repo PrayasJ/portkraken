@@ -36,7 +36,7 @@ data class SharedPcSetting(
         limit = if (limit == 0) PcChoices.USUAL_LIMIT else limit, details = details, sharp = sharp, generate = generate,
     )
 
-    companion object { private val ID = Regex("(steam|gog|epic):[0-9A-Za-z_-]{1,64}") }
+    companion object { private val ID = Regex("(steam|gog|epic):[0-9A-Za-z_-]{1,64}|amazon:[0-9A-Za-z_.-]{1,80}") }
 }
 
 object SharedPcSettings {

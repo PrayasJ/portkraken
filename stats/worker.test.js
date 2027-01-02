@@ -123,6 +123,14 @@ test("the shared settings are drawn as a picture, names as text", async () => {
   assert.doesNotMatch(drawn, /<script|\u0001/);
 });
 
+test("reports about Amazon games are taken", async () => {
+  const e = env();
+  const send = (id) => worker.fetch(new Request("https://stats.example/report", { method: "POST", body: JSON.stringify({ id, fps: 40, seconds: 90 }) }), e);
+  assert.equal((await send("amazon:amzn1.adg.product.0a1b-2c3d")).status, 204);
+  assert.equal((await send("amazon:a b")).status, 400);
+  assert.equal((await send("steam:1.2")).status, 400);
+});
+
 test("problems and port copies are kept; notices and fixes are handed out", async () => {
   const e = env();
   assert.equal((await worker.fetch(post("/bug", { text: "it stops", log: "x".repeat(30000) }), e)).status, 204);

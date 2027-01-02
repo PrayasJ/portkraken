@@ -89,16 +89,21 @@ class AppStats(private val app: PortKrakenApplication) {
         stats.report(report).also { if (it) prefs.edit().putBoolean("$FAILED${game.key}", true).apply() }
     }
 
+    /** What the player is called in the stores they are signed in to. */
+    private fun names(): List<String> = app.run {
+        listOfNotNull(steam.login.value?.accountName, gog.login.value?.name, epic.login.value?.name)
+    }
+
     /** The end of the last game's log, with what could say who someone is taken out; empty when there is none. */
     suspend fun lastLog(): String = withContext(Dispatchers.IO) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return@withContext ""
         val logs = AmphoraSdk.get(app).logs
         val last = logs.list().firstOrNull() ?: return@withContext ""
-        Redact.of(logs.tail(last.id, 400).joinToString("\n")).takeLast(LOG_MOST)
+        Redact.of(logs.tail(last.id, 400).joinToString("\n"), names()).takeLast(LOG_MOST)
     }
 
     suspend fun problem(game: String, text: String, log: String): Boolean = withContext(Dispatchers.IO) {
-        stats.bug(BugSent(BuildConfig.VERSION_NAME, device(), chip(), Build.VERSION.SDK_INT, game, Redact.of(text), log))
+        stats.bug(BugSent(BuildConfig.VERSION_NAME, device(), chip(), Build.VERSION.SDK_INT, game, Redact.of(text, names()), log))
     }
 
     /** Asks for new game fixes once a day; they are used from the next start on, and only when signed. */

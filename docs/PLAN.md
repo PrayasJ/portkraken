@@ -60,7 +60,9 @@ Small and useful first:
 - [ ] **Smoothness**: show the newest frame at the last moment, choice of CPU cores. (Shaders are already
   recorded and rebuilt before play.)
 - [ ] **Per-game fixes**: compare their list from Proton's start script with ours.
-- [ ] **Logs**: compare what they strip before sharing (tokens, names, mail, cookies, addresses) with ours.
+- [x] **Logs**: what they strip before sharing is now stripped by ours too (`Redact.kt`). Left out: taking the
+  device's own public addresses from Android (ours takes anything shaped like an address), and their strict
+  rules for store logs (all GUIDs).
 
 Bigger:
 
@@ -83,30 +85,35 @@ Not taken: stand-ins that answer in place of a game's launcher.
 ## Engine updates
 
 From the projects' release notes, January 2027; none built or tried. Rebuild, test on a device, then update
-the table in docs/ENGINE.md.
+the table in docs/ENGINE.md. FEX and Mesa are in the recipes (January 2027), not yet in a published runtime
+or tried on a device.
 
-- [ ] **FEX 2612.1** (we pin `727948a`): fixes a hang tied to its disk cache. FEX-2612 drops its Wine
+- [x] **FEX 2612.1** (we pin `727948a`): fixes a hang tied to its disk cache. FEX-2612 drops its Wine
   ARM64EC AVX patch, so check that our Wine pairs with it. Low risk.
-- [ ] **Mesa Turnip 26.3.3** (we pin 26.3.1): crash and timing fixes, some for Adreno 7xx/8xx. Low risk.
-- [ ] **vkd3d-proton 3.2** (we pin `30b0eb9`): large speed gain on Turnip in some cases. Check Turnip's
-  descriptor heap support first.
-- [ ] **DXVK 3.2.1** (we pin `9e57fa0`): fix for Unity games on Turnip. Same check.
+- [x] **Mesa Turnip 26.3.3** (we pin 26.3.1): crash and timing fixes, some for Adreno 7xx/8xx. Low risk.
+- [ ] **vkd3d-proton 3.2** (we pin `30b0eb9`): large speed gain on Turnip in some cases. Held: Turnip 26.3.3 has
+  no descriptor heap support.
+- [ ] **DXVK 3.2.1** (we pin `9e57fa0`): fix for Unity games on Turnip. Held for the same reason.
 
 ## From GameNative (utkarshdalal/GameNative, GPL-3.0)
 
-From commit titles and fix files, January 2027; nothing built or tried. Their Wine is LGPL, their FEX
+From commit titles and fix files, January 2027; none tried on a device. Their Wine is LGPL, their FEX
 changes MIT.
 
-- [ ] **Per-game fixes** missing from `pc-settings-gamenative.json`: Stardew Valley (`icu=n`), Moonlighter
-  (Visual C++), Jazz Jackrabbit (launch options), Final Fantasy XII (empty saves; needs Microsoft's
-  ucrtbase beside the program and the Wine change that uses it), Half-Life 2 VR (turns off
-  `VK_EXT_fragment_density_map`). Refresh the file from their current `gamefixes`.
-- [ ] **Userspace ntsync** in Wine (GameNative/proton-wine, `proton_11.0-3`): may be faster than fsync.
-- [ ] **Case-insensitive lookup shortcut** (same branch): quicker loading.
-- [ ] **Heap pointer tagging off** in Wine processes (same branch): crashes.
-- [ ] **winedmo with FFmpeg on ARM64EC** (same branch): see cutscenes above.
-- [ ] **FEX freeze fixes** (GameNative/FEX, `gamenative`): stale NoExec deadlock, no heap under the
-  thread-creation lock. Try against the occasional Rockstar hang.
+- [x] **Per-game fixes**: `pc-settings-gamenative.json` is made by `tools/pc-settings.py --gamenative`.
+  Added: Stardew Valley, Moonlighter, Jazz Jackrabbit, Half-Life 2 VR (`TU_DEBUG=nofdm`: Turnip ignores the
+  density maps, but still offers the extension); none tried.
+- [ ] **Fixes left out**: Final Fantasy XII (needs Microsoft's ucrtbase beside the program, the Wine change
+  that uses it, and a byte patch); Forza Horizon 4 (DLL order for one program only, which the engine's
+  `WINEDLLOVERRIDES` would override); Trover Saves the Universe (mostly settings of their own engine).
+- [ ] **Userspace ntsync** in Wine (GameNative/proton-wine, `proton_11.0-3`): may be faster than fsync. Not taken
+  (docs/ENGINE.md).
+- [ ] **Case-insensitive lookup shortcut** (same branch): quicker loading. In the recipes; the app still has to
+  set `WINE_FS_CASE_INSENSITIVE`.
+- [x] **Heap pointer tagging off** in Wine processes (same branch): crashes. In the recipes, not tried.
+- [x] **winedmo with FFmpeg on ARM64EC** (same branch): already in our Wine.
+- [x] **FEX freeze fixes** (GameNative/FEX, `gamenative`): no heap under the thread-creation lock is in the
+  recipes (try against the occasional Rockstar hang); the stale NoExec deadlock does not apply to us.
 - [ ] **Red Dead Redemption 2**: their experimental branch `codex/rdr2-network-service-in-process`, far
   behind their main one; a lead only.
 - Their list of games that fail (gamenative-compat) is about their app; use it to pick test games.
@@ -115,8 +122,9 @@ changes MIT.
 
 From READMEs and release notes, January 2027; none tried.
 
-- [ ] **"Game won't start?" helper** (first of these): try again with safer settings, one change at a time, and
-  keep what works (Madeira has a similar flow).
+- [x] **"Game won't start?" helper** (first of these): try again with safer settings, one change at a time, and
+  keep what works (Madeira has a similar flow). Not tried on a device.
+- [x] **Notice when Android kills a game's processes**, with how to lift the limit. Not tried on a device.
 - [ ] **Settings tied to the game's version**, so a game update doesn't silently break a fix (CrossOver).
 - [ ] **Per-game speed switches** (DXVK `d3d11.relaxedBarriers`, Proton's `PROTON_NO_WRITE_WATCH`): may cause
   graphics faults, so test each game.

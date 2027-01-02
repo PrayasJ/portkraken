@@ -5,11 +5,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * The compatibility reports as the feedback endpoint counts them right now (`GET /reports`):
- * by port id ([reports], all its versions together) and by port id and fork repository
- * ([forks]). Same rows as `reports` of each port and each fork in `index.json`, which only
- * change when the catalog is rebuilt. Endpoints from before versions had their own reports
- * answer without [forks].
+ * The catalog's reports and stars with what this phone has sent since, so its own report or vote
+ * shows at once: by port id ([reports], all its versions together) and by port id and fork
+ * repository ([forks]), rows as in `index.json`.
  */
 @Serializable
 data class LiveReports(
@@ -23,8 +21,7 @@ data class LiveReports(
 ) {
     /** [game]'s reports in collection [port]: the live ones, else [fallback] (the catalog's). */
     fun gameReports(port: String, game: String, fallback: List<DeviceReport>): List<DeviceReport> {
-        val live = games ?: return fallback // an endpoint from before collections
-        return live[port]?.get(game) ?: if (port in reports) emptyList() else fallback
+        return games?.get(port)?.get(game) ?: fallback
     }
     /** The live stars of [repo], or null when it has none (or its entry doesn't add up). */
     fun ratingOf(repo: String): Rating? {
@@ -39,12 +36,12 @@ data class LiveReports(
 
     /**
      * The stars with this phone's vote changed from [old] to [new] (0 means none), so it shows
-     * at once. Does nothing when the answer has no ratings (an old endpoint) or they don't add up.
+     * at once. The first vote on [repo] starts from [fallback], the catalog's stars.
      */
-    fun withVote(repo: String, old: Int, new: Int): LiveReports {
-        val current = ratings ?: return this
+    fun withVote(repo: String, old: Int, new: Int, fallback: Rating? = null): LiveReports {
+        val current = ratings.orEmpty()
         val key = repo.lowercase()
-        val entry = current[key]?.toMutableList() ?: MutableList(7) { 0 }
+        val entry = current[key]?.toMutableList() ?: entryOf(fallback)
         if (entry.size != 7) return this
         fun adjust(stars: Int, delta: Int) {
             if (stars in 1..5) entry[2 + stars - 1] = (entry[2 + stars - 1] + delta).coerceAtLeast(0)
@@ -55,6 +52,11 @@ data class LiveReports(
         entry[1] = (1..5).sumOf { it * entry[1 + it] }
         val updated = if (entry[0] == 0) current - key else current + (key to entry)
         return copy(ratings = updated)
+    }
+
+    private fun entryOf(rating: Rating?): MutableList<Int> {
+        val hist = (0 until 5).map { rating?.hist?.getOrNull(it) ?: 0 }
+        return (listOf(hist.sum(), (1..5).sumOf { it * hist[it - 1] }) + hist).toMutableList()
     }
 
     /**

@@ -6,6 +6,7 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.prayasj.portkraken.BuildConfig
 import io.github.prayasj.portkraken.PortKrakenApplication
 import io.github.prayasj.portkraken.core.catalog.Fork
 import io.github.prayasj.portkraken.core.catalog.LiveReports
@@ -16,7 +17,6 @@ import io.github.prayasj.portkraken.core.device.Compatibility
 import io.github.prayasj.portkraken.core.device.CompatibilityIssue
 import io.github.prayasj.portkraken.core.device.DeviceProfile
 import io.github.prayasj.portkraken.core.net.CatalogRefresh
-import io.github.prayasj.portkraken.core.net.Servers
 import io.github.prayasj.portkraken.install.NewPortsNotifier
 import io.github.prayasj.portkraken.data.AndroidDevice
 import io.github.prayasj.portkraken.data.AppLanguage
@@ -25,7 +25,6 @@ import io.github.prayasj.portkraken.data.CatalogRepository
 import io.github.prayasj.portkraken.data.ExtraPorts
 import io.github.prayasj.portkraken.data.CatalogSource
 import io.github.prayasj.portkraken.data.FeedbackClient
-import io.github.prayasj.portkraken.data.ReportsStore
 import io.github.prayasj.portkraken.data.FeedbackResult
 import io.github.prayasj.portkraken.data.feedbackBases
 import io.github.prayasj.portkraken.data.LoadedCatalog
@@ -71,7 +70,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
     private val prefs = (application as PortKrakenApplication).prefs
     private val voteStore = (application as PortKrakenApplication).votes
     private val repository = CatalogRepository(
-        catalogUrls = prefs.servers(Servers.CATALOG),
+        catalogUrls = listOf(BuildConfig.CATALOG_URL),
         cacheFile = File(application.filesDir, "catalog/index.json"),
         extra = ExtraPorts(application),
     )
@@ -86,11 +85,6 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
     /** Reports from the feedback endpoint, newer than the catalog's; null until they arrive. */
     @Volatile private var live: LiveReports? = null
     private val bugDrafts = MutableStateFlow<Map<String, BugDraft>>(emptyMap())
-    /** Whether [live] came from the endpoint (all ports) or only holds reports sent from here. */
-    @Volatile private var liveComplete = false
-    /** The reports kept on the phone, so they aren't downloaded again on every start. */
-    private val reportsStore = ReportsStore(application)
-    private var reportsJob: Job? = null
 
     init {
         refresh()
@@ -117,8 +111,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
                 loaded = saved
                 NewPortsNotifier.seen(getApplication(), saved.index.ports)
                 publish()
-                refreshReports(force = true)
-                if (repository.refresh(prefs.catalogEtag).also { if (it is CatalogRefreshResult.Updated) apply(it.catalog) } == CatalogRefreshResult.Failed) {
+                if (repository.refresh(loaded?.etag).also { if (it is CatalogRefreshResult.Updated) apply(it.catalog) } == CatalogRefreshResult.Failed) {
                     offline = true
                     publish()
                 }
@@ -131,12 +124,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
                 val catalog = repository.load().also { loaded = it }
                 offline = catalog.source == CatalogSource.CACHE
                 NewPortsNotifier.seen(getApplication(), catalog.index.ports)
-                if (catalog.source == CatalogSource.NETWORK) {
-                    prefs.catalogEtag = catalog.etag
-                    prefs.saveServers(catalog.index.servers, catalog.index.feedbackUrl)
-                }
                 withContext(Dispatchers.Default) { ready(catalog) }.also {
-                    refreshReports(force = true)
                     retryPendingVotes()
                     followMerges()
                 }
@@ -163,7 +151,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
         if (installing()) return
         prefs.recordCatalogCheck(now)
         loadJob = viewModelScope.launch {
-            when (val result = repository.refresh(prefs.catalogEtag)) {
+            when (val result = repository.refresh(loaded?.etag)) {
                 CatalogRefreshResult.NotModified -> {
                     Log.i(TAG, "Catalog check: 304, unchanged")
                     if (offline) {
@@ -187,8 +175,6 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
         loaded = catalog
         offline = false
         NewPortsNotifier.seen(getApplication(), catalog.index.ports)
-        prefs.catalogEtag = catalog.etag
-        prefs.saveServers(catalog.index.servers, catalog.index.feedbackUrl)
         publish()
     }
 
@@ -202,38 +188,6 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
                 it is InstallPhase.AwaitingUser
         }
 
-    /**
-     * The reports newer than the catalog's: the copy kept on the phone at once, and a fresh one
-     * at most every [REPORTS_EVERY] ms (from the file hosts, see [ReportsStore]). The answer
-     * changed every few minutes but was downloaded on every start and port page, which made it
-     * over half of the feedback Worker's daily requests. [force] is kept for the callers: the
-     * interval applies either way.
-     */
-    @Suppress("UNUSED_PARAMETER")
-    fun refreshReports(force: Boolean = false) {
-        if (reportsJob?.isActive == true) return
-        reportsJob = viewModelScope.launch {
-            if (live == null) {
-                val kept = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { reportsStore.cached() }
-                if (kept != null && live == null) {
-                    live = kept
-                    liveComplete = true
-                    publish()
-                }
-            }
-            if (System.currentTimeMillis() - reportsStore.fetchedAt() < REPORTS_EVERY) return@launch
-            val fresh = reportsStore.fetch(filesUrls()) ?: return@launch
-            live = fresh
-            liveComplete = true
-            publish()
-        }
-    }
-
-    /** A report or vote just sent shows here at once; the static copy has it in a quarter of an hour. */
-    private fun keepLocalForAWhile() {
-        reportsStore.dueAt(System.currentTimeMillis() + REPORTS_AFTER_SEND, REPORTS_EVERY)
-    }
-
     /** Counts a report the player just sent about [fork], before the endpoint's next answer includes it. */
     fun reportSent(portId: String, fork: String, device: String, result: String, tag: String?, game: String? = null) {
         val port = loaded?.index?.ports?.firstOrNull { it.id == portId }
@@ -244,7 +198,6 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
             game = game,
             gameFallback = port?.game(game)?.reports.orEmpty(),
         )
-        keepLocalForAWhile()
         publish()
     }
 
@@ -258,8 +211,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
         val old = voteStore.votes.value[repo.lowercase()]?.stars ?: 0
         if (old == stars || (old == 0 && stars == 0)) return
         voteStore.vote(repo, stars)
-        live = (live ?: LiveReports(ratings = emptyMap())).withVote(repo, old, stars)
-        keepLocalForAWhile()
+        live = (live ?: LiveReports()).withVote(repo, old, stars, fork.rating)
         publish()
         val token = voteStore.tokenFor(repo)
         viewModelScope.launch {
@@ -268,7 +220,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
                 is FeedbackResult.Rejected -> {
                     Log.w(TAG, "Vote on $repo rejected: ${result.code}")
                     voteStore.markFailed(repo, old)
-                    live = live?.withVote(repo, stars, old)
+                    live = live?.withVote(repo, stars, old, fork.rating)
                 }
                 else -> return@launch // no answer or a rate limit: pending, retried later
             }
@@ -315,38 +267,20 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
         if (aliases.isNotEmpty()) getApplication<PortKrakenApplication>().prefs.followMerges(aliases)
     }
 
-    /**
-     * The feedback endpoints to try: the catalog's `feedback_url`, then the lists it publishes
-     * and the ones kept from the last good catalog, then the factory ones.
-     */
-    private fun filesUrls(): List<String> {
-        val published = loaded?.index?.servers?.get(Servers.FILES).orEmpty()
-        return Servers.merged(published, prefs.servers(Servers.FILES))
-    }
-
     private fun feedbackUrls(): List<String> = feedbackBases()
 
     private fun ready(loaded: LoadedCatalog): CatalogState.Ready {
         val reports = live?.reports
         val forkReports = live?.forks
-        val liveRatings = live?.ratings
         val items = loaded.index.ports
             .map { it.inEnglish() }
             .map { port ->
-                val rows = reports?.get(port.id) ?: if (liveComplete) emptyList() else port.reports
-                // An endpoint from before versions had their own reports answers without them.
+                val rows = reports?.get(port.id) ?: port.reports
                 val byFork = forkReports?.get(port.id)
                 val forks = port.forks.map { fork ->
-                    val fromLive = live?.ratingOf(fork.repo)
-                    // Old endpoints without `ratings` leave the catalog's stars in place.
-                    val rating = when {
-                        liveComplete && liveRatings != null -> fromLive
-                        fromLive != null -> fromLive
-                        else -> fork.rating
-                    }
                     fork.copy(
-                        reports = byFork?.get(fork.repo) ?: if (liveComplete && forkReports != null) emptyList() else fork.reports,
-                        rating = rating,
+                        reports = byFork?.get(fork.repo) ?: fork.reports,
+                        rating = live?.ratingOf(fork.repo) ?: fork.rating,
                     )
                 }
                 // A collection's games: their live reports, and the first game's cover as the

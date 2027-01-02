@@ -108,7 +108,7 @@ class CollectionTest {
             reports = mapOf("trilogy" to listOf(DeviceReport("Odin 2", great = 1))),
             games = mapOf("trilogy" to mapOf("two" to listOf(DeviceReport("Odin 2", great = 1)))),
         )
-        assertEquals(emptyList(), live.gameReports("trilogy", "one", catalogRows))
+        assertEquals(catalogRows, live.gameReports("trilogy", "one", catalogRows))
         assertEquals(1, live.gameReports("trilogy", "two", emptyList()).single().great)
         val sent = live.withReport("trilogy", "team/trilogy", "Pixel", "broken", "v1", emptyList(), game = "one")
         assertEquals(1, sent.gameReports("trilogy", "one", catalogRows).single().broken)

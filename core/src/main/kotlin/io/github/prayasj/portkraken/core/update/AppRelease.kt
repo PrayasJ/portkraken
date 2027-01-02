@@ -1,6 +1,5 @@
 package io.github.prayasj.portkraken.core.update
 
-import io.github.prayasj.portkraken.core.net.Servers
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -18,17 +17,7 @@ object AppReleases {
     const val APK_NAME = "portkraken.apk"
     const val VERSION_FILE = "version.json"
 
-    private val nightlyTag = Regex("""nightly-(\d+)""")
-
     private val json = Json { ignoreUnknownKeys = true }
-
-    @Serializable
-    private data class NightlyFile(
-        val number: Int,
-        val apk: String? = null,
-        val size: Long? = null,
-        val sha256: String? = null,
-    )
 
     @Serializable
     private data class VersionFile(
@@ -57,25 +46,6 @@ object AppReleases {
             sha256 = file.sha256?.lowercase()?.removePrefix("sha256:")?.takeIf { sha256Hex.matches(it) },
         )
     }
-
-    /**
-     * Parses the nightly server's latest.json
-     * (`{"number": 1005, "apk": "1005.apk", "sha256": "…"}`); null when it names no build.
-     */
-    fun parseNightly(body: String, baseUrl: String): AppRelease? {
-        val file = json.decodeFromString<NightlyFile>(body)
-        if (file.number <= 0) return null
-        return AppRelease(
-            tag = "nightly-${file.number}",
-            version = "nightly ${file.number}",
-            apkUrl = Servers.url(baseUrl, "nightly/${file.number}.apk"),
-            size = file.size?.takeIf { it > 0 },
-            sha256 = file.sha256?.lowercase()?.removePrefix("sha256:")?.takeIf { sha256Hex.matches(it) },
-        )
-    }
-
-    /** The build number of a `nightly-N` tag, or null for any other tag. */
-    fun nightlyNumber(tag: String): Int? = nightlyTag.matchEntire(tag)?.groupValues?.get(1)?.toIntOrNull()
 
     /**
      * True when [candidate] is a newer version than [current], comparing the numeric

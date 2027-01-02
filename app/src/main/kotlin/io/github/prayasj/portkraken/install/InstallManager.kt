@@ -23,11 +23,9 @@ import io.github.prayasj.portkraken.core.install.PortStatusResolver
 import io.github.prayasj.portkraken.core.install.Sha256
 import io.github.prayasj.portkraken.core.install.ZipEntries
 import io.github.prayasj.portkraken.core.net.DownloadHosts
-import io.github.prayasj.portkraken.core.net.Servers
 import io.github.prayasj.portkraken.core.device.AbiChoice
 import io.github.prayasj.portkraken.data.AndroidDevice
 import io.github.prayasj.portkraken.data.DownloadStorage
-import io.github.prayasj.portkraken.data.NightlyToken
 import io.github.prayasj.portkraken.BuildConfig
 import io.github.prayasj.portkraken.data.StorageChoice
 import io.github.prayasj.portkraken.data.Http
@@ -853,7 +851,6 @@ class InstallManager(
     private suspend fun fetch(portId: String, url: String, target: File, offset: Long): Boolean {
         val request = Request.Builder().url(url)
             .apply { DownloadResume.rangeHeader(offset)?.let { header("Range", it) } }
-            .apply { nightlyAuth(url) }
             .build()
         val call = client.newCall(request)
         // pause() cancels the call, so a blocked read stops at once.
@@ -892,14 +889,6 @@ class InstallManager(
             calls.remove(portId, call)
         }
         return true
-    }
-
-    /** A nightly's APK comes from PortKraken's private nightly server, with the user's token. */
-    private fun Request.Builder.nightlyAuth(url: String) {
-        if (Servers.factory(Servers.FEEDBACK).none { url.startsWith("$it/nightly/") }) return
-        val token = NightlyToken.get(context) ?: return
-        header("Authorization", "Bearer $token")
-        header("Accept", "application/octet-stream")
     }
 
     private fun startVerifying(portId: String): Boolean {

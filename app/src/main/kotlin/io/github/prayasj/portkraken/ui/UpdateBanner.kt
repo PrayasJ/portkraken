@@ -32,7 +32,6 @@ import io.github.prayasj.portkraken.PortKrakenApplication
 import io.github.prayasj.portkraken.core.net.Servers
 import io.github.prayasj.portkraken.core.update.AppRelease
 import io.github.prayasj.portkraken.data.AppUpdater
-import io.github.prayasj.portkraken.data.NightlyToken
 import io.github.prayasj.portkraken.install.InstallPhase
 import kotlinx.coroutines.delay
 import java.util.concurrent.TimeUnit
@@ -48,9 +47,7 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var release by remember { mutableStateOf<AppRelease?>(null) }
     var dismissedTag by remember { mutableStateOf<String?>(null) }
-    // A nightly checks again as soon as its token is saved.
-    val nightlyToken by remember(context) { NightlyToken.flow(context) }.collectAsStateWithLifecycle()
-    LaunchedEffect(lifecycle, nightlyToken) {
+    LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             val updater = AppUpdater()
             while (true) {

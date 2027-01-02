@@ -26,11 +26,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.prayasj.portkraken.R
-import io.github.prayasj.portkraken.PortKrakenApplication
 import io.github.prayasj.portkraken.core.catalog.Fork
 import io.github.prayasj.portkraken.core.catalog.PortNotes
 import io.github.prayasj.portkraken.core.catalog.Release
-import io.github.prayasj.portkraken.core.net.Servers
 import io.github.prayasj.portkraken.core.update.Inline
 import io.github.prayasj.portkraken.core.update.NotesBlock
 import io.github.prayasj.portkraken.core.update.ReleaseNotes
@@ -69,12 +67,9 @@ fun PortReleaseNotesDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    val repository = remember(context) {
-        val app = context.applicationContext as PortKrakenApplication
-        PortNotesRepository(app.prefs.servers(Servers.CATALOG), File(context.filesDir, "catalog/notes"))
-    }
-    val load by produceState<NotesLoad>(NotesLoad.Loading, portId) {
-        value = repository.load(portId)?.let { NotesLoad.Ready(it) } ?: NotesLoad.Failed
+    val repository = remember(context) { PortNotesRepository(File(context.filesDir, "catalog/github-notes")) }
+    val load by produceState<NotesLoad>(NotesLoad.Loading, portId, fork.repo) {
+        value = repository.load(portId, fork)?.let { NotesLoad.Ready(it) } ?: NotesLoad.Failed
     }
     val releases = when (request) {
         is PortNotesRequest.Version -> request.releases

@@ -184,7 +184,6 @@ fun ReportsSection(port: Port, fork: Fork) {
     var shown by rememberSaveable(port.id, fork.repo) { mutableStateOf(10) }
     // The same view model as the catalog's, which keeps the reports the endpoint counts now.
     val catalog: CatalogViewModel = viewModel()
-    LaunchedEffect(port.id) { catalog.refreshReports() }
     if (reporting && feedbackUrls.isNotEmpty()) {
         ReportDialog(
             port,

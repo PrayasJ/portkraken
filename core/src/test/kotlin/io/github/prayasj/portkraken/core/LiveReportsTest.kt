@@ -69,4 +69,11 @@ class LiveReportsTest {
         assertNull(LiveReports.parse("""{"reports":{},"ratings":{"a/port":[1,5,0,0,0,0,1]}}""")
             .withVote("a/port", 5, 0).ratingOf("a/port"))
     }
+
+    @Test
+    fun theFirstVoteStartsFromTheCatalogStars() {
+        val catalog = Rating(n = 2, avg = 3.0, hist = listOf(1, 0, 0, 0, 1))
+        val live = LiveReports().withVote("A/Port", 0, 4, catalog)
+        assertEquals(Rating(n = 3, avg = 3.33, hist = listOf(1, 0, 0, 1, 1)), live.ratingOf("a/port"))
+    }
 }

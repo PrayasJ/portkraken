@@ -21,6 +21,18 @@ class PortNotesTest {
         assertNull(notes.of("other/repo", "v1"))
     }
 
+    @Test
+    fun `GitHub releases become notes without HTML and with images as links`() {
+        val notes = PortNotes.fromGitHub(
+            "demo", "o/demo",
+            """[{"tag_name":"v2","body":"<!-- hidden -->## New<br>- <b>fast</b> with <path>\r\n![shot](https://x/a.png)","draft":false},
+                {"tag_name":"v1","body":null}, {"tag_name":"v0","body":"${"a".repeat(9000)}"}]""",
+        )
+        assertEquals("## New\n- fast with <path>\n[shot](https://x/a.png)", notes.of("O/Demo", "v2")?.body)
+        assertNull(notes.of("o/demo", "v1"))
+        assertTrue(notes.of("o/demo", "v0")!!.truncated)
+    }
+
     private val catalog = """
         {"schema_version":1,"generated_at":"2026-12-21T00:00:00Z","ports":[{"id":"demo","name":"Demo","game":"Demo",
          "original_platform":"n64","type":"recomp","requirements":{"abi":["arm64-v8a"],"min_sdk":24},

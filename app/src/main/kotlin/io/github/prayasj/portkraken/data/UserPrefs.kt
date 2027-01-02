@@ -5,11 +5,11 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.core.content.edit
 import io.github.prayasj.portkraken.core.catalog.PortSort
-import io.github.prayasj.portkraken.core.net.Servers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.time.LocalDate
+import java.io.File
 
 /**
  * The user's choices: favourite ports, the library's order, the app's style, frontend mode, the
@@ -17,6 +17,16 @@ import java.time.LocalDate
  */
 class UserPrefs(private val context: Context) {
     private val prefs = context.getSharedPreferences("user_prefs", Context.MODE_PRIVATE)
+
+    init {
+        // Up to 1.9.0 the app kept other hosts the catalog listed, and what it fetched from them.
+        val old = listOf("catalog_etag", "servers_catalog", "servers_files", "servers_feedback").filter { prefs.contains(it) }
+        if (old.isNotEmpty()) {
+            prefs.edit().apply { old.forEach { remove(it) } }.apply()
+            File(context.filesDir, "reports").deleteRecursively()
+            File(context.filesDir, "catalog/notes").deleteRecursively()
+        }
+    }
 
     private val _favorites = MutableStateFlow(prefs.getStringSet(FAVORITES, emptySet()).orEmpty().toSet())
     val favorites: StateFlow<Set<String>> = _favorites.asStateFlow()
@@ -164,11 +174,6 @@ class UserPrefs(private val context: Context) {
         prefs.edit().putLong(LAST_CATALOG_CHECK, now).apply()
     }
 
-    /** The ETag of the last catalog downloaded, to ask for it conditionally. */
-    var catalogEtag: String?
-        get() = prefs.getString(CATALOG_ETAG, null)
-        set(value) = prefs.edit().putString(CATALOG_ETAG, value).apply()
-
     fun setDownloadStorage(choice: StorageChoice) {
         prefs.edit().putString(STORAGE, choice.id).apply()
         _downloadStorage.value = choice
@@ -189,27 +194,6 @@ class UserPrefs(private val context: Context) {
             val id = entry.substringBeforeLast('=', "")
             StorageChoice.fromId(entry.substringAfterLast('=')).takeIf { id.isNotEmpty() }?.let { id to it }
         }.toMap()
-
-    /** The servers of [kind] to ask, from the last good catalog and then the factory ones. */
-    fun servers(kind: String): List<String> =
-        Servers.merged(
-            prefs.getString("servers_$kind", null)?.lines()?.filter { it.isNotBlank() },
-            Servers.factory(kind),
-        )
-
-    /** Keeps the server lists a catalog published (its feedback_url first), for when its host is down. */
-    fun saveServers(servers: Map<String, List<String>>, feedbackUrl: String? = null) {
-        val lists = servers.toMutableMap()
-        if (!feedbackUrl.isNullOrBlank()) {
-            lists[Servers.FEEDBACK] = listOf(feedbackUrl) + lists[Servers.FEEDBACK].orEmpty()
-        }
-        val edit = prefs.edit()
-        for (kind in Servers.KINDS) {
-            val urls = lists[kind].orEmpty()
-            if (urls.isNotEmpty()) edit.putString("servers_$kind", urls.joinToString("\n"))
-        }
-        edit.apply()
-    }
 
     /** Signature changes already notified, as `port@repo@tag`, so each is told once. */
     fun signatureNotificationKeys(): Set<String> = prefs.getStringSet(SIG_NOTIFIED, emptySet()).orEmpty()
@@ -271,7 +255,6 @@ class UserPrefs(private val context: Context) {
         const val ASKED_NOTIFY = "asked_notification_permission"
         const val SIG_NOTIFIED = "signature_notified"
         const val LAST_CATALOG_CHECK = "last_catalog_check"
-        const val CATALOG_ETAG = "catalog_etag"
         const val GAMENATIVE_TREE = "source_gamenative_tree"
         const val GAMENATIVE_SYNC = "source_gamenative_sync"
         const val GAMES_FOLDER = "games_folder_tree"

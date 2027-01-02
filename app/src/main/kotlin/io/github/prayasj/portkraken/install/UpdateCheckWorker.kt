@@ -26,10 +26,8 @@ import io.github.prayasj.portkraken.R
 import io.github.prayasj.portkraken.PortKrakenApplication
 import io.github.prayasj.portkraken.data.AppLanguage
 import io.github.prayasj.portkraken.data.AppUpdater
-import io.github.prayasj.portkraken.core.net.Servers
 import io.github.prayasj.portkraken.data.CatalogRepository
 import io.github.prayasj.portkraken.data.ExtraPorts
-import io.github.prayasj.portkraken.data.CatalogSource
 import io.github.prayasj.portkraken.data.Http
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -64,7 +62,7 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
         if (updates) notifyAppUpdate(app)
         val catalog = try {
             CatalogRepository(
-                app.prefs.servers(Servers.CATALOG),
+                listOf(BuildConfig.CATALOG_URL),
                 File(app.filesDir, "catalog/index.json"),
                 extra = ExtraPorts(app),
             ).load()
@@ -73,7 +71,6 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
         } catch (e: Exception) {
             return Result.retry()
         }
-        if (catalog.source == CatalogSource.NETWORK) app.prefs.saveServers(catalog.index.servers, catalog.index.feedbackUrl)
         val index = catalog.index
         NewPortsNotifier.check(app, index.ports)
         if (!updates) return Result.success()

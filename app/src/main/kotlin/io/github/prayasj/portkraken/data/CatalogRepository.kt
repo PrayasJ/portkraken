@@ -46,10 +46,13 @@ class CatalogRepository(
     suspend fun load(): LoadedCatalog = withContext(Dispatchers.IO) {
         try {
             extra?.refresh()
-            val fetched = downloadAny(ifNoneMatch = null) as Fetch.Body
-            val index = parse(fetched.body)
-            save(fetched.body)
-            LoadedCatalog(index, CatalogSource.NETWORK, fetched.etag)
+            var fetched = downloadAny(savedEtag())
+            if (fetched == Fetch.NotModified) {
+                readCache()?.let { return@withContext it.copy(source = CatalogSource.NETWORK) }
+                // The kept copy can't be read: ask for the whole file.
+                fetched = downloadAny(ifNoneMatch = null)
+            }
+            store(fetched as Fetch.Body)
         } catch (e: IOException) {
             readCache() ?: throw e
         }
@@ -65,13 +68,13 @@ class CatalogRepository(
     suspend fun refresh(ifNoneMatch: String?): CatalogRefreshResult = withContext(Dispatchers.IO) {
         try {
             extra?.refresh()
-            when (val fetched = downloadAny(ifNoneMatch)) {
-                Fetch.NotModified -> CatalogRefreshResult.NotModified
-                is Fetch.Body -> {
-                    val index = parse(fetched.body)
-                    save(fetched.body)
-                    CatalogRefreshResult.Updated(LoadedCatalog(index, CatalogSource.NETWORK, fetched.etag))
-                }
+            when (val fetched = downloadAny(savedEtag() ?: ifNoneMatch)) {
+                // The background check may have saved a newer copy than the caller holds.
+                Fetch.NotModified -> readCache()
+                    ?.takeIf { it.etag != null && it.etag != ifNoneMatch }
+                    ?.let { CatalogRefreshResult.Updated(it.copy(source = CatalogSource.NETWORK)) }
+                    ?: CatalogRefreshResult.NotModified
+                is Fetch.Body -> CatalogRefreshResult.Updated(store(fetched))
             }
         } catch (e: CancellationException) {
             throw e
@@ -80,9 +83,20 @@ class CatalogRepository(
         }
     }
 
-    private fun save(text: String) {
+    private val etagFile = File(cacheFile.path + ".etag")
+
+    /** The ETag of the kept copy, or null when there is no copy to fall back on. */
+    private fun savedEtag(): String? =
+        if (cacheFile.exists() && etagFile.exists()) etagFile.readText().ifBlank { null } else null
+
+    /** Parses [fetched] and keeps it; a catalog that doesn't parse replaces nothing. */
+    private fun store(fetched: Fetch.Body): LoadedCatalog {
+        val index = parse(fetched.body)
         cacheFile.parentFile?.mkdirs()
-        cacheFile.writeText(text)
+        etagFile.delete()
+        cacheFile.writeText(fetched.body)
+        fetched.etag?.let { etagFile.writeText(it) }
+        return LoadedCatalog(index, CatalogSource.NETWORK, fetched.etag)
     }
 
     private fun downloadAny(ifNoneMatch: String?): Fetch {
@@ -112,7 +126,7 @@ class CatalogRepository(
 
     private fun readCache(): LoadedCatalog? {
         if (!cacheFile.exists()) return null
-        return runCatching { LoadedCatalog(parse(cacheFile.readText()), CatalogSource.CACHE) }
+        return runCatching { LoadedCatalog(parse(cacheFile.readText()), CatalogSource.CACHE, savedEtag()) }
             .getOrNull()
     }
 

@@ -10,12 +10,8 @@ data class CatalogIndex(
     @SerialName("schema_version") val schemaVersion: Int,
     @SerialName("generated_at") val generatedAt: String,
     val ports: List<Port>,
-    /** Where the app sends reports and suggestions without a GitHub account; the first of the feedback servers. */
-    @SerialName("feedback_url") val feedbackUrl: String? = null,
     /** The original platforms with their names, so the app can show ones added after it was built. */
     val platforms: List<Platform> = emptyList(),
-    /** Fallback hosts for the catalog, PortKraken's files and feedback; see `core/net/Servers`. */
-    val servers: Map<String, List<String>> = emptyMap(),
     /**
      * Emulator apps, installed like ports: each has the shape of a [Port] (`type` is
      * [Port.EMULATOR_APP]) plus [Port.systems]. Apps older than the field ignore it.

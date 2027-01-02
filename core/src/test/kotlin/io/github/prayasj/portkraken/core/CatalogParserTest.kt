@@ -109,21 +109,6 @@ class CatalogParserTest {
         assertNull(port.forks.first().release)
         assertEquals("https://cdn.example/c.png", port.art?.cover)
         assertNull(port.art?.hero)
-        assertNull(CatalogParser.parse(sample).feedbackUrl)
-    }
-
-    @Test
-    fun readsFeedbackUrl() {
-        val index = CatalogParser.parse(sample.replace("\"future_field\"", "\"feedback_url\": \"https://f.example\", \"x\""))
-        assertEquals("https://f.example", index.feedbackUrl)
-    }
-
-    @Test
-    fun readsServerLists() {
-        assertEquals(emptyMap(), CatalogParser.parse(sample).servers)
-        val index = CatalogParser.parse(sample.replace("\"future_field\"",
-            "\"servers\": {\"files\": [\"https://files.example\"]}, \"x\""))
-        assertEquals(listOf("https://files.example"), index.servers["files"])
     }
 
     @Test

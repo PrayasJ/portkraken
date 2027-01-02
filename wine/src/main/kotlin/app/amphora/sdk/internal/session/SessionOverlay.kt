@@ -449,7 +449,8 @@ private fun BootScreen(
         if (failed) SessionAdvice.onFailure?.invoke(context, ui.title, ui.exePath) else null
     }
     val failure = ui.failure
-    val explained = if (note == null) failure else "${failure ?: stringResource(R.string.amphora_stage_failed)}\n\n$note"
+    // The app's note first: on a phone the end of the text is out of sight.
+    val explained = if (note == null) failure else "$note\n\n${failure ?: stringResource(R.string.amphora_stage_failed)}"
     val ambientGlow =
         if (failed) {
             colors.danger

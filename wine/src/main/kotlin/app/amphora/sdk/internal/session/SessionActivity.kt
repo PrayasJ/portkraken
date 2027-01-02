@@ -1,5 +1,6 @@
 package app.amphora.sdk.internal.session
 
+import android.view.View
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.content.ComponentName
@@ -207,6 +208,8 @@ internal class SessionActivity : ComponentActivity() {
                 onReport = SessionHost::updateOverlayGamepad
                 onPick = SessionHost::pickPad
                 onMoved = SessionHost::changePad
+                // Hidden while a button is dragged: it can go anywhere, under the box too.
+                onDragging = { padEditBar.alpha = if (it) 0f else 1f }
             }
         padEditBar =
             ComposeView(this).apply {
@@ -214,7 +217,7 @@ internal class SessionActivity : ComponentActivity() {
                 isVisible = false
                 setContent {
                     val ui by SessionHost.ui.collectAsStateWithLifecycle()
-                    AmphoraTheme { ui?.let { if (it.padEditing) PadEditBar(it) } }
+                    AmphoraTheme { ui?.let { if (it.padEditing) PadEditBar(it, ::movePadEditBar) } }
                 }
             }
 
@@ -675,6 +678,15 @@ internal class SessionActivity : ComponentActivity() {
     }
 
     @SuppressLint("ClickableViewAccessibility")
+    /** Moves the box for arranging the buttons with the finger that holds it, as far as the screen's edges. */
+    private fun movePadEditBar(dx: Float, dy: Float) {
+        val root = padEditBar.parent as? View ?: return
+        val across = ((root.width - padEditBar.width) / 2f).coerceAtLeast(0f)
+        val down = ((root.height - padEditBar.height) / 2f).coerceAtLeast(0f)
+        padEditBar.translationX = (padEditBar.translationX + dx).coerceIn(-across, across)
+        padEditBar.translationY = (padEditBar.translationY + dy).coerceIn(-down, down)
+    }
+
     private fun attachPerfHudGestures() {
         val touchSlop = ViewConfiguration.get(this).scaledTouchSlop.toFloat()
         var downRawX = 0f

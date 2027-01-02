@@ -1,5 +1,8 @@
 package app.amphora.sdk.internal.session
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,12 +28,21 @@ import app.amphora.ui.theme.Amphora
 /** What can be done to the part picked on the on-screen controller, in the middle where no part is. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PadEditBar(ui: SessionUi) {
+internal fun PadEditBar(ui: SessionUi, onMove: (Float, Float) -> Unit) {
     val colors = Amphora.colors
     val part = ui.padPicked
     val change = part?.let(ui.padLayout::of)
     Column(
-        Modifier.padding(12.dp).widthIn(max = 300.dp).background(colors.surface, RoundedCornerShape(20.dp)).padding(16.dp),
+        Modifier.padding(12.dp).widthIn(max = 300.dp).background(colors.surface, RoundedCornerShape(20.dp))
+            // Held anywhere that isn't a button, it follows the finger.
+            .pointerInput(Unit) {
+                var from = Offset.Zero
+                detectDragGestures(onDragStart = { from = it }) { change, _ ->
+                    change.consume()
+                    onMove(change.position.x - from.x, change.position.y - from.y)
+                }
+            }
+            .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(R.string.amphora_pad_edit_title), style = MaterialTheme.typography.titleMedium, color = colors.text)

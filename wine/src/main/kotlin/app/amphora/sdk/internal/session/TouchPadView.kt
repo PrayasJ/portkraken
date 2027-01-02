@@ -19,6 +19,8 @@ internal class TouchPadView(context: Context) : View(context) {
     var onReport: (PadReport) -> Unit = {}
     var onPick: (PadPart?) -> Unit = {}
     var onMoved: (PadLayout) -> Unit = {}
+    /** While a part is being dragged, so that nothing lies over the place it is taken to. */
+    var onDragging: (Boolean) -> Unit = {}
 
     private var layout = PadLayout()
     private var size = 1f
@@ -68,6 +70,7 @@ internal class TouchPadView(context: Context) : View(context) {
     fun release() {
         touch.clear()
         grabbed = -1
+        onDragging(false)
         report()
         invalidate()
     }
@@ -153,6 +156,7 @@ internal class TouchPadView(context: Context) : View(context) {
                 if (grabbed >= 0 && i >= 0 && part != null) {
                     val x = event.dpX(i)
                     val y = event.dpY(i)
+                    if (x != grabX || y != grabY) onDragging(true)
                     layout = plan.moved(part, x - grabX, y - grabY)
                     replan()
                     onMoved(layout)
@@ -160,7 +164,10 @@ internal class TouchPadView(context: Context) : View(context) {
                     grabY = y
                 }
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> grabbed = -1
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                grabbed = -1
+                onDragging(false)
+            }
         }
         return true
     }

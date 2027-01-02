@@ -4,7 +4,7 @@ import android.content.Context
 import io.github.prayasj.portkraken.core.library.PcAntiCheat
 import java.io.File
 
-/** What a failed session says of a game with an anti-cheat, found by its `steam_appid.txt` or else by [title]. */
+/** What a failed session says first of a game with an anti-cheat, found by its `steam_appid.txt` or else by [title]. */
 internal fun antiCheatNote(context: Context, title: String, exePath: String?): String? = runCatching {
     val list = context.assets.open("pc-anticheat.json").bufferedReader().use { PcAntiCheat.parse(it.readText()) }
     val steam = exePath?.let { File(File(it).parentFile, "steam_appid.txt") }

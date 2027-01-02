@@ -1,6 +1,5 @@
 package io.github.prayasj.portkraken.ui
 
-import androidx.compose.material3.Button
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -10,9 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,12 +56,18 @@ fun SuggestPortDialog(ports: List<Port>, initialGame: String, onDismiss: () -> U
         else -> null
     }
 
+    // The same suggestion as an issue, for the player to send from their own account.
+    fun onGitHub() {
+        if (repo == null || existing != null) return
+        context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/PrayasJ/portkraken/issues/new").buildUpon()
+            .appendQueryParameter("title", "Add a port: $repo").appendQueryParameter("body", listOf(game.trim(), notes.trim()).filter { it.isNotEmpty() }.joinToString("\n\n")).build()))
+        onDismiss()
+    }
+
     fun send() {
         if (repo == null || existing != null) return
         if (feedbackUrls.isEmpty()) {
-            context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/PrayasJ/portkraken/issues/new").buildUpon()
-                .appendQueryParameter("title", "Add a port: $repo").appendQueryParameter("body", listOf(game.trim(), notes.trim()).filter { it.isNotEmpty() }.joinToString("\n\n")).build()))
-            onDismiss()
+            onGitHub()
             return
         }
         sending = true
@@ -82,59 +84,26 @@ fun SuggestPortDialog(ports: List<Port>, initialGame: String, onDismiss: () -> U
         }
     }
 
-    BannerScreen(stringResource(R.string.suggest_title), MingIcons.Add, { if (!sending) onDismiss() }) {
-        Text(stringResource(R.string.suggest_help), style = MaterialTheme.typography.bodyMedium)
-        OutlinedTextField(
-            value = url,
-            onValueChange = { url = it },
-            singleLine = true,
-            label = { Text(stringResource(R.string.suggest_url)) },
-            placeholder = { Text("https://github.com/…") },
-            isError = problem != null,
-            supportingText = problem?.let { { Text(it) } },
+    BannerScreen(stringResource(R.string.suggest_title), MingIcons.Bulb, { if (!sending) onDismiss() }) {
+        PageNote(stringResource(R.string.suggest_help))
+        PageField(
+            url, { url = it }, stringResource(R.string.suggest_url), placeholder = "https://github.com/…",
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-            modifier = Modifier.fillMaxWidth().freesSecondScreen(),
         )
-        OutlinedTextField(
-            value = game,
-            onValueChange = { game = it },
-            singleLine = true,
-            label = { Text(stringResource(R.string.suggest_game)) },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            modifier = Modifier.fillMaxWidth().freesSecondScreen(),
-        )
-        OutlinedTextField(
-            value = notes,
-            onValueChange = { notes = it },
-            label = { Text(stringResource(R.string.suggest_notes)) },
-            minLines = 2,
-            modifier = Modifier.fillMaxWidth().freesSecondScreen(),
-        )
-        if (feedbackUrls.isEmpty()) {
-            Text(
-                stringResource(R.string.suggest_web_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        problem?.let { PageWarn(it) }
+        PageField(game, { game = it }, stringResource(R.string.suggest_game), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
+        PageField(notes, { notes = it }, stringResource(R.string.suggest_notes), minLines = 2)
+        if (feedbackUrls.isEmpty()) PageNote(stringResource(R.string.suggest_web_note))
         failure?.let { message ->
-            Text(message, color = MaterialTheme.colorScheme.error)
-            if (repo != null) {
-                TextButton(
-                    onClick = { send() },
-                    modifier = Modifier.focusRing(),
-                ) { Text(stringResource(R.string.feedback_retry)) }
-            }
+            PageWarn(message)
+            if (repo != null) PageButtons { PageButton(stringResource(R.string.feedback_retry), { send() }, Modifier.weight(1f)) }
         }
-        Button(
-            enabled = !sending,
-            onClick = {
-                tried = true
-                send()
-            },
-            modifier = Modifier.fillMaxWidth().focusRing(),
-        ) {
-            Text(stringResource(if (feedbackUrls.isEmpty()) R.string.suggest_send else if (sending) R.string.feedback_sending else R.string.feedback_send))
+        PageButtons {
+            PageButton(
+                stringResource(if (feedbackUrls.isEmpty()) R.string.suggest_send else if (sending) R.string.feedback_sending else R.string.feedback_send),
+                { tried = true; send() }, Modifier.weight(1f), primary = true, enabled = !sending,
+            )
+            if (feedbackUrls.isNotEmpty()) PageButton(stringResource(R.string.suggest_send), { tried = true; onGitHub() }, Modifier.weight(1f), enabled = !sending)
         }
     }
 }

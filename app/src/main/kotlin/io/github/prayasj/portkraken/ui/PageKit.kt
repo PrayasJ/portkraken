@@ -344,7 +344,7 @@ internal fun PageWarn(text: String) {
 internal fun PageField(
     value: String, onValueChange: (String) -> Unit, label: String, placeholder: String = "", enabled: Boolean = true,
     visualTransformation: VisualTransformation = VisualTransformation.None, keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default, minLines: Int = 1,
 ) {
     val p = LocalPalette.current
     var focused by remember { mutableStateOf(false) }
@@ -353,7 +353,7 @@ internal fun PageField(
     BasicTextField(
         value, onValueChange,
         Modifier.fillMaxWidth().freesSecondScreen().onFocusChanged { focused = it.isFocused },
-        enabled = enabled, singleLine = true, textStyle = style, cursorBrush = SolidColor(p.accentText),
+        enabled = enabled, singleLine = minLines == 1, minLines = minLines, textStyle = style, cursorBrush = SolidColor(p.accentText),
         visualTransformation = visualTransformation, keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
         decorationBox = { inner ->
             Column(

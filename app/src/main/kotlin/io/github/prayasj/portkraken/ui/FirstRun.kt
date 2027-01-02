@@ -173,7 +173,8 @@ private fun Welcome(onStart: () -> Unit, onSkip: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
         val short = wide && maxHeight < 520.dp
-        val column = (maxWidth * 0.28f).coerceIn(110.dp, 180.dp)
+        // A tablet has room for wider columns.
+        val column = if (minOf(maxWidth, maxHeight) >= 700.dp) (maxWidth * 0.22f).coerceIn(150.dp, 260.dp) else (maxWidth * 0.28f).coerceIn(110.dp, 180.dp)
         CoverWall(column, wide, if (wide) Modifier.fillMaxHeight().fillMaxWidth(0.62f) else Modifier.fillMaxWidth().fillMaxHeight(0.7f))
         val clock = rememberClock(waiting = false)
         // Which of the four words shows; its source's mark is lit with it.
@@ -227,21 +228,19 @@ private fun CoverWall(column: Dp, wide: Boolean, modifier: Modifier) {
     val covers = LocalBannerPorts.current.filter { it.art?.covers.orEmpty().isNotEmpty() }.take(24)
     val clock = rememberClock(waiting = false)
     Box(modifier.clipToBounds()) {
-        if (covers.isNotEmpty()) Row(
-            Modifier.fillMaxSize().wrapContentSize(Alignment.TopCenter, unbounded = true)
-                .graphicsLayer { rotationZ = -7f; scaleX = 1.18f; scaleY = 1.18f },
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            repeat(3) { c ->
-                val own = List(8) { covers[(c * 8 + it) % covers.size] }
-                Column(
-                    Modifier.width(column).graphicsLayer {
-                        // The list is there twice, so half its height brings it back to the start.
-                        val t = (clock.value / (34f + c * 9f)) % 1f
-                        translationY = -size.height / 2 * if (c == 1) 1f - t else t
-                    },
-                ) {
-                    (own + own).forEach { PortCover(it, Modifier.padding(bottom = 10.dp).width(column)) }
+        if (covers.isNotEmpty()) Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = -7f; scaleX = 1.18f; scaleY = 1.18f }) {
+            Row(Modifier.fillMaxSize().wrapContentSize(Alignment.TopCenter, unbounded = true), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                repeat(3) { c ->
+                    val own = List(8) { covers[(c * 8 + it) % covers.size] }
+                    Column(
+                        Modifier.width(column).graphicsLayer {
+                            // The list is there twice, so half its height brings it back to the start.
+                            val t = (clock.value / (34f + c * 9f)) % 1f
+                            translationY = -size.height / 2 * if (c == 1) 1f - t else t
+                        },
+                    ) {
+                        (own + own).forEach { PortCover(it, Modifier.padding(bottom = 10.dp).width(column)) }
+                    }
                 }
             }
         }
@@ -414,8 +413,8 @@ private fun Hub(connected: Set<FileSource>, counts: Map<FileSource, Int>, short:
                 else -> Offset(0.5f, 0.82f)
             }
             Column(
-                Modifier.offset(w * at.x - 65.dp, h * at.y - disc / 2).width(130.dp)
-                    .focusRing(NodeShape).clip(NodeShape).clickable(role = Role.Button) { onPick(pane) },
+                Modifier.offset(w * at.x - 65.dp, h * at.y - disc / 2 - 12.dp).width(130.dp)
+                    .focusRing(NodeShape).clip(NodeShape).clickable(role = Role.Button) { onPick(pane) }.padding(vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Box(Modifier.size(disc)) {

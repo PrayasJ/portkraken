@@ -16,6 +16,7 @@ What was changed:
 - The session's menu fills the screen, with resume and quit first, and the colours are PortKraken's (`SessionOverlay.kt`, `Color.kt`).
 - The starting screen shows the game's art behind a turning ring of light round the mark (`SessionOverlay.kt`).
 - The looks of the on-screen controller can be drawn outside a game, in their own colours (`PadTheme.kt`).
+- The player can turn off controllers shaking (`PadBook.kt`, `SessionGamepad.kt`).
 
 The engine is not part of the app. It is downloaded once, from [Amphora's releases](https://github.com/amphora-dev/amphora-engine/releases), and checked against the SHA-256 in `recipe.json`. It contains, among others:
 

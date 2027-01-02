@@ -132,12 +132,15 @@ internal fun ControllersScreen(onDismiss: () -> Unit) {
                                 }
                                 row
                             }
+                            val vibrate = stringResource(R.string.pads_vibrate)
+                            val vibrateHelp = stringResource(R.string.pads_vibrate_help)
                             val test = stringResource(R.string.pads_test)
                             val testHelp = stringResource(R.string.ctl_hold_b)
                             val screen = stringResource(R.string.settings_pad_look)
                             val screenHelp = stringResource(R.string.ctl_screen_help)
                             PageList(
                                 swaps + listOf<@Composable () -> Unit>(
+                                    { PageSwitchRow(HugeIcons.Vibrate, vibrate, vibrateHelp, book.vibrate) { save(book.copy(vibrate = it)) } },
                                     { PageRow(HugeIcons.Joystick, test, testHelp, onClick = { held.clear(); page = PadPage.TEST }) },
                                     { PageRow(HugeIcons.Tap, screen, screenHelp, onClick = { page = PadPage.SCREEN }) },
                                 ),

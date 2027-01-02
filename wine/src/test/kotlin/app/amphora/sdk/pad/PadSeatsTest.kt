@@ -1,5 +1,6 @@
 package app.amphora.sdk.pad
 
+import app.amphora.sdk.internal.AmphoraJson
 import app.amphora.sdk.internal.session.SessionGamepad
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -61,6 +62,10 @@ class PadSeatsTest {
         val book = PadBook(order = listOf("a", "b", "c"))
         assertEquals(listOf("c", "a", "b"), book.ordered(listOf("c", "a")).order)
         assertEquals(listOf("b", "new", "newer"), book.sort(listOf("new", "b", "newer")) { it })
+    }
+
+    @Test fun `a book written before the shaking switch has it on`() {
+        assertEquals(true, AmphoraJson.decodeFromString(PadBook.serializer(), """{"order":["a"],"swapped":[]}""").vibrate)
     }
 
     @Test fun `swapping goes both ways`() {

@@ -1,5 +1,6 @@
 package app.amphora.sdk.internal.session
 
+import java.io.Closeable
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -102,6 +103,8 @@ internal class SessionGamepad(
     private val onPhysicalCountChanged: (Int) -> Unit = {},
     private var profile: PadProfile = PadProfile(),
     private val deskPort: DeskPort? = null,
+    /** Tells when the book is written, which the app does from its own process. */
+    private val watchBook: ((() -> Unit) -> Closeable)? = null,
 ) : InputManager.InputDeviceListener {
     private data class TrackedDevice(
         val id: Int,
@@ -127,6 +130,10 @@ internal class SessionGamepad(
     private val inputManager = context.getSystemService(InputManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
     private val devices = HashMap<Int, TrackedDevice>()
+
+    /** Whether controllers may shake. Kept here, as rumble comes many times a second. */
+    @Volatile private var vibrates = true
+    private var bookWatch: Closeable? = null
 
     /** Only for a game whose controllers do something else than they say. */
     private var desk = deskOf(profile)
@@ -220,6 +227,8 @@ internal class SessionGamepad(
         if (started) return
         started = true
         inputManager.registerInputDeviceListener(this, handler)
+        vibrates = book().vibrate
+        bookWatch = watchBook?.invoke { handler.post(::followVibrate) }
         val there = inputManager.inputDeviceIds.toList().mapNotNull(inputManager::getInputDevice)
         book().sort(there) { it.descriptor }.forEach(::maybeAttachPhysical)
         gyro(true)
@@ -229,6 +238,8 @@ internal class SessionGamepad(
         if (!started) return
         started = false
         gyro(false)
+        bookWatch?.close()
+        bookWatch = null
         devices.values.forEach(::forgetGyro)
         desk?.letGo()
         handler.removeCallbacks(ticker)
@@ -243,6 +254,13 @@ internal class SessionGamepad(
         devices.clear()
         unplugEmpty()
         notifyPhysicalCount()
+    }
+
+    /** The player switched shaking on or off; off also ends what is shaking now. */
+    private fun followVibrate() {
+        if (!started) return
+        vibrates = book().vibrate
+        if (!vibrates) devices.values.filter { !it.virtual && it.hasRumble }.forEach { cancelHardwareRumble(it.id) }
     }
 
     // InputManager.InputDeviceListener
@@ -402,13 +420,13 @@ internal class SessionGamepad(
         val id = seats.at(seat - 1) ?: return
         val tracked = devices[id] ?: return
         log("gamepad rumble id=$id low=$lowFreq high=$highFreq dur=$durationMs")
-        if (tracked.virtual || !tracked.hasRumble) return
+        if (tracked.virtual || !tracked.hasRumble || !vibrates) return
 
         pendingRumble.remove(id)?.let(handler::removeCallbacks)
         val task =
             Runnable {
                 pendingRumble.remove(id)
-                applyHardwareRumble(id, lowFreq, highFreq, durationMs)
+                if (vibrates) applyHardwareRumble(id, lowFreq, highFreq, durationMs)
             }
         pendingRumble[id] = task
         handler.post(task)

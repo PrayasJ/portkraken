@@ -1,12 +1,14 @@
 package app.amphora.sdk.pad
 
 import android.content.Context
+import android.os.FileObserver
 import android.view.InputDevice
 import app.amphora.sdk.internal.AmphoraJson
 import app.amphora.sdk.internal.AmphoraLog
 import app.amphora.sdk.internal.io.writeTextAtomically
 import app.amphora.sdk.internal.session.SessionGamepad
 import kotlinx.serialization.Serializable
+import java.io.Closeable
 import java.io.File
 import java.io.IOException
 
@@ -15,7 +17,11 @@ import java.io.IOException
  * A file and not preferences, as the app and a running game are two processes and both change it.
  */
 @Serializable
-public data class PadBook(val order: List<String> = emptyList(), val swapped: Set<String> = emptySet()) {
+public data class PadBook(
+    val order: List<String> = emptyList(), val swapped: Set<String> = emptySet(),
+    /** Whether controllers shake when a game asks them to. */
+    val vibrate: Boolean = true,
+) {
     /** Sorts controllers by their [key]: known ones first, in their order, then the others as they came. */
     public fun <T> sort(pads: List<T>, key: (T) -> String): List<T> =
         pads.sortedBy { order.indexOf(key(it)).let { n -> if (n < 0) Int.MAX_VALUE else n } }
@@ -46,6 +52,18 @@ public data class PadBook(val order: List<String> = emptyList(), val swapped: Se
             } catch (e: IOException) {
                 AmphoraLog.w("controllers not saved", e)
             }
+        }
+
+        /** Calls [changed], on a thread of its own, each time the book is written, by this process or the other. */
+        internal fun watch(context: Context, changed: () -> Unit): Closeable {
+            val name = file(context).name
+            val observer = object : FileObserver(context.filesDir, MOVED_TO or CLOSE_WRITE) {
+                override fun onEvent(event: Int, path: String?) {
+                    if (path == name) changed()
+                }
+            }
+            observer.startWatching()
+            return Closeable { observer.stopWatching() }
         }
 
         /** The controllers connected now, in their order: the first is player 1. */

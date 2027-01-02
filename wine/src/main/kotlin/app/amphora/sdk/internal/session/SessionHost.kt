@@ -653,6 +653,7 @@ internal object SessionHost : WindowTree.Events {
                     log = log::line,
                     book = { PadBook.read(app) },
                     keepBook = { PadBook.write(app, it) },
+                    watchBook = { changed -> PadBook.watch(app, changed) },
                     onSeatsChanged = { pads -> _ui.update { it?.copy(pads = pads) } },
                     onPhysicalCountChanged = { count ->
                         val before = _ui.value?.physicalGamepads ?: 0

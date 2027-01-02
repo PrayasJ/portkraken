@@ -16,4 +16,16 @@
     <string name="panel_all">All</string>
     <string name="panel_not">Not %1$s</string>
     <string name="search_games">Search games</string>
+    <string name="pcs_picture">Picture</string>
+    <string name="pcs_starting">Starting</string>
+    <string name="pcs_speed">Speed</string>
+    <string name="pcs_size_short">Smaller is faster</string>
+    <string name="pcs_sharp_short">Enlarges a smaller picture without blurring it</string>
+    <string name="pcs_generate_short">Your Snapdragon adds a picture between every two</string>
+    <string name="pcs_args_short">For example -windowed</string>
+    <string name="pcs_args_done">Done</string>
+    <string name="pcs_crash_short">For older games that close with a memory error</string>
+    <string name="pcs_steam_beside">With Steam beside it</string>
+    <string name="pcs_steam_short">Some games only start beside Steam</string>
+    <string name="pcs_cpu_short">Can speed up a game held back by the processor</string>
 </resources>

@@ -296,18 +296,25 @@ internal fun PageSwitchRow(icon: ImageVector, title: String, help: String?, on: 
 /** A setting with a few values: the row shows the one in use, and pressing it offers them all. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PagePickRow(icon: ImageVector, title: String, options: List<String>, picked: Int, pick: (Int) -> Unit) {
+internal fun PagePickRow(
+    icon: ImageVector, title: String, options: List<String>, picked: Int, hint: String? = null, about: String? = null,
+    /** Shown at the row's end in place of the picked value's name. */
+    value: String? = null, pick: (Int) -> Unit,
+) {
     val p = LocalPalette.current
     var choosing by rememberSaveable { mutableStateOf(false) }
-    PageRow(icon, title, onClick = { choosing = true }, end = {
-        Text(options.getOrElse(picked) { "" }, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = p.accentText)
+    PageRow(icon, title, hint, onClick = { choosing = true }, end = {
+        Text(value ?: options.getOrElse(picked) { "" }, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = p.accentText)
     })
     if (choosing) AlertDialog(
         onDismissRequest = { choosing = false },
         title = { Text(title) },
         text = {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                options.forEachIndexed { i, name -> PickChip(name, i == picked, reveal = false) { pick(i); choosing = false } }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (about != null) Text(about, style = MaterialTheme.typography.bodySmall, color = p.muted)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    options.forEachIndexed { i, name -> PickChip(name, i == picked, reveal = false) { pick(i); choosing = false } }
+                }
             }
         },
         confirmButton = { TextButton(onClick = { choosing = false }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) } },

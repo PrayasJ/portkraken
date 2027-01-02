@@ -22,6 +22,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.PaddingValues
 import io.github.prayasj.portkraken.core.library.PcOutlook
 import io.github.prayasj.portkraken.core.library.PcTrouble
+import io.github.prayasj.portkraken.core.library.PcHelp
+import io.github.prayasj.portkraken.core.library.PcHelpFacts
+import io.github.prayasj.portkraken.core.library.PcHelper
+import io.github.prayasj.portkraken.core.library.PcStep
 import io.github.prayasj.portkraken.core.library.PcResolution
 import io.github.prayasj.portkraken.core.library.PcChoices
 import kotlinx.coroutines.withContext
@@ -125,6 +129,7 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
     // What the tabs' lines ask of the keys above them.
     val settings = remember(game.key) { mutableStateOf(false) }
     val arranging = remember(game.key) { mutableStateOf(false) }
+    val helping = remember(game.key) { mutableStateOf(false) }
     val choosingFiles = remember(game.key) { mutableStateOf(false) }
     CompositionLocalProvider(LocalLeaveGame provides onBack, LocalConfirmArt provides art) {
         GameFrame("", onBack, top = scroll) {
@@ -170,7 +175,7 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
 
                     versions()
                     val favorites by app.prefs.favorites.collectAsStateWithLifecycle()
-                    Actions(game, settings, arranging, choosingFiles, side = { SideKey({ app.prefs.toggleFavorite(game.key) }) { Heart(game.key in favorites) } }) {
+                    Actions(game, settings, arranging, helping, choosingFiles, side = { SideKey({ app.prefs.toggleFavorite(game.key) }) { Heart(game.key in favorites) } }) {
                         FactChips(
                             listOfNotNull(
                                 Fact(sourceIcon(paneOf(game.source)), storeName(game.source)),
@@ -186,6 +191,7 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
                         if (plain) {
                             add(ListLine(MingIcons.Tune, stringResource(R.string.pcs_open), stringResource(R.string.gp_settings_sub)) { settings.value = true })
                             add(ListLine(MingIcons.Pad, stringResource(R.string.gp_controller), stringResource(R.string.gp_controller_sub)) { arranging.value = true })
+                            add(ListLine(HugeIcons.Stethoscope, stringResource(R.string.help_open), stringResource(R.string.help_open_sub)) { helping.value = true })
                         }
                         options.forEach { option ->
                             add(ListLine(option.icon, stringResource(option.title), option.help?.let { stringResource(it) }) { opened = option })
@@ -416,7 +422,7 @@ private fun About(short: String, long: String?) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Actions(
-    game: PcGame, settings: MutableState<Boolean>, arranging: MutableState<Boolean>, choosingFiles: MutableState<Boolean>,
+    game: PcGame, settings: MutableState<Boolean>, arranging: MutableState<Boolean>, helping: MutableState<Boolean>, choosingFiles: MutableState<Boolean>,
     side: @Composable () -> Unit, facts: @Composable () -> Unit,
 ) {
     val p = LocalPalette.current
@@ -461,11 +467,23 @@ private fun Actions(
     }
     val troubles by windows.troubles.collectAsStateWithLifecycle()
     var choices by remember(game.key, here) { mutableStateOf(windows.choices(game)) }
+    var help by remember(game.key) { mutableStateOf(windows.help(game)) }
     fun play(program: String) {
         val activity = host ?: return
         scope.launch {
             starting = true
             val started = try { windows.play(activity, game, program) } finally { starting = false }
+            help = windows.help(game)
+            if (!started) Toast.makeText(context, R.string.pc_cant_start, Toast.LENGTH_LONG).show()
+        }
+    }
+    fun tryStep(step: PcStep) {
+        val activity = host ?: return
+        helping.value = false
+        scope.launch {
+            starting = true
+            val started = try { windows.tryStep(activity, game, step) } finally { starting = false }
+            help = windows.help(game)
             if (!started) Toast.makeText(context, R.string.pc_cant_start, Toast.LENGTH_LONG).show()
         }
     }
@@ -507,6 +525,30 @@ private fun Actions(
         }
     }
     LaunchedEffect(game.key, steam, troubles[game.key], starting, here, choices, programs) { outlook = windows.outlook(game) }
+    val helpFacts by produceState<PcHelpFacts?>(null, game.key, here, starting, choices, programs) {
+        value = host?.takeIf { here }?.let { windows.helpFacts(it, game) }
+    }
+    val trouble = troubles[game.key]
+    val steps = helpFacts?.let { PcHelper.steps(choices, it, trouble) }.orEmpty()
+    fun tell(now: PcHelp) {
+        windows.help(game, now)
+        help = now
+    }
+    /** The player's settings were written: the page shows them, and the program they name. */
+    suspend fun reread() {
+        help = windows.help(game)
+        choices = windows.choices(game)
+        programs = windows.programs(game)
+    }
+    val helper = HelperActions(
+        ready = !starting && engine == WindowsGames.Engine.READY,
+        attempt = ::tryStep,
+        skip = { tell(help.skip(it)) },
+        keep = { host?.let { activity -> scope.launch { windows.keepStep(activity, game); windows.forget(game); helping.value = false; reread() } } },
+        stop = { tell(help.stop()); windows.forget(game); helping.value = false },
+        again = { tell(help.stop()) },
+        undo = { windows.undoHelp(game); scope.launch { reread() } },
+    )
     val tall = Modifier.heightIn(min = 50.dp)
     val bar: @Composable (@Composable RowScope.() -> Unit) -> Unit = { main ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { main(); side() }
@@ -541,14 +583,19 @@ private fun Actions(
                 if (remember(programs) { installed[game.key]?.let { app.pcMover.gone(it.dir) } == true }) Text(stringResource(R.string.storage_card_gone), style = MaterialTheme.typography.bodyMedium, color = p.alert)
                 val fetched by windows.fetched.collectAsStateWithLifecycle()
                 if (starting) ShortWait(fetched?.let { stringResource(R.string.pcp_getting, (it * 100).toInt()) } ?: stringResource(R.string.pc_starting))
-                else troubles[game.key]?.let { trouble ->
+                else if (help.trying != null && PcHelper.helps(trouble)) HelperAnswer(help, steps, trouble != null, helper)
+                else trouble?.let { trouble ->
                     val size = rememberSizes(game, choices)
                     val smaller = size?.let { (all, auto) ->
                         val now = PcResolution.parse(choices.size) ?: PcResolution.parse(windows.lastSize(game)) ?: auto
                         all.firstOrNull { it.height < now.height }
                     }
+                    val ways = trouble.ways(smaller != null, programs.orEmpty().size > 1, choices.fix && windows.needs(game) != null, windows.canHaveSteam(game) && choices.steam != PcChoices.STEAM_ON)
+                    val helped = help.next(steps) != null
+                    // The helper has the other ways, one at a time and taken back if they don't work.
                     TroubleCard(
-                        trouble, trouble.ways(smaller != null, programs.orEmpty().size > 1, choices.fix && windows.needs(game) != null, windows.canHaveSteam(game) && choices.steam != PcChoices.STEAM_ON), smaller,
+                        trouble, if (helped) ways.filter { it == PcTrouble.Way.OTHER_PROGRAM || it == PcTrouble.Way.AGAIN } else ways, smaller,
+                        onHelp = { helping.value = true }.takeIf { helped },
                         onClose = { windows.forget(game) },
                     ) { way ->
                         when (way) {
@@ -628,10 +675,12 @@ private fun Actions(
         onReset = {
             windows.reset(game)
             choices = PcChoices()
+            help = PcHelp()
             scope.launch { programs = windows.programs(game) }
         },
         onClose = { settings.value = false },
     )
+    if (helping.value) HelperScreen(game, help, steps, trouble != null, helper, known = helpFacts != null) { helping.value = false }
     if (taking) NearTakeDialog(game, onYes = {
         taking = false
         if (job == null) windows.install(game) else app.gameDownloads.resume(job.key)
@@ -696,7 +745,7 @@ private fun PcResolution.shown() = "$width \u00d7 $height"
 /** What went wrong with the last start, and what to try next. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TroubleCard(trouble: PcTrouble, ways: List<PcTrouble.Way>, smaller: PcResolution?, onClose: () -> Unit, onWay: (PcTrouble.Way) -> Unit) {
+private fun TroubleCard(trouble: PcTrouble, ways: List<PcTrouble.Way>, smaller: PcResolution?, onHelp: (() -> Unit)?, onClose: () -> Unit, onWay: (PcTrouble.Way) -> Unit) {
     val p = LocalPalette.current
     val (title, help) = when (trouble) {
         PcTrouble.NOT_OPENED -> R.string.pct_not_opened to R.string.pct_not_opened_help
@@ -717,6 +766,7 @@ private fun TroubleCard(trouble: PcTrouble, ways: List<PcTrouble.Way>, smaller: 
         }
         Text(stringResource(help), style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(end = 18.dp, bottom = 8.dp))
         FlowRow(Modifier.padding(end = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (onHelp != null) Button(onClick = onHelp, modifier = Modifier.focusRing()) { Text(stringResource(R.string.help_try_settings)) }
             ways.forEachIndexed { i, way ->
                 val label = when (way) {
                     PcTrouble.Way.SMALLER -> stringResource(R.string.pct_smaller, smaller?.shown().orEmpty())
@@ -725,7 +775,7 @@ private fun TroubleCard(trouble: PcTrouble, ways: List<PcTrouble.Way>, smaller: 
                     PcTrouble.Way.WITH_STEAM -> stringResource(R.string.pct_with_steam)
                     PcTrouble.Way.AGAIN -> stringResource(R.string.pct_again)
                 }
-                if (i == 0) Button(onClick = { onWay(way) }, modifier = Modifier.focusRing()) { Text(label) }
+                if (i == 0 && onHelp == null) Button(onClick = { onWay(way) }, modifier = Modifier.focusRing()) { Text(label) }
                 else OutlinedButton(onClick = { onWay(way) }, modifier = Modifier.focusRing()) { Text(label) }
             }
         }

@@ -29,6 +29,10 @@ import android.net.ConnectivityManager
 import io.github.prayasj.portkraken.R
 import io.github.prayasj.portkraken.core.library.PcPartList
 import io.github.prayasj.portkraken.core.library.PcParts
+import io.github.prayasj.portkraken.core.library.PcHelp
+import io.github.prayasj.portkraken.core.library.PcHelpFacts
+import io.github.prayasj.portkraken.core.library.PcKept
+import io.github.prayasj.portkraken.core.library.PcStep
 import io.github.prayasj.portkraken.core.library.Helpers
 import io.github.prayasj.portkraken.core.library.PcMods
 import io.github.prayasj.portkraken.core.library.OwnDotNet
@@ -288,7 +292,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
         if (app.nearby.giving.value?.key == key) app.nearby.stop()
         _games.update { it - key }
         prefs.edit().remove(key).apply()
-        mine.edit().remove(key).remove("$ENTRY$key").remove("$NEEDS$key").remove("$NET_ASKED$key").remove("$BESIDE$key").apply()
+        mine.edit().remove(key).remove("$ENTRY$key").remove("$NEEDS$key").remove("$NET_ASKED$key").remove("$BESIDE$key").remove("$HELP$key").apply()
         _read.update { it - key }
         _troubles.update { it - key }
         app.pcMods.forget(key)
@@ -314,8 +318,8 @@ class WindowsGames(private val app: PortKrakenApplication) {
         _native.value?.let { sdk -> if (sdk.runtime.current == null) sdk.runtime.install() }
     }
 
-    /** The programs that may start an installed game, the likeliest first. */
-    suspend fun programs(game: PcGame): List<String> = withContext(Dispatchers.IO) {
+    /** The programs that may start an installed game, the likeliest first; with [fix] as the known fix names them. */
+    suspend fun programs(game: PcGame, fix: Boolean = choices(game).fix): List<String> = withContext(Dispatchers.IO) {
         val here = _games.value[game.key] ?: return@withContext emptyList()
         val files = here.dir.walkTopDown().maxDepth(8).filter { it.isFile && it.name.endsWith(".exe", ignoreCase = true) }
             .associate { it.relativeTo(here.dir).path to it.length() }
@@ -327,7 +331,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
         val info = here.dir.listFiles { f -> f.name.startsWith("goggame-") && f.name.endsWith(".info") }.orEmpty().firstOrNull()
         val told = here.told.ifEmpty { info?.let { WindowsPrograms.fromGogInfo(it.readText()) }.orEmpty() }
         val found = WindowsPrograms.candidates(files, game.title, told)
-        val better = found.firstOrNull()?.let { needs(game)?.takeIf { choices(game).fix }?.instead(it, files.keys) }
+        val better = found.firstOrNull()?.let { needs(game)?.takeIf { fix }?.instead(it, files.keys) }
         listOfNotNull(here.chosen?.takeIf { it in files }, better).plus(found).distinct()
     }
 
@@ -364,7 +368,9 @@ class WindowsGames(private val app: PortKrakenApplication) {
         // Picked in the menu while it ran.
         val file = File(app.filesDir, "pc-picture/${mine.getString("$ENTRY${game.key}", null) ?: return kept}")
         val note = try { file.takeIf(File::isFile)?.readText() } catch (_: IOException) { null } ?: return kept
-        return kept.with(note).also { choose(game, it); file.delete() }
+        // The menu notes all it shows, also what the helper turned off for that start only.
+        val now = kept.with(note).let { if (help(game).trying?.change == PcStep.Change.GENERATE) it.copy(generate = kept.generate) else it }
+        return now.also { choose(game, it); file.delete() }
     }
 
     /** Whether [game] is made with Unreal Engine 4 or 5, whose details can be turned down. */
@@ -409,6 +415,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
             File(app.filesDir, "pc-pad/$id").delete()
         }
         choose(game, PcChoices())
+        mine.edit().remove("$HELP${game.key}").apply()
         _games.value[game.key]?.let { save(game.key, it.copy(chosen = null)) }
     }
 
@@ -740,8 +747,61 @@ class WindowsGames(private val app: PortKrakenApplication) {
     /** Whether [game] was ever started here, or ran. */
     fun tried(game: PcGame): Boolean = mine.getBoolean("$TRIED${game.key}", false) || mine.getBoolean("$RAN${game.key}", false)
 
-    /** Opens the game. */
-    suspend fun play(activity: Activity, game: PcGame, program: String): Boolean {
+    /** How far "Game won't start?" is with [game]. */
+    fun help(game: PcGame): PcHelp = PcHelp.read(mine.getString("$HELP${game.key}", null))
+
+    fun help(game: PcGame, now: PcHelp) {
+        mine.edit().apply { if (now == PcHelp()) remove("$HELP${game.key}") else putString("$HELP${game.key}", now.write()) }.apply()
+    }
+
+    /** What the helper can change for [game]. */
+    suspend fun helpFacts(activity: Activity, game: PcGame): PcHelpFacts {
+        val choices = choices(game)
+        val (all, auto) = sizes(activity, game)
+        val height = (PcResolution.parse(choices.size) ?: PcResolution.parse(lastSize(game)) ?: auto).height
+        return PcHelpFacts(
+            smaller = all.firstOrNull { it.height < height }?.toString(),
+            programs = programs(game).drop(1),
+            fix = needs(game) != null,
+            olderDxvk = olderDxvk(),
+            steam = canHaveSteam(game) && !hasSteam(game, choices),
+            guarded = guarded(game),
+        )
+    }
+
+    /** Opens the game with [step] changed, for this start only. */
+    suspend fun tryStep(activity: Activity, game: PcGame, step: PcStep): Boolean {
+        val program = if (step.change == PcStep.Change.PROGRAM) step.value else programs(game, step.apply(choices(game)).fix).firstOrNull() ?: return false
+        return play(activity, game, program, step)
+    }
+
+    /** The change of the last start worked: it is the player's from now on. */
+    suspend fun keepStep(activity: Activity, game: PcGame) {
+        val help = help(game)
+        val step = help.trying ?: return
+        val own = choices(game)
+        // What ran may have had others' picture settings, and those end once the player has one of their own.
+        val base = if (step.picture) app.sharedSettings.over(game, own, sizes(activity)) else own
+        val program = _games.value[game.key]?.chosen.orEmpty()
+        val after = step.apply(base)
+        choose(game, after)
+        if (step.change == PcStep.Change.PROGRAM) choose(game, step.value)
+        help(game, help.keep(PcKept(step, own, after, program)))
+    }
+
+    /** Takes back what the helper's player kept. */
+    fun undoHelp(game: PcGame) {
+        val help = help(game)
+        choose(game, help.kept.foldRight(choices(game)) { kept, now -> kept.undo(now) })
+        help.kept.asReversed().forEach { kept ->
+            val here = _games.value[game.key] ?: return@forEach
+            if (kept.step.change == PcStep.Change.PROGRAM && here.chosen == kept.step.value) save(game.key, here.copy(chosen = kept.programBefore.ifEmpty { null }))
+        }
+        help(game, PcHelp())
+    }
+
+    /** Opens the game; [trial] is the helper's change for this start. */
+    suspend fun play(activity: Activity, game: PcGame, program: String, trial: PcStep? = null): Boolean {
         val dir = _games.value[game.key]?.dir ?: return false
         if (app.pcMover.moving(game.key)) return false
         val sdk = _native.value ?: return false
@@ -761,7 +821,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
         forget(game)
         mine.edit().putString("$ENTRY${game.key}", entry.id).apply()
         started[entry.id] = game
-        val choices = app.sharedSettings.over(game, choices(game), sizes(activity))
+        val choices = app.sharedSettings.over(game, choices(game), sizes(activity)).let { trial?.apply(it) ?: it }
         val needs = needs(game)?.takeIf { choices.fix }
         look(game)
         val older = olderDxvk() && !choices.plainD3d
@@ -865,6 +925,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
         if (signIn != null) sdk.settings.setGame(entry, SettingsCatalog.ARGS, options.ifEmpty { null })
         return when (result) {
             is LaunchResult.Started -> {
+                help(game, help(game).started(trial))
                 told.edit().putString(entry.id, size.toString()).apply()
                 app.played(game.source)?.started(result.sessionId, game.id)
                 app.playLog.opened(game.key)
@@ -974,6 +1035,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
         private const val LINKED = "linked:"
         private const val NEEDS = "needs:"
         private const val NET_ASKED = "net:"
+        private const val HELP = "help:"
 
         /** What games look at to see whether .NET and XNA are installed. */
         private val NET_THERE = PcSetting(registry = buildMap {

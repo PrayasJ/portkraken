@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Game won't start?" on a PC game's page. -->
+<resources>
+    <string name="help_open">Game won\u2019t start?</string>
+    <string name="help_open_sub">Safer settings, one at a time</string>
+    <string name="help_about">Each try changes one thing, for that start only. Your settings stay as they are until you keep a change.</string>
+    <string name="help_try_settings">Try safer settings</string>
+    <string name="help_next">Next to try</string>
+    <string name="help_try">Try it</string>
+    <string name="help_skip">Skip this one</string>
+    <string name="help_asked">Did the game start?</string>
+    <string name="help_failed">That didn\u2019t do it</string>
+    <string name="help_tried">Tried: %1$s. Your own settings are unchanged.</string>
+    <string name="help_keep">Yes, keep it</string>
+    <string name="help_keep_anyway">It did start, keep it</string>
+    <string name="help_try_next">Try next: %1$s</string>
+    <string name="help_stop">Stop, keep my settings</string>
+    <string name="help_done">Nothing else to try</string>
+    <string name="help_done_text">Your settings are as you had them.</string>
+    <string name="help_over">Start over</string>
+    <string name="help_kept">Kept for this game: %1$s</string>
+    <string name="help_undo">Put my settings back</string>
+    <string name="help_cpu">Faster CPU emulation off</string>
+    <string name="help_crash_on">Memory crash fix on</string>
+    <string name="help_crash_off">Memory crash fix off</string>
+    <string name="help_d3d_wine">Direct3D by Wine</string>
+    <string name="help_d3d_dxvk">Direct3D by the older DXVK</string>
+    <string name="help_size">Smaller picture (%1$s)</string>
+    <string name="help_generate">Frame generation off</string>
+    <string name="help_cheats">Without Wand\u2019s cheats</string>
+    <string name="help_args">Without your start options</string>
+    <string name="help_fix_on">With the known fix</string>
+    <string name="help_fix_off">Without the known fix</string>
+    <string name="help_steam">With Steam beside it</string>
+    <string name="help_program">Start %1$s</string>
+</resources>

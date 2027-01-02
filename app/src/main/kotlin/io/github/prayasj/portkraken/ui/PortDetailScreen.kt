@@ -64,6 +64,7 @@ import io.github.prayasj.portkraken.data.AndroidDevice
 import io.github.prayasj.portkraken.data.AppStyle
 import io.github.prayasj.portkraken.ui.theme.Accent
 import io.github.prayasj.portkraken.ui.theme.LocalAppStyle
+import io.github.prayasj.portkraken.ui.theme.LocalPalette
 import io.github.prayasj.portkraken.ui.theme.Night
 import kotlinx.coroutines.launch
 
@@ -267,7 +268,9 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
                 portTabs(item, galleryHeight = if (wide) 160.dp else 120.dp).forEach { tab ->
                     val mod = if (tab.title == filesTitle) Modifier.bringIntoViewRequester(filesView) else Modifier
                     Column(mod) {
-                        androidx.compose.runtime.CompositionLocalProvider(LocalSourceChipsInHeader provides true) { Section(tab.title) { tab.content() } }
+                        // The mods' rows must stand out from the card they are on.
+                        val rows = if (tab.group == PortGroup.MODS) androidx.compose.ui.graphics.lerp(LocalPalette.current.surface, LocalPalette.current.raised, 0.5f) else LocalPanelColor.current
+                        androidx.compose.runtime.CompositionLocalProvider(LocalSourceChipsInHeader provides true, LocalPanelColor provides rows) { Section(tab.title) { tab.content() } }
                     }
                 }
             }

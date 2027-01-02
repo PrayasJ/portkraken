@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -19,11 +18,11 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,11 +34,11 @@ import io.github.prayasj.portkraken.core.library.Mod
 import io.github.prayasj.portkraken.core.library.ModRules
 import io.github.prayasj.portkraken.mods.ModManager
 import io.github.prayasj.portkraken.mods.SteamWorkshop
+import io.github.prayasj.portkraken.ui.theme.LocalPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** The mods of a port: where they go, each with its switch, and how to add more. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ModsSection(port: Port) {
     val context = LocalContext.current
@@ -65,43 +64,67 @@ internal fun ModsSection(port: Port) {
     val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> if (uris.isNotEmpty()) mods.add(port.id, uris) }
     val appId = port.steamFor(null)?.appid?.toInt()
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.mods_help), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        FolderRow(stringResource(R.string.mods_folder), folder?.let(Uri::parse), !busy && mods.canChangeFolder(port.id)) {
-            runCatching { pickFolder.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(flags or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)) }
-        }
-        // The port's own folder, when the app already has it.
-        if (folder == null) portFolders[port.id]?.let { known ->
-            OutlinedButton(onClick = { mods.setFolder(port.id, Uri.parse(known)) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.mods_use_port_folder)) }
-        }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PageNote(stringResource(R.string.mods_help))
+        val changeable = !busy && mods.canChangeFolder(port.id)
+        val chosen = folder?.let { runCatching { gamesFolderLabel(context, Uri.parse(it)) }.getOrNull() }
+        PageList(buildList {
+            add {
+                PageRow(
+                    HugeIcons.Folder, stringResource(R.string.mods_folder), chosen ?: stringResource(R.string.saves_not_chosen),
+                    onClick = { runCatching { pickFolder.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(flags or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)) }; Unit }
+                        .takeIf { changeable },
+                    end = {
+                        Text(
+                            stringResource(if (folder == null) R.string.saves_choose else R.string.saves_change),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = if (changeable) LocalPalette.current.accentText else LocalPalette.current.muted.copy(alpha = 0.5f),
+                        )
+                    },
+                )
+            }
+            // The port's own folder, when the app already has it.
+            if (folder == null) portFolders[port.id]?.let { known ->
+                add { PageRow(HugeIcons.FolderOpen, stringResource(R.string.mods_use_port_folder), onClick = { mods.setFolder(port.id, Uri.parse(known)) }) }
+            }
+        })
         if (busy) SearchWait(stringResource(R.string.mods_working))
         (state as? ModManager.State.Failed)?.let { failed ->
-            Text(when (failed.problem) {
+            PageWarn(when (failed.problem) {
                 ModManager.Problem.NOT_ZIP -> stringResource(R.string.mods_err_zip)
                 ModManager.Problem.UNSAFE -> stringResource(R.string.mods_err_unsafe)
                 ModManager.Problem.FOLDER -> stringResource(R.string.mods_err_folder)
                 ModManager.Problem.SPACE -> stringResource(R.string.mods_err_space)
                 ModManager.Problem.CLASH -> stringResource(R.string.mods_err_clash, failed.detail)
-            }, color = MaterialTheme.colorScheme.error)
+            })
         }
-        own.forEach { mod ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Column(Modifier.weight(1f)) {
-                    Text(mod.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        if (mod.on) pluralStringResource(R.plurals.mods_on, mod.files.size, mod.files.size) else stringResource(if (mod.files.isEmpty()) R.string.mods_off else R.string.mods_half),
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+        // A mod left half done counts as on: its switch takes it out.
+        fun state(mod: Mod) = mod.on || mod.files.isNotEmpty()
+        @Composable fun help(mod: Mod) =
+            if (mod.on) pluralStringResource(R.plurals.mods_on, mod.files.size, mod.files.size) else stringResource(if (mod.files.isEmpty()) R.string.mods_off else R.string.mods_half)
+        if (own.isNotEmpty()) PageList(own.map { mod ->
+            {
+                PageSwitchRow(MingIcons.Puzzle, mod.name, help(mod), state(mod), enabled = !busy && (state(mod) || folder != null)) {
+                    if (it) placing = mod else mods.turnOff(port.id, mod.id)
                 }
-                if (mod.on || mod.files.isNotEmpty()) OutlinedButton(onClick = { mods.turnOff(port.id, mod.id) }, enabled = !busy, modifier = Modifier.focusRing()) { Text(stringResource(R.string.mods_turn_off)) }
-                else Button(onClick = { placing = mod }, enabled = !busy && folder != null, modifier = Modifier.focusRing()) { Text(stringResource(R.string.mods_turn_on)) }
-                TextButton(onClick = { deleting = mod }, enabled = !busy, modifier = Modifier.focusRing()) { Text(stringResource(R.string.mods_delete)) }
+            }
+        })
+        PageButtons {
+            PageButton(stringResource(R.string.mods_add), { runCatching { pickFiles.launch(arrayOf("*/*")) } }, Modifier.weight(1f), primary = true, enabled = !busy)
+        }
+        val actions = buildList<@Composable () -> Unit> {
+            if (appId != null && login?.expired == false) add {
+                PageRow(MingIcons.Package, stringResource(R.string.mods_workshop), stringResource(R.string.cmods_workshop_help), onClick = { workshop = true })
+            }
+            if (own.isNotEmpty()) add {
+                ModPickRow(
+                    MingIcons.Trash, stringResource(R.string.cmods_delete), stringResource(R.string.cmods_delete_help),
+                    own.map { it.name to help(it) }, enabled = !busy,
+                ) { deleting = own[it] }
             }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { runCatching { pickFiles.launch(arrayOf("*/*")) } }, enabled = !busy, modifier = Modifier.focusRing()) { Text(stringResource(R.string.mods_add)) }
-            if (appId != null && login?.expired == false) OutlinedButton(onClick = { workshop = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.mods_workshop)) }
-        }
+        if (actions.isNotEmpty()) PageList(actions)
+        PageNote(stringResource(R.string.pmd_own_risk))
     }
     placing?.let { mod -> PlaceDialog(port, mod, mods) { placing = null } }
     deleting?.let { mod ->
@@ -115,6 +138,23 @@ internal fun ModsSection(port: Port) {
         )
     }
     if (workshop && appId != null) WorkshopDialog(port, appId, app.workshop) { workshop = false }
+}
+
+/** A row for something done to one mod: pressing it asks which, among [mods] (name and the line under it). */
+@Composable
+internal fun ModPickRow(icon: ImageVector, title: String, help: String, mods: List<Pair<String, String>>, enabled: Boolean, pick: (Int) -> Unit) {
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    PageRow(icon, title, help, onClick = { choosing = true }, enabled = enabled)
+    if (choosing) AlertDialog(
+        onDismissRequest = { choosing = false },
+        title = { Text(title) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                PageList(mods.mapIndexed { i, (name, line) -> { PageRow(MingIcons.Puzzle, name, line, onClick = { choosing = false; pick(i) }) } })
+            }
+        },
+        confirmButton = { TextButton(onClick = { choosing = false }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 /** Where a mod goes inside the port's folder, and what it would put there. */

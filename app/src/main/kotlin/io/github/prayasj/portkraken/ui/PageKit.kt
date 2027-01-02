@@ -260,12 +260,13 @@ internal fun PageList(rows: List<@Composable () -> Unit>) {
 @Composable
 internal fun PageRow(
     icon: ImageVector?, title: String, help: String? = null, modifier: Modifier = Modifier, role: Role = Role.Button, onClick: (() -> Unit)? = null,
-    mark: (@Composable () -> Unit)? = null, alert: Boolean = false,
+    mark: (@Composable () -> Unit)? = null, alert: Boolean = false, enabled: Boolean = true,
     end: @Composable () -> Unit = { if (onClick != null) Icon(HugeIcons.Forward, contentDescription = null, tint = LocalPalette.current.text, modifier = Modifier.size(16.dp)) },
 ) {
     val p = LocalPalette.current
     Row(
-        modifier.fillMaxWidth().then(if (onClick != null) Modifier.pressable(12.dp, role, onClick = onClick) else Modifier).heightIn(min = 54.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+        modifier.fillMaxWidth().then(if (onClick != null) Modifier.pressable(12.dp, role, enabled, onClick) else Modifier)
+            .graphicsLayer { alpha = if (enabled) 1f else 0.45f }.heightIn(min = 54.dp).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (mark != null) mark() else if (icon != null) Icon(icon, contentDescription = null, tint = p.accentText, modifier = Modifier.size(22.dp))
@@ -279,12 +280,12 @@ internal fun PageRow(
 
 /** An on/off row with a switch at its end. */
 @Composable
-internal fun PageSwitchRow(icon: ImageVector, title: String, help: String?, on: Boolean, set: (Boolean) -> Unit) {
+internal fun PageSwitchRow(icon: ImageVector, title: String, help: String?, on: Boolean, enabled: Boolean = true, set: (Boolean) -> Unit) {
     val p = LocalPalette.current
     val state = stringResource(if (on) R.string.settings_on else R.string.settings_off)
     PageRow(
         icon, title, help,
-        Modifier.semantics(mergeDescendants = true) { toggleableState = ToggleableState(on); stateDescription = state }, Role.Switch, { set(!on) },
+        Modifier.semantics(mergeDescendants = true) { toggleableState = ToggleableState(on); stateDescription = state }, Role.Switch, { set(!on) }, enabled = enabled,
         end = {
             Box(Modifier.size(42.dp, 24.dp).background(if (on) p.accent else p.raised, CircleShape).padding(4.dp)) {
                 Box(Modifier.offset(x = if (on) 18.dp else 0.dp).size(16.dp).background(Color.White, CircleShape))

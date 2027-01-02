@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cmods_workshop_help">The items you subscribe to, or one by its link</string>
+    <string name="cmods_up_help">Choose a mod to go one place higher</string>
+    <string name="cmods_down_help">Choose a mod to go one place lower</string>
+    <string name="cmods_delete">Delete a mod</string>
+    <string name="cmods_delete_help">Choose a mod to remove. You are asked first</string>
+</resources>

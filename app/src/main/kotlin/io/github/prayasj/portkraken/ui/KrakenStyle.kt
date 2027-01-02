@@ -886,10 +886,9 @@ private fun OptionScreen(port: Port, fork: Fork, group: PortGroup, sections: Lis
     val name = stringResource(groupName(group))
     ArtScreen(port.title, name, { GameArt(port, it) }, onBack) {
         if (group == PortGroup.VERSIONS && port.versions.size > 1) SectionPanel(null) { VersionPicker(port, fork) { PickedForks.pick(port, it) } }
-        sections.forEach { section ->
-            // The saves are rows on panels of their own.
-            if (group == PortGroup.SAVES) section.content() else SectionPanel(section.title.takeIf { sections.size > 1 && it != name }) { section.content() }
-        }
+        // The saves and the mods are rows on panels of their own.
+        if (group == PortGroup.SAVES || group == PortGroup.MODS) sections.forEach { it.content() }
+        else sections.forEach { section -> SectionPanel(section.title.takeIf { sections.size > 1 && it != name }) { section.content() } }
     }
 }
 

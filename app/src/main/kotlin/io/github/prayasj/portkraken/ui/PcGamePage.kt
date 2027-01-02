@@ -101,6 +101,10 @@ import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 
+/** The wide art of a PC game; its cover when there is none, so that the top of its page is never bare. */
+private fun heroArt(game: PcGame, info: GameInfo?): List<String> =
+    listOfNotNull(info?.hero?.ifEmpty { null }, info?.shots?.firstOrNull()) + coversOf(game, info)
+
 /**
  * Everything about a PC game: its art with the name on it, Install or Play beside favourite, its facts,
  * and the Play, Game and More tabs, laid out as a port's page is.
@@ -116,13 +120,13 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
     var trailer by remember { mutableStateOf<Trailer?>(null) }
     var picture by remember { mutableStateOf<Int?>(null) }
     BackHandler(onBack = onBack)
-    val art = remember(info) { listOfNotNull(info?.hero?.ifEmpty { null }, info?.shots?.firstOrNull()) }
+    val art = remember(info, game.covers) { heroArt(game, info) }
     val scroll = rememberScrollState()
     // What the tabs' lines ask of the keys above them.
     val settings = remember(game.key) { mutableStateOf(false) }
     val arranging = remember(game.key) { mutableStateOf(false) }
     val choosingFiles = remember(game.key) { mutableStateOf(false) }
-    CompositionLocalProvider(LocalFlatKeys provides true, LocalLeaveGame provides onBack, LocalConfirmArt provides art.ifEmpty { game.covers }) {
+    CompositionLocalProvider(LocalFlatKeys provides true, LocalLeaveGame provides onBack, LocalConfirmArt provides art) {
         GameFrame("", onBack, top = scroll) {
             val side = gameSide()
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).dpadScroll(scroll)) {
@@ -746,7 +750,7 @@ private fun GameSettings(
     val infos by app.gameInfos.infos.collectAsStateWithLifecycle()
     val info = infos[game.key]
     ArtScreen(game.title, stringResource(R.string.pcs_open), { at ->
-        FallbackImage(listOfNotNull(info?.hero?.ifEmpty { null }, info?.shots?.firstOrNull()), at)
+        FallbackImage(heroArt(game, info), at)
     }, onClose) {
         SharedSettingsPart(game, choices)
         Setting(R.string.pcs_size, R.string.pcs_size_help) {

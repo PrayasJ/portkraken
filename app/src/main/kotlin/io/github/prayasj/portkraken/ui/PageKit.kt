@@ -381,7 +381,7 @@ internal fun PageButton(
     val ink = if (primary) p.onAccent else p.text
     Row(
         modifier.widthIn(min = 140.dp).pressable(10.dp, enabled = enabled, onClick = onClick).graphicsLayer { alpha = if (enabled) 1f else 0.45f }
-            .background(if (primary) Brush.horizontalGradient(listOf(p.accent, lerp(p.accent, p.accentText, 0.6f))) else SolidColor(p.raised), shape)
+            .background(if (primary) p.sweep() else SolidColor(p.raised), shape)
             .heightIn(min = 48.dp).padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {

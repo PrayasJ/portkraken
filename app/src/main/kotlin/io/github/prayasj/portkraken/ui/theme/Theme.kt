@@ -69,6 +69,9 @@ data class StylePalette(
     val light: Boolean = false,
     /** [accent] as small text on the screen colour, where the accent itself is too dark to read. */
     val accentText: Color = accent,
+    /** The two ends of the run of colour on a main button. */
+    val sweepFrom: Color = accent,
+    val sweepTo: Color = lerp(accent, accentText, 0.6f),
     /** The border and the tick of what is on the device, and the tick on top of it. */
     val installed: Color = Color(0xFF4CD787),
     val onInstalled: Color = Color(0xFF00210E),
@@ -83,7 +86,7 @@ private val ConsoleDark = StylePalette(
     accentEdge = Color(0xFF5B0FA8), raisedEdge = Color(0xFF0E081D),
     railKey = Color(0xFF1D0F3E), railEdge = Color(0xFF0E081D),
     alert = Color(0xFFFF3D81), onAlert = Color(0xFF2B0006), scrim = Color.Black.copy(alpha = 0.76f),
-    accentText = Color(0xFFD28BFF),
+    accentText = Color(0xFFD28BFF), sweepFrom = Color(0xFF8F00FF), sweepTo = Color(0xFFC93CFF),
 )
 
 private val ConsoleLight = StylePalette(

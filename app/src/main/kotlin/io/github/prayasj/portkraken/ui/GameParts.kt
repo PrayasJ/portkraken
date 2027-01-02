@@ -76,8 +76,7 @@ internal val LocalPickTab = staticCompositionLocalOf<(PhoneTab) -> Unit> { {} }
 /** Closes the game's page, for an option screen whose bar leads elsewhere. */
 internal val LocalLeaveGame = staticCompositionLocalOf<() -> Unit> { {} }
 
-/** The sweep of the accent on the main key. */
-internal fun StylePalette.sweep(): Brush = Brush.linearGradient(listOf(lerp(accent, Color.Black, 0.12f), lerp(accent, accentText, 0.7f)))
+internal fun StylePalette.sweep(): Brush = Brush.linearGradient(listOf(sweepFrom, sweepTo))
 
 /** What lists, chips and pop-ups of a game sit on. */
 internal val StylePalette.panel: Color get() = if (light) surface else rail

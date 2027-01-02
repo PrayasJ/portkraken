@@ -153,7 +153,7 @@ private fun LogoBadge(size: Dp, modifier: Modifier = Modifier) {
 @Composable
 private fun StartButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = true, arrow: Boolean = false) {
     val p = LocalPalette.current
-    val fill = if (primary) Brush.linearGradient(listOf(p.accent, lerp(p.accent, p.accentText, 0.45f))) else SolidColor(p.surface)
+    val fill = if (primary) p.sweep() else SolidColor(p.surface)
     val ink = if (primary) p.inkOnAccent else p.text
     Row(
         modifier.focusRing(ButtonShape).clip(ButtonShape).background(fill).clickable(role = Role.Button, onClick = onClick)

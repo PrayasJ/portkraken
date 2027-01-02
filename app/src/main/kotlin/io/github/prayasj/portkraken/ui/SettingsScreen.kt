@@ -129,14 +129,14 @@ fun SettingsScreen(ports: List<Port> = emptyList(), onDiagnostics: () -> Unit, o
     }
     Column(
         Modifier.fillMaxSize().background(p.night)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(if (hasBottomBar()) WindowInsetsSides.Horizontal + WindowInsetsSides.Top else WindowInsetsSides.Vertical + WindowInsetsSides.End)),
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
     ) {
         Row(
             Modifier.padding(start = barSide(), end = barSide(), top = 8.dp).fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.line, CircleShape)
                 .heightIn(min = 56.dp).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (hasBottomBar()) KrakenTile()
+            KrakenTile()
             Text(stringResource(R.string.settings_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 22.sp), color = p.text, maxLines = 1)
             DownloadKey()
         }
@@ -148,7 +148,7 @@ fun SettingsScreen(ports: List<Port> = emptyList(), onDiagnostics: () -> Unit, o
                 Servers { source = it }
                 Playing { sub = it }
             }
-            val rest: @Composable ColumnScope.() -> Unit = { AppRows { sub = it } }
+            val rest: @Composable ColumnScope.() -> Unit = { AppRows(ports) { sub = it } }
             if (two) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1.2f), content = main)
                 Column(Modifier.weight(1f), content = rest)
@@ -237,7 +237,7 @@ private fun Playing(onOpen: (Sub) -> Unit) {
 }
 
 @Composable
-private fun AppRows(onOpen: (Sub) -> Unit) {
+private fun AppRows(ports: List<Port>, onOpen: (Sub) -> Unit) {
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as PortKrakenApplication }
     val prefs = rememberUserPrefs()
@@ -248,6 +248,8 @@ private fun AppRows(onOpen: (Sub) -> Unit) {
     val second = remember(context) { hasSecondDisplay(context) }
     var telling by rememberSaveable { mutableStateOf(false) }
     if (telling) ProblemDialog("") { telling = false }
+    var suggesting by rememberSaveable { mutableStateOf(false) }
+    if (suggesting) SuggestPortDialog(ports, initialGame = "", onDismiss = { suggesting = false })
     val themes = listOf(R.string.theme_dark, R.string.theme_light, R.string.theme_system).map { stringResource(it) }
     Heading(stringResource(R.string.set_app))
     SetList(
@@ -255,6 +257,7 @@ private fun AppRows(onOpen: (Sub) -> Unit) {
             add { PickRow(HugeIcons.Moon, stringResource(R.string.set_theme), themes, theme.ordinal) { prefs.setTheme(ThemeChoice.entries[it]) } }
             add { SetRow(HugeIcons.Bell, stringResource(R.string.set_notifications)) { onOpen(Sub.NOTIFICATIONS) } }
             add { SetRow(HugeIcons.House, stringResource(R.string.set_home), stringResource(if (second) R.string.set_home_help_second else R.string.set_home_help)) { onOpen(Sub.HOME) } }
+            add { SetRow(MingIcons.Bulb, stringResource(R.string.suggest_title), stringResource(R.string.shortcut_suggest_hint)) { suggesting = true } }
             add { SetRow(HugeIcons.Database, stringResource(R.string.settings_data), stringResource(R.string.set_data_help)) { onOpen(Sub.DATA) } }
             add { SetRow(HugeIcons.Info, stringResource(R.string.settings_about), stringResource(R.string.settings_version, BuildConfig.VERSION_NAME)) { onOpen(Sub.ABOUT) } }
             if (server) add { SwitchRow(HugeIcons.Chart, R.string.settings_count, R.string.settings_count_help, counted == true, app.stats::count) }

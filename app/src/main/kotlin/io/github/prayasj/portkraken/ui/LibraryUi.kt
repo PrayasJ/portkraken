@@ -51,6 +51,8 @@ import io.github.prayasj.portkraken.ui.theme.Night
  * selection) and handles the shoulder buttons; each style only lays it out.
  */
 internal class LibraryUi(
+    /** Which game was last played and when: a Continue pill swiped away stays away until this changes. */
+    val goOnStamp: String = "",
     /** PC games without a port that belong in the list as it is filtered, by name. */
     val pc: List<io.github.prayasj.portkraken.sources.PcGame> = emptyList(),
     val pcInfos: Map<String, io.github.prayasj.portkraken.core.library.GameInfo> = emptyMap(),
@@ -92,7 +94,6 @@ internal class LibraryUi(
     val searching: Boolean,
     val query: String,
     val onSearch: () -> Unit,
-    val onSuggest: () -> Unit,
     val onSettings: () -> Unit,
     val onDiagnostics: () -> Unit,
     /** Opens the port's page. */

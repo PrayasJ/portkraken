@@ -321,13 +321,13 @@ internal fun rememberLibraryPc(ports: List<Port>): List<PcGame> {
 
 /** The addresses of a game's cover; the one it has on Steam when its store has none. */
 internal fun coversOf(game: PcGame, info: GameInfo?): List<String> =
-    game.covers.ifEmpty { listOfNotNull(info?.steam?.takeIf { it != 0 && !game.waiting }?.let { "https://shared.steamstatic.com/store_item_assets/steam/apps/$it/library_600x900.jpg" }) }
+    game.covers.ifEmpty { listOfNotNull(info?.cover?.ifEmpty { null }, info?.steam?.takeIf { it != 0 && !game.waiting }?.let { "https://shared.steamstatic.com/store_item_assets/steam/apps/$it/library_600x900.jpg" }) }
 
 /** A game's cover: a light runs over it while it is asked for or loads; its name stays when there is none. */
 @Composable
 internal fun PcCover(game: PcGame, info: GameInfo?, modifier: Modifier) {
     val p = LocalPalette.current
-    val covers = remember(game.covers, info?.steam) { coversOf(game, info) }
+    val covers = remember(game.covers, info?.steam, info?.cover) { coversOf(game, info) }
     var here by remember(game.key) { mutableStateOf(false) }
     Box(modifier.aspectRatio(2f / 3f).clip(CoverShape).background(p.surface)) {
         if (game.waiting && covers.isEmpty()) Box(Modifier.matchParentSize().shimmer(CoverShape))
@@ -352,7 +352,8 @@ internal fun GameTile(game: PcGame, info: GameInfo?, sort: PcSort, installed: Bo
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     Column(modifier.clickable(interaction, null, role = Role.Button, onClick = onClick), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Box(Modifier.consoleRing(focused, p.corner)) {
+    // The band at the foot is cut to the cover's corners along with the art.
+    Box(Modifier.consoleRing(focused, p.corner).clip(CoverShape)) {
         PcCover(game, info, Modifier.fillMaxWidth())
         if (installed) InstalledBand()
         // What the list is sorted by.

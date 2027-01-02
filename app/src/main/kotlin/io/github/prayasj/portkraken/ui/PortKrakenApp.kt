@@ -266,19 +266,13 @@ private fun WithPageNav(current: PhoneTab, items: List<PortItem>, pick: (PhoneTa
 /** [content] with the phone's bar under it, when it is [shown]. */
 @Composable
 internal fun PhoneFrame(shown: Boolean, current: PhoneTab, ports: List<io.github.prayasj.portkraken.core.catalog.Port>, onPick: (PhoneTab) -> Unit, screen: Any?, content: @Composable BoxScope.() -> Unit) {
-    val upright = !hasBottomBar()
     val bar: @Composable () -> Unit = {
         val installs = rememberInstallManager()
         val revision by installs.revision.collectAsStateWithLifecycle()
         val updates = remember(ports, revision) { installs.pendingUpdates(ports).size }
-        PhoneBar(current, updates, upright, onPick)
+        PhoneBar(current, updates, onPick)
     }
-    if (upright) Row(Modifier.fillMaxSize()) {
-        if (shown) bar()
-        // The bar already keeps clear of the system's on its side: the screen beside it must not do it again.
-        val taken = if (!shown) Modifier else Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
-        Box(Modifier.weight(1f).fillMaxHeight().then(taken).screenIn(screen), content = content)
-    } else FloatingBar(bar.takeIf { shown }) {
+    FloatingBar(bar.takeIf { shown }) {
         Box(Modifier.fillMaxSize().screenIn(screen), content = content)
     }
 }

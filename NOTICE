@@ -31,8 +31,8 @@ app/src/main/assets/pc-saves.tsv is made from the Ludusavi manifest
 (https://github.com/mtkennerly/ludusavi-manifest), MIT
 (licenses/ludusavi-manifest/LICENSE).
 
-app/src/main/res/font/sora.ttf is Sora and app/src/main/res/font/manrope.ttf is Manrope, both under the
-SIL Open Font License 1.1 (licenses/fonts/).
+app/src/main/res/font/chakra_petch_*.ttf are Chakra Petch and app/src/main/res/font/manrope.ttf is Manrope, both
+under the SIL Open Font License 1.1 (licenses/fonts/).
 
 Some icons in app/src/main/kotlin/io/github/prayasj/portkraken/ui/AppIcons.kt are converted from MingCute
 (https://github.com/Richard9394/MingCute), Apache License 2.0 (licenses/mingcute/LICENSE), and from Hugeicons

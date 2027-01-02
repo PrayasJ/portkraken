@@ -76,6 +76,8 @@ internal class LibraryPanelData(
     val family: Boolean,
     /** The player's collections, by id and name. */
     val lists: List<Pair<String, String>>,
+    /** How many games each collection holds, by its id. */
+    val listSizes: Map<String, Int>,
     val genres: List<String>,
     val tags: List<String>,
     val modes: List<String>,

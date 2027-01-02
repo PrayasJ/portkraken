@@ -594,7 +594,7 @@ internal fun Chevron() = Icon(MingIcons.Forward, contentDescription = null, tint
 /** A screen with nothing on it yet: the sleeping kraken and why. */
 @Composable
 internal fun NothingHere(text: String, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}) {
-    Column(modifier.fillMaxWidth().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
+    Column(modifier.fillMaxWidth().padding(10.dp).padding(bottom = LocalBarRoom.current), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
         KrakenMark(KrakenMood.SLEEP)
         StateWords(stringResource(R.string.gp_empty_title), text)
         action()

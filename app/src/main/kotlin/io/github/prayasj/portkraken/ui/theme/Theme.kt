@@ -143,8 +143,8 @@ private fun variable(res: Int, vararg weights: FontWeight) = FontFamily(
 )
 
 
-// Sora for headings, Manrope for everything else.
-val Sora = variable(R.font.sora, FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold)
+// Chakra Petch for headings, Manrope for everything else. Chakra Petch stops at Bold, which also stands for heavier.
+val ChakraPetch = FontFamily(Font(R.font.chakra_petch_semibold, FontWeight.SemiBold), Font(R.font.chakra_petch_bold, FontWeight.Bold))
 val Manrope = variable(R.font.manrope, FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold)
 
 private val Base = Typography()
@@ -179,12 +179,12 @@ private fun Typography.withAll(family: FontFamily) = Typography(
     labelSmall = labelSmall.copy(fontFamily = family),
 )
 
-// Console: Sora headings with Manrope text, heavy, tight headings and body text a little bolder than usual.
+// Console: Chakra Petch headings with Manrope text, heavy, tight headings and body text a little bolder than usual.
 private fun Typography.console(): Typography {
-    fun head(s: TextStyle) = s.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.025).em)
+    fun head(s: TextStyle) = s.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.sp)
     fun body(s: TextStyle) = s.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.sp)
     fun label(s: TextStyle) = s.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp)
-    return withAll(Manrope).withHeadings(Sora).run {
+    return withAll(Manrope).withHeadings(ChakraPetch).run {
         copy(
             displayLarge = head(displayLarge), displayMedium = head(displayMedium), displaySmall = head(displaySmall),
             headlineLarge = head(headlineLarge), headlineMedium = head(headlineMedium), headlineSmall = head(headlineSmall),

@@ -1,5 +1,8 @@
 package io.github.prayasj.portkraken.ui
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -57,7 +60,7 @@ internal fun AddOwnGameDialog(onDismiss: () -> Unit) {
         PageNote(text)
         PageList(
             listOf(
-                { PageRow(HugeIcons.FolderOpen, folderName, folderHelp, onClick = { runCatching { folder.launch(null) } }) },
+                { PageRow(HugeIcons.FolderOpen, folderName, folderHelp, onClick = { runCatching { folder.launch(OwnLibrary.START) } }) },
                 { PageRow(MingIcons.Package, fileName, fileHelp, onClick = { runCatching { files.launch(OwnLibrary.TYPES) } }) },
             ),
         )
@@ -86,6 +89,7 @@ internal fun AddingOwnGame() {
             Text(
                 stringResource(when (problem!!) {
                     OwnLibrary.Problem.NOTHING -> R.string.own_problem_nothing
+                    OwnLibrary.Problem.HIDDEN -> R.string.own_problem_hidden
                     OwnLibrary.Problem.SPACE -> R.string.own_problem_space
                     OwnLibrary.Problem.ARCHIVE -> R.string.own_problem_archive
                     OwnLibrary.Problem.FAILED -> R.string.own_problem_failed
@@ -96,22 +100,51 @@ internal fun AddingOwnGame() {
     }
 }
 
+/** The name, pictures and description of a game of the player's own, theirs to set where the stores know nothing. */
 @Composable
-internal fun RenameOwnGameDialog(game: PcGame, onDismiss: () -> Unit) {
-    val own = (LocalContext.current.applicationContext as PortKrakenApplication).ownGames
-    var name by rememberSaveable { mutableStateOf(game.title) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.own_rename)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), singleLine = true)
-                Text(stringResource(R.string.own_rename_help), style = MaterialTheme.typography.bodyMedium)
-            }
-        },
-        confirmButton = { TextButton(onClick = { own.rename(game, name); onDismiss() }, enabled = name.isNotBlank(), modifier = Modifier.focusRing()) { Text(stringResource(R.string.own_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) } },
-    )
+internal fun EditOwnGameScreen(game: PcGame, onDismiss: () -> Unit) {
+    val app = LocalContext.current.applicationContext as PortKrakenApplication
+    val library = app.ownGames
+    val games by library.games.collectAsStateWithLifecycle()
+    val own = games.firstOrNull { it.id == game.id } ?: return
+    val infos by app.gameInfos.infos.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var name by rememberSaveable { mutableStateOf(own.title) }
+    var about by rememberSaveable { mutableStateOf(own.about) }
+    var bad by remember { mutableStateOf(false) }
+    // Which of the two the picker was opened for; kept, as the app may be gone while it is up.
+    var wide by rememberSaveable { mutableStateOf(false) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { picked ->
+        if (picked != null) scope.launch { bad = !library.setPicture(game, picked, wide) }
+    }
+    fun pick(header: Boolean) {
+        wide = header
+        bad = false
+        runCatching { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    }
+    fun save() {
+        if (name.isNotBlank() && name.trim() != own.title) library.rename(game, name)
+        library.describe(game, about)
+        onDismiss()
+    }
+    val shown = game.copy(covers = listOfNotNull(library.picture(own.cover)), banner = library.picture(own.banner).orEmpty())
+    ArtScreen(own.title, stringResource(R.string.own_edit), { at -> FallbackImage(heroArt(shown, infos[game.key]), at) }, onDismiss) {
+        PageForm {
+            PageField(name, { name = it }, stringResource(R.string.own_edit_name))
+            PageNote(stringResource(R.string.own_rename_help))
+            PageField(about, { about = it }, stringResource(R.string.own_edit_about), minLines = 4)
+        }
+        PageList(
+            listOfNotNull(
+                { PageRow(MingIcons.Package, stringResource(R.string.own_edit_cover), stringResource(R.string.own_edit_cover_help), onClick = { pick(false) }) },
+                if (own.cover.isEmpty()) null else ({ PageRow(MingIcons.Trash, stringResource(R.string.own_edit_cover_remove), onClick = { library.clearPicture(game, false) }) }),
+                { PageRow(MingIcons.Package, stringResource(R.string.own_edit_banner), stringResource(R.string.own_edit_banner_help), onClick = { pick(true) }) },
+                if (own.banner.isEmpty()) null else ({ PageRow(MingIcons.Trash, stringResource(R.string.own_edit_banner_remove), onClick = { library.clearPicture(game, true) }) }),
+            ),
+        )
+        if (bad) PageWarn(stringResource(R.string.own_edit_bad_picture))
+        PageButtons { PageButton(stringResource(R.string.own_save), { save() }, Modifier.weight(1f), primary = true, enabled = name.isNotBlank()) }
+    }
 }
 
 /** A PC game on a shelf of covers: a press goes on with one that was played ([start]) or opens its page, a long one always opens the page. */

@@ -1,6 +1,31 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.prayasj.portkraken.PortKrakenApplication
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.selected
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -41,34 +66,39 @@ import io.github.prayasj.portkraken.core.library.PcSort
 import io.github.prayasj.portkraken.ui.theme.LocalPalette
 
 /**
- * The search pill with every way of narrowing the list behind one "Filters" key, under them the
- * stores and the ports, one press each, and then what else is picked, each to take off with a press.
- * The shoulder buttons still step through the filters.
+ * The top of the library: the name with search, filters and the view as round keys, under them the
+ * stores and the ports as large words, one press each, and then what else is picked, each to take off
+ * with a press. The shoulder buttons still step through the filters.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun FiltersBar(ui: LibraryUi, modifier: Modifier) {
+internal fun LibraryHeader(ui: LibraryUi, rows: Boolean, onRows: (Boolean) -> Unit, modifier: Modifier) {
     val p = LocalPalette.current
     var open by rememberSaveable { mutableStateOf(false) }
     val picked = pickedChips(ui)
+    val upright = isPortrait()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Searching or not, the field and the key share the line.
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (ui.searching) ui.searchBar(Modifier.weight(1f)) else Row(
-                Modifier.weight(1f).focusRing().background(p.surface, RoundedCornerShape(p.corner)).press(ui.onSearch).heightIn(min = 48.dp).padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(HugeIcons.Search, contentDescription = null, tint = p.muted, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.search_games), style = MaterialTheme.typography.titleSmall, color = p.muted)
-            }
-            Row(Modifier.focusRing().background(p.surface, CircleShape).border(1.dp, p.line, CircleShape).press { open = true }.heightIn(min = 48.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(HugeIcons.Filter, contentDescription = null, tint = p.text, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.filters_title) + if (picked.isEmpty()) "" else " · ${picked.size}", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = p.text)
-            }
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            KrakenTile()
+            Text(
+                buildAnnotatedString {
+                    val name = stringResource(R.string.app_name)
+                    // The second half of the name takes the accent.
+                    val second = name.indexOfLast { it.isUpperCase() }.takeIf { it > 0 } ?: name.length
+                    append(name.substring(0, second))
+                    withStyle(SpanStyle(color = p.accentText)) { append(name.substring(second)) }
+                },
+                if (upright) Modifier.weight(1f) else Modifier, style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 22.sp), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            if (!upright) StoreTabs(ui.panel, Modifier.weight(1f))
+            if (ui.offline) Tag(stringResource(R.string.offline_badge), color = p.alert, textColor = p.onAlert)
+            DownloadKey()
+            if (!ui.searching) HeaderKey(HugeIcons.Search, stringResource(R.string.search_games), onClick = ui.onSearch)
+            HeaderKey(HugeIcons.Filter, stringResource(R.string.filters_title), picked.size) { open = true }
+            HeaderKey(if (rows) MingIcons.Grid else MingIcons.Rows, stringResource(if (rows) R.string.library_grid else R.string.library_rows)) { onRows(!rows) }
         }
-        StoreChips(ui.panel)
+        if (ui.searching) ui.searchBar(Modifier.fillMaxWidth())
+        if (upright) StoreTabs(ui.panel, Modifier.fillMaxWidth())
         if (picked.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             picked.forEach { (label, drop) ->
                 Row(Modifier.focusRing().background(p.ink, ChipShape).press(drop).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -82,23 +112,88 @@ internal fun FiltersBar(ui: LibraryUi, modifier: Modifier) {
     if (open) LibraryPanel(ui) { open = false }
 }
 
-/** Every game, each connected store and the ports, with how many games each has. */
+/** A round key of the header, with how many things it has picked. */
 @Composable
-private fun StoreChips(data: LibraryPanelData) {
+private fun HeaderKey(icon: ImageVector, label: String, count: Int = 0, onClick: () -> Unit) {
     val p = LocalPalette.current
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        data.stores.forEach { store ->
-            val on = data.picks.store == store.id
-            val color = if (on) p.onAccent else p.muted
-            Row(
-                Modifier.focusRing().background(if (on) p.accent else p.surface, CircleShape)
-                    .selectable(on, role = Role.Tab) { data.change(data.picks.copy(store = store.id)) }.heightIn(min = 40.dp).padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
-                store.icon?.let { Icon(it, contentDescription = null, tint = color, modifier = Modifier.size(16.dp)) }
-                Text(store.name, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = color, maxLines = 1)
-                Text("${store.count}", style = MaterialTheme.typography.labelMedium, color = color.copy(alpha = 0.7f))
+    Box {
+        Box(
+            Modifier.focusRing(CircleShape).size(44.dp).background(p.surface, CircleShape).border(1.dp, p.line, CircleShape).clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, contentDescription = label, tint = p.text, modifier = Modifier.size(20.dp)) }
+        if (count > 0) Text("$count", Modifier.align(Alignment.TopEnd).background(p.accent, CircleShape).padding(horizontal = 5.dp), style = MaterialTheme.typography.labelSmall, color = p.onAccent)
+    }
+}
+
+/**
+ * Every game, each connected store, the ports and then the player's collections, as round keys, with
+ * one at the end to make a collection. The one shown opens out over the room the others leave, with
+ * its name and how many games it has; with many of them the row scrolls.
+ */
+@Composable
+private fun StoreTabs(data: LibraryPanelData, modifier: Modifier) {
+    val p = LocalPalette.current
+    val picks = data.picks
+    val list = data.lists.firstOrNull { it.first == picks.pc.list }?.first
+    var making by rememberSaveable { mutableStateOf(false) }
+    if (making) NewCollectionDialog { making = false }
+    val context = LocalContext.current
+    val collections by (context.applicationContext as PortKrakenApplication).collections.all.collectAsStateWithLifecycle()
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    collections.firstOrNull { it.id == editing }?.let { EditCollectionDialog(it) { editing = null } }
+    BoxWithConstraints(modifier) {
+        val keys = data.stores.size + data.lists.size + 1
+        val open = (maxWidth - (TAB + TAB_GAP) * (keys - 1)).coerceIn(132.dp, 220.dp)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(TAB_GAP, Alignment.CenterHorizontally)) {
+            data.stores.forEach { store ->
+                // A store stands for its games only while no collection is shown.
+                StoreTab(store.name, store.count, store.icon, list == null && picks.store == store.id, open) {
+                    data.change(picks.copy(store = store.id, pc = picks.pc.copy(list = "")))
+                }
             }
+            data.lists.forEach { (id, name) ->
+                StoreTab(name, data.listSizes[id] ?: 0, null, list == id, open, ringed = true, onLong = { editing = id }) {
+                    data.change(picks.copy(store = "", pc = picks.pc.copy(list = id)))
+                }
+            }
+            Box(
+                Modifier.focusRing(CircleShape).size(TAB).clip(CircleShape).border(1.dp, p.line, CircleShape).clickable(role = Role.Button) { making = true },
+                contentAlignment = Alignment.Center,
+            ) { Icon(MingIcons.Add, contentDescription = stringResource(R.string.collections_new), tint = p.accentText, modifier = Modifier.size(22.dp)) }
+        }
+    }
+}
+
+private val TAB = 48.dp
+private val TAB_GAP = 8.dp
+
+/** One key of the row: its icon, or for a collection its first letter, and opened its name and count. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun StoreTab(name: String, count: Int, icon: ImageVector?, on: Boolean, open: Dp, ringed: Boolean = false, onLong: (() -> Unit)? = null, onPick: () -> Unit) {
+    val p = LocalPalette.current
+    val width by animateDpAsState(if (on) open else TAB, tween(300, easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)), label = "tab width")
+    val back by animateColorAsState(if (on) p.accent else p.surface, tween(220), label = "tab colour")
+    val mark by animateColorAsState(if (on) p.onAccent else p.muted, tween(220), label = "tab mark")
+    val words by animateFloatAsState(if (on) 1f else 0f, tween(220), label = "tab name")
+    Row(
+        Modifier.keepInView(on).focusRing(CircleShape).size(width, TAB).clip(CircleShape).background(back)
+            // What the player made is ringed, to tell it from the stores.
+            .then(if (ringed && !on) Modifier.border(1.dp, p.secondary, CircleShape) else Modifier)
+            .combinedClickable(role = Role.Tab, onLongClick = onLong, onClick = onPick)
+            // Closed, only the icon or a letter says which this is.
+            .semantics { contentDescription = name; selected = on },
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) Icon(icon, contentDescription = null, tint = mark, modifier = Modifier.size(20.dp))
+        else Text(name.take(1).uppercase(), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold), color = mark)
+        if (words > 0f) Row(
+            // Cut by the tab's edge while it opens, not wrapped.
+            Modifier.weight(1f, fill = false).wrapContentWidth(Alignment.Start, unbounded = true).padding(start = 8.dp).graphicsLayer { alpha = words },
+        ) {
+            Text(name, Modifier.alignByBaseline().widthIn(max = 150.dp), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold), color = mark, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+            Text("$count", Modifier.alignByBaseline().padding(start = 5.dp), style = MaterialTheme.typography.labelMedium, color = mark.copy(alpha = 0.8f), maxLines = 1, softWrap = false)
         }
     }
 }
@@ -116,7 +211,6 @@ private fun pickedChips(ui: LibraryUi): List<Pair<String, () -> Unit>> {
     picks.types.forEach { chips += typeName(it) to to(picks.copy(types = picks.types - it)) }
     picks.platforms.forEach { chips += platformName(it) to to(picks.copy(platforms = picks.platforms - it)) }
     pc.family?.let { chips += stringResource(if (it) R.string.pcf_family else R.string.pcf_yours) to filtered(pc.copy(family = null)) }
-    data.lists.firstOrNull { it.first == pc.list }?.let { chips += it.second to filtered(pc.copy(list = "")) }
     pc.with.forEach { chips += it to filtered(pc.copy(with = pc.with - it)) }
     pc.without.forEach { chips += stringResource(R.string.panel_not, it) to filtered(pc.copy(without = pc.without - it)) }
     pc.sizes.forEach { chips += stringResource(sizeName(it)) to to(picks.sized(it)) }

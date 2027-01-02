@@ -110,7 +110,7 @@ internal fun KrakenState(
 ) {
     Box(modifier, contentAlignment = Alignment.Center) {
         Column(
-            Modifier.fillMaxWidth().then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(10.dp),
+            Modifier.fillMaxWidth().then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(10.dp).padding(bottom = LocalBarRoom.current),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (isShort()) 2.dp else 6.dp),
         ) {
             KrakenMark(mood)
@@ -157,17 +157,15 @@ internal fun LibraryStateScreen(content: @Composable (Modifier) -> Unit) {
     val side = tabSide()
     Column(
         Modifier.fillMaxSize().background(p.night)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(if (hasBottomBar()) WindowInsetsSides.Horizontal + WindowInsetsSides.Top else WindowInsetsSides.Vertical + WindowInsetsSides.End)),
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
     ) {
         Row(
             Modifier.padding(start = barSide(), end = barSide(), top = 8.dp).fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.line, CircleShape)
                 .heightIn(min = 56.dp).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (hasBottomBar()) {
-                KrakenTile()
-                Spacer(Modifier.width(10.dp))
-            }
+            KrakenTile()
+            Spacer(Modifier.width(10.dp))
             Text(stringResource(R.string.library_tab), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 22.sp), color = p.text, maxLines = 1)
             DownloadKey()
         }

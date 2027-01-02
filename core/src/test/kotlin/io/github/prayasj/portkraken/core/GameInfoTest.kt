@@ -110,4 +110,15 @@ class GameInfoTest {
         assertEquals("RPG" to 2, PcFilter.genres(all).first())
         assertTrue(PcFilter.tags(all).none { it.first == "RPG" })
     }
+
+    @Test
+    fun aGameSteamDoesNotSellIsFoundOnGog() {
+        val body = """{"products":[{"id":"1207659101","title":"Legacy of Kain: Blood Omen 2"},{"id":"1837805079","title":"Blood Omen: Legacy of Kain","coverHorizontal":"https://images.example/wide.png"}]}"""
+        assertEquals("1837805079", StoreInfo.sameGogGame("Blood Omen Legacy Of Kain", body))
+        assertEquals(null, StoreInfo.sameGogGame("Blood Omen", body))
+        assertEquals("https://images.example/wide.png", StoreInfo.gogSearched(body)[1].image)
+        val page = StoreInfo.gog("""{"_embedded":{"product":{"title":"Blood Omen: Legacy of Kain"}},"_links":{"boxArtImage":{"href":"https://images.example/box.png"}}}""")
+        assertEquals("Blood Omen: Legacy of Kain", page.name)
+        assertEquals("https://images.example/box.png", page.cover)
+    }
 }

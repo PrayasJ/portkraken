@@ -107,7 +107,7 @@ import java.util.Date
 
 /** The wide art of a PC game; its cover when there is none, so that the top of its page is never bare. */
 internal fun heroArt(game: PcGame, info: GameInfo?): List<String> =
-    listOfNotNull(info?.hero?.ifEmpty { null }, info?.shots?.firstOrNull()) + coversOf(game, info)
+    listOfNotNull(game.banner.ifEmpty { null }, info?.hero?.ifEmpty { null }, info?.shots?.firstOrNull()) + coversOf(game, info)
 
 /**
  * Everything about a PC game: its art with the name on it, Install or Play beside favourite, its facts,
@@ -120,11 +120,14 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
     val app = remember(context) { context.applicationContext as PortKrakenApplication }
     val portrait = isPortrait()
     var about by remember(game.key) { mutableStateOf<String?>(null) }
-    LaunchedEffect(game.key, info?.steam) { if (info == null || info.steam == 0) app.gameInfos.first(game); if (info != null) about = app.gameInfos.description(game) }
+    LaunchedEffect(game.key, info?.steam, info?.gog) { if (info == null || info.steam == 0) app.gameInfos.first(game); if (info != null) about = app.gameInfos.description(game) }
     var trailer by remember { mutableStateOf<Trailer?>(null) }
     var picture by remember { mutableStateOf<Int?>(null) }
     BackHandler(onBack = onBack)
-    val art = remember(info, game.covers) { heroArt(game, info) }
+    val art = remember(info, game.covers, game.banner) { heroArt(game, info) }
+    // What the player wrote about a game of theirs stands in for what a store says.
+    val brought by app.ownGames.games.collectAsStateWithLifecycle()
+    val written = brought.takeIf { game.source == FileSource.OWN }?.firstOrNull { it.id == game.id }?.about.orEmpty()
     val scroll = rememberScrollState()
     // What the tabs' lines ask of the keys above them.
     val settings = remember(game.key) { mutableStateOf(false) }
@@ -132,11 +135,12 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
     val helping = remember(game.key) { mutableStateOf(false) }
     val choosingFiles = remember(game.key) { mutableStateOf(false) }
     CompositionLocalProvider(LocalLeaveGame provides onBack, LocalConfirmArt provides art) {
-        GameFrame("", onBack, top = scroll) {
+        val kind = listOfNotNull(storeName(game.source), info?.let(::pcSize)).joinToString(" · ")
+        GameFrame(game.title, onBack, top = scroll, sub = kind, cover = { PcCover(game, info, it) }) {
             val side = gameSide()
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).dpadScroll(scroll)) {
-                GameHero(game.title, null) { at -> if (art.isNotEmpty()) FallbackImage(art, at, waiting = RectangleShape) else Box(at.background(p.surface)) }
-                Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(start = side, end = side, bottom = 20.dp)) {
+                GameHero { at -> if (art.isNotEmpty()) FallbackImage(art, at, waiting = RectangleShape) else Box(at.background(p.surface)) }
+                Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(start = side, end = side, bottom = 20.dp + LocalBarRoom.current)) {
                     val installed by app.windowsGames.games.collectAsStateWithLifecycle()
                     val jobs by app.gameDownloads.items.collectAsStateWithLifecycle()
                     // The options that work on the game's files, once those are all here.
@@ -217,12 +221,12 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
                                 if (game.source != FileSource.STEAM && info != null) FindGame(game, info)
                                 StorePlayedCard(game)
                                 if (info == null) KrakenBusy(stringResource(R.string.one_moment))
-                                else if (info.about.isEmpty() && about != null && about!!.isEmpty()) Text(stringResource(R.string.pcg_nothing), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                                else if (written.isEmpty() && info.about.isEmpty() && about != null && about!!.isEmpty()) Text(stringResource(R.string.pcg_nothing), style = MaterialTheme.typography.bodyMedium, color = p.muted)
                             }
                         }
                         PageTab.MORE -> GameRows(moreLines)
                     }
-                    info?.about?.takeIf { it.isNotEmpty() }?.let { Description(it) }
+                    written.ifEmpty { info?.about.orEmpty() }.takeIf { it.isNotEmpty() }?.let { Description(it) }
 
                     opened?.let { option ->
                         ArtScreen(game.title, stringResource(option.title), { at -> FallbackImage(art, at) }, { opened = null }) {
@@ -304,13 +308,13 @@ private fun pcLines(game: PcGame, here: Boolean): Pair<List<ListLine>, List<List
     val own = app.ownGames.games.collectAsStateWithLifecycle().value.takeIf { game.source == FileSource.OWN }?.firstOrNull { it.id == game.id }
     // An own game still to be installed has only its installer.
     val whole = here && (own == null || own.installer.isEmpty())
-    var renaming by remember { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf(false) }
     var giving by remember { mutableStateOf(false) }
     var exporting by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var collecting by rememberSaveable { mutableStateOf(false) }
     if (collecting) CollectionsDialog(game.key) { collecting = false }
-    if (renaming) RenameOwnGameDialog(game) { renaming = false }
+    if (editing) EditOwnGameScreen(game) { editing = false }
     if (giving) NearGiveDialog(game) { giving = false }
     if (exporting) FrontendDialog(game) { exporting = false }
     if (deleting) ConfirmDialog(stringResource(R.string.gp_delete_title, game.title), stringResource(if (own != null) R.string.own_delete_sure else R.string.pc_delete_sure), stringResource(R.string.pc_delete),
@@ -321,7 +325,7 @@ private fun pcLines(game: PcGame, here: Boolean): Pair<List<ListLine>, List<List
         if (!whole || !pins) null else ListLine(MingIcons.Pin, stringResource(R.string.action_shortcut)) { scope.launch { pinShortcut(context, game, coversOf(game, infos[game.key])) } },
         if (!whole) null else ListLine(MingIcons.Plugin, stringResource(R.string.frontend_add)) { exporting = true },
         ListLine(MingIcons.FolderStar, stringResource(R.string.action_collections)) { collecting = true },
-        if (!whole || own == null) null else ListLine(MingIcons.Pencil, stringResource(R.string.own_rename)) { renaming = true },
+        if (!whole || own == null) null else ListLine(MingIcons.Pencil, stringResource(R.string.own_edit)) { editing = true },
         if (!whole) null else ListLine(MingIcons.Trash, stringResource(R.string.pc_delete)) { deleting = true },
     )
     return listOfNotNull(send) to more

@@ -400,6 +400,7 @@ private fun Library(
         stores = stores,
         family = entries.any { it.family },
         lists = collections.map { it.id to it.name },
+        listSizes = collections.associate { it.id to it.ports.size },
         genres = remember(entries, genreNames) {
             (PcFilter.genres(entries).map { it.first } + Genres.counts(catalogPorts).mapNotNull { genreNames[it.first] }).distinct()
         },
@@ -442,7 +443,6 @@ private fun Library(
         searching = searching,
         query = query,
         onSearch = { searching = true },
-        onSuggest = { suggesting = true },
         onSettings = onSettings,
         onDiagnostics = onDiagnostics,
         onOpen = {
@@ -459,6 +459,10 @@ private fun Library(
         focusTarget = focusTarget,
         secondShowing = secondShowing,
         goOn = if (plain) goOn else emptyList(),
+        goOnStamp = goOn.firstOrNull()?.let {
+            val key = if (it is ShelfGame.OfPort) it.item.port.id else (it as ShelfGame.OfPc).game.key
+            "$key@${played[key]}"
+        }.orEmpty(),
         recent = if (plain) recent else emptyList(),
         owned = if (plain) ownedGames else emptyList(),
         collections = if (plain) collected else emptyList(),

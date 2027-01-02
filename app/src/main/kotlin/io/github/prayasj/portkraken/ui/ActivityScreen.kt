@@ -353,7 +353,7 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
 
     Column(
         Modifier.fillMaxSize().background(p.night).windowInsetsPadding(
-            WindowInsets.safeDrawing.only(if (hasBottomBar()) WindowInsetsSides.Horizontal + WindowInsetsSides.Top else WindowInsetsSides.Vertical + WindowInsetsSides.End),
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
         ),
     ) {
         TitleBar(side, onBack.takeIf { !isConsole })
@@ -380,7 +380,7 @@ private fun TitleBar(side: androidx.compose.ui.unit.Dp, onBack: (() -> Unit)?) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (onBack != null) IconKey(MingIcons.ArrowBack, stringResource(R.string.back), onClick = onBack)
-        if (hasBottomBar()) KrakenTile()
+        KrakenTile()
         Text(stringResource(R.string.activity_tab), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 22.sp), color = p.text, maxLines = 1)
         val progress = now?.progress
         if (progress != null) Row(

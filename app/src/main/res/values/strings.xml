@@ -428,6 +428,12 @@
     <string name="library_pc_hint">Filters, free games, add your own</string>
     <string name="library_grid">Show as covers</string>
     <string name="library_rows">Show as rows</string>
+    <string name="free_get">Get</string>
+    <string name="order_ready">Ready to play</string>
+    <string name="order_yours">Yours</string>
+    <string name="order_popular">Popular</string>
+    <string name="order_rest">More to discover</string>
+    <string name="continue_dismiss">Hide until you play something else</string>
     <string name="continue_play">Play</string>
     <string name="continue_open">Open</string>
     <string name="update_card_all">Update all</string>

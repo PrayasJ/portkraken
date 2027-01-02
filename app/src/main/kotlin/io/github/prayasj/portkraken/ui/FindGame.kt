@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
 internal fun FindGame(game: PcGame, info: GameInfo) {
     var open by rememberSaveable(game.key) { mutableStateOf(false) }
     OutlinedButton(onClick = { open = true }, modifier = Modifier.focusRing()) {
-        Text(stringResource(if (info.steam == 0) R.string.find_game_unknown else R.string.find_game_wrong))
+        Text(stringResource(if (info.steam == 0 && info.gog.isEmpty()) R.string.find_game_unknown else R.string.find_game_wrong))
     }
     if (open) FindGameDialog(game) { open = false }
 }
@@ -67,7 +67,7 @@ private fun FindGameDialog(game: PcGame, onDismiss: () -> Unit) {
         }
     }
     fun search() = ask { found = app.gameInfos.search(text.trim()) }
-    fun choose(id: Int) = ask { app.gameInfos.choose(game, id); onDismiss() }
+    fun choose(one: StoreInfo.Found?) = ask { app.gameInfos.choose(game, one); onDismiss() }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.find_game_title)) },
@@ -82,13 +82,16 @@ private fun FindGameDialog(game: PcGame, onDismiss: () -> Unit) {
                 if (failed) Text(stringResource(R.string.find_game_failed), style = MaterialTheme.typography.bodyMedium)
                 if (found?.isEmpty() == true) Text(stringResource(R.string.find_game_none), style = MaterialTheme.typography.bodyMedium)
                 LazyColumn(Modifier.heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(found.orEmpty(), key = { it.id }) { one ->
+                    items(found.orEmpty(), key = { "${it.id}:${it.gog}" }) { one ->
                         Row(
-                            Modifier.fillMaxWidth().focusRing().clickable(role = Role.Button) { choose(one.id) }.padding(8.dp),
+                            Modifier.fillMaxWidth().focusRing().clickable(role = Role.Button) { choose(one) }.padding(8.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             FallbackImage(listOf(one.image), Modifier.width(96.dp).height(36.dp))
-                            Text(one.name, style = MaterialTheme.typography.titleMedium)
+                            Column {
+                                Text(one.name, style = MaterialTheme.typography.titleMedium)
+                                Text(if (one.gog.isEmpty()) "Steam" else "GOG", style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                 }
@@ -96,7 +99,7 @@ private fun FindGameDialog(game: PcGame, onDismiss: () -> Unit) {
         },
         confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) } },
         dismissButton = {
-            if (app.gameInfos.choice(game) != 0) TextButton(onClick = { choose(0) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.find_game_auto)) }
+            if (app.gameInfos.choseOne(game)) TextButton(onClick = { choose(null) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.find_game_auto)) }
         },
     )
 }

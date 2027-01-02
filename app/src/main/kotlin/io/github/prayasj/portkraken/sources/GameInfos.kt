@@ -87,7 +87,7 @@ class GameInfos(private val app: PortKrakenApplication) {
     @Synchronized
     private fun load() {
         if (loaded) return
-        runCatching { file.readText() }.getOrNull()?.let(SavedInfos::decode)?.let { tags = it.tags; _infos.value = it.infos; chosen.putAll(it.chosen) }
+        runCatching { file.readText() }.getOrNull()?.let(SavedInfos::decode)?.let { tags = it.tags; _infos.value = it.infos; chosen.putAll(it.chosen); chosenGog.putAll(it.chosenGog) }
         loaded = true
     }
 
@@ -95,26 +95,44 @@ class GameInfos(private val app: PortKrakenApplication) {
     private val tried: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val numbers = ConcurrentHashMap<String, Int>()
     private val chosen = ConcurrentHashMap<String, Int>()
+    private val chosenGog = ConcurrentHashMap<String, String>()
 
     /** The game on Steam the player said [game] is; 0 when they didn't. */
     fun choice(game: PcGame): Int = chosen[game.key] ?: 0
 
-    /** Steam's games for what the player typed. */
-    suspend fun search(text: String): List<StoreInfo.Found> = withContext(Dispatchers.IO) { StoreInfo.searched(get(address(text))) }
+    /** Whether the player said which game [game] is. */
+    fun choseOne(game: PcGame): Boolean = choice(game) != 0 || chosenGog.containsKey(game.key)
 
-    /** [game] is the Steam game [id]; 0 goes back to what PortKraken finds by itself. */
-    suspend fun choose(game: PcGame, id: Int) = withContext(Dispatchers.IO) {
+    /** Steam's and GOG's games for what the player typed; one store that doesn't answer leaves the other's. */
+    suspend fun search(text: String): List<StoreInfo.Found> = withContext(Dispatchers.IO) {
+        val steam = runCatching { StoreInfo.searched(get(address(text))) }
+        val gog = runCatching { StoreInfo.gogSearched(get(gogAddress(text))) }
+        if (steam.isFailure && gog.isFailure) throw steam.exceptionOrNull()!!
+        steam.getOrDefault(emptyList()).take(SHOWN) + gog.getOrDefault(emptyList()).take(SHOWN)
+    }
+
+    /** [game] is [one] of a store's search; null goes back to what PortKraken finds by itself. */
+    suspend fun choose(game: PcGame, one: StoreInfo.Found?) = withContext(Dispatchers.IO) {
         load()
         if (tags.isEmpty()) tags = StoreInfo.tagNames(get(TAGS))
         val old = _infos.value[game.key]
-        if (id != 0) chosen[game.key] = id else chosen.remove(game.key)
+        chosen.remove(game.key)
+        chosenGog.remove(game.key)
         numbers.remove(game.key)
-        val found = if (id != 0) steam(listOf(id))[id] ?: GameInfo(steam = id) else ask(game.source, listOf(game))[game.key] ?: GameInfo()
+        if (one != null) { if (one.gog.isEmpty()) chosen[game.key] = one.id else chosenGog[game.key] = one.gog }
+        val found = when {
+            one == null -> ask(game.source, listOf(game))[game.key] ?: GameInfo()
+            one.gog.isEmpty() -> steam(listOf(one.id))[one.id] ?: GameInfo(steam = one.id)
+            else -> gogGame(one.gog)
+        }
         if (game.source == FileSource.OWN) app.ownGames.named(game, found.name)
         // The size is that of the player's own copy.
         _infos.update { it + (game.key to found.copy(bytes = old?.bytes ?: 0, roughSize = old?.roughSize ?: false)) }
         save()
     }
+
+    /** What GOG says of [id], which it was found by; its size there isn't that of the player's copy. */
+    private suspend fun gogGame(id: String): GameInfo = (gog(id) ?: GameInfo()).copy(gog = id, bytes = 0)
 
     /**
      * The game on Steam that [game] is, 0 when none is found: what Wand's list and others go by. A game the player brought,
@@ -130,8 +148,10 @@ class GameInfos(private val app: PortKrakenApplication) {
             if (game.source == FileSource.OWN) {
                 if (tags.isEmpty()) tags = StoreInfo.tagNames(get(TAGS))
                 val found = own(game)
-                if (found.steam != 0) { _infos.update { it + (game.key to withSize(game.key, found)) }; save() }
-                found.steam
+                // Kept when nothing was found too: a page waits until it hears either way.
+                _infos.update { it + (game.key to withSize(game.key, found)) }
+                save()
+                found.steam.also { numbers[game.key] = it }
             } else {
                 find(listOf(game.title)).also { numbers[game.key] = it }
             }
@@ -159,10 +179,22 @@ class GameInfos(private val app: PortKrakenApplication) {
         return 0
     }
 
+    private suspend fun findGog(titles: List<String>): String {
+        for (title in titles) StoreInfo.sameGogGame(title, get(gogAddress(title)))?.let { return it }
+        return ""
+    }
+
     private suspend fun own(game: PcGame): GameInfo {
         val clues = clues(game)
-        val id = chosen[game.key] ?: clues.steam.takeIf { it != 0 } ?: find(clues.titles)
-        val found = if (id != 0) steam(listOf(id))[id] ?: GameInfo(steam = id) else GameInfo()
+        val picked = chosenGog[game.key]
+        val id = if (picked != null) 0 else chosen[game.key] ?: clues.steam.takeIf { it != 0 } ?: find(clues.titles)
+        // Not sold on Steam: the number GOG left in the folder, or its catalogue.
+        val gog = picked ?: if (id != 0) "" else clues.gog.ifEmpty { findGog(clues.titles) }
+        val found = when {
+            id != 0 -> steam(listOf(id))[id] ?: GameInfo(steam = id)
+            gog.isNotEmpty() -> gogGame(gog)
+            else -> GameInfo()
+        }
         if (found.name.isNotEmpty()) app.ownGames.named(game, found.name)
         return found
     }
@@ -226,6 +258,10 @@ class GameInfos(private val app: PortKrakenApplication) {
     private fun address(title: String) = SEARCH.toHttpUrl().newBuilder().addQueryParameter("term", title)
         .addQueryParameter("l", "english").addQueryParameter("cc", "US").build().toString()
 
+    private fun gogAddress(title: String) = GOG_SEARCH.toHttpUrl().newBuilder().addQueryParameter("query", "like:$title")
+        .addQueryParameter("limit", "$SHOWN").addQueryParameter("productType", "in:game,pack").addQueryParameter("order", "desc:score")
+        .addQueryParameter("countryCode", "US").addQueryParameter("locale", "en-US").build().toString()
+
     /** [i] with its size, if Steam already told it. */
     private fun withSize(key: String, i: GameInfo): GameInfo = if (i.bytes != 0L || i.steam == 0) i else
         told[i.steam]?.let { i.copy(bytes = it, roughSize = !key.startsWith(FileSource.STEAM.id + ":")) } ?: i
@@ -268,6 +304,7 @@ class GameInfos(private val app: PortKrakenApplication) {
     /** Looks [game] up anew the next time: it has another name now. */
     fun forget(game: PcGame) {
         _infos.update { it - game.key }
+        numbers.remove(game.key)
         scope.launch(quiet) { save() }
     }
 
@@ -275,7 +312,9 @@ class GameInfos(private val app: PortKrakenApplication) {
     suspend fun description(game: PcGame): String = withContext(Dispatchers.IO) {
         try {
             val id = _infos.value[game.key]?.steam ?: 0
+            val gog = _infos.value[game.key]?.gog.orEmpty()
             when {
+                gog.isNotEmpty() -> StoreInfo.gogDescription(get(GOG + gog + "?locale=en-US"))
                 game.source == FileSource.GOG -> StoreInfo.gogDescription(get(GOG + game.id + "?locale=en-US"))
                 id != 0 -> StoreInfo.steamDescription(get(items(listOf(id), "\"include_full_description\":true")))
                 game.source == FileSource.EPIC -> app.epic.about(game.id)
@@ -315,7 +354,7 @@ class GameInfos(private val app: PortKrakenApplication) {
     @Synchronized
     private fun save() {
         val temp = File(file.path + ".tmp")
-        runCatching { temp.writeText(SavedInfos(tags, _infos.value, SavedInfos.SIZES, HashMap(chosen)).encode()); temp.renameTo(file) }
+        runCatching { temp.writeText(SavedInfos(tags, _infos.value, SavedInfos.SIZES, HashMap(chosen), chosenGog = HashMap(chosenGog)).encode()); temp.renameTo(file) }
     }
 
     private companion object {
@@ -326,5 +365,8 @@ class GameInfos(private val app: PortKrakenApplication) {
         const val TAGS = "https://store.steampowered.com/tagdata/populartags/english"
         const val SEARCH = "https://store.steampowered.com/api/storesearch/"
         const val GOG = "https://api.gog.com/v2/games/"
+        const val GOG_SEARCH = "https://catalog.gog.com/v1/catalog"
+        /** How many of each store's answers are shown. */
+        const val SHOWN = 8
     }
 }

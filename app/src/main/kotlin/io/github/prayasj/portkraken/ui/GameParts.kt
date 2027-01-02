@@ -93,7 +93,12 @@ internal fun gameSide(): Dp = if (LocalConfiguration.current.screenWidthDp >= 70
  * gamepad reaches the bar.
  */
 @Composable
-internal fun GameFrame(title: String, onBack: () -> Unit, onLeave: () -> Unit = onBack, top: ScrollState? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun GameFrame(
+    title: String, onBack: () -> Unit, onLeave: () -> Unit = onBack, top: ScrollState? = null,
+    /** A line under the name, and the game's cover beside it, on a game's own page. */
+    sub: String? = null, cover: (@Composable (Modifier) -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val p = LocalPalette.current
     val pick = LocalPickTab.current
     // Screens opened from here (the accounts) keep the tabs' bar, and leaving by it closes the game.
@@ -106,7 +111,7 @@ internal fun GameFrame(title: String, onBack: () -> Unit, onLeave: () -> Unit = 
     val body: @Composable () -> Unit = {
         CompositionLocalProvider(LocalContentColor provides p.text, LocalPageNav provides nav) {
             Column(Modifier.fillMaxSize().background(p.night)) {
-                GameHeader(title, onBack, top) {
+                GameHeader(title, sub, cover, onBack, top) {
                     onLeave()
                     pick(PhoneTab.DOWNLOADS)
                 }
@@ -118,9 +123,9 @@ internal fun GameFrame(title: String, onBack: () -> Unit, onLeave: () -> Unit = 
     else PhoneFrame(isConsole, PhoneTab.GAMES, LocalBannerPorts.current, { onLeave(); pick(it) }, screen = Unit) { body() }
 }
 
-/** The way back, the screen's name and how far the download is, in a floating bar. */
+/** The way back, the game's cover and name, and how far the download is. */
 @Composable
-private fun GameHeader(title: String, onBack: () -> Unit, top: ScrollState?, onDownloads: () -> Unit) {
+private fun GameHeader(title: String, sub: String?, cover: (@Composable (Modifier) -> Unit)?, onBack: () -> Unit, top: ScrollState?, onDownloads: () -> Unit) {
     val p = LocalPalette.current
     val side = barSide()
     val scope = rememberCoroutineScope()
@@ -128,14 +133,22 @@ private fun GameHeader(title: String, onBack: () -> Unit, top: ScrollState?, onD
         Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .padding(start = side, end = side, top = 8.dp, bottom = 6.dp)
             .onFocusChanged { if (it.hasFocus && top != null) scope.launch { top.animateScrollTo(0) } }
-            .background(p.rail, CircleShape).border(1.dp, p.line, CircleShape).heightIn(min = 56.dp).padding(horizontal = 6.dp),
+            .heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Box(
-            Modifier.focusRing(CircleShape).size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onBack),
+            Modifier.focusRing(CircleShape).size(44.dp).background(p.panel, CircleShape).border(1.dp, p.line, CircleShape).clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onBack),
             contentAlignment = Alignment.Center,
         ) { Icon(MingIcons.ArrowBack, contentDescription = stringResource(R.string.back), tint = p.text, modifier = Modifier.size(22.dp)) }
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (cover != null) {
+            val small = RoundedCornerShape(8.dp)
+            Box(Modifier.size(34.dp, 51.dp).clip(small)) { CompositionLocalProvider(LocalCoverShape provides small) { cover(Modifier.fillMaxSize()) } }
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 22.sp), color = p.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         val progress = rememberDownloading()?.progress
         if (progress != null) {
             val label = stringResource(R.string.phase_downloading)
@@ -156,25 +169,17 @@ private fun GameHeader(title: String, onBack: () -> Unit, top: ScrollState?, onD
     }
 }
 
-/** The art across the top of a game's page, fading into it, with the name at its foot. */
+/** The wide art at the top of a game's page, as a card under its name. */
 @Composable
-internal fun GameHero(title: String, sub: String?, art: @Composable (Modifier) -> Unit) {
+internal fun GameHero(art: @Composable (Modifier) -> Unit) {
     val p = LocalPalette.current
-    val low = isShort()
-    val height = if (low) 140.dp else if (LocalConfiguration.current.screenWidthDp >= 700) 300.dp else 210.dp
-    Box(Modifier.fillMaxWidth().height(height).clipToBounds()) {
-        art(Modifier.matchParentSize())
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.35f to p.night.copy(alpha = 0f), 1f to p.night)))
-        Column(
-            Modifier.align(Alignment.BottomStart).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                .padding(horizontal = gameSide(), vertical = 8.dp),
-        ) {
-            Text(
-                title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = if (low) 20.sp else 26.sp, lineHeight = if (low) 24.sp else 30.sp),
-                color = p.text, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
-            if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+    val height = if (isShort()) 140.dp else if (LocalConfiguration.current.screenWidthDp >= 700) 300.dp else 220.dp
+    val shape = RoundedCornerShape(22.dp)
+    Box(
+        Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(horizontal = gameSide())
+            .height(height).clip(shape).background(p.panel),
+    ) {
+        CompositionLocalProvider(LocalCoverShape provides shape) { art(Modifier.matchParentSize()) }
     }
 }
 

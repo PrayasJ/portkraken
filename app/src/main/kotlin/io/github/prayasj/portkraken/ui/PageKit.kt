@@ -128,9 +128,9 @@ internal fun PageScreen(
     // A screen that keeps Downloads out of reach (a layout being changed) keeps the tabs out too.
     val nav = LocalPageNav.current?.takeIf { downloads }
     val bar: (@Composable () -> Unit)? = nav?.let { n ->
-        { PhoneBar(n.current, n.badge, !hasBottomBar()) { onClose(); n.pick(it) } }
+        { PhoneBar(n.current, n.badge) { onClose(); n.pick(it) } }
     }
-    Beside(bar) { taken -> Column(taken.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+    FloatingBar(bar) { Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(
             Modifier.padding(start = side, end = side, top = 8.dp, bottom = 6.dp).fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.line, CircleShape)
                 .heightIn(min = 56.dp).padding(horizontal = 6.dp),
@@ -150,22 +150,10 @@ internal fun PageScreen(
     } }
 }
 
-/** [content] with [bar] at its side, or floating over its foot when held upright; [content] gets what keeps it off the bar's insets. */
-@Composable
-private fun Beside(bar: (@Composable () -> Unit)?, content: @Composable (Modifier) -> Unit) {
-    // No tabs here, so no room to leave for any the screen underneath has.
-    if (bar == null) return FloatingBar(null) { content(Modifier) }
-    if (!hasBottomBar()) Row(Modifier.fillMaxSize()) {
-        bar()
-        val taken = Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
-        Box(Modifier.weight(1f).fillMaxHeight()) { content(taken) }
-    } else FloatingBar(bar) { content(Modifier) }
-}
-
 /** What is under the art: in the middle, not wider than reads well. */
 @Composable
 internal fun ColumnScope.PageBody(content: @Composable ColumnScope.() -> Unit) {
-    val side = if (hasBottomBar()) 14.dp else 22.dp
+    val side = if (isPortrait()) 14.dp else 22.dp
     Column(
         Modifier.align(Alignment.CenterHorizontally).widthIn(max = 760.dp + side * 2).fillMaxWidth().padding(horizontal = side),
         verticalArrangement = Arrangement.spacedBy(8.dp), content = content,

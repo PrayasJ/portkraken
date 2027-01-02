@@ -2,6 +2,7 @@ package io.github.prayasj.portkraken.sources
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
@@ -40,7 +41,7 @@ import kotlinx.coroutines.withContext
  * picked stays as it is.
  */
 class OwnLibrary(private val app: PortKrakenApplication) {
-    enum class Problem { NOTHING, SPACE, ARCHIVE, FAILED }
+    enum class Problem { NOTHING, HIDDEN, SPACE, ARCHIVE, FAILED }
 
     /** What is being copied in. [total] is 0 while it isn't known. */
     data class Adding(val title: String, val bytes: Long, val total: Long)
@@ -64,13 +65,60 @@ class OwnLibrary(private val app: PortKrakenApplication) {
 
     fun of(game: PcGame): OwnGame? = if (game.source == FileSource.OWN) _games.value.firstOrNull { it.id == game.id } else null
 
-    fun listed(): List<PcGame> = _games.value.map { PcGame(FileSource.OWN, it.id, it.title, emptyList()) }
+    fun listed(): List<PcGame> = _games.value.map { PcGame(FileSource.OWN, it.id, it.title, listOfNotNull(picture(it.cover)), banner = picture(it.banner).orEmpty()) }
+
+    private val art = File(app.filesDir, "own-art")
+
+    /** Where one of the player's pictures is, for the screen to load. */
+    fun picture(name: String): String? = name.takeIf(String::isNotEmpty)?.let { Uri.fromFile(File(art, it)).toString() }
+
+    /** Takes [from] as the cover of [game], or its [wide] header picture; false when it isn't a picture that can be read. */
+    suspend fun setPicture(game: PcGame, from: Uri, wide: Boolean): Boolean = withContext(Dispatchers.IO) {
+        // A new name each time, so that an old picture isn't shown from memory.
+        val name = "${game.id}-${if (wide) "wide" else "cover"}-${System.currentTimeMillis()}"
+        val to = File(art, name)
+        try {
+            art.mkdirs()
+            app.contentResolver.openInputStream(from)?.use { input ->
+                to.outputStream().use { out ->
+                    val buffer = ByteArray(1 shl 16)
+                    var size = 0L
+                    while (size <= PICTURE_MOST) { val n = input.read(buffer); if (n < 0) break; size += n; out.write(buffer, 0, n) }
+                }
+            }
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(to.path, bounds)
+            if (bounds.outWidth <= 0 || to.length() > PICTURE_MOST) { to.delete(); return@withContext false }
+        } catch (e: IOException) {
+            to.delete()
+            return@withContext false
+        } catch (e: SecurityException) {
+            to.delete()
+            return@withContext false
+        }
+        replacePicture(game, name, wide)
+        true
+    }
+
+    /** Back to the store's picture, if it has one. */
+    fun clearPicture(game: PcGame, wide: Boolean) = replacePicture(game, "", wide)
+
+    private fun replacePicture(game: PcGame, name: String, wide: Boolean) {
+        val old = of(game) ?: return
+        set(_games.value.map { if (it.id != game.id) it else if (wide) it.copy(banner = name) else it.copy(cover = name) })
+        val gone = if (wide) old.banner else old.cover
+        if (gone.isNotEmpty()) File(art, gone).delete()
+    }
+
+    fun describe(game: PcGame, text: String) = set(_games.value.map { if (it.id == game.id) it.copy(about = text.trim().take(ABOUT_MOST)) else it })
 
     fun addFolder(tree: Uri) = add { into ->
         val name = nameOf(DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree)))
         val ids = ArrayList<Triple<String, String, Long>>()
         val empty = ArrayList<String>()
         walk(tree, DocumentsContract.getTreeDocumentId(tree), "", ids, empty, 0)
+        // Android's Downloads shortcut can name a folder's subfolders and none of its files.
+        if (tree.authority == DOWNLOADS && ids.none { it.first.endsWith(".exe", ignoreCase = true) }) throw Stop(Problem.HIDDEN)
         // Old games save into a folder that came empty with them, and don't make it themselves.
         empty.forEach { safe(into, it)?.mkdirs() }
         copy(name, ids.sumOf { it.third }, ids.map { (path, id, _) -> path to DocumentsContract.buildDocumentUriUsingTree(tree, id) }, into)
@@ -229,7 +277,10 @@ class OwnLibrary(private val app: PortKrakenApplication) {
         set(_games.value.map { if (it.id == own.id) it.copy(title = now.title, brought = now.brought) else it })
     }
 
-    fun forget(id: String) = set(_games.value.filter { it.id != id })
+    fun forget(id: String) {
+        _games.value.firstOrNull { it.id == id }?.let { listOf(it.cover, it.banner).filter(String::isNotEmpty).forEach { name -> File(art, name).delete() } }
+        set(_games.value.filter { it.id != id })
+    }
 
     /** Not an installer after all, or the other way round. */
     fun isInstaller(game: PcGame, program: String) = set(_games.value.map { if (it.id == game.id) it.copy(installer = program) else it })
@@ -274,10 +325,17 @@ class OwnLibrary(private val app: PortKrakenApplication) {
 
     companion object {
         private const val DEEPEST = 24
+        private const val PICTURE_MOST = 20L shl 20
+        private const val ABOUT_MOST = 4000
         private const val SPARE = 200L shl 20
         private const val STEP = 4L shl 20
         /** What the system's file picker is asked for: a .exe has no type of its own there. */
         val TYPES = arrayOf("*/*")
+        private const val DOWNLOADS = "com.android.providers.downloads.documents"
+
+        /** Where the folder picker starts: Download on the phone's own storage, which shows every file in it. */
+        val START: Uri get() = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download")
+
         fun openTree(): Intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
     }
 }

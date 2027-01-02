@@ -5,6 +5,28 @@ import io.github.prayasj.portkraken.core.sources.FileSource
 import io.github.prayasj.portkraken.sources.GameDownloads
 import io.github.prayasj.portkraken.install.InstallPhase
 import android.view.KeyEvent as AndroidKeyEvent
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import io.github.prayasj.portkraken.core.library.LibraryOrder
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.key
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -150,8 +172,8 @@ import io.github.prayasj.portkraken.ui.theme.LocalPalette
 @Composable
 internal fun KrakenTile() {
     val p = LocalPalette.current
-    Box(Modifier.size(30.dp).background(p.accent, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
-        Kraken(24.dp, p.onAccent, p.accent)
+    Box(Modifier.size(38.dp).background(p.accent, RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
+        Kraken(31.dp, p.onAccent, p.accent)
     }
 }
 
@@ -163,6 +185,24 @@ internal fun KrakenBrand(modifier: Modifier = Modifier, logo: Dp = 48.dp, behind
         Kraken(logo, p.text, behind)
         Spacer(Modifier.width(logo / 5))
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge.copy(fontSize = (logo.value * 0.5f).sp), color = p.text, maxLines = 1)
+    }
+}
+
+/** The line over one of the library's own sections. */
+private data class SectionHead(val section: LibraryOrder.Section, val count: Int)
+
+@Composable
+private fun SectionTitle(head: SectionHead) {
+    val p = LocalPalette.current
+    val title = when (head.section) {
+        LibraryOrder.Section.READY -> R.string.order_ready
+        LibraryOrder.Section.YOURS -> R.string.order_yours
+        LibraryOrder.Section.POPULAR -> R.string.order_popular
+        LibraryOrder.Section.REST -> R.string.order_rest
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp).semantics(mergeDescendants = true) { heading() }, verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge.copy(fontSize = 17.sp, lineHeight = 22.sp), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("${head.count}", style = MaterialTheme.typography.bodySmall, color = p.muted)
     }
 }
 
@@ -181,15 +221,24 @@ private object Entrance {
 internal fun KrakenLibrary(ui: LibraryUi) {
     val p = LocalPalette.current
     val portrait = isPortrait()
-    val under = hasBottomBar()
     val wide = isWide()
     // What a press does is read when it happens, so a new selection redraws two covers and not all.
     val latest = rememberUpdatedState(ui)
     val gridState = rememberLazyGridState()
+    // Whether the gamepad is on the Continue pill, and which Continue was swiped away.
+    var onShelf by rememberSaveable { mutableStateOf<String?>(CONTINUE) }
     val context = LocalContext.current
     // Covers in a grid, or one game to a row; the choice is kept.
     val look = remember(context) { context.getSharedPreferences("library_look", android.content.Context.MODE_PRIVATE) }
     var rows by remember { mutableStateOf(look.getBoolean("rows", false)) }
+    var gone by remember { mutableStateOf(look.getString("continue_gone", "")) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    if (adding) AddOwnGameDialog { adding = false }
+    // What is said of a game being added stands at the top: go there when there is something to say.
+    val own = (context.applicationContext as PortKrakenApplication).ownGames
+    val copying by own.adding.collectAsStateWithLifecycle()
+    val trouble by own.problem.collectAsStateWithLifecycle()
+    LaunchedEffect(copying != null, trouble) { if (copying != null || trouble != null) gridState.animateScrollToItem(0) }
     val openPcScreen = LocalOpenPc.current
     // A PC game's page opens in a window over the library, which so keeps its place and the gamepad's.
     var openPc by rememberSaveable { mutableStateOf<String?>(null) }
@@ -199,7 +248,7 @@ internal fun KrakenLibrary(ui: LibraryUi) {
         }
     }
     // Ports and PC games in one list: by name when the ports are, after them otherwise.
-    val entries: List<Any> = remember(ui.items, ui.pc, ui.sort, ui.pcSort, ui.pcInfos) {
+    val plain: List<Any> = remember(ui.items, ui.pc, ui.sort, ui.pcSort, ui.pcInfos) {
         if (ui.pcSort == PcSort.SMALLEST || ui.pcSort == PcSort.BIGGEST) {
             // Sizes are known of both, so they take one order; what has none goes last.
             fun size(entry: Any) = if (entry is PortItem) entry.port.bytes else ui.pcInfos[(entry as PcGame).key]?.bytes ?: 0
@@ -219,37 +268,56 @@ internal fun KrakenLibrary(ui: LibraryUi) {
         }
     }
     val connected = connectedSources()
+    // With everything showing in its own order, the library has its own way: sections, by what
+    // matters to this player. A store, a collection, a search or a picked order is one plain list.
+    val picks = ui.panel.picks
+    val arranged = picks.none && ui.platform == null && !ui.searching && ui.sort == PortSort.DEFAULT && ui.pcSort == PcSort.NAME
+    val app = remember(context) { context.applicationContext as PortKrakenApplication }
+    val liked by app.prefs.favorites.collectAsStateWithLifecycle()
+    val entries: List<Any> = remember(arranged, plain, ui.statuses, ui.pcWhole, ui.owners, ui.goOn, ui.favorites, liked, connected) {
+        if (!arranged) return@remember plain
+        val played = ui.goOn.withIndex().associate { (at, it) -> (if (it is ShelfGame.OfPort) it.item.port.id else (it as ShelfGame.OfPc).game.key) to at }
+        val games = plain.map { entry ->
+            if (entry is PortItem) {
+                val port = entry.port
+                val status = ui.statuses[port.id]
+                val rating = port.recommendedFork?.rating ?: port.rating
+                LibraryOrder.Game<Any>(
+                    entry, port.name, installed = status != null && status != PortStatus.NotInstalled,
+                    owned = ownedIn(port.id, ui.owners, connected).isNotEmpty(), favorite = ui.isFavorite(entry), played = played[port.id],
+                    // A port no device of this kind can run is not held up as popular.
+                    popularity = if (!entry.compatible) 0.0 else LibraryOrder.popularity(port.downloads ?: 0, rating?.takeIf { it.shown }?.let { it.avg / 5 }),
+                )
+            } else {
+                val game = entry as PcGame
+                val info = ui.pcInfos[game.key]
+                LibraryOrder.Game<Any>(
+                    entry, game.title, installed = game.key in ui.pcWhole, owned = true, favorite = game.key in liked, played = played[game.key],
+                    popularity = LibraryOrder.popularity(info?.reviews?.toLong() ?: 0, info?.score?.let { it / 100.0 }),
+                )
+            }
+        }
+        LibraryOrder.sections(games).flatMap { (section, of) -> listOf<Any>(SectionHead(section, of.size)) + of }
+    }
     BoxWithConstraints(Modifier.fillMaxSize().background(p.night)) {
         val short = maxHeight < 600.dp
         val width = maxWidth
         Row(Modifier.fillMaxSize()) {
-            Column(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(if (under) WindowInsetsSides.Horizontal + WindowInsetsSides.Top else WindowInsetsSides.Vertical + WindowInsetsSides.End))) {
+            Column(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))) {
                 val side = tabSide()
-                val edge = barSide()
-                // The title in its own bar, with what is downloading at its end.
-                Row(
-                    Modifier.padding(start = edge, end = edge, top = 8.dp).fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.line, CircleShape)
-                        .heightIn(min = 56.dp).padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    if (under) KrakenTile()
-                    Text(stringResource(R.string.library_tab), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 22.sp), color = p.text, maxLines = 1)
-                    LibraryKeys(ui)
-                }
-                FiltersBar(ui, Modifier.fillMaxWidth().padding(horizontal = side, vertical = 10.dp))
+                LibraryHeader(ui, rows, { rows = it; look.edit().putBoolean("rows", it).apply() }, Modifier.fillMaxWidth().padding(horizontal = side).padding(top = 6.dp, bottom = 4.dp))
                 if (entries.isEmpty()) {
                     ui.emptyState(Modifier.weight(1f).fillMaxWidth())
                 } else {
                     val state = gridState
-                    val shelves = listOf(CONTINUE to ui.goOn).filter { it.second.isNotEmpty() }
+                    val shelves = listOf(CONTINUE to ui.goOn).filter { it.second.isNotEmpty() && ui.goOnStamp != gone }
                     // Until a store is connected, a line in the place of "Games you own" says what that gives.
                     val invite = ui.inviteAccounts && connectedSources().isEmpty() && !accountExpired()
                     // Over the grid, what is in it and its order; while searching, the keys above already say so.
-                    val headed = !ui.searching
+                    val headed = !ui.searching && !arranged
                     val updating = ui.updates > 0 || ui.updatingAll
-                    val over = (if (updating) 1 else 0) + shelves.size + (if (invite) 1 else 0) + 1 + if (headed) 1 else 0
+                    val over = (if (updating) 1 else 0) + (if (invite) 1 else 0) + 1 + if (headed) 1 else 0
                     // The gamepad comes back to the row it left: a shelf, or the grid under them.
-                    var onShelf by rememberSaveable { mutableStateOf<String?>(CONTINUE) }
                     val shelf = shelves.firstOrNull { it.first == onShelf } ?: shelves.firstOrNull().takeIf { onShelf != null }
                     val least = if (wide && !short) 136.dp else 112.dp
                     val gap = if (wide) 12.dp else 10.dp
@@ -258,10 +326,23 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                     FocusSelectedOnChange(ui, portrait) { state.scrollToItem(if (shelf != null || it < columns && shelves.isEmpty()) 0 else (ui.items.getOrNull(it)?.let { item -> entries.indexOf(item as Any) } ?: 0).coerceAtLeast(0) + over) }
                     val entering = remember { !Entrance.done }
                     LaunchedEffect(Unit) { Entrance.done = true }
+                    // Another store's games come in from the side its word is on.
+                    val store = ui.panel.picks.store
+                    val collection = ui.panel.lists.indexOfFirst { it.first == ui.panel.picks.pc.list }
+                    val place = if (collection >= 0) ui.panel.stores.size + collection else ui.panel.stores.indexOfFirst { it.id == store }
+                    val before = remember { intArrayOf(place, 1) }
+                    val arrive = remember(store, ui.panel.picks.pc.list) {
+                        val moved = place != before[0]
+                        if (moved) before[1] = if (place > before[0]) 1 else -1
+                        before[0] = place
+                        Animatable(if (moved) 0f else 1f)
+                    }
+                    LaunchedEffect(arrive) { arrive.animateTo(1f, tween(240, easing = FastOutSlowInEasing)) }
                     LazyVerticalGrid(
                         GridCells.Fixed(columns),
                         state = state,
-                        contentPadding = PaddingValues(start = side, end = side, top = 6.dp, bottom = 26.dp + LocalBarRoom.current),
+                        // The last row scrolls clear of the key for adding a game, as well as the tabs.
+                        contentPadding = PaddingValues(start = side, end = side, top = 6.dp, bottom = 26.dp + LocalBarRoom.current + PILL_ROOM),
                         horizontalArrangement = Arrangement.spacedBy(gap),
                         // Cards sit close under one another; covers add their own room below. Rows touch, so
                         // what stands over them brings its own room.
@@ -270,28 +351,31 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                     ) {
                         // Lists, adding a game, free games and suggesting a port.
                         val apart = Modifier.padding(bottom = if (rows) 8.dp else 0.dp)
-                        item(key = "pc", span = { GridItemSpan(maxLineSpan) }) { Column(apart) { ShortcutCards(ui.onSuggest) } }
-                        if (updating) item(key = "updates", span = { GridItemSpan(maxLineSpan) }) { Box(apart) { UpdateCard(ui) } }
-                        shelves.forEach { (id, ports) ->
-                            item(key = "shelf-$id", span = { GridItemSpan(maxLineSpan) }) { Box(apart) { ContinueCard(ui, ports.first(), focused = shelf?.first == id) { onShelf = id } } }
+                        item(key = "pc", span = { GridItemSpan(maxLineSpan) }) {
+                            Column(apart, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FreeStrip()
+                                // An own game's copy is followed on the PC games screen, and here.
+                                AddingOwnGame()
+                            }
                         }
+                        if (updating) item(key = "updates", span = { GridItemSpan(maxLineSpan) }) { Box(apart) { UpdateCard(ui) } }
                         if (invite) item(key = "accounts", span = { GridItemSpan(maxLineSpan) }) { Box(apart) { AccountsInvite(ui.onHideAccounts) } }
                         if (headed) item(key = "ports", span = { GridItemSpan(maxLineSpan) }) {
-                            Row(apart.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(ui.platform?.let { platformName(it) } ?: stringResource(if (ui.filter == Filter.ALL) R.string.shelf_games else ui.filter.label),
-                                    Modifier.weight(1f), style = MaterialTheme.typography.titleLarge.copy(fontSize = 15.sp, lineHeight = 20.sp), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${entries.size}", Modifier.padding(end = 10.dp), style = MaterialTheme.typography.bodySmall, color = p.muted)
-                                ViewSwitch(rows) { rows = it; look.edit().putBoolean("rows", it).apply() }
-                            }
+                            val shown = ui.panel.lists.getOrNull(collection)?.second ?: ui.platform?.let { platformName(it) } ?: stringResource(if (ui.filter == Filter.ALL) R.string.shelf_games else ui.filter.label)
+                            Text("$shown · ${entries.size}", apart.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         itemsIndexed(
                             entries,
-                            key = { _, it -> if (it is PortItem) it.port.id else (it as PcGame).key },
-                            span = { _, _ -> GridItemSpan(if (rows) maxLineSpan else 1) },
+                            key = { _, it -> when (it) { is SectionHead -> "head-${it.section}"; is PortItem -> it.port.id; else -> (it as PcGame).key } },
+                            span = { _, it -> GridItemSpan(if (rows || it is SectionHead) maxLineSpan else 1) },
                         ) { index, entry ->
-                            val here = Modifier.onFocusChanged { if (it.hasFocus) onShelf = null }.padding(bottom = if (rows) 0.dp else 6.dp)
+                            val here = Modifier.graphicsLayer {
+                                alpha = arrive.value
+                                translationX = (1f - arrive.value) * before[1] * 16.dp.toPx()
+                            }.onFocusChanged { if (it.hasFocus) onShelf = null }.padding(bottom = if (rows) 0.dp else 6.dp)
                             val stores = if (entry is PortItem) ownedIn(entry.port.id, ui.owners, connected) else emptyList()
                             when {
+                                entry is SectionHead -> SectionTitle(entry)
                                 entry is PortItem && rows -> GameRow(
                                     entry.port.title, true, stores, ui.statuses[entry.port.id].let { it != null && it != PortStatus.NotInstalled },
                                     { portProgress(entry.port.id) },
@@ -309,21 +393,28 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                 }
             }
         }
-    }
-}
-
-/** Covers or rows: both keys show, the one in use filled. */
-@Composable
-private fun ViewSwitch(rows: Boolean, pick: (Boolean) -> Unit) {
-    val p = LocalPalette.current
-    Row(Modifier.background(p.surface, CircleShape).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        listOf(false to (MingIcons.Grid to R.string.library_grid), true to (MingIcons.Rows to R.string.library_rows)).forEach { (value, mark) ->
-            val on = rows == value
-            Box(
-                Modifier.focusRing(CircleShape).size(38.dp, 32.dp).clip(CircleShape).background(if (on) p.accent else Color.Transparent)
-                    .semantics { selected = on }.clickable(role = Role.Tab) { pick(value) },
-                contentAlignment = Alignment.Center,
-            ) { Icon(mark.first, contentDescription = stringResource(mark.second), tint = if (on) p.onAccent else p.muted, modifier = Modifier.size(18.dp)) }
+        // Over the foot: what was played last, and the key for adding a game. Held upright they share a
+        // line above the tabs; on its side they take the two corners beside them.
+        val last = ui.goOn.firstOrNull()?.takeIf { ui.goOnStamp != gone }
+        val pill: @Composable (Modifier) -> Unit = { place ->
+            if (last != null) key(ui.goOnStamp) {
+                SwipeAway(place, onGone = { gone = ui.goOnStamp; look.edit().putString("continue_gone", ui.goOnStamp).apply() }) {
+                    ContinueCard(ui, last, focused = onShelf == CONTINUE) { onShelf = CONTINUE }
+                }
+            }
+        }
+        if (!ui.searching) {
+            if (portrait) Row(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = LocalBarRoom.current),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            ) {
+                pill(Modifier.weight(1f))
+                AddKey { adding = true }
+            } else {
+                val corner = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(horizontal = 12.dp).padding(bottom = 6.dp)
+                pill(Modifier.align(Alignment.BottomStart).then(corner).width(236.dp))
+                Box(Modifier.align(Alignment.BottomEnd).then(corner)) { AddKey { adding = true } }
+            }
         }
     }
 }
@@ -406,16 +497,6 @@ private fun GameRow(
                 tint = if (installed) p.onInstalled else p.muted, modifier = Modifier.size(16.dp),
             )
         }
-    }
-}
-
-/** Search and settings, as square keys. */
-@Composable
-private fun LibraryKeys(ui: LibraryUi) {
-    val p = LocalPalette.current
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (ui.offline) Tag(stringResource(R.string.offline_badge), color = p.alert, textColor = p.onAlert)
-        DownloadKey()
     }
 }
 
@@ -604,7 +685,69 @@ private fun Shelf(ui: LibraryUi, id: String, games: List<ShelfGame>, focused: Bo
     }
 }
 
-/** The game last played, as one card: its art, its name and the key that goes on with it. */
+private val PILL_ROOM = 78.dp
+
+/** The round key that adds a game of the player's own. */
+@Composable
+private fun AddKey(onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Box(
+        Modifier.focusRing(CircleShape).size(60.dp).shadow(16.dp, CircleShape, ambientColor = p.accent, spotColor = p.accent).clip(CircleShape).background(p.sweep())
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(MingIcons.Add, contentDescription = stringResource(R.string.own_add), tint = Color.White, modifier = Modifier.size(28.dp)) }
+}
+
+/** [content] that follows a sideways swipe and, let go far enough or flung, leaves. */
+@Composable
+private fun SwipeAway(modifier: Modifier, onGone: () -> Unit, content: @Composable () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val at = remember { Animatable(0f) }
+    var width by remember { mutableIntStateOf(1) }
+    val dismiss = stringResource(R.string.continue_dismiss)
+    Box(
+        modifier.onSizeChanged { width = it.width }
+            .graphicsLayer {
+                translationX = at.value
+                alpha = 1f - (kotlin.math.abs(at.value) / width).coerceIn(0f, 1f)
+            }
+            .draggable(
+                rememberDraggableState { scope.launch { at.snapTo(at.value + it) } }, Orientation.Horizontal,
+                onDragStopped = { speed ->
+                    val far = kotlin.math.abs(at.value) > width / 3f || kotlin.math.abs(speed) > 1500f
+                    if (far) {
+                        at.animateTo(width * 1.2f * if (at.value + speed * 0.1f < 0) -1 else 1, tween(180))
+                        onGone()
+                    } else at.animateTo(0f, spring())
+                },
+            )
+            // Without a finger to swipe with, a screen reader offers the same.
+            .semantics { customActions = listOf(CustomAccessibilityAction(dismiss) { onGone(); true }) },
+    ) { content() }
+}
+
+/** A name on one line; one too long for its place goes to its end and back, resting at both. */
+@Composable
+private fun SwayingName(name: String) {
+    val p = LocalPalette.current
+    val scroll = rememberScrollState()
+    val end = scroll.maxValue
+    LaunchedEffect(name, end) {
+        // With animations off it stays at its start.
+        if (end == 0 || end == Int.MAX_VALUE || !animationsOn()) return@LaunchedEffect
+        // The same pace however long the name is.
+        val way = tween<Float>(end * 14, easing = LinearEasing)
+        while (true) {
+            delay(1600)
+            scroll.animateScrollTo(end, way)
+            delay(1600)
+            scroll.animateScrollTo(0, way)
+        }
+    }
+    Text(name, Modifier.horizontalScroll(scroll, enabled = false), style = MaterialTheme.typography.titleMedium, color = p.text, maxLines = 1, softWrap = false)
+}
+
+/** The game last played, as one pill: its art, its name and the key that goes on with it. */
 @Composable
 private fun ContinueCard(ui: LibraryUi, shelved: ShelfGame, focused: Boolean, onFocused: () -> Unit) {
     val p = LocalPalette.current
@@ -617,27 +760,58 @@ private fun ContinueCard(ui: LibraryUi, shelved: ShelfGame, focused: Boolean, on
     val plays = fork != null || pc?.installed == true
     val interaction = remember { MutableInteractionSource() }
     val ringed by interaction.collectIsFocusedAsState()
-    Row(
-        Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) onFocused() }.consoleRing(ringed, p.corner).background(Brush.horizontalGradient(listOf(p.secondary, p.surface)), CoverShape)
-            .clickable(interaction, null, role = Role.Button, onClick = open).padding(start = 8.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    // The game's wide art fills the pill; its cover where it has none.
+    val info = pc?.let { it.info ?: ui.pcInfos[it.game.key] }
+    val art = if (item != null) item.port.art?.backdrops.orEmpty() + item.port.art?.covers.orEmpty() else heroArt(pc!!.game, info)
+    // What is not looked up yet is asked for now, not when its tile comes into view.
+    val context = LocalContext.current
+    if (pc != null) LaunchedEffect(pc.game.key, info == null) { if (info == null) (context.applicationContext as PortKrakenApplication).gameInfos.first(pc.game) }
+    val shape = RoundedCornerShape(24.dp)
+    Box(
+        Modifier.fillMaxWidth().height(70.dp).onFocusChanged { if (it.hasFocus) onFocused() }.consoleRing(ringed, 24.dp).shadow(16.dp, shape).clip(shape)
+            .background(p.rail).border(1.dp, Color.White.copy(alpha = 0.14f), shape).clickable(interaction, null, role = Role.Button, onClick = open),
     ) {
-        val art = if (item != null) item.port.art?.backdrops.orEmpty() + item.port.art?.covers.orEmpty() else heroArt(pc!!.game, pc.info)
-        // A game with no art is known by its first letter.
-        Box(Modifier.size(84.dp, 48.dp).clip(RoundedCornerShape(8.dp)).background(p.surface), contentAlignment = Alignment.Center) {
-            if (art.isEmpty()) Text(name.take(1), style = MaterialTheme.typography.titleLarge, color = p.muted)
-            else FallbackImage(art, Modifier.matchParentSize())
+        if (art.isNotEmpty()) FallbackImage(art, Modifier.matchParentSize())
+        // Dark under the words, clear under the key.
+        Box(Modifier.matchParentSize().background(Brush.horizontalGradient(0.3f to p.night.copy(alpha = 0.84f), 1f to p.night.copy(alpha = 0.15f))))
+        Row(Modifier.fillMaxSize().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.continue_short), style = MaterialTheme.typography.labelMedium, color = p.accentText)
+                SwayingName(name)
+            }
+            val say = stringResource(if (plays) R.string.continue_play else R.string.continue_open)
+            Box(
+                (if (focused) Modifier.focusRequester(ui.focusTarget) else Modifier).focusRing(CircleShape).size(70.dp).clip(CircleShape)
+                    .clickable(role = Role.Button) { if (fork != null) manager.play(item!!.port, fork) else if (pc?.installed == true) DeepLinks.startPc(pc.game.key) else open() }
+                    .semantics { contentDescription = say },
+                contentAlignment = Alignment.Center,
+            ) { TentaclePlay(Modifier.size(62.dp)) }
         }
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.continue_short), style = MaterialTheme.typography.labelMedium, color = p.accentText)
-            Text(name, style = MaterialTheme.typography.titleMedium, color = p.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** A tentacle curled round the play triangle, waving it; still when animations are off. */
+@Composable
+private fun TentaclePlay(modifier: Modifier) {
+    val p = LocalPalette.current
+    val arm = remember { PathParser().parsePathString("M60 62C40 66 14 60 12 44C10 30 22 30 32 34C42 38 48 34 44 28").toPath() }
+    val triangle = remember { PathParser().parsePathString("M20 8L50 25L20 42Z").toPath() }
+    val moving = remember { animationsOn() }
+    val turn = if (moving) rememberInfiniteTransition(label = "tentacle").animateFloat(
+        0f, 9f, infiniteRepeatable(tween(1200, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "wave",
+    ) else null
+    Canvas(modifier) {
+        val unit = size.width / 64f
+        scale(unit, unit, Offset.Zero) {
+            // Waved from where it grows, the corner at the foot. Read here, so only the drawing is redone.
+            rotate(turn?.value ?: 0f, Offset(64f, 64f)) {
+                drawPath(triangle, Color.White)
+                drawPath(triangle, Color.White, style = Stroke(5f, join = StrokeJoin.Round))
+                drawPath(arm, Brush.linearGradient(listOf(p.sweepFrom, p.sweepTo), Offset.Zero, Offset(64f, 64f)), style = Stroke(7f, cap = StrokeCap.Round))
+                // Its suckers.
+                listOf(Offset(50f, 62f), Offset(38f, 62.5f), Offset(26f, 59f), Offset(17f, 52f), Offset(13f, 43f)).forEach { drawCircle(Color.White.copy(alpha = 0.85f), 1.6f, it) }
+            }
         }
-        Box(
-            (if (focused) Modifier.focusRequester(ui.focusTarget) else Modifier).focusRing(CircleShape).size(46.dp)
-                .shadow(14.dp, CircleShape, ambientColor = p.accent, spotColor = p.accent).clip(CircleShape).background(p.accent)
-                .clickable(role = Role.Button) { if (fork != null) manager.play(item!!.port, fork) else if (pc?.installed == true) DeepLinks.startPc(pc.game.key) else open() },
-            contentAlignment = Alignment.Center,
-        ) { Icon(if (plays) MingIcons.Play else MingIcons.Forward, contentDescription = stringResource(if (plays) R.string.continue_play else R.string.continue_open), tint = p.onAccent) }
     }
 }
 
@@ -906,7 +1080,7 @@ internal fun ArtScreen(game: String, name: String, art: @Composable (Modifier) -
                 }
                 Column(
                     Modifier.widthIn(max = 900.dp).fillMaxWidth().align(Alignment.CenterHorizontally).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                        .padding(start = side, end = side, top = 6.dp, bottom = 20.dp),
+                        .padding(start = side, end = side, top = 6.dp, bottom = 20.dp + LocalBarRoom.current),
                     verticalArrangement = Arrangement.spacedBy(14.dp), content = content,
                 )
             }
@@ -1003,11 +1177,13 @@ internal fun KrakenPortPage(item: PortItem, favorite: Boolean, onBack: () -> Uni
             }
             Box(Modifier.size(1.dp).focusRequester(keysHere).focusTarget())
             Box(Modifier.fillMaxSize().onFocusChanged { focused = it.hasFocus }) {
-                GameFrame("", onBack, top = scroll) {
+                val kind = if (port.title != port.name) stringResource(R.string.port_named, port.name)
+                else typeName(if (port.isPortBuilder || port.isUtility) port.type else fork.type ?: port.type)
+                GameFrame(port.title, onBack, top = scroll, sub = kind, cover = { PortCover(port, it) }) {
                     val side = gameSide()
                     Column(Modifier.weight(1f).fillMaxWidth().then(settle).verticalScroll(scroll).dpadScroll(scroll)) {
-                        GameHero(port.title, if (port.title != port.name) stringResource(R.string.port_named, port.name) else null) { GameArt(port, it) }
-                        Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(start = side, end = side, bottom = 20.dp)) {
+                        GameHero { GameArt(port, it) }
+                        Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(start = side, end = side, bottom = 20.dp + LocalBarRoom.current)) {
                             Versions(port)
                             item.issues.forEach { issue ->
                                 Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1132,18 +1308,20 @@ internal fun DoneMark(size: Dp = 40.dp) {
 
 internal enum class PhoneTab { GAMES, DOWNLOADS, SETTINGS }
 
-/** The bar at the bottom of a phone: a floating pill whose switch slides to the tab in use. */
+/**
+ * The tabs, as a floating pill at the foot. Held upright it spans the screen and its switch slides to
+ * the tab in use; on its side it is a small pill in the middle, where only the tab in use is named.
+ */
 @Composable
-internal fun PhoneBar(current: PhoneTab, badge: Int, upright: Boolean = false, onPick: (PhoneTab) -> Unit) {
+internal fun PhoneBar(current: PhoneTab, badge: Int, onPick: (PhoneTab) -> Unit) {
     val p = LocalPalette.current
+    val small = !isPortrait()
     val at by animateFloatAsState(current.ordinal.toFloat(), tween(380, easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)), label = "bar")
-    val pill = Modifier.background(p.rail, CircleShape).border(1.dp, p.line, CircleShape).padding(5.dp).drawBehind {
-        val n = PhoneTab.entries.size
-        val round = CornerRadius(minOf(size.width, size.height) / 2)
-        val tab = if (upright) Size(size.width, size.height / n) else Size(size.width / n, size.height)
-        val from = if (upright) Offset(0f, tab.height * at)
-        else Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - tab.width * (at + 1) else tab.width * at, 0f)
-        // The glow around the tab in use: faint rings, each a little further out.
+    val pill = Modifier.background(p.rail, CircleShape).border(1.dp, p.line, CircleShape).padding(5.dp)
+
+    // The switch and the glow around it: faint rings, each a little further out.
+    fun DrawScope.lamp(from: Offset, tab: Size) {
+        val round = CornerRadius(minOf(tab.width, tab.height) / 2)
         for (ring in 1..5) {
             val out = (ring * 2).dp.toPx()
             drawRoundRect(p.accent.copy(alpha = 0.085f), from - Offset(out, out), Size(tab.width + out * 2, tab.height + out * 2), CornerRadius(round.x + out))
@@ -1160,12 +1338,16 @@ internal fun PhoneBar(current: PhoneTab, badge: Int, upright: Boolean = false, o
             PhoneTab.SETTINGS -> (if (picked) MingIcons.GearFilled else MingIcons.Gear) to R.string.settings_title
         }
         val tint = if (picked) p.onAccent else p.muted
-        Box(modifier) {
+        val name = stringResource(label)
+        Box(modifier.semantics { contentDescription = name }) {
             Box(Modifier.matchParentSize().focusRing().clip(CircleShape).clickable(remember { MutableInteractionSource() }, null, role = Role.Tab) { onPick(tab) })
-            val mark: @Composable () -> Unit = { Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp)) }
-            val word: @Composable () -> Unit = { Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1) }
-            if (upright) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) { mark(); word() }
-            else Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { mark(); word() }
+            Row(
+                Modifier.align(Alignment.Center).padding(horizontal = if (small) 14.dp else 0.dp).animateContentSize(tween(300)),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+                if (!small || picked) Text(name, style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1)
+            }
             if (badge > 0 && tab == PhoneTab.DOWNLOADS) {
                 Text("$badge", style = MaterialTheme.typography.labelSmall, color = p.onAccent,
                     modifier = Modifier.align(Alignment.TopEnd).background(p.accentText, CircleShape).padding(horizontal = 5.dp))
@@ -1173,11 +1355,21 @@ internal fun PhoneBar(current: PhoneTab, badge: Int, upright: Boolean = false, o
         }
     }
 
-    if (upright) Box(Modifier.fillMaxHeight().background(p.night).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)).padding(start = 8.dp, end = if (isWide()) 8.dp else 0.dp), contentAlignment = Alignment.Center) {
-        Column(Modifier.width(68.dp).then(pill)) { PhoneTab.entries.forEach { Tab(it, Modifier.fillMaxWidth().height(66.dp)) } }
-    } else Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp)) {
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = if (small) 6.dp else 10.dp), contentAlignment = Alignment.Center) {
+        if (small) Row(pill, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            PhoneTab.entries.forEach { tab ->
+                // Each tab lights by itself here, as their widths differ.
+                val lit by animateFloatAsState(if (tab == current) 1f else 0f, tween(250), label = "tab light")
+                Tab(tab, Modifier.height(44.dp).widthIn(min = 44.dp).drawBehind { if (lit > 0.5f) lamp(Offset.Zero, size) })
+            }
+        }
         // No wider than a hand needs, so that on a tablet it floats in the middle.
-        Row(Modifier.align(Alignment.Center).widthIn(max = 440.dp).fillMaxWidth().then(pill)) { PhoneTab.entries.forEach { Tab(it, Modifier.weight(1f).height(48.dp)) } }
+        else Row(
+            Modifier.widthIn(max = 440.dp).fillMaxWidth().then(pill).drawBehind {
+                val tab = Size(size.width / PhoneTab.entries.size, size.height)
+                lamp(Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - tab.width * (at + 1) else tab.width * at, 0f), tab)
+            },
+        ) { PhoneTab.entries.forEach { Tab(it, Modifier.weight(1f).height(48.dp)) } }
     }
 }
 

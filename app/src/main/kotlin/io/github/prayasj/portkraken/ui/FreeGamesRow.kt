@@ -3,6 +3,17 @@ package io.github.prayasj.portkraken.ui
 import android.content.Intent
 import android.net.Uri
 import android.text.format.DateUtils
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -91,6 +102,53 @@ internal fun FreeGamesRow(all: List<FreeGame>) {
                         TextButton(onClick = { app.freeGames.hide(one) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.free_hide), maxLines = 1) }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * What is given away now and not yet the player's, as small cards to swipe through on the library
+ * page. A press on a card opens the whole list, where one can also be put away.
+ */
+@Composable
+internal fun FreeStrip(modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    val context = LocalContext.current
+    val app = context.applicationContext as PortKrakenApplication
+    val all = rememberFreeGames().filter { !it.owned }
+    var list by rememberSaveable { mutableStateOf(false) }
+    if (list) FreeGamesScreen { list = false }
+    if (all.isEmpty()) return
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        // One game takes the line; with more, the next one shows that there is more.
+        val wide = if (all.size == 1) maxWidth else minOf(maxWidth * 0.82f, 320.dp)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            all.forEach { (one, _) ->
+                val store = if (one.store == Giveaways.EPIC) FileSource.EPIC else FileSource.GOG
+                val until = DateUtils.formatDateTime(context, one.until, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)
+                val shape = RoundedCornerShape(18.dp)
+                Row(
+                    Modifier.width(wide).focusRing(shape).background(p.surface, shape).border(1.dp, p.line, shape).clip(shape)
+                        .clickable(role = Role.Button) { list = true }.padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(Modifier.size(42.dp, 56.dp).clip(RoundedCornerShape(10.dp)).background(p.raised)) {
+                        if (one.cover.isNotEmpty()) FallbackImage(listOf(one.cover), Modifier.matchParentSize(), contentDescription = null)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(one.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.free_until, storeName(store), until), style = MaterialTheme.typography.labelSmall, color = p.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    Box(
+                        Modifier.focusRing(CircleShape).clip(CircleShape).background(p.sweep())
+                            .clickable(role = Role.Button) {
+                                app.freeGames.opened(one)
+                                context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(one.claim)))
+                            }.heightIn(min = 44.dp).widthIn(min = 60.dp).padding(horizontal = 14.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(stringResource(R.string.free_get), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 1) }
                 }
             }
         }

@@ -53,10 +53,6 @@ internal fun ProvidePortrait(content: @Composable () -> Unit) {
 @Composable
 internal fun isWide(): Boolean = LocalWide.current ?: (LocalConfiguration.current.screenWidthDp >= WIDE.value)
 
-/** Whether the tabs float under the screen: held upright, whatever the width. Otherwise they stand at its side. */
-@Composable
-internal fun hasBottomBar(): Boolean = isPortrait()
-
 /** The room left and right of a tab's page. */
 @Composable
 internal fun tabSide(): Dp = if (isWide()) 22.dp else if (isPortrait()) 12.dp else 26.dp

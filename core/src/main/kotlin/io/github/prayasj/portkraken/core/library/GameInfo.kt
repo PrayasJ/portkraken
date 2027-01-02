@@ -39,6 +39,10 @@ data class GameInfo(
     val bytes: Long = 0,
     /** [bytes] is that of the same game in another store. */
     val roughSize: Boolean = false,
+    /** The game on GOG, when that is where it was found; "" otherwise. */
+    val gog: String = "",
+    /** Its cover, where the store names one that can't be told from the id. */
+    val cover: String = "",
 )
 
 /** What is kept on the device: the names of Steam's tags and each game's information, by its key. */
@@ -50,6 +54,8 @@ data class SavedInfos(
     val sizesRead: Int = 0,
     /** The Steam game the player said one of theirs is, by its key. */
     val chosen: Map<String, Int> = emptyMap(),
+    /** The same for a GOG game, for those Steam doesn't sell. */
+    val chosenGog: Map<String, String> = emptyMap(),
 ) {
     fun encode(): String = json.encodeToString(serializer(), this)
 
@@ -144,12 +150,22 @@ object StoreInfo {
     fun steamDescription(body: String): String =
         plain(json.parseToJsonElement(body).o?.obj("response")?.arr("store_items")?.firstOrNull()?.o?.str("full_description_bbcode").orEmpty())
 
-    /** One of the answers of Steam's search. */
-    data class Found(val id: Int, val name: String, val image: String)
+    /** One of the answers of a store's search: Steam's by [id], GOG's by [gog]. */
+    data class Found(val id: Int, val name: String, val image: String, val gog: String = "")
 
     /** The games among the answers of Steam's search, in its order. */
     fun searched(body: String): List<Found> = json.parseToJsonElement(body).o?.arr("items").orEmpty().mapNotNull { it.o }
         .filter { it.str("type") == "app" }.mapNotNull { Found(it.int("id") ?: return@mapNotNull null, it.str("name") ?: return@mapNotNull null, it.str("tiny_image").orEmpty()) }
+
+    /** The games among the answers of GOG's catalogue search, in its order. */
+    fun gogSearched(body: String): List<Found> = json.parseToJsonElement(body).o?.arr("products").orEmpty().mapNotNull { it.o }
+        .mapNotNull { Found(0, it.str("title") ?: return@mapNotNull null, it.str("coverHorizontal").orEmpty(), it.str("id") ?: return@mapNotNull null) }
+
+    /** The id of the game called [title] among them; null when none is. */
+    fun sameGogGame(title: String, body: String): String? {
+        val wanted = GameNativeLayout.normalize(title).ifEmpty { return null }
+        return gogSearched(body).firstOrNull { GameNativeLayout.normalize(it.name) == wanted }?.gog
+    }
 
     /** `api.gog.com/v2/games/<id>`. */
     fun gog(body: String): GameInfo {
@@ -164,6 +180,8 @@ object StoreInfo {
             return self.str("href")?.replace("{formatter}", size)
         }
         return GameInfo(
+            name = e.obj("product")?.str("title").orEmpty(),
+            cover = o.obj("_links")?.obj("boxArtImage")?.str("href")?.takeIf { it.startsWith("https://") }.orEmpty(),
             about = "", genres = genresOf(named), tags = named,
             modes = features.mapNotNull(GOG_MODES::get).distinct(),
             controller = if ("controller_support" in features) 2 else 0,

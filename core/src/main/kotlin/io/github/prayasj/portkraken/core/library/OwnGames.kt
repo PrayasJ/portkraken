@@ -19,6 +19,10 @@ data class OwnGame(
     val added: Long = 0,
     /** What it was called when brought, while it has the name of the game it was found to be. */
     val brought: String = "",
+    /** The player's own pictures for it, as file names, and what they wrote about it; "" for what the stores say. */
+    val cover: String = "",
+    val banner: String = "",
+    val about: String = "",
 )
 
 /** What a folder, an archive or a program the player brings is, and where its installer put the game. */

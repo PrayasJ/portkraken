@@ -22,6 +22,8 @@ import java.io.File
 data class PcGame(val source: FileSource, val id: String, val title: String, val covers: List<String>,
     /** Its cover is still being asked for. */
     val waiting: Boolean = false,
+    /** A wide picture the player gave it. */
+    val banner: String = "",
 ) {
     val key: String get() = "${source.id}:$id"
 }

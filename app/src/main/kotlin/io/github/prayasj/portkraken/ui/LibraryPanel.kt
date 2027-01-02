@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -127,7 +128,8 @@ internal fun LibraryPanel(ui: LibraryUi, onClose: () -> Unit) {
             contentAlignment = if (portrait) Alignment.BottomCenter else Alignment.CenterEnd,
         ) {
             val shape = if (portrait) RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp) else RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp)
-            val size = if (portrait) Modifier.fillMaxWidth().fillMaxHeight(0.86f) else Modifier.width(minOf(620.dp, maxWidth * 0.72f)).fillMaxHeight()
+            // No wider or taller than the prototype draws it, on a tablet too.
+            val size = if (portrait) Modifier.widthIn(max = 560.dp).fillMaxWidth().height(minOf(680.dp, maxHeight * 0.86f)) else Modifier.width(minOf(620.dp, maxWidth * 0.72f)).fillMaxHeight()
             Column(
                 size.background(p.rail, shape).border(1.dp, p.accent, shape).clickable(remember { MutableInteractionSource() }, null) {}
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(if (portrait) WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal else WindowInsetsSides.Vertical + WindowInsetsSides.End)),
@@ -268,7 +270,8 @@ private fun ColumnScope.SortTab(ui: LibraryUi) {
     val byPc = picks.pc.sort != PcSort.NAME
     Spacer(Modifier.height(8.dp))
     PortSort.entries.forEach { sort ->
-        SortRow(stringResource(sort.label), !byPc && ui.sort == sort) {
+        // The default order is by name, and covers PC games too.
+        SortRow(stringResource(if (sort == PortSort.DEFAULT) R.string.pcf_by_name else sort.label), !byPc && ui.sort == sort) {
             ui.onSort(sort)
             data.change(picks.copy(pc = picks.pc.copy(sort = PcSort.NAME)))
         }

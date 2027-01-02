@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Writes app/src/main/assets/pc-settings.json from umu-protonfixes.
+"""Writes app/src/main/assets/pc-settings.json from umu-protonfixes, and brings
+pc-settings-gamenative.json up to date with GameNative's fixes.
 
     git clone --depth 1 --recurse-submodules https://github.com/Open-Wine-Components/umu-protonfixes DIR
     python3 -I tools/pc-settings.py DIR
@@ -7,6 +8,12 @@
 Its fixes are Python programs. They are read, never run: only steps that always happen and have plain
 values are taken, and only those PortKraken can do. Steps that install something are left out,
 and what they would install is noted.
+
+    git clone --depth 1 https://github.com/utkarshdalal/GameNative DIR
+    python3 -I tools/pc-settings.py --gamenative DIR
+
+GameNative's fixes are Kotlin. Only their plain values are read. A fix PortKraken can't do is left out
+and named. Entries of the list that their fixes no longer say anything about are kept.
 """
 import ast
 import configparser
@@ -16,6 +23,7 @@ import os
 import re
 import subprocess
 import sys
+import textwrap
 from pathlib import Path
 
 STORES = {"gamefixes-steam": "steam", "gamefixes-gog": "gog", "gamefixes-egs": "epic"}
@@ -126,8 +134,163 @@ def title(path):
     first = (ast.get_docstring(ast.parse(path.read_text(encoding="utf-8"))) or "").split("\n")[0]
     return re.sub(r"^(game ?fix(?:es)?|fix(es)?|protonfix)( for)?:?\s*", "", first.strip().strip('"'), flags=re.I).strip()
 
+# A Kotlin string, on one line.
+STRING = r'"(?:[^"\\\n]|\\.)*"'
+# Turnip can't hide an extension, but can leave what it does undone.
+NO_EXTENSION = {"VK_EXT_fragment_density_map": ("TU_DEBUG", "nofdm")}
+MODES = {"native": "n", "builtin": "b", "n": "n", "b": "b", "disabled": "", "d": "", "": ""}
+
+
+def plain(literal):
+    return re.sub(r"\\(.)", lambda m: {"n": "\n", "t": "\t", "r": "\r"}.get(m[1], m[1]), literal[1:-1])
+
+
+def strings(source):
+    return [plain(x) for x in re.findall(STRING, source)]
+
+
+def argument(source, name):
+    """What follows `name =`, up to the end of its line or, for listOf and mapOf, its closing bracket."""
+    found = re.search(rf"\b{name}\s*=\s*", source)
+    if not found:
+        return ""
+    rest = source[found.end():]
+    head = re.match(r"(?:listOf|mapOf|linkedMapOf)\(", rest)
+    if not head:
+        return rest.split("\n")[0].rstrip(", ")
+    depth = 0
+    for m in re.finditer(rf"{STRING}|[()]", rest):
+        depth += {"(": 1, ")": -1}.get(m[0], 0)
+        if m[0] == ")" and not depth:
+            return rest[head.end():m.start()]
+    return ""
+
+
+def pairs(source):
+    return {plain(k): v if not v.startswith('"') else plain(v) for k, v in re.findall(rf"({STRING})\s+to\s+({STRING}|\w+)", source)}
+
+
+def overrides(value):
+    out = {}
+    for one in re.split(r"[;\s]+", value.strip()):
+        names, _, order = one.partition("=")
+        order = ",".join(MODES[x] for x in order.split(","))
+        for name in names.split(","):
+            out[name.lower().removesuffix(".dll")] = order
+    return out
+
+
+def kind(name, source, whole):
+    """One of GameNative's kinds of fix as ours, or None where we can't do it."""
+    first = [plain(x) for x in re.findall(rf"^\s*(?:\w+\s*=\s*)?({STRING})", source)]
+    if name == "LaunchArgFix":
+        value = strings(argument(source, "launchArgs")) or first
+        return {"args": value[0]} if value else None
+    if name == "WineEnvVarFix":
+        env = pairs(source)
+        dlls = overrides(env.pop("WINEDLLOVERRIDES", "")) if "WINEDLLOVERRIDES" in env else {}
+        env = {k: v for k, v in env.items() if not FOREIGN.match(k) and (not k.startswith("WINE") or k in ENGINE)}
+        return {"dlls": dlls, "env": env} if dlls or env else None
+    if name == "RegistryKeyFix":
+        key = strings(argument(source, "registryKey"))
+        values = {k: "${install}" if v == "INSTALL_PATH_PLACEHOLDER" else v for k, v in pairs(argument(source, "defaultValues")).items()}
+        return {"registry": {"HKLM\\" + key[0]: values}} if key and values else None
+    if name == "DeleteFolderFix":
+        return {"delete": strings(argument(source, "driveCRelativePaths"))}
+    if name in ("PrefixFileFix", "PrefixIniKeyFix"):
+        path = strings(argument(source, "driveCRelativePath"))
+        if not path or not path[0].startswith("users/${ImageFs.USER}/"):
+            return None
+        path = "${user}/" + path[0].removeprefix("users/${ImageFs.USER}/")
+        if name == "PrefixIniKeyFix":
+            return {"ini": [{"path": path, "section": strings(argument(source, "section"))[0], "values": pairs(argument(source, "values")), "create": True}]}
+        constant = re.escape(argument(source, "content"))
+        content = re.search(rf'val {constant} = """(.*?)"""\.trimIndent\(\)', whole, re.S)
+        return {"files": {path: textwrap.dedent(content[1]).strip("\n") + "\n"}} if content else None
+    if name == "IniFileFix":
+        path = strings(argument(source, "relativePath"))
+        return {"ini": [{"path": "${install}/" + path[0], "values": pairs(argument(source, "defaultValues"))}]} if path else None
+    if name == "GOGDependencyFix":
+        needed = strings(argument(source, "dependencyIds"))
+        return {"install": ["vcrun14"]} if needed and all(re.match(r"MSVC20(15|17|19|22)", x) for x in needed) else None
+    if name == "VulkanExtensionBlacklistFix":
+        wanted = strings(argument(source, "extensions"))
+        return {"env": dict(NO_EXTENSION[x] for x in wanted)} if wanted and all(x in NO_EXTENSION for x in wanted) else None
+    return None
+
+
+def gamenative_fix(text):
+    """The game's name and what to do for it, from one of GameNative's files; no settings where we can't."""
+    title = re.search(r"/\*\*[\s*]*(.+?)\s*\((?:Steam|GOG|Epic)\b", text)
+    title = title[1] if title else ""
+    keyed = re.search(r":\s*KeyedGameFix\s*=\s*(\w+)\(", text)
+    if not keyed:
+        return title, None
+    body = text[keyed.end():]
+    if keyed[1] == "KeyedCompositeGameFix":
+        inside = body[body.find("listOf("):]
+        calls = list(re.finditer(r"^ {8}(\w+Fix)\(", inside, re.M))
+        parts = [kind(c[1], inside[c.end():calls[i + 1].start() if i + 1 < len(calls) else len(inside)], text) for i, c in enumerate(calls)]
+    else:
+        parts = [kind(keyed[1].removeprefix("Keyed"), body, text)]
+    if not parts or None in parts:
+        return title, None  # Half a fix could be worse than none.
+    out = {}
+    for part in parts:
+        for key, value in part.items():
+            if value:
+                out[key] = {**out.get(key, {}), **value} if isinstance(value, dict) else value
+    return title, out
+
+
+def gamenative(root):
+    target = Path(__file__).resolve().parent.parent / "app/src/main/assets/pc-settings-gamenative.json"
+    games = json.loads(target.read_text(encoding="utf-8"))["games"]
+    fixes, left = {}, []
+    stores = {"STEAM": "steam", "GOG": "gog", "EPIC": "epic"}
+    for path in sorted((root / "app/src/main/java/app/gamenative/gamefixes").glob("*.kt")):
+        real = path.resolve()
+        store, _, number = path.stem.partition("_")
+        if store not in stores and not path.stem.startswith("CUSTOM_GAME_") or not real.is_relative_to(root):
+            continue
+        name, fix = gamenative_fix(real.read_text(encoding="utf-8"))
+        if fix and store in stores:
+            fixes[f"{stores[store]}:{number}"] = (name, fix)
+        else:
+            left.append(f"{path.stem} ({name})" if name else path.stem)
+
+    def same(entry, fix):
+        return {k: v for k, v in entry.items() if k not in ("ids", "game")} == fix
+
+    # Entries stay where they are; a game whose fix changed is rewritten in place.
+    out, seen = [], set()
+    for entry in games:
+        ids = [i for i in entry["ids"] if i not in seen]
+        while ids:
+            if ids[0] not in fixes:
+                group = [i for i in ids if i not in fixes]
+                out.append({**entry, "ids": group})
+            else:
+                fix = fixes[ids[0]][1]
+                group = [i for i in ids if i in fixes and fixes[i][1] == fix]
+                out.append(entry if same(entry, fix) and group == entry["ids"] else {"ids": group, "game": entry["game"] or fixes[ids[0]][0], **fix})
+            seen.update(group)
+            ids = [i for i in ids if i not in group]
+    new = {}
+    for i, (name, fix) in fixes.items():
+        if i not in seen:
+            new.setdefault((name, json.dumps(fix, sort_keys=True)), {"ids": [], "game": name, **fix})["ids"].append(i)
+    out += sorted(new.values(), key=lambda g: g["game"].lower())
+    commit = subprocess.run(["git", "-C", str(root), "rev-parse", "--short=7", "HEAD"], capture_output=True, text=True).stdout.strip()
+    source = f"GameNative {commit} (https://github.com/utkarshdalal/GameNative, GPL-3.0)"
+    lines = ",\n".join("    " + json.dumps(g, ensure_ascii=False) for g in out)
+    target.write_text(f'{{\n  "from": {json.dumps(source)},\n  "games": [\n{lines}\n  ]\n}}\n', encoding="utf-8")
+    print(f"{len(out)} entries; left out: {', '.join(left)}")
+
 
 def main():
+    if sys.argv[1] == "--gamenative":
+        return gamenative(Path(sys.argv[2]).resolve())
     root = Path(sys.argv[1]).resolve()
     # GOG's and Epic's fixes are named by umu's own number for a game; this table has the stores'.
     numbers = {}

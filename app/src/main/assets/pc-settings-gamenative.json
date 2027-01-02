@@ -1,5 +1,5 @@
 {
-  "from": "GameNative bc02ebd (https://github.com/utkarshdalal/GameNative, GPL-3.0)",
+  "from": "GameNative b53d8f6 (https://github.com/utkarshdalal/GameNative, GPL-3.0)",
   "games": [
     {"ids": ["steam:22300", "steam:22370", "epic:b1b4e0b67a044575820cb5e63028dcae", "gog:1454315831"], "game": "Fallout 3", "registry": {"HKLM\\Software\\Wow6432Node\\Bethesda Softworks\\Fallout3": {"Installed Path": "${install}"}}},
     {"ids": ["steam:22380", "steam:22490", "epic:dabb52e328834da7bbe99691e374cb84", "gog:1454587428"], "game": "Fallout: New Vegas", "registry": {"HKLM\\Software\\Wow6432Node\\Bethesda Softworks\\FalloutNV": {"Installed Path": "${install}"}}},
@@ -9,7 +9,7 @@
     {"ids": ["steam:220"], "game": "Half-Life 2", "args": "-game hl2_complete"},
     {"ids": ["steam:400"], "game": "Portal", "args": "-game portal"},
     {"ids": ["steam:3373660"], "game": "Look Outside", "args": "--no-sandbox"},
-    {"ids": ["steam:2868840"], "game": "Slay the Spire 2", "args": "--rendering-driver vulkan", "env": {"DOTNET_EnableWriteXorExecute": "0", "DOTNET_GCHeapHardLimit": "0x400000000"}},
+    {"ids": ["steam:2868840"], "game": "Slay the Spire 2", "args": "--rendering-driver vulkan", "dlls": {"icu": ""}, "env": {"DOTNET_EnableWriteXorExecute": "0", "DOTNET_GCHeapHardLimit": "0x400000000"}},
     {"ids": ["steam:413420"], "game": "Danganronpa 2: Goodbye Despair", "dlls": {"d3dx9_43": "n,b", "d3dcompiler_43": "n,b"}},
     {"ids": ["steam:312520"], "game": "Rain World", "dlls": {"winhttp": "n,b"}},
     {"ids": ["epic:e345fdb9186645a48d30c3f85a8951dc"], "game": "Kingdom Hearts III", "dlls": {"mf": "n", "mfmediaengine": "n"}},
@@ -27,6 +27,10 @@
     {"ids": ["gog:1207661783"], "game": "Heroes Chronicles", "program": {"WorldTree.exe": "WorldTree_og.exe"}},
     {"ids": ["gog:1207661793"], "game": "Heroes Chronicles", "program": {"FieryMoon.exe": "FieryMoon_og.exe"}},
     {"ids": ["gog:1207661803"], "game": "Heroes Chronicles", "program": {"Beastmaster.exe": "Beastmaster_og.exe"}},
-    {"ids": ["gog:1207661813"], "game": "Heroes Chronicles", "program": {"Sword.exe": "Sword_og.exe"}}
+    {"ids": ["gog:1207661813"], "game": "Heroes Chronicles", "program": {"Sword.exe": "Sword_og.exe"}},
+    {"ids": ["steam:658920"], "game": "Half-Life 2: VR Mod", "env": {"TU_DEBUG": "nofdm"}},
+    {"ids": ["gog:1808582759"], "game": "Jazz Jackrabbit Collection", "args": "-conf \"..\\dosbox_jazz.conf\" -conf \"..\\dosbox_jazz_single.conf\" -noconsole -c \"exit\""},
+    {"ids": ["gog:1589319779", "gog:2147483047"], "game": "Moonlighter", "install": ["vcrun14"]},
+    {"ids": ["gog:1453375253", "steam:413150"], "game": "Stardew Valley", "dlls": {"icu": "n"}}
   ]
 }

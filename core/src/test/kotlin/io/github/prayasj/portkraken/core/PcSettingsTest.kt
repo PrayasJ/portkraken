@@ -56,6 +56,18 @@ class PcSettingsTest {
         assertEquals("1", all.of(listOf("steam:789910"))!!.env["WINE_HEAP_DELAY_FREE"])
     }
 
+    @Test fun `fixes taken from GameNative are there`() {
+        val all = PcSettings.parse(list("pc-settings-gamenative.json"))
+        assertEquals("icu=n", all.of(listOf("steam:413150"))!!.dllLine)
+        assertEquals("icu=n", all.of(listOf("gog:1453375253"))!!.dllLine)
+        assertEquals(listOf("vcrun14"), all.of(listOf("gog:2147483047"))!!.install)
+        assertTrue("\"vcrun14\": [" in list("pc-parts.json"))
+        assertTrue(all.of(listOf("gog:1808582759"))!!.args.startsWith("-conf \"..\\dosbox_jazz.conf\""))
+        assertEquals("TU_DEBUG=nofdm", all.of(listOf("steam:658920"))!!.envLines(8))
+        // Needs a change in Wine.
+        assertNull(all.of(listOf("steam:595520")))
+    }
+
     @Test fun `a game that brings its own dot NET gets its settings`() {
         val dir = kotlin.io.path.createTempDirectory().toFile()
         try {

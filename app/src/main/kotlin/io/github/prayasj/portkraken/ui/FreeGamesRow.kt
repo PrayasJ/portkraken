@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -90,6 +92,48 @@ internal fun FreeGamesRow(all: List<FreeGame>) {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** What is given away now, each with its way to the store's page. */
+@Composable
+internal fun FreeGamesScreen(onDismiss: () -> Unit) {
+    val all = rememberFreeGames()
+    val context = LocalContext.current
+    val app = context.applicationContext as PortKrakenApplication
+    BannerScreen(stringResource(R.string.shortcut_free), MingIcons.Gift, onDismiss) {
+        val p = LocalPalette.current
+        PageNote(stringResource(if (all.isEmpty()) R.string.free_none else R.string.free_help))
+        val across = if (isWide()) 3 else 2
+        all.chunked(across).forEach { line ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                line.forEach { (one, owned) ->
+                    val store = if (one.store == Giveaways.EPIC) FileSource.EPIC else FileSource.GOG
+                    val until = DateUtils.formatDateTime(context, one.until, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL)
+                    val shape = RoundedCornerShape(16.dp)
+                    Column(Modifier.weight(1f).background(p.surface, shape).border(1.dp, p.accent, shape).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Box(Modifier.fillMaxWidth().aspectRatio(3f / 4f).clip(CoverShape).background(p.raised)) {
+                            if (one.cover.isNotEmpty()) FallbackImage(listOf(one.cover), Modifier.matchParentSize(), contentDescription = null, waiting = CoverShape)
+                        }
+                        Text(one.title, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleSmall, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.free_until, storeName(store), until), style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 2)
+                        if (owned) Row(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(MingIcons.Check, contentDescription = null, Modifier.size(20.dp), tint = p.installed)
+                            Text(stringResource(R.string.free_owned), style = MaterialTheme.typography.labelLarge, color = p.installed, maxLines = 2)
+                        } else {
+                            PageButton(stringResource(R.string.free_add), {
+                                app.freeGames.opened(one)
+                                context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(one.claim)))
+                            }, Modifier.fillMaxWidth(), primary = true)
+                            TextButton(onClick = { app.freeGames.hide(one) }, modifier = Modifier.align(Alignment.CenterHorizontally).focusRing()) {
+                                Text(stringResource(R.string.free_hide), maxLines = 1)
+                            }
+                        }
+                    }
+                }
+                repeat(across - line.size) { Box(Modifier.weight(1f)) }
             }
         }
     }

@@ -41,7 +41,6 @@ import io.github.prayasj.portkraken.ui.theme.LocalPalette
 /** Where a game of the player's own comes from: a folder, or files. */
 @Composable
 internal fun AddOwnGameDialog(onDismiss: () -> Unit) {
-    val p = LocalPalette.current
     val app = LocalContext.current.applicationContext as PortKrakenApplication
     val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
         if (tree != null) { app.ownGames.addFolder(tree); onDismiss() }
@@ -49,18 +48,19 @@ internal fun AddOwnGameDialog(onDismiss: () -> Unit) {
     val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { picked ->
         if (picked.isNotEmpty()) { app.ownGames.addFiles(picked); onDismiss() }
     }
-    @Composable
-    fun Way(title: Int, help: Int, onClick: () -> Unit) = Column(
-        Modifier.fillMaxWidth().focusRing(CardShape).background(p.raised, CardShape).clickable(role = Role.Button, onClick = onClick).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = p.text)
-        Text(stringResource(help), style = MaterialTheme.typography.bodyMedium, color = p.muted)
-    }
-    BannerScreen(stringResource(R.string.own_add_title), MingIcons.Add, onDismiss) {
-        Text(stringResource(R.string.own_add_text), color = p.muted)
-        Way(R.string.own_add_folder, R.string.own_add_folder_help) { runCatching { folder.launch(null) } }
-        Way(R.string.own_add_file, R.string.own_add_file_help) { runCatching { files.launch(OwnLibrary.TYPES) } }
+    val text = stringResource(R.string.own_add_text)
+    val folderName = stringResource(R.string.own_add_folder)
+    val folderHelp = stringResource(R.string.own_add_folder_help)
+    val fileName = stringResource(R.string.own_add_file)
+    val fileHelp = stringResource(R.string.own_add_file_help)
+    BannerScreen(stringResource(R.string.own_add), MingIcons.Add, onDismiss) {
+        PageNote(text)
+        PageList(
+            listOf(
+                { PageRow(HugeIcons.FolderOpen, folderName, folderHelp, onClick = { runCatching { folder.launch(null) } }) },
+                { PageRow(MingIcons.Package, fileName, fileHelp, onClick = { runCatching { files.launch(OwnLibrary.TYPES) } }) },
+            ),
+        )
     }
 }
 

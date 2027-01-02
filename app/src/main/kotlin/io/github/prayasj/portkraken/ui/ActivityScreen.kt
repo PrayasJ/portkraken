@@ -317,9 +317,11 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
 
     val openStorage = LocalOpenStorage.current
     val openPc = LocalOpenPc.current
+    var showFree by rememberSaveable { mutableStateOf(false) }
+    if (showFree) FreeGamesScreen { showFree = false }
     val moreLines = mutableListOf<@Composable () -> Unit>()
     if (free > 0) moreLines += {
-        ActionLine(MingIcons.Gift, stringResource(R.string.shortcut_free), pluralStringResource(R.plurals.act_free, free, free), openPc)
+        ActionLine(MingIcons.Gift, stringResource(R.string.shortcut_free), pluralStringResource(R.plurals.act_free, free, free), { showFree = true })
     }
     if (newPorts.isNotEmpty()) {
         moreLines += {

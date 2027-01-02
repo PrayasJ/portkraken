@@ -28,4 +28,7 @@
     <string name="pcs_steam_beside">With Steam beside it</string>
     <string name="pcs_steam_short">Some games only start beside Steam</string>
     <string name="pcs_cpu_short">Can speed up a game held back by the processor</string>
+    <string name="collections_new_hint">An empty list</string>
+    <string name="collections_new_help">Add games to it from their pages.</string>
+    <string name="free_none">Nothing is being given away right now.</string>
 </resources>

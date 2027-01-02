@@ -220,14 +220,16 @@ fun PortKrakenApp(
                             // As the home app, Back has nowhere to go.
                             if (frontendMode) BackHandler { }
                             screens.SaveableStateProvider("catalog") {
-                                CatalogScreen(
-                                    state = state,
-                                    onRetry = viewModel::refresh,
-                                    onOpen = { route = it.port.id },
-                                    onDiagnostics = { route = DIAGNOSTICS },
-                                    onSettings = { settings = true },
-                                    settingsOpen = settings,
-                                )
+                                WithPageNav(PhoneTab.GAMES, ready?.items.orEmpty(), pickTab) {
+                                    CatalogScreen(
+                                        state = state,
+                                        onRetry = viewModel::refresh,
+                                        onOpen = { route = it.port.id },
+                                        onDiagnostics = { route = DIAGNOSTICS },
+                                        onSettings = { settings = true },
+                                        settingsOpen = settings,
+                                    )
+                                }
                             }
                         }
                         AppSection.PC -> {

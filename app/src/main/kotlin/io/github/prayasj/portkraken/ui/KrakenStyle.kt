@@ -218,7 +218,7 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     if (portrait) KrakenTile()
-                    Text(stringResource(R.string.library_tab), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 1)
+                    Text(stringResource(R.string.library_tab), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 22.sp), color = p.text, maxLines = 1)
                     LibraryKeys(ui)
                 }
                 FiltersBar(ui, Modifier.fillMaxWidth().padding(horizontal = side, vertical = 10.dp))

@@ -168,7 +168,7 @@ internal fun LibraryStateScreen(content: @Composable (Modifier) -> Unit) {
                 KrakenTile()
                 Spacer(Modifier.width(10.dp))
             }
-            Text(stringResource(R.string.library_tab), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 1)
+            Text(stringResource(R.string.library_tab), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 22.sp), color = p.text, maxLines = 1)
             DownloadKey()
         }
         content(Modifier.weight(1f).fillMaxWidth())

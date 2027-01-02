@@ -124,7 +124,7 @@ fun PortKrakenApp(
         LocalFeedbackUrls provides ready?.feedbackUrls.orEmpty(),
         LocalPlatformNames provides ready?.platformNames.orEmpty(),
         LocalPlatformRomm provides ready?.platformRomm.orEmpty(),
-        LocalOpenDownloads provides { route = DOWNLOADS },
+        LocalOpenDownloads provides { settings = false; route = DOWNLOADS },
         LocalOpenStorage provides {
             settings = false
             back = route?.takeIf { it == DOWNLOADS }

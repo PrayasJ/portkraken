@@ -1,5 +1,10 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Row
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -144,8 +149,8 @@ fun PortKrakenApp(
                     BackHandler { leave() }
                     PortDetailScreen(item = selected, onBack = leave)
                 } else PhoneFrame(
-                    // On a phone, Console keeps a bar at the bottom: games, PC games, downloads and settings.
-                    shown = isConsole && isPortrait(),
+                    // Library, Activity and Settings: a bar along the bottom, or at the side when held across.
+                    shown = isConsole,
                     current = when {
                         route == DOWNLOADS || route == STORAGE -> PhoneTab.DOWNLOADS
                         else -> PhoneTab.GAMES
@@ -224,14 +229,22 @@ fun PortKrakenApp(
 /** [content] with the phone's bar under it, when it is [shown]. */
 @Composable
 private fun PhoneFrame(shown: Boolean, current: PhoneTab, items: List<PortItem>, onPick: (PhoneTab) -> Unit, screen: Any?, content: @Composable BoxScope.() -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        // The bar already keeps clear of the system's: the screen over it must not do it again.
-        Box(Modifier.weight(1f).fillMaxWidth().then(if (shown) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier).screenIn(screen), content = content)
-        if (shown) {
-            val installs = rememberInstallManager()
-            val revision by installs.revision.collectAsStateWithLifecycle()
-            val updates = remember(items, revision) { installs.pendingUpdates(items.map { it.port }).size }
-            PhoneBar(current, updates, onPick)
-        }
+    val upright = !isPortrait()
+    val bar: @Composable () -> Unit = {
+        val installs = rememberInstallManager()
+        val revision by installs.revision.collectAsStateWithLifecycle()
+        val updates = remember(items, revision) { installs.pendingUpdates(items.map { it.port }).size }
+        PhoneBar(current, updates, upright, onPick)
+    }
+    // The bar already keeps clear of the system's on its side: the screen beside it must not do it again.
+    val taken = if (!shown) Modifier else Modifier.consumeWindowInsets(
+        if (upright) WindowInsets.safeDrawing.only(WindowInsetsSides.Start) else WindowInsets.navigationBars,
+    )
+    if (upright) Row(Modifier.fillMaxSize()) {
+        if (shown) bar()
+        Box(Modifier.weight(1f).fillMaxHeight().then(taken).screenIn(screen), content = content)
+    } else Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxWidth().then(taken).screenIn(screen), content = content)
+        if (shown) bar()
     }
 }

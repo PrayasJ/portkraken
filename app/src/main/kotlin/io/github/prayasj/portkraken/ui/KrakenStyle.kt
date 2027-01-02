@@ -1,6 +1,7 @@
 package io.github.prayasj.portkraken.ui
 
 
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import io.github.prayasj.portkraken.core.library.PcSort
@@ -192,54 +193,36 @@ internal fun KrakenLibrary(ui: LibraryUi) {
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(p.night)) {
         val short = maxHeight < 600.dp
-        val rail = if (maxWidth < 1000.dp) 208.dp else 260.dp
-        val width = if (portrait) maxWidth else maxWidth - rail
+        val width = maxWidth
         Row(Modifier.fillMaxSize()) {
-            if (!portrait) PlatformRail(ui.platforms, ui.platform, ui.listCount, ui.updates + ui.signatureBreakCount, latest, short, Modifier.width(rail))
             Column(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(if (portrait) WindowInsetsSides.Horizontal + WindowInsetsSides.Top else WindowInsetsSides.Vertical + WindowInsetsSides.End))) {
-                val side = if (portrait) 16.dp else 26.dp
-                if (portrait) {
-                    Row(Modifier.fillMaxWidth().padding(start = side, end = side, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        KrakenBrand(Modifier.weight(1f), 42.dp)
-                        LibraryKeys(ui)
-                    }
-                    FiltersBar(ui, Modifier.fillMaxWidth().padding(horizontal = side, vertical = 10.dp))
-                }
-                // Held upright, the search and every filter are above; on its side they are tabs and keys.
-                if (!portrait) Row(Modifier.fillMaxWidth().padding(start = side, end = side, top = 16.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val tabs = rememberScrollState()
-                    Box(Modifier.weight(1f).fadeEnds(tabs).horizontalScroll(tabs)) {
-                        KrakenTabs(ui.filters.map { stringResource(it.label) }, ui.filters.indexOf(ui.filter), { ui.onFilter(ui.filters[it]) })
-                    }
-                    Spacer(Modifier.width(12.dp))
+                val side = if (portrait) 12.dp else 26.dp
+                // The title in its own bar, with what is downloading at its end.
+                Row(
+                    Modifier.padding(start = side, end = side, top = 8.dp).fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.raisedEdge, CircleShape)
+                        .heightIn(min = 56.dp).padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (portrait) Kraken(30.dp, p.accent, p.rail)
+                    Text(stringResource(R.string.library_tab), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 1)
                     LibraryKeys(ui)
                 }
-                if (!portrait) ui.searchBar(Modifier.padding(horizontal = side).padding(bottom = 10.dp).fillMaxWidth(0.7f))
-                // What narrows the list goes under the search; a genre left on stays in sight.
-                if (ui.searching || !portrait && ui.genre != null) Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = side).padding(bottom = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    if (!portrait && (ui.genres.isNotEmpty() || ui.genre != null)) GenreButton(ui, p.text)
-                    if (!portrait && ui.searching) SortButton(ui.sort, ui.onSort, p.text)
-                    OutlinedButton(onClick = ui.onSuggest, modifier = Modifier.focusRing()) { Text(stringResource(R.string.suggest_title)) }
-                }
+                FiltersBar(ui, Modifier.fillMaxWidth().padding(horizontal = side, vertical = 10.dp))
                 if (entries.isEmpty()) {
                     ui.emptyState(Modifier.weight(1f).fillMaxWidth())
                 } else {
                     val state = gridState
-                    val featured = !ui.searching && !short && !ui.secondShowing
-                    val shelves = (listOf(CONTINUE to ui.goOn, OWNED to ui.owned.map { ShelfGame.OfPort(it) }) + ui.collections.map { it.first.id to it.second }).filter { it.second.isNotEmpty() }
+                    val shelves = listOf(CONTINUE to ui.goOn).filter { it.second.isNotEmpty() }
                     // Until a store is connected, a line in the place of "Games you own" says what that gives.
                     val invite = ui.inviteAccounts && connectedSources().isEmpty() && !accountExpired()
                     // Over the grid, what is in it and its order; while searching, the keys above already say so.
                     val headed = !ui.searching
                     val updating = ui.updates > 0 || ui.updatingAll
-                    val over = (if (updating) 1 else 0) + (if (featured) 1 else 0) + shelves.size + (if (invite) 1 else 0) + (if (portrait) 1 else 0) + if (headed) 1 else 0
+                    val over = (if (updating) 1 else 0) + shelves.size + (if (invite) 1 else 0) + 1 + if (headed) 1 else 0
                     // The gamepad comes back to the row it left: a shelf, or the grid under them.
                     var onShelf by rememberSaveable { mutableStateOf<String?>(CONTINUE) }
                     val shelf = shelves.firstOrNull { it.first == onShelf } ?: shelves.firstOrNull().takeIf { onShelf != null }
-                    val columns = ((width - side * 2) / if (portrait) 124.dp else if (short) 120.dp else 172.dp).toInt().coerceIn(3, 9)
+                    val columns = ((width - side * 2) / if (portrait) 124.dp else if (short) 120.dp else 144.dp).toInt().coerceIn(3, 9)
                     // On the first row the featured game stays in sight over it.
                     FocusSelectedOnChange(ui, portrait) { state.scrollToItem(if (shelf != null || it < columns && shelves.isEmpty()) 0 else (ui.items.getOrNull(it)?.let { item -> entries.indexOf(item as Any) } ?: 0).coerceAtLeast(0) + over) }
                     val entering = remember { !Entrance.done }
@@ -252,30 +235,18 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                         verticalArrangement = Arrangement.spacedBy(if (portrait || short) 16.dp else 20.dp),
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                     ) {
+                        // Lists, adding a game, free games and suggesting a port.
+                        item(key = "pc", span = { GridItemSpan(maxLineSpan) }) { ShortcutCards(ui.onSuggest) }
                         if (updating) item(key = "updates", span = { GridItemSpan(maxLineSpan) }) { UpdateCard(ui) }
-                        if (featured) {
-                            item(key = "featured", span = { GridItemSpan(maxLineSpan) }) {
-                                ui.featured?.let { FeaturedGame(ui, it, portrait) }
-                            }
-                        }
                         shelves.forEach { (id, ports) ->
-                            item(key = "shelf-$id", span = { GridItemSpan(maxLineSpan) }) {
-                                if (id == CONTINUE) ContinueCard(ui, ports.first(), focused = shelf?.first == id) { onShelf = id }
-                                else Shelf(ui, id, ports, focused = shelf?.first == id) { onShelf = id }
-                            }
+                            item(key = "shelf-$id", span = { GridItemSpan(maxLineSpan) }) { ContinueCard(ui, ports.first(), focused = shelf?.first == id) { onShelf = id } }
                         }
                         if (invite) item(key = "accounts", span = { GridItemSpan(maxLineSpan) }) { AccountsInvite(ui.onHideAccounts) }
-                        // Lists, adding a game, free games and suggesting a port.
-                        if (portrait) item(key = "pc", span = { GridItemSpan(maxLineSpan) }) {
-                            ShortcutCards(ui.onSuggest)
-                        }
                         if (headed) item(key = "ports", span = { GridItemSpan(maxLineSpan) }) {
                             Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(ui.platform?.let { platformName(it) } ?: stringResource(if (ui.filter == Filter.ALL) R.string.shelf_games else ui.filter.label),
-                                        style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("${entries.size}", style = MaterialTheme.typography.titleMedium, color = p.muted)
-                                }
+                                Text(ui.platform?.let { platformName(it) } ?: stringResource(if (ui.filter == Filter.ALL) R.string.shelf_games else ui.filter.label),
+                                    Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("${entries.size}", Modifier.padding(end = 10.dp), style = MaterialTheme.typography.labelLarge, color = p.muted)
                                 SortButton(ui.sort, ui.onSort, p.text)
                                 IconButton(onClick = { rows = !rows; look.edit().putBoolean("rows", rows).apply() }, modifier = Modifier.padding(start = 8.dp).focusRing(KeyShape)) {
                                     Icon(if (rows) MingIcons.Grid else MingIcons.Rows, contentDescription = stringResource(if (rows) R.string.library_grid else R.string.library_rows))
@@ -330,18 +301,9 @@ private fun GameRow(name: String, from: String, installed: Boolean, cover: @Comp
 @Composable
 private fun LibraryKeys(ui: LibraryUi) {
     val p = LocalPalette.current
-    val portrait = isPortrait()
-    val context = LocalContext.current
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (ui.offline) Tag(stringResource(R.string.offline_badge), color = p.alert, textColor = p.onAlert)
         DownloadKey()
-        if (!portrait) IconButton(onClick = ui.onSearch, modifier = Modifier.focusRing()) { Icon(MingIcons.Search, contentDescription = stringResource(R.string.search)) }
-        if (portrait) IconButton(onClick = LocalOpenAccounts.current, modifier = Modifier.focusRing()) {
-            Icon(MingIcons.Account, contentDescription = stringResource(R.string.accounts_title), tint = if (accountExpired()) p.alert else p.text)
-        }
-        if (!portrait) IconButton(onClick = ui.onSettings, modifier = Modifier.focusRing()) {
-            Icon(MingIcons.Gear, contentDescription = stringResource(R.string.settings_title))
-        }
     }
 }
 
@@ -544,19 +506,20 @@ private fun ContinueCard(ui: LibraryUi, shelved: ShelfGame, focused: Boolean, on
     val interaction = remember { MutableInteractionSource() }
     val ringed by interaction.collectIsFocusedAsState()
     Row(
-        Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) onFocused() }.consoleRing(ringed, p.corner).background(p.surface, CardShape)
-            .clickable(interaction, null, role = Role.Button, onClick = open).padding(12.dp),
+        Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) onFocused() }.consoleRing(ringed, p.corner).background(Brush.horizontalGradient(listOf(p.secondary, p.surface)), CardShape)
+            .clickable(interaction, null, role = Role.Button, onClick = open).padding(8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         if (item != null) PortCover(item.port, Modifier.width(56.dp)) else PcCover(pc!!.game, pc.info, Modifier.width(56.dp))
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.shelf_continue), style = MaterialTheme.typography.labelMedium, color = p.accentText)
+            Text(stringResource(R.string.continue_short), style = MaterialTheme.typography.labelMedium, color = p.accentText)
             Text(name, style = MaterialTheme.typography.titleMedium, color = p.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Button(
-            onClick = { if (fork != null) manager.play(item!!.port, fork) else if (pc?.installed == true) DeepLinks.startPc(pc.game.key) else open() },
-            modifier = (if (focused) Modifier.focusRequester(ui.focusTarget) else Modifier).focusRing(),
-        ) { Text(stringResource(if (plays) R.string.continue_play else R.string.continue_open)) }
+        Box(
+            (if (focused) Modifier.focusRequester(ui.focusTarget) else Modifier).focusRing(CircleShape).size(48.dp).clip(CircleShape).background(p.accent)
+                .clickable(role = Role.Button) { if (fork != null) manager.play(item!!.port, fork) else if (pc?.installed == true) DeepLinks.startPc(pc.game.key) else open() },
+            contentAlignment = Alignment.Center,
+        ) { Icon(if (plays) MingIcons.Play else MingIcons.Forward, contentDescription = stringResource(if (plays) R.string.continue_play else R.string.continue_open), tint = p.onAccent) }
     }
 }
 
@@ -650,22 +613,32 @@ private fun KrakenCover(latest: State<LibraryUi>, item: PortItem, mark: CoverMar
                 .clip(shape),
         ) {
             PortCover(item.port, Modifier.fillMaxSize().graphicsLayer { alpha = if (unavailable) 0.45f else 1f })
-            val tag = Modifier.align(Alignment.TopStart).padding(8.dp)
+            Tag(stringResource(R.string.badge_native), Modifier.align(Alignment.TopStart).padding(6.dp), p.accent, p.onAccent)
+            val tag = Modifier.align(Alignment.TopEnd).padding(6.dp)
             when (mark) {
                 CoverMark.SIGNATURE -> Tag(stringResource(R.string.status_signature_badge), tag, SignatureWarn, Color(0xFF2B1400))
                 CoverMark.UPDATE -> Tag(stringResource(R.string.status_update), tag, p.alert, p.onAlert)
-                CoverMark.INSTALLED -> Tag(stringResource(R.string.status_installed), tag, p.secondary, p.onSecondary)
+                CoverMark.INSTALLED -> InstalledBand()
                 CoverMark.NEW -> Tag(stringResource(R.string.status_new), tag, p.accent, p.onAccent)
                 null -> Unit
             }
             if (favorite) {
                 // At the bottom: on a small cover the tag takes the top.
                 Icon(MingIcons.HeartFilled, contentDescription = stringResource(R.string.favorite), tint = p.alert,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).background(p.surface, TagShape).padding(5.dp).size(16.dp))
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).padding(bottom = if (mark == CoverMark.INSTALLED) 26.dp else 0.dp).background(p.surface, TagShape).padding(5.dp).size(16.dp))
             }
         }
         CoverName(item.port.title, if (unavailable) p.muted else p.text)
     }
+}
+
+/** The band across the foot of a cover that is on the device, and the line round it. */
+@Composable
+internal fun BoxScope.InstalledBand() {
+    val p = LocalPalette.current
+    Box(Modifier.matchParentSize().border(2.dp, p.installed, CoverShape))
+    Text(stringResource(R.string.status_installed).uppercase(), Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(p.installed).padding(vertical = 6.dp),
+        style = MaterialTheme.typography.labelSmall, color = p.onInstalled, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
 }
 
 /** A game's name under its cover, which stays free of it. */
@@ -1209,40 +1182,46 @@ internal enum class PhoneTab { GAMES, DOWNLOADS, SETTINGS }
 
 /** The bar at the bottom of a phone: a floating pill whose switch slides to the tab in use. */
 @Composable
-internal fun PhoneBar(current: PhoneTab, badge: Int, onPick: (PhoneTab) -> Unit) {
+internal fun PhoneBar(current: PhoneTab, badge: Int, upright: Boolean = false, onPick: (PhoneTab) -> Unit) {
     val p = LocalPalette.current
     val at by animateFloatAsState(current.ordinal.toFloat(), tween(380, easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)), label = "bar")
-    Box(Modifier.fillMaxWidth().background(p.night).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp)) {
-        Row(
-            Modifier.fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.raisedEdge, CircleShape).padding(5.dp)
-                .drawBehind {
-                    val w = size.width / PhoneTab.entries.size
-                    val x = if (layoutDirection == LayoutDirection.Rtl) size.width - w * (at + 1) else w * at
-                    drawRoundRect(p.accent, Offset(x, 0f), Size(w, size.height), CornerRadius(size.height / 2))
-                },
-        ) {
-            PhoneTab.entries.forEach { tab ->
-                val picked = tab == current
-                val (icon, label) = when (tab) {
-                    PhoneTab.GAMES -> (if (picked) MingIcons.GridFilled else MingIcons.Grid) to R.string.library_tab
-                    PhoneTab.DOWNLOADS -> HugeIcons.Pulse to R.string.activity_tab
-                    PhoneTab.SETTINGS -> (if (picked) MingIcons.GearFilled else MingIcons.Gear) to R.string.settings_title
-                }
-                val tint = if (picked) p.onAccent else p.muted
-                Box(Modifier.weight(1f).heightIn(min = 46.dp).focusRing().clip(CircleShape)
-                    .clickable(remember { MutableInteractionSource() }, null, role = Role.Tab) { onPick(tab) }) {
-                    // Four tabs leave no room for an icon beside its word, so it sits on top.
-                    Column(Modifier.align(Alignment.Center).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
-                        Text(stringResource(label), style = MaterialTheme.typography.labelSmall, color = tint, maxLines = 1)
-                    }
-                    if (badge > 0 && tab == PhoneTab.DOWNLOADS) {
-                        Text("$badge", style = MaterialTheme.typography.labelSmall, color = p.onAlert,
-                            modifier = Modifier.align(Alignment.TopEnd).background(p.alert, CircleShape).padding(horizontal = 5.dp))
-                    }
-                }
+    val pill = Modifier.background(p.rail, CircleShape).border(1.dp, p.raisedEdge, CircleShape).padding(5.dp).drawBehind {
+        val n = PhoneTab.entries.size
+        val round = CornerRadius(minOf(size.width, size.height) / 2)
+        if (upright) drawRoundRect(p.accent, Offset(0f, size.height / n * at), Size(size.width, size.height / n), round)
+        else {
+            val w = size.width / n
+            val x = if (layoutDirection == LayoutDirection.Rtl) size.width - w * (at + 1) else w * at
+            drawRoundRect(p.accent, Offset(x, 0f), Size(w, size.height), round)
+        }
+    }
+
+    @Composable
+    fun Tab(tab: PhoneTab, modifier: Modifier) {
+        val picked = tab == current
+        val (icon, label) = when (tab) {
+            PhoneTab.GAMES -> (if (picked) MingIcons.GridFilled else MingIcons.Grid) to R.string.library_tab
+            PhoneTab.DOWNLOADS -> HugeIcons.Pulse to R.string.activity_tab
+            PhoneTab.SETTINGS -> (if (picked) MingIcons.GearFilled else MingIcons.Gear) to R.string.settings_title
+        }
+        val tint = if (picked) p.onAccent else p.muted
+        Box(modifier) {
+            Box(Modifier.matchParentSize().focusRing().clip(CircleShape).clickable(remember { MutableInteractionSource() }, null, role = Role.Tab) { onPick(tab) })
+            val mark: @Composable () -> Unit = { Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp)) }
+            val word: @Composable () -> Unit = { Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1) }
+            if (upright) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) { mark(); word() }
+            else Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { mark(); word() }
+            if (badge > 0 && tab == PhoneTab.DOWNLOADS) {
+                Text("$badge", style = MaterialTheme.typography.labelSmall, color = p.onAlert,
+                    modifier = Modifier.align(Alignment.TopEnd).background(p.alert, CircleShape).padding(horizontal = 5.dp))
             }
         }
+    }
+
+    if (upright) Box(Modifier.fillMaxHeight().background(p.night).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)).padding(start = 10.dp), contentAlignment = Alignment.Center) {
+        Column(Modifier.width(76.dp).then(pill)) { PhoneTab.entries.forEach { Tab(it, Modifier.fillMaxWidth().height(66.dp)) } }
+    } else Box(Modifier.fillMaxWidth().background(p.night).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp)) {
+        Row(Modifier.fillMaxWidth().then(pill)) { PhoneTab.entries.forEach { Tab(it, Modifier.weight(1f).height(48.dp)) } }
     }
 }
 

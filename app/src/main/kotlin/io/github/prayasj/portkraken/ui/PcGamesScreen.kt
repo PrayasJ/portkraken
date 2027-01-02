@@ -352,11 +352,7 @@ internal fun GameTile(game: PcGame, info: GameInfo?, sort: PcSort, installed: Bo
     Column(modifier.clickable(interaction, null, role = Role.Button, onClick = onClick), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Box(Modifier.consoleRing(focused, p.corner)) {
         PcCover(game, info, Modifier.fillMaxWidth())
-        if (installed) {
-            Box(Modifier.matchParentSize().border(3.dp, p.installed, CoverShape))
-            Icon(MingIcons.Check, contentDescription = stringResource(R.string.pcf_installed), tint = p.onInstalled,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp).background(p.installed, CircleShape).padding(5.dp).size(18.dp))
-        }
+        if (installed) InstalledBand()
         sourceIcon(paneOf(game.source))?.let {
             Icon(it, contentDescription = storeName(game.source), tint = Color.White,
                 modifier = Modifier.padding(8.dp).background(sourceColor(paneOf(game.source)), TagShape).padding(5.dp).size(16.dp))

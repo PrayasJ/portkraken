@@ -1,5 +1,8 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,15 +40,14 @@ internal fun ShortcutCards(onSuggest: () -> Unit) {
     if (collections) CollectionsScreen { collections = false }
     if (adding) AddOwnGameDialog { adding = false }
     val openPc = LocalOpenPc.current
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Shortcut(MingIcons.Layers, R.string.shortcut_collections, R.string.shortcut_collections_hint, Modifier.weight(1f)) { collections = true }
-            Shortcut(MingIcons.Add, R.string.own_add, R.string.shortcut_add_hint, Modifier.weight(1f)) { adding = true }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Shortcut(MingIcons.StarFilled, R.string.shortcut_free, R.string.shortcut_free_hint, Modifier.weight(1f), openPc)
-            Shortcut(MingIcons.Desktop, R.string.suggest_title, R.string.shortcut_suggest_hint, Modifier.weight(1f), onSuggest)
-        }
+    // All four in a line where there is room; held upright they run on past the edge.
+    val upright = isPortrait()
+    Row(if (upright) Modifier.horizontalScroll(rememberScrollState()) else Modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val each = if (upright) Modifier.width(132.dp) else Modifier.weight(1f)
+        Shortcut(MingIcons.Grid, R.string.shortcut_collections, R.string.shortcut_collections_hint, each) { collections = true }
+        Shortcut(MingIcons.Add, R.string.own_add, R.string.shortcut_add_hint, each) { adding = true }
+        Shortcut(MingIcons.Gift, R.string.shortcut_free, R.string.shortcut_free_hint, each, openPc)
+        Shortcut(MingIcons.Bulb, R.string.suggest_title, R.string.shortcut_suggest_hint, each, onSuggest)
     }
     // An own game's copy is followed on the PC games screen, and here.
     AddingOwnGame()

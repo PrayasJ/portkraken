@@ -459,4 +459,6 @@
     <string name="first_building">Building your library</string>
     <string name="first_building_help">Your games show up in the library as they are read.</string>
     <string name="first_continue">Continue</string>
+    <string name="badge_native">NATIVE</string>
+    <string name="continue_short">Continue</string>
 </resources>

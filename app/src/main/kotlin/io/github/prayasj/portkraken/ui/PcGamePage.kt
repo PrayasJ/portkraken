@@ -102,7 +102,7 @@ import java.text.DateFormat
 import java.util.Date
 
 /** The wide art of a PC game; its cover when there is none, so that the top of its page is never bare. */
-private fun heroArt(game: PcGame, info: GameInfo?): List<String> =
+internal fun heroArt(game: PcGame, info: GameInfo?): List<String> =
     listOfNotNull(info?.hero?.ifEmpty { null }, info?.shots?.firstOrNull()) + coversOf(game, info)
 
 /**

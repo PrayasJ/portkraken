@@ -373,7 +373,7 @@ private fun TitleBar(side: androidx.compose.ui.unit.Dp, onBack: (() -> Unit)?) {
     val p = LocalPalette.current
     val now = rememberDownloading()
     Row(
-        Modifier.padding(start = side, end = side, top = 8.dp).fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.raisedEdge, CircleShape)
+        Modifier.padding(start = side, end = side, top = 8.dp).fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.line, CircleShape)
             .heightIn(min = 56.dp).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -408,7 +408,7 @@ private fun Lines(lines: List<@Composable () -> Unit>) {
     val p = LocalPalette.current
     Column(Modifier.fillMaxWidth().background(p.surface, ListShape)) {
         lines.forEachIndexed { i, line ->
-            if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(p.raisedEdge))
+            if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
             line()
         }
     }
@@ -506,7 +506,7 @@ private fun BigCard(job: Job) {
     val port = job.item?.port
     val art = listOfNotNull(job.pc?.let { infos[it.key]?.hero?.ifEmpty { null } }) +
         port?.art?.backdrops.orEmpty() + job.pc?.covers.orEmpty() + port?.art?.covers.orEmpty()
-    Column(Modifier.fillMaxWidth().background(p.surface, BigShape).border(1.dp, p.raisedEdge, BigShape)) {
+    Column(Modifier.fillMaxWidth().background(p.surface, BigShape).border(1.dp, p.line, BigShape)) {
         Box(Modifier.fillMaxWidth()) {
             Box(Modifier.fillMaxWidth().height(110.dp).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))) {
                 FallbackImage(art, Modifier.matchParentSize())

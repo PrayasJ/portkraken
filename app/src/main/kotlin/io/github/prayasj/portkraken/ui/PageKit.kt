@@ -130,7 +130,7 @@ internal fun PageScreen(
     }
     Beside(bar) { taken -> Column(taken.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(
-            Modifier.padding(start = side, end = side, top = 8.dp, bottom = 6.dp).fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.raisedEdge, CircleShape)
+            Modifier.padding(start = side, end = side, top = 8.dp, bottom = 6.dp).fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.line, CircleShape)
                 .heightIn(min = 56.dp).padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {

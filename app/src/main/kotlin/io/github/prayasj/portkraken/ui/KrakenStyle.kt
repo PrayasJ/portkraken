@@ -1,39 +1,6 @@
 package io.github.prayasj.portkraken.ui
 
 
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
-import io.github.prayasj.portkraken.install.InstallManager
-import io.github.prayasj.portkraken.core.device.AbiChoice
-import io.github.prayasj.portkraken.core.catalog.Fork
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.runtime.produceState
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import io.github.prayasj.portkraken.core.library.PcSort
-import io.github.prayasj.portkraken.core.catalog.PortSort
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.Dialog
-import io.github.prayasj.portkraken.core.catalog.Port
-import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.unit.LayoutDirection
-import io.github.prayasj.portkraken.sources.PcGame
-import io.github.prayasj.portkraken.sources.WindowsGames
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.State
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.ui.focus.focusTarget
-import androidx.compose.foundation.layout.wrapContentHeight
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -42,14 +9,18 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -70,6 +41,38 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import io.github.prayasj.portkraken.core.catalog.Fork
+import io.github.prayasj.portkraken.core.catalog.Port
+import io.github.prayasj.portkraken.core.catalog.PortSort
+import io.github.prayasj.portkraken.core.device.AbiChoice
+import io.github.prayasj.portkraken.core.library.PcSort
+import io.github.prayasj.portkraken.install.InstallManager
+import io.github.prayasj.portkraken.sources.PcGame
+import io.github.prayasj.portkraken.sources.WindowsGames
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -201,11 +204,13 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                 val side = if (portrait) 12.dp else 26.dp
                 // The title in its own bar, with what is downloading at its end.
                 Row(
-                    Modifier.padding(start = side, end = side, top = 8.dp).fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.raisedEdge, CircleShape)
+                    Modifier.padding(start = side, end = side, top = 8.dp).fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.line, CircleShape)
                         .heightIn(min = 56.dp).padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    if (portrait) Kraken(30.dp, p.accent, p.rail)
+                    if (portrait) Box(Modifier.size(30.dp).background(p.accent, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+                        Kraken(24.dp, p.onAccent, p.accent)
+                    }
                     Text(stringResource(R.string.library_tab), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 1)
                     LibraryKeys(ui)
                 }
@@ -224,7 +229,8 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                     // The gamepad comes back to the row it left: a shelf, or the grid under them.
                     var onShelf by rememberSaveable { mutableStateOf<String?>(CONTINUE) }
                     val shelf = shelves.firstOrNull { it.first == onShelf } ?: shelves.firstOrNull().takeIf { onShelf != null }
-                    val columns = ((width - side * 2) / if (portrait) 124.dp else if (short) 120.dp else 144.dp).toInt().coerceIn(3, 9)
+                    val least = if (width >= 700.dp && !short) 136.dp else 112.dp
+                    val columns = ((width - side * 2 + 10.dp) / (least + 10.dp)).toInt().coerceIn(3, 9)
                     // On the first row the featured game stays in sight over it.
                     FocusSelectedOnChange(ui, portrait) { state.scrollToItem(if (shelf != null || it < columns && shelves.isEmpty()) 0 else (ui.items.getOrNull(it)?.let { item -> entries.indexOf(item as Any) } ?: 0).coerceAtLeast(0) + over) }
                     val entering = remember { !Entrance.done }
@@ -233,8 +239,9 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                         GridCells.Fixed(columns),
                         state = state,
                         contentPadding = PaddingValues(start = side, end = side, top = 6.dp, bottom = 26.dp),
-                        horizontalArrangement = Arrangement.spacedBy(if (portrait || short) 12.dp else 18.dp),
-                        verticalArrangement = Arrangement.spacedBy(if (portrait || short) 16.dp else 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        // Cards sit close under one another; covers add their own room below.
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                     ) {
                         // Lists, adding a game, free games and suggesting a port.
@@ -245,14 +252,11 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                         }
                         if (invite) item(key = "accounts", span = { GridItemSpan(maxLineSpan) }) { AccountsInvite(ui.onHideAccounts) }
                         if (headed) item(key = "ports", span = { GridItemSpan(maxLineSpan) }) {
-                            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(ui.platform?.let { platformName(it) } ?: stringResource(if (ui.filter == Filter.ALL) R.string.shelf_games else ui.filter.label),
-                                    Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${entries.size}", Modifier.padding(end = 10.dp), style = MaterialTheme.typography.labelLarge, color = p.muted)
-                                SortButton(ui.sort, ui.onSort, p.text)
-                                IconButton(onClick = { rows = !rows; look.edit().putBoolean("rows", rows).apply() }, modifier = Modifier.padding(start = 8.dp).focusRing(KeyShape)) {
-                                    Icon(if (rows) MingIcons.Grid else MingIcons.Rows, contentDescription = stringResource(if (rows) R.string.library_grid else R.string.library_rows))
-                                }
+                                    Modifier.weight(1f), style = MaterialTheme.typography.titleLarge.copy(fontSize = 15.sp, lineHeight = 20.sp), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("${entries.size}", Modifier.padding(end = 10.dp), style = MaterialTheme.typography.bodySmall, color = p.muted)
+                                ViewSwitch(rows) { rows = it; look.edit().putBoolean("rows", it).apply() }
                             }
                         }
                         itemsIndexed(
@@ -260,7 +264,7 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                             key = { _, it -> if (it is PortItem) it.port.id else (it as PcGame).key },
                             span = { _, _ -> GridItemSpan(if (rows) maxLineSpan else 1) },
                         ) { index, entry ->
-                            val here = Modifier.onFocusChanged { if (it.hasFocus) onShelf = null }
+                            val here = Modifier.onFocusChanged { if (it.hasFocus) onShelf = null }.padding(bottom = if (rows) 0.dp else 6.dp)
                             when {
                                 entry is PortItem && rows -> GameRow(
                                     entry.port.title, platformName(entry.port.originalPlatform), ui.statuses[entry.port.id].let { it != null && it != PortStatus.NotInstalled },
@@ -276,6 +280,22 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                     }
                 }
             }
+        }
+    }
+}
+
+/** Covers or rows: both keys show, the one in use filled. */
+@Composable
+private fun ViewSwitch(rows: Boolean, pick: (Boolean) -> Unit) {
+    val p = LocalPalette.current
+    Row(Modifier.background(p.surface, CircleShape).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        listOf(false to (MingIcons.Grid to R.string.library_grid), true to (MingIcons.Rows to R.string.library_rows)).forEach { (value, mark) ->
+            val on = rows == value
+            Box(
+                Modifier.focusRing(CircleShape).size(38.dp, 32.dp).clip(CircleShape).background(if (on) p.accent else Color.Transparent)
+                    .semantics { selected = on }.clickable(role = Role.Tab) { pick(value) },
+                contentAlignment = Alignment.Center,
+            ) { Icon(mark.first, contentDescription = stringResource(mark.second), tint = if (on) p.onAccent else p.muted, modifier = Modifier.size(18.dp)) }
         }
     }
 }
@@ -508,17 +528,23 @@ private fun ContinueCard(ui: LibraryUi, shelved: ShelfGame, focused: Boolean, on
     val interaction = remember { MutableInteractionSource() }
     val ringed by interaction.collectIsFocusedAsState()
     Row(
-        Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) onFocused() }.consoleRing(ringed, p.corner).background(Brush.horizontalGradient(listOf(p.secondary, p.surface)), CardShape)
-            .clickable(interaction, null, role = Role.Button, onClick = open).padding(8.dp),
+        Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) onFocused() }.consoleRing(ringed, p.corner).background(Brush.horizontalGradient(listOf(p.secondary, p.surface)), CoverShape)
+            .clickable(interaction, null, role = Role.Button, onClick = open).padding(start = 8.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        if (item != null) PortCover(item.port, Modifier.width(56.dp)) else PcCover(pc!!.game, pc.info, Modifier.width(56.dp))
+        val art = if (item != null) item.port.art?.backdrops.orEmpty() + item.port.art?.covers.orEmpty() else heroArt(pc!!.game, pc.info)
+        // A game with no art is known by its first letter.
+        Box(Modifier.size(84.dp, 48.dp).clip(RoundedCornerShape(8.dp)).background(p.surface), contentAlignment = Alignment.Center) {
+            if (art.isEmpty()) Text(name.take(1), style = MaterialTheme.typography.titleLarge, color = p.muted)
+            else FallbackImage(art, Modifier.matchParentSize())
+        }
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.continue_short), style = MaterialTheme.typography.labelMedium, color = p.accentText)
             Text(name, style = MaterialTheme.typography.titleMedium, color = p.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Box(
-            (if (focused) Modifier.focusRequester(ui.focusTarget) else Modifier).focusRing(CircleShape).size(48.dp).clip(CircleShape).background(p.accent)
+            (if (focused) Modifier.focusRequester(ui.focusTarget) else Modifier).focusRing(CircleShape).size(46.dp)
+                .shadow(14.dp, CircleShape, ambientColor = p.accent, spotColor = p.accent).clip(CircleShape).background(p.accent)
                 .clickable(role = Role.Button) { if (fork != null) manager.play(item!!.port, fork) else if (pc?.installed == true) DeepLinks.startPc(pc.game.key) else open() },
             contentAlignment = Alignment.Center,
         ) { Icon(if (plays) MingIcons.Play else MingIcons.Forward, contentDescription = stringResource(if (plays) R.string.continue_play else R.string.continue_open), tint = p.onAccent) }
@@ -532,14 +558,19 @@ private fun UpdateCard(ui: LibraryUi) {
     val manager = rememberInstallManager()
     val waiting = ui.items.filter { ui.statuses[it.port.id] is PortStatus.UpdateAvailable }.take(3)
     Row(
-        Modifier.fillMaxWidth().background(p.surface, CardShape).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+        Modifier.fillMaxWidth().background(p.surface, CoverShape).border(1.dp, p.accent, CoverShape).padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy((-18).dp)) { waiting.forEach { PortCover(it.port, Modifier.width(36.dp)) } }
-        Text(
-            if (ui.updatingAll) stringResource(R.string.updating_all) else pluralStringResource(R.plurals.update_card, ui.updates, ui.updates),
-            Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = p.text,
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
+            waiting.forEach { Box(Modifier.size(26.dp, 38.dp).clip(RoundedCornerShape(5.dp)).border(1.dp, p.night, RoundedCornerShape(5.dp))) { PortCover(it.port, Modifier.matchParentSize()) } }
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                if (ui.updatingAll) stringResource(R.string.updating_all) else pluralStringResource(R.plurals.update_card, ui.updates, ui.updates),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = p.text,
+            )
+            Text(waiting.joinToString { it.port.title }, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         Button(onClick = ui.onUpdateAll, enabled = !ui.updatingAll, modifier = Modifier.focusRing()) { Text(stringResource(R.string.update_card_all)) }
     }
 }
@@ -615,7 +646,7 @@ private fun KrakenCover(latest: State<LibraryUi>, item: PortItem, mark: CoverMar
                 .clip(shape),
         ) {
             PortCover(item.port, Modifier.fillMaxSize().graphicsLayer { alpha = if (unavailable) 0.45f else 1f })
-            Tag(stringResource(R.string.badge_native), Modifier.align(Alignment.TopStart).padding(6.dp), p.accent, p.onAccent)
+            NativeBadge(Modifier.align(Alignment.TopStart).padding(6.dp))
             val tag = Modifier.align(Alignment.TopEnd).padding(6.dp)
             when (mark) {
                 CoverMark.SIGNATURE -> Tag(stringResource(R.string.status_signature_badge), tag, SignatureWarn, Color(0xFF2B1400))
@@ -627,7 +658,7 @@ private fun KrakenCover(latest: State<LibraryUi>, item: PortItem, mark: CoverMar
             if (favorite) {
                 // At the bottom: on a small cover the tag takes the top.
                 Icon(MingIcons.HeartFilled, contentDescription = stringResource(R.string.favorite), tint = p.alert,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).padding(bottom = if (mark == CoverMark.INSTALLED) 26.dp else 0.dp).background(p.surface, TagShape).padding(5.dp).size(16.dp))
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).padding(bottom = if (mark == CoverMark.INSTALLED) 28.dp else 0.dp).background(p.surface, TagShape).padding(5.dp).size(16.dp))
             }
         }
         CoverName(item.port.title, if (unavailable) p.muted else p.text)
@@ -639,14 +670,31 @@ private fun KrakenCover(latest: State<LibraryUi>, item: PortItem, mark: CoverMar
 internal fun BoxScope.InstalledBand() {
     val p = LocalPalette.current
     Box(Modifier.matchParentSize().border(2.dp, p.installed, CoverShape))
-    Text(stringResource(R.string.status_installed).uppercase(), Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(p.installed).padding(vertical = 6.dp),
-        style = MaterialTheme.typography.labelSmall, color = p.onInstalled, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    Row(
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(p.installed).heightIn(min = 28.dp).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+    ) {
+        Icon(MingIcons.Play, contentDescription = null, tint = p.onInstalled, modifier = Modifier.size(12.dp))
+        Text(stringResource(R.string.status_installed).uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp),
+            color = p.onInstalled, maxLines = 1)
+    }
+}
+
+/** The mark of a native port, in a corner of its cover. */
+@Composable
+private fun NativeBadge(modifier: Modifier) {
+    val p = LocalPalette.current
+    Row(modifier.background(p.accent, CircleShape).padding(horizontal = 7.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        Icon(MingIcons.Bolt, contentDescription = null, tint = p.onAccent, modifier = Modifier.size(10.dp))
+        Text(stringResource(R.string.badge_native).uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp),
+            color = p.onAccent, maxLines = 1)
+    }
 }
 
 /** A game's name under its cover, which stays free of it. */
 @Composable
 internal fun CoverName(name: String, color: Color = LocalPalette.current.text) =
-    Text(name, Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, lineHeight = 18.sp), color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Text(name, Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.titleLarge.copy(fontSize = 13.sp, lineHeight = 17.sp), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
 /** The library before the catalog arrives: its shapes, with a light running over them. */
 @Composable
@@ -1006,7 +1054,7 @@ internal enum class PhoneTab { GAMES, DOWNLOADS, SETTINGS }
 internal fun PhoneBar(current: PhoneTab, badge: Int, upright: Boolean = false, onPick: (PhoneTab) -> Unit) {
     val p = LocalPalette.current
     val at by animateFloatAsState(current.ordinal.toFloat(), tween(380, easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)), label = "bar")
-    val pill = Modifier.background(p.rail, CircleShape).border(1.dp, p.raisedEdge, CircleShape).padding(5.dp).drawBehind {
+    val pill = Modifier.background(p.rail, CircleShape).border(1.dp, p.line, CircleShape).padding(5.dp).drawBehind {
         val n = PhoneTab.entries.size
         val round = CornerRadius(minOf(size.width, size.height) / 2)
         if (upright) drawRoundRect(p.accent, Offset(0f, size.height / n * at), Size(size.width, size.height / n), round)
@@ -1033,14 +1081,14 @@ internal fun PhoneBar(current: PhoneTab, badge: Int, upright: Boolean = false, o
             if (upright) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) { mark(); word() }
             else Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { mark(); word() }
             if (badge > 0 && tab == PhoneTab.DOWNLOADS) {
-                Text("$badge", style = MaterialTheme.typography.labelSmall, color = p.onAlert,
-                    modifier = Modifier.align(Alignment.TopEnd).background(p.alert, CircleShape).padding(horizontal = 5.dp))
+                Text("$badge", style = MaterialTheme.typography.labelSmall, color = p.onAccent,
+                    modifier = Modifier.align(Alignment.TopEnd).background(p.accentText, CircleShape).padding(horizontal = 5.dp))
             }
         }
     }
 
     if (upright) Box(Modifier.fillMaxHeight().background(p.night).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)).padding(start = 10.dp), contentAlignment = Alignment.Center) {
-        Column(Modifier.width(76.dp).then(pill)) { PhoneTab.entries.forEach { Tab(it, Modifier.fillMaxWidth().height(66.dp)) } }
+        Column(Modifier.width(66.dp).then(pill)) { PhoneTab.entries.forEach { Tab(it, Modifier.fillMaxWidth().height(62.dp)) } }
     } else Box(Modifier.fillMaxWidth().background(p.night).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp)) {
         Row(Modifier.fillMaxWidth().then(pill)) { PhoneTab.entries.forEach { Tab(it, Modifier.weight(1f).height(48.dp)) } }
     }

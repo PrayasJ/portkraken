@@ -355,10 +355,6 @@ internal fun GameTile(game: PcGame, info: GameInfo?, sort: PcSort, installed: Bo
     Box(Modifier.consoleRing(focused, p.corner)) {
         PcCover(game, info, Modifier.fillMaxWidth())
         if (installed) InstalledBand()
-        sourceIcon(paneOf(game.source))?.let {
-            Icon(it, contentDescription = storeName(game.source), tint = Color.White,
-                modifier = Modifier.padding(8.dp).background(sourceColor(paneOf(game.source)), TagShape).padding(5.dp).size(16.dp))
-        }
         // What the list is sorted by.
         val fact = info?.let {
             when (sort) {
@@ -372,6 +368,7 @@ internal fun GameTile(game: PcGame, info: GameInfo?, sort: PcSort, installed: Bo
             modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).background(Color.Black.copy(alpha = 0.72f), TagShape).padding(horizontal = 8.dp, vertical = 4.dp))
     }
     CoverName(game.title)
+    sourceIcon(paneOf(game.source))?.let { Icon(it, contentDescription = storeName(game.source), tint = p.muted, modifier = Modifier.size(13.dp)) }
     }
 }
 

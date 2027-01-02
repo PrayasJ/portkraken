@@ -60,6 +60,8 @@ data class StylePalette(
     /** The lower edge of a key: on the accent, on [raised], and on the rail. */
     val accentEdge: Color = lerp(accent, Color.Black, 0.35f),
     val raisedEdge: Color = lerp(raised, Color.Black, 0.4f),
+    /** The thin border of bars and cards. */
+    val line: Color = raisedEdge,
     val railKey: Color = raised,
     val railEdge: Color = raisedEdge,
     /** Updates and warnings. */
@@ -82,7 +84,8 @@ private val ConsoleDark = StylePalette(
     accent = Color(0xFFA020FF), onAccent = Color.White, night = Color.Black,
     secondary = Color(0xFF5B0FA8), text = Color(0xFFF3EFFF), muted = Color(0xFF9D8BC0), corner = 16.dp,
     ink = Color(0xFFF3EFFF), onSecondary = Color.White, inkOnAccent = Color.White,
-    surface = Color(0xFF0E081D), raised = Color(0xFF1D0F3E), rail = Color(0xFF07040D),
+    surface = Color(0xFF07040D), raised = Color(0xFF1D0F3E), rail = Color(0xFF07040D), line = Color(0xFF1D0F3E),
+    installed = Color(0xFF2EE59D), onInstalled = Color(0xFF02150D),
     accentEdge = Color(0xFF5B0FA8), raisedEdge = Color(0xFF0E081D),
     railKey = Color(0xFF1D0F3E), railEdge = Color(0xFF0E081D),
     alert = Color(0xFFFF3D81), onAlert = Color(0xFF2B0006), scrim = Color.Black.copy(alpha = 0.76f),

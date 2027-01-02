@@ -1,15 +1,18 @@
 package io.github.prayasj.portkraken.ui
 
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,7 +28,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.prayasj.portkraken.PortKrakenApplication
 import io.github.prayasj.portkraken.R
@@ -43,7 +49,7 @@ internal fun ShortcutCards(onSuggest: () -> Unit) {
     // All four in a line where there is room; held upright they run on past the edge.
     val upright = isPortrait()
     Row(if (upright) Modifier.horizontalScroll(rememberScrollState()) else Modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        val each = if (upright) Modifier.width(132.dp) else Modifier.weight(1f)
+        val each = if (upright) Modifier.width(116.dp) else Modifier.weight(1f)
         Shortcut(MingIcons.Grid, R.string.shortcut_collections, R.string.shortcut_collections_hint, each) { collections = true }
         Shortcut(MingIcons.Add, R.string.own_add, R.string.shortcut_add_hint, each) { adding = true }
         Shortcut(MingIcons.Gift, R.string.shortcut_free, R.string.shortcut_free_hint, each, openPc)
@@ -56,13 +62,14 @@ internal fun ShortcutCards(onSuggest: () -> Unit) {
 @Composable
 private fun Shortcut(icon: ImageVector, title: Int, hint: Int, modifier: Modifier, onClick: () -> Unit) {
     val p = LocalPalette.current
+    val shape = RoundedCornerShape(p.corner)
     Column(
-        modifier.focusRing(CardShape).background(p.surface, CardShape).clickable(role = Role.Button, onClick = onClick).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier.focusRing(shape).background(p.surface, shape).border(1.dp, p.line, shape).clickable(role = Role.Button, onClick = onClick).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Icon(icon, contentDescription = null, tint = p.accentText)
-        Text(stringResource(title), style = MaterialTheme.typography.titleSmall, color = p.text, maxLines = 1)
-        Text(stringResource(hint), style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1)
+        Icon(icon, contentDescription = null, tint = p.accentText, modifier = Modifier.padding(bottom = 6.dp).size(24.dp))
+        Text(stringResource(title), style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(hint), style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

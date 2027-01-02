@@ -128,7 +128,7 @@ private fun GameHeader(title: String, onBack: () -> Unit, top: ScrollState?, onD
         Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .padding(start = side, end = side, top = 8.dp, bottom = 6.dp)
             .onFocusChanged { if (it.hasFocus && top != null) scope.launch { top.animateScrollTo(0) } }
-            .background(p.rail, CircleShape).border(1.dp, p.raisedEdge, CircleShape).heightIn(min = 56.dp).padding(horizontal = 6.dp),
+            .background(p.rail, CircleShape).border(1.dp, p.line, CircleShape).heightIn(min = 56.dp).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Box(

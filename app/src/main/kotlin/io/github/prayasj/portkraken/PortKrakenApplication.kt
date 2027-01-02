@@ -58,6 +58,8 @@ open class PortKrakenApplication : Application(), SingletonImageLoader.Factory {
     val steamDownloads: SteamDownloads by lazy { SteamDownloads(steam) }
     val steamConnect: SteamConnect by lazy { SteamConnect(steam, CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
     val gog: GogAccount by lazy { GogAccount(this) }
+    val amazon by lazy { io.github.prayasj.portkraken.amazon.AmazonAccount(this) }
+    val amazonDownloads by lazy { io.github.prayasj.portkraken.amazon.AmazonDownloads(amazon) }
     val wand: WandAccount by lazy { WandAccount(this) }
     val cloudSaves: io.github.prayasj.portkraken.sources.CloudSaves by lazy { io.github.prayasj.portkraken.sources.CloudSaves(this) }
     val wandTrainers: WandTrainers by lazy { WandTrainers(this) }
@@ -82,6 +84,8 @@ open class PortKrakenApplication : Application(), SingletonImageLoader.Factory {
                     epic.login.value?.takeIf { !it.expired }?.let { epicDownloads.byteSource }
                 io.github.prayasj.portkraken.core.steam.SteamPlanner.SOURCE ->
                     steam.login.value?.takeIf { !it.expired }?.let { steamDownloads.byteSource }
+                io.github.prayasj.portkraken.core.amazon.AmazonManifest.SOURCE ->
+                    amazon.login.value?.takeIf { !it.expired }?.let { amazonDownloads.byteSource }
                 RommSource.ID -> romm.connection.value?.let { c ->
                     io.github.prayasj.portkraken.core.download.HttpByteSource(RommHttp.downloadClient, mapOf("Authorization" to "Bearer ${c.token}"))
                 }

@@ -66,11 +66,14 @@ Small and useful first:
 
 Bigger:
 
-- [ ] **Amazon Games**: sign-in (Amazon's page, PKCE, registers a device), library, install by manifest with
-  SHA-256 checks, fuel.json to start, and Amazon's SDK DLLs in the prefix. Their code rests on nile (GPL-3.0).
-  They call the install still unconfirmed; online games using FuelPump may not work.
-- [ ] **WineDirect**: their Wine display driver that gives finished frames to Android without copying (no X11).
-  LGPL-2.1+, Mesa part MIT. Measure what our display path costs first; it means a driver build per Wine.
+- [ ] **Amazon Games**: sign-in, library, download (SHA-256 checked) and start by fuel.json are written; not
+  tried with an account. PC games only, no cloud saves or playtime. Still to do: try it, and Amazon's SDK DLLs in
+  the prefix for games that ask for them (FuelPump).
+- [ ] **WineDirect**: their Wine display driver (no X11). Looked at: our path already gives a game's
+  AHardwareBuffers to SurfaceControl without X11 or a copy (`wine/src/main/cpp/picture.c`), so the driver
+  itself is not worth taking. Worth checking in their design (`docs/WINEDIRECT.md`): whether our layers are put
+  on screen by the display chip or by the GPU (`dumpsys SurfaceFlinger` with a game running; they hand over
+  compressed, already-turned buffers for this), and drawing launcher windows as layers instead of a TextureView.
 - [ ] **Mali textures**: MaliBridge shaders (GPL-3.0).
 - [ ] **Anti-cheat**: Valve's Easy Anti-Cheat and BattlEye runtimes, unmodified, from the player's Steam
   account; only for games whose developers allow Linux. DirectGames needs an x86-64 Wine for Easy Anti-Cheat
@@ -144,4 +147,4 @@ From READMEs and release notes, January 2027; none tried.
 
 ## Open problems
 
-- Wand's cheats with Blasphemous: the trainer now loads and the game runs on a test build. Still to do: check a cheat takes effect in play; publish an engine build with the Wine patch (docs/ENGINE.md), without which the app's runtime still crashes; find why FEX's default checking (`mtrack`) kills a thread while Wand's plugin loads, so that cheat launches need not use `full`, which is slower.
+- Wand's cheats with Blasphemous: the trainer now loads and the game runs on a test build. A cheat takes effect in play (January 2027). Still to do: publish an engine build with the Wine patch (docs/ENGINE.md), without which the app's runtime still crashes; find why FEX's default checking (`mtrack`) kills a thread while Wand's plugin loads, so that cheat launches need not use `full`, which is slower.

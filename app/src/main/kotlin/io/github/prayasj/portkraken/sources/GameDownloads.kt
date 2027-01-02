@@ -465,6 +465,6 @@ class GameDownloads(
         const val MAX_PARALLEL = 2
         const val TICK_MS = 500L
         /** Sources whose files come in chunks: several files at a time. */
-        val CHUNKED = setOf("steam", "gog", "epic")
+        val CHUNKED = setOf("steam", "gog", "epic", "amazon")
     }
 }

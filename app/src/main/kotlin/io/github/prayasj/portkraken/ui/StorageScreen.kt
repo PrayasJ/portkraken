@@ -1,5 +1,22 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Canvas
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -116,18 +133,22 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
         }
     }
     val pcGames = rememberPcGames()
+    val infos by app.gameInfos.infos.collectAsStateWithLifecycle()
     val rest by produceState<List<Pair<Int, Long>>>(emptyList(), rows) {
         value = withContext(Dispatchers.IO) {
             fun at(path: String) = sizeOf(java.io.File(context.filesDir, path))
             listOf(
-                R.string.storage_windows to at("amphora/prefixes") + at("amphora/userdata") + at("amphora/templates"),
-                R.string.storage_engine to at("amphora/runtimes") + at("amphora/driver") + at("pc-parts"),
-                R.string.storage_saves to at("pc-saves"),
-                R.string.storage_temp to sizeOf(context.cacheDir),
+                R.string.storage_seg_windows to at("amphora/prefixes") + at("amphora/userdata") + at("amphora/templates"),
+                R.string.storage_seg_engine to at("amphora/runtimes") + at("amphora/driver") + at("pc-parts"),
+                R.string.storage_seg_saves to at("pc-saves"),
+                R.string.storage_seg_temp to sizeOf(context.cacheDir),
             ).filter { it.second > 0 }
         }
     }
     val free = remember(rows) { app.storage.freeInternalBytes() }
+    val size = remember { android.os.StatFs(context.filesDir.path).totalBytes }
+    // The row showing what can be done with its game.
+    var unfolded by rememberSaveable { mutableStateOf<String?>(null) }
     val moves by app.gameMover.states.collectAsStateWithLifecycle()
     var moving by rememberSaveable { mutableStateOf<String?>(null) }
     val pickPlace = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -158,84 +179,140 @@ internal fun StorageScreen(state: CatalogState, onBack: () -> Unit, onOpen: (Por
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
     Column(Modifier.fillMaxSize().background(p.night).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        val used = rows?.sumOf { it.total }
-        ArtBanner(
-            stringResource(R.string.storage_title), HugeIcons.Chip,
-            subtitle = if (used != null && free != null) stringResource(R.string.storage_summary, Formatter.formatShortFileSize(context, used), Formatter.formatShortFileSize(context, free)) else null,
-            onBack = onBack, focus = first,
-        )
-        val list = rows
-        if (list == null || state !is CatalogState.Ready) {
-            Column(Modifier.padding(side)) { SearchWait(stringResource(R.string.loading_apps)) }
-        } else if (list.isEmpty()) {
-            NothingHere(stringResource(R.string.storage_none), Modifier.weight(1f))
-        } else LazyColumn(
-            Modifier.weight(1f).fillMaxWidth().padding(horizontal = side),
-            verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 6.dp, bottom = 26.dp + LocalBarRoom.current),
-        ) {
-            if (rest.isNotEmpty()) item(key = "rest") {
-                KrakenPanel(Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.storage_rest), style = MaterialTheme.typography.titleMedium, color = p.text)
-                    rest.forEach { (name, bytes) ->
-                        Row {
-                            Text(stringResource(name), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = p.muted)
-                            Text(Formatter.formatShortFileSize(context, bytes), style = MaterialTheme.typography.bodyMedium, color = p.text)
-                        }
-                    }
-                    if (card != null) Text(stringResource(R.string.storage_card_help, Formatter.formatShortFileSize(context, card.parentFile?.usableSpace ?: 0)), style = MaterialTheme.typography.bodySmall, color = p.muted)
-                }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack, modifier = Modifier.focusRequester(first).focusRing(CircleShape)) {
+                Icon(MingIcons.ArrowBack, contentDescription = stringResource(R.string.back), tint = p.text)
             }
-            items(list, key = { it.id }) { row ->
-                KrakenPanel(Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                        row.item?.let { PortCover(it.port, Modifier.width(48.dp)) } ?: pcGames[row.id.removePrefix(WindowsGames.PREFIX)]?.let { PcCover(it, null, Modifier.width(48.dp)) }
-                        Column(Modifier.weight(1f)) {
-                            Text(row.name, style = MaterialTheme.typography.titleMedium, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            val parts = if (row.pc) listOf(stringResource(if (row.onCard) R.string.storage_pc_card else R.string.storage_pc)) else listOfNotNull(
-                                if (row.app > 0) stringResource(R.string.storage_app, Formatter.formatShortFileSize(context, row.app)) else stringResource(R.string.storage_not_installed),
-                                if (row.files.isNotEmpty()) stringResource(R.string.storage_files, Formatter.formatShortFileSize(context, row.filesSize)) else null,
-                            )
-                            Text(parts.joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+            Text(stringResource(R.string.storage_title), style = MaterialTheme.typography.titleLarge, color = p.text)
+        }
+        val list = rows
+        val ring: @Composable () -> Unit = {
+            if (list != null && free != null) {
+                // A game on the SD card takes none of the device's room.
+                val games = list.filter { !it.onCard }.sumOf { it.total }
+                val known = listOf(R.string.storage_seg_games to games) + rest
+                val other = (size - free - known.sumOf { it.second }).coerceAtLeast(0)
+                StorageRing(free, size, known + (R.string.storage_seg_other to other))
+            }
+        }
+        val games: LazyListScope.() -> Unit = {
+            if (list == null || state !is CatalogState.Ready) item { SearchWait(stringResource(R.string.loading_apps)) }
+            else if (list.isEmpty()) item { Text(stringResource(R.string.storage_none), style = MaterialTheme.typography.bodyMedium, color = p.muted) }
+            else {
+                if (card != null) item(key = "card") {
+                    Text(stringResource(R.string.storage_card_help, Formatter.formatShortFileSize(context, card.parentFile?.usableSpace ?: 0)), style = MaterialTheme.typography.bodySmall, color = p.muted)
+                }
+                items(list, key = { it.id }) { row ->
+                    val moving = listOfNotNull(row.id.takeIf { row.pc }?.let { it to pcMoves[row.key] }).plus(row.files.filter { !row.pc }.map { it.key to moves[it.key] })
+                    Column(Modifier.fillMaxWidth().background(p.surface, RowShape)) {
+                        Row(
+                            Modifier.fillMaxWidth().focusRing(RowShape).clip(RowShape)
+                                .clickable(role = Role.Button) { unfolded = row.id.takeIf { unfolded != it } }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            row.item?.let { PortCover(it.port, Modifier.width(40.dp)) } ?: pcGames[row.id.removePrefix(WindowsGames.PREFIX)]?.let { PcCover(it, infos[it.key], Modifier.width(40.dp)) }
+                            Column(Modifier.weight(1f)) {
+                                Text(row.name, style = MaterialTheme.typography.titleSmall, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                val parts = if (row.pc) listOf(stringResource(if (row.onCard) R.string.storage_pc_card else R.string.storage_pc)) else listOfNotNull(
+                                    if (row.app > 0) stringResource(R.string.storage_app, Formatter.formatShortFileSize(context, row.app)) else stringResource(R.string.storage_not_installed),
+                                    if (row.files.isNotEmpty()) stringResource(R.string.storage_files, Formatter.formatShortFileSize(context, row.filesSize)) else null,
+                                )
+                                Text(parts.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = p.muted)
+                            }
+                            Text(Formatter.formatShortFileSize(context, row.total), style = MaterialTheme.typography.titleMedium, color = p.text)
                         }
-                        Text(Formatter.formatShortFileSize(context, row.total), style = MaterialTheme.typography.titleLarge, color = p.text)
-                    }
-                    listOfNotNull(row.id.takeIf { row.pc }?.let { it to pcMoves[row.key] }).plus(row.files.filter { !row.pc }.map { it.key to moves[it.key] }).forEach { (key, state) ->
-                        val move = state ?: return@forEach
-                        val text = when (move) {
-                            is GameMover.State.Moving -> stringResource(R.string.storage_moving, Formatter.formatShortFileSize(context, move.bytes), Formatter.formatShortFileSize(context, move.total))
-                            GameMover.State.Done -> stringResource(if (row.pc) R.string.storage_pc_moved else R.string.storage_moved)
-                            GameMover.State.Taken -> stringResource(R.string.storage_move_taken)
-                            is GameMover.State.NoSpace -> stringResource(R.string.storage_move_space, Formatter.formatShortFileSize(context, move.missing))
-                            GameMover.State.Failed -> stringResource(R.string.storage_move_failed)
+                        moving.forEach { (key, state) ->
+                            val move = state ?: return@forEach
+                            val text = when (move) {
+                                is GameMover.State.Moving -> stringResource(R.string.storage_moving, Formatter.formatShortFileSize(context, move.bytes), Formatter.formatShortFileSize(context, move.total))
+                                GameMover.State.Done -> stringResource(if (row.pc) R.string.storage_pc_moved else R.string.storage_moved)
+                                GameMover.State.Taken -> stringResource(R.string.storage_move_taken)
+                                is GameMover.State.NoSpace -> stringResource(R.string.storage_move_space, Formatter.formatShortFileSize(context, move.missing))
+                                GameMover.State.Failed -> stringResource(R.string.storage_move_failed)
+                            }
+                            val fine = move is GameMover.State.Moving || move == GameMover.State.Done
+                            Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (fine) p.text else p.alert)
+                                if (move is GameMover.State.Moving) TextButton(onClick = { if (row.pc) app.pcMover.cancel(row.key) else app.gameMover.cancel(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
+                            }
                         }
-                        val fine = move is GameMover.State.Moving || move == GameMover.State.Done
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (fine) p.text else p.alert)
-                            if (move is GameMover.State.Moving) TextButton(onClick = { if (row.pc) app.pcMover.cancel(row.key) else app.gameMover.cancel(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
-                        }
-                    }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.item?.let { item ->
-                            OutlinedButton(onClick = { onOpen(item) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_details)) }
-                            if (row.app > 0) OutlinedButton(onClick = {
-                                manager.installedFork(item.port)?.let { manager.uninstallIntent(item.port, it) }?.let(context::startSafely)
-                            }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_uninstall)) }
-                        }
-                        if (row.pc && (row.onCard || card != null) && pcMoves[row.key] !is GameMover.State.Moving) {
-                            OutlinedButton(onClick = { app.pcMover.move(row.key) }, modifier = Modifier.focusRing()) { Text(stringResource(if (row.onCard) R.string.storage_pc_back else R.string.storage_pc_out)) }
-                        }
-                        row.files.filter { !row.pc && app.gameMover.canMove(it) && moves[it.key] !is GameMover.State.Moving }.forEach { file ->
-                            OutlinedButton(onClick = { asking = file }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.storage_move)) }
-                        }
-                        if (row.pc && pcMoves[row.key] !is GameMover.State.Moving || row.files.isNotEmpty() && row.files.none { moves[it.key] is GameMover.State.Moving }) DeleteFilesButton {
-                            if (row.pc) row.filesSize.also { pcGames[row.key]?.let(app.windowsGames::delete) ?: app.windowsGames.delete(row.id) } else row.files.sumOf { file ->
-                                // The port's own folder stays: it may hold its settings and saves.
-                                val assets = row.item?.port?.let { port -> port.assets + port.forks.flatMap { it.assets } }.orEmpty()
-                                val asset = assets.firstOrNull { it.id == file.key.substringAfter('/') }
-                                app.gameDownloads.deleteFiles(file.key, keepFolder = asset == null || asset.delivery.mode == DeliveryMode.SHARED_FOLDER)
+                        if (unfolded == row.id) FlowRow(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.item?.let { item ->
+                                OutlinedButton(onClick = { onOpen(item) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_details)) }
+                                if (row.app > 0) OutlinedButton(onClick = {
+                                    manager.installedFork(item.port)?.let { manager.uninstallIntent(item.port, it) }?.let(context::startSafely)
+                                }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_uninstall)) }
+                            }
+                            if (row.pc && (row.onCard || card != null) && pcMoves[row.key] !is GameMover.State.Moving) {
+                                OutlinedButton(onClick = { app.pcMover.move(row.key) }, modifier = Modifier.focusRing()) { Text(stringResource(if (row.onCard) R.string.storage_pc_back else R.string.storage_pc_out)) }
+                            }
+                            row.files.filter { !row.pc && app.gameMover.canMove(it) && moves[it.key] !is GameMover.State.Moving }.forEach { file ->
+                                OutlinedButton(onClick = { asking = file }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.storage_move)) }
+                            }
+                            if (row.pc && pcMoves[row.key] !is GameMover.State.Moving || row.files.isNotEmpty() && row.files.none { moves[it.key] is GameMover.State.Moving }) DeleteFilesButton {
+                                if (row.pc) row.filesSize.also { pcGames[row.key]?.let(app.windowsGames::delete) ?: app.windowsGames.delete(row.id) } else row.files.sumOf { file ->
+                                    // The port's own folder stays: it may hold its settings and saves.
+                                    val assets = row.item?.port?.let { port -> port.assets + port.forks.flatMap { it.assets } }.orEmpty()
+                                    val asset = assets.firstOrNull { it.id == file.key.substringAfter('/') }
+                                    app.gameDownloads.deleteFiles(file.key, keepFolder = asset == null || asset.delivery.mode == DeliveryMode.SHARED_FOLDER)
+                                }
                             }
                         }
                     }
+                }
+            }
+        }
+        if (portrait) LazyColumn(
+            Modifier.weight(1f).fillMaxWidth().padding(horizontal = side),
+            verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(top = 4.dp, bottom = 26.dp + LocalBarRoom.current),
+        ) {
+            item(key = "ring") { ring() }
+            games()
+        } else Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = side), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            Column(Modifier.width(280.dp).verticalScroll(rememberScrollState()).padding(bottom = LocalBarRoom.current)) { ring() }
+            LazyColumn(
+                Modifier.weight(1f).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(top = 4.dp, bottom = 26.dp + LocalBarRoom.current),
+            ) { games() }
+        }
+    }
+}
+
+private val RowShape = RoundedCornerShape(16.dp)
+
+/** The device's room as a ring, what is free in its middle, and what each stretch of it is. */
+@Composable
+private fun StorageRing(free: Long, size: Long, parts: List<Pair<Int, Long>>) {
+    val p = LocalPalette.current
+    val context = LocalContext.current
+    val colors = mapOf(
+        R.string.storage_seg_games to p.accent, R.string.storage_seg_windows to Color(0xFF4F8CFF), R.string.storage_seg_engine to Color(0xFFFF9D4D),
+        R.string.storage_seg_saves to Color(0xFF5BE0B0), R.string.storage_seg_temp to Color(0xFFF2D45C), R.string.storage_seg_other to p.muted,
+    )
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Box(Modifier.size(180.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val w = 18.dp.toPx()
+                val box = Size(this.size.width - w, this.size.height - w)
+                drawArc(p.raised, 0f, 360f, false, Offset(w / 2, w / 2), box, style = Stroke(w))
+                var from = -90f
+                parts.forEach { (name, bytes) ->
+                    val sweep = 360f * bytes / size.coerceAtLeast(1)
+                    drawArc(colors.getValue(name), from, sweep, false, Offset(w / 2, w / 2), box, style = Stroke(w))
+                    from += sweep
+                }
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(Formatter.formatShortFileSize(context, free), style = MaterialTheme.typography.headlineSmall, color = p.text)
+                Text(stringResource(R.string.storage_ring_free, Formatter.formatShortFileSize(context, size)), style = MaterialTheme.typography.bodySmall, color = p.muted)
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            parts.filter { it.second > 0 }.forEach { (name, bytes) ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.size(8.dp).background(colors.getValue(name), CircleShape))
+                    Text(stringResource(name) + " " + Formatter.formatShortFileSize(context, bytes), style = MaterialTheme.typography.labelMedium, color = p.muted)
                 }
             }
         }

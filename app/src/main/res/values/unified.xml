@@ -49,7 +49,7 @@
     <string name="sources_expired">Sign in again</string>
     <string name="sources_connected_as">Connected as %s</string>
     <string name="asset_instructions">The port\'s instructions</string>
-    <string name="sources_privacy">PortKraken doesn\'t collect anything about your sign-ins: you sign in with Steam, GOG and Epic Games themselves, and what you type goes straight to them. PortKraken only keeps on this device, encrypted, the token that keeps your account linked so it can download your files.</string>
+    <string name="sources_privacy">PortKraken doesn\'t collect anything about your sign-ins: you sign in with Steam, GOG, Epic Games and Amazon themselves, and what you type goes straight to them. PortKraken only keeps on this device, encrypted, the token that keeps your account linked so it can download your files.</string>
     <string name="files_repair">Check and repair</string>
     <string name="files_repair_text">PortKraken looks at every file of the game, and downloads again those missing or different from the store\'s. Files you changed (mods, settings) also go back to the original.</string>
     <string name="files_checking">Checking the game\'s files…</string>

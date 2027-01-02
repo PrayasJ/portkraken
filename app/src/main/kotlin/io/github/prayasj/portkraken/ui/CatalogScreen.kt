@@ -392,7 +392,7 @@ private fun Library(
     val connected = connectedSources()
     val stores = buildList {
         add(PanelStore("", stringResource(R.string.panel_all), MingIcons.Grid, state.items.size + allPc.size))
-        listOf(FileSource.STEAM to SteamIcon, FileSource.EPIC to EpicIcon, FileSource.GOG to GogIcon, FileSource.OWN to FolderIcon).forEach { (source, icon) ->
+        listOf(FileSource.STEAM to SteamIcon, FileSource.EPIC to EpicIcon, FileSource.GOG to GogIcon, FileSource.AMAZON to AmazonIcon, FileSource.OWN to FolderIcon).forEach { (source, icon) ->
             val games = bySource[source.id].orEmpty().size + allPc.count { it.source == source }
             if (source in connected || source == FileSource.OWN && games > 0) add(PanelStore(source.id, if (source == FileSource.EPIC) stringResource(R.string.set_epic) else storeName(source), icon, games))
         }

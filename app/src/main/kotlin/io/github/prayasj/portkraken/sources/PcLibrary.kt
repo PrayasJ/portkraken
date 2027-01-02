@@ -114,7 +114,8 @@ class PcLibrary(private val app: PortKrakenApplication) {
         val gog = (app.gog.library.value + installed(FileSource.GOG)).distinct().filter { it !in gogPorts }.mapNotNull { known["${FileSource.GOG.id}:$it"] }
         val epic = app.epic.library.value.filter { !it.dlc && it.title.isNotEmpty() && plain(it.title) !in epicPorts }
             .map { PcGame(FileSource.EPIC, it.appName, it.title, listOfNotNull(it.cover?.ifEmpty { null }), waiting = it.cover == null) }
-        return (steam + gog + epic + app.ownGames.listed()).filter { it.title.isNotEmpty() }.sortedBy { it.title.lowercase() }
+        val amazon = app.amazon.library.value.map { PcGame(FileSource.AMAZON, it.id, it.title, listOfNotNull(it.cover.ifEmpty { null })) }
+        return (steam + gog + epic + amazon + app.ownGames.listed()).filter { it.title.isNotEmpty() }.sortedBy { it.title.lowercase() }
     }
 
     /** The PC copies of [port]'s own game the player owns now or has installed: what [withoutPort] leaves out for it. */

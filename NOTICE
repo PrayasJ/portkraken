@@ -11,6 +11,9 @@ The Windows engine
 wine/     Modified from Amphora (https://github.com/amphora-dev/amphora),
           Apache License 2.0 (wine/LICENSE). See wine/NOTICE.md.
 
+How PortKraken talks to Amazon Games (core/.../core/amazon) was learnt from nile
+(https://github.com/imLinguin/nile), GPL-3.0.
+
 app/src/main/assets/pc-settings.json is taken from umu-protonfixes
 (https://github.com/Open-Wine-Components/umu-protonfixes), BSD 2-Clause
 (licenses/umu-protonfixes/LICENSE).

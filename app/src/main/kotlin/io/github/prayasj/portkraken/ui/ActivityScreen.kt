@@ -1,5 +1,7 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Button
 import android.text.format.Formatter
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -88,6 +90,8 @@ private class Job(
     val progress: Float?, val bar: Boolean, val moving: Boolean,
     val open: (() -> Unit)?, val action: JobAction?,
     val bytes: Long = 0, val total: Long? = null, val pace: DownloadPace? = null,
+    /** Gives up the download and deletes what came of it. */
+    val cancel: (() -> Unit)? = null,
 )
 
 private class JobAction(val icon: ImageVector, val label: String, val run: () -> Unit)
@@ -148,6 +152,7 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
                 is InstallPhase.Failed -> JobAction(MingIcons.Close, dismiss) { manager.dismiss(id) }
                 else -> null
             },
+            cancel = if (phase is InstallPhase.Downloading || phase is InstallPhase.Paused) ({ manager.pause(id); manager.cancelDownload(id) }) else null,
         )
     }
     val copying = files.values.filter { it.status != GameDownloads.Status.Done }
@@ -191,6 +196,7 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
                 else -> null
             },
             bytes, size, (status as? GameDownloads.Status.Running)?.pace,
+            cancel = { app.gameDownloads.cancel(key) },
         )
     }
     // The big card: what is moving, a download with its speed first; else what waits at the front.
@@ -316,7 +322,6 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
     }
 
     val openStorage = LocalOpenStorage.current
-    val openPc = LocalOpenPc.current
     var showFree by rememberSaveable { mutableStateOf(false) }
     if (showFree) FreeGamesScreen { showFree = false }
     val moreLines = mutableListOf<@Composable () -> Unit>()
@@ -331,7 +336,6 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
         if (unfolded == "new") newPorts.forEach { item -> moreLines += { ActionLine(null, item.port.name, null, { onOpen(item) }) } }
     }
     moreLines += { ActionLine(MingIcons.Drive, stringResource(R.string.storage_title), stringResource(R.string.activity_storage_hint), openStorage) }
-    moreLines += { ActionLine(MingIcons.Desktop, stringResource(R.string.pc_title), stringResource(R.string.library_pc_hint), openPc) }
 
     val rest: @Composable ColumnScope.(Boolean) -> Unit = { top ->
         if (updateLines.isNotEmpty()) {
@@ -464,13 +468,15 @@ private fun IconKey(icon: ImageVector, label: String, modifier: Modifier = Modif
 @Composable
 private fun JobLine(job: Job) {
     val p = LocalPalette.current
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as PortKrakenApplication }
     Row(Modifier.fillMaxWidth().padding(end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier.weight(1f).press(job.open).padding(start = 14.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val cover = Modifier.width(40.dp).height(54.dp)
-            if (job.item != null) PortCover(job.item.port, cover) else if (job.pc != null) PcCover(job.pc, null, cover)
+            if (job.item != null) PortCover(job.item.port, cover) else if (job.pc != null) PcCover(job.pc, app.gameInfos.infos.collectAsStateWithLifecycle().value[job.pc.key], cover)
             Column(Modifier.weight(1f)) {
                 Text(job.name, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(job.status, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.sp), color = p.muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -498,7 +504,7 @@ private fun Bar(progress: Float?, modifier: Modifier = Modifier) {
 private fun ListBarWaiting(modifier: Modifier) =
     androidx.compose.runtime.CompositionLocalProvider(LocalRider provides false) { LinearProgressIndicator(modifier) }
 
-/** The download under way: its art, its speed and graph, how far it is and the key that stops it. */
+/** The download under way: its name over its art, how far it is, and the keys that stop it. */
 @Composable
 private fun BigCard(job: Job) {
     val p = LocalPalette.current
@@ -508,99 +514,28 @@ private fun BigCard(job: Job) {
     val port = job.item?.port
     val art = listOfNotNull(job.pc?.let { infos[it.key]?.hero?.ifEmpty { null } }) +
         port?.art?.backdrops.orEmpty() + job.pc?.covers.orEmpty() + port?.art?.covers.orEmpty()
-    Column(Modifier.fillMaxWidth().background(p.surface, BigShape).border(1.dp, p.line, BigShape)) {
-        Box(Modifier.fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth().height(110.dp).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))) {
-                FallbackImage(art, Modifier.matchParentSize())
-                Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.4f to p.surface.copy(alpha = 0f), 1f to p.surface)))
+    var asking by remember(job.key) { mutableStateOf(false) }
+    if (asking) ConfirmDialog(
+        stringResource(R.string.act_cancel_title), stringResource(R.string.act_cancel_text, job.name), stringResource(R.string.act_cancel_go),
+        onConfirm = { asking = false; job.cancel?.invoke() }, onDismiss = { asking = false },
+    )
+    Box(Modifier.fillMaxWidth().clip(BigShape).background(p.surface).border(1.dp, p.line, BigShape)) {
+        if (art.isNotEmpty()) FallbackImage(art, Modifier.matchParentSize())
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to p.surface.copy(alpha = 0.55f), 0.8f to p.surface)))
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.fillMaxWidth().press(job.open)) {
+                Text(job.status.substringBefore(" · ").uppercase(), style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.sp), color = p.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(job.name, style = MaterialTheme.typography.headlineSmall, color = p.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            val pace = job.pace
-            if (pace != null) Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 88.dp)) {
-                Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val speed = { bytes: Long -> speedText(context, bytes) }
-                    Stat(stringResource(R.string.pace_network), speed(pace.network), p.accent)
-                    Stat(stringResource(R.string.pace_peak), speed(pace.peak), p.text, dash = true)
-                    Stat(stringResource(R.string.act_disk_usage), speed(pace.disk), DiskColor)
-                    Stat(stringResource(R.string.act_downloaded), Formatter.formatShortFileSize(context, job.bytes))
-                }
-                SpeedGraph(job.key, pace)
-            } else Spacer(Modifier.height(if (art.isEmpty()) 0.dp else 110.dp))
-        }
-        Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            val text = if (job.pace != null) listOfNotNull(
-                Formatter.formatShortFileSize(context, job.bytes).let { have ->
-                    job.total?.let { stringResource(R.string.act_size_of, have, Formatter.formatShortFileSize(context, it)) } ?: have
-                },
-                job.pace.secondsLeft?.let { leftText(context, it) },
-            ).joinToString(" · ") else job.status
-            Column(Modifier.weight(1f).press(job.open)) {
-                Text(job.name, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(text, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.sp), color = p.muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            job.progress?.let { Text("${(it * 100).toInt()}%", style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Bold), color = p.text) }
+            if (job.bar) Bar(job.progress, Modifier.padding(vertical = 4.dp))
+            val have = job.total?.let { stringResource(R.string.act_size_of, Formatter.formatShortFileSize(context, job.bytes), Formatter.formatShortFileSize(context, it)) }
+            val line = listOfNotNull(have, job.pace?.let { speedText(context, it.network) }, job.pace?.secondsLeft?.let { leftText(context, it) }).joinToString(" · ")
+            if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodySmall, color = p.muted)
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                job.action?.let { Button(onClick = it.run, modifier = Modifier.focusRing()) { Text(it.label) } }
+                if (job.cancel != null) OutlinedButton(onClick = { asking = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
             }
-            job.progress?.let { Text("${(it * 100).toInt()}%", style = MaterialTheme.typography.headlineSmall.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold), color = p.text) }
-            job.action?.let { IconKey(it.icon, it.label, filled = true, onClick = it.run) }
         }
-        if (job.bar) Bar(job.progress, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) else Spacer(Modifier.height(6.dp))
-    }
-}
-
-/** One number over the graph, with the mark it is drawn as. [value] ends in its unit, which is set small. */
-@Composable
-private fun androidx.compose.foundation.layout.RowScope.Stat(name: String, value: String, mark: androidx.compose.ui.graphics.Color? = null, dash: Boolean = false) {
-    val p = LocalPalette.current
-    Column(Modifier.weight(1f)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            if (mark != null) Box(Modifier.size(width = 8.dp, height = if (dash) 2.dp else 8.dp).background(mark, RoundedCornerShape(2.dp)))
-            Text(name.uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.4.sp), color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        val cut = value.indexOfLast { it.isWhitespace() }
-        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(if (cut < 0) value else value.substring(0, cut), Modifier.alignByBaseline(), style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold), color = p.text, maxLines = 1)
-            if (cut >= 0) Text(value.substring(cut + 1), Modifier.alignByBaseline(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = p.muted, maxLines = 1)
-        }
-    }
-}
-
-private const val SHOWN = 30
-
-/** The last half minute: the network as bars, the disk as a line over them, the peak dashed across and named. */
-@Composable
-private fun SpeedGraph(key: String, pace: DownloadPace) {
-    val p = LocalPalette.current
-    val context = LocalContext.current
-    // Only the network's history is measured; the disk's is gathered while the graph is on screen.
-    val disk = remember(key) { mutableStateListOf<Long>() }
-    LaunchedEffect(key, pace.history) {
-        disk.add(pace.disk)
-        while (disk.size > SHOWN) disk.removeAt(0)
-    }
-    val history = pace.history.takeLast(SHOWN)
-    val top = maxOf(pace.peak, history.maxOrNull() ?: 0, disk.maxOrNull() ?: 0, 1) * 1.17f
-    val height = 110.dp
-    Box(Modifier.fillMaxWidth().height(height).clearAndSetSemantics {}) {
-        Canvas(Modifier.fillMaxSize()) {
-            val step = size.width / SHOWN
-            fun y(speed: Long) = size.height - size.height * speed / top
-            for (i in 1..3) drawLine(p.text.copy(alpha = 0.08f), Offset(0f, size.height * i / 4), Offset(size.width, size.height * i / 4), 1.dp.toPx())
-            val from = size.width - step * history.size
-            history.forEachIndexed { i, speed ->
-                drawRect(p.accent, Offset(from + step * i + step * 0.1f, y(speed)), Size(step * 0.8f, size.height - y(speed)), alpha = 0.75f)
-            }
-            if (disk.size > 1) {
-                val line = Path()
-                disk.forEachIndexed { i, speed ->
-                    val x = size.width - step * (disk.size - i - 0.5f)
-                    if (i == 0) line.moveTo(x, y(speed)) else line.lineTo(x, y(speed))
-                }
-                drawPath(line, DiskColor, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-            }
-            drawLine(p.text, Offset(0f, y(pace.peak)), Offset(size.width, y(pace.peak)), 1.dp.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())))
-        }
-        if (pace.peak > 0) Text(
-            stringResource(R.string.act_peak_mark, speedText(context, pace.peak)),
-            Modifier.align(Alignment.TopEnd).padding(top = (height * (1f - pace.peak / top) - 15.dp).coerceAtLeast(0.dp)),
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold), color = p.text,
-        )
     }
 }

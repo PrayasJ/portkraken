@@ -90,11 +90,6 @@
     <string name="storage_pc_back">Move back to the device</string>
     <string name="storage_pc_moved">Moved. It starts from there now.</string>
     <string name="storage_card_help">The SD card has %s free. PC games load slower from it than from the device.</string>
-    <string name="storage_rest">Besides the games</string>
-    <string name="storage_windows">Windows folders of your PC games, with their saves</string>
-    <string name="storage_engine">PC engine</string>
-    <string name="storage_saves">Copies of saves</string>
-    <string name="storage_temp">Pictures and other temporary files</string>
     <string name="storage_card_gone">This game is on an SD card that isn\u2019t in the device.</string>
     <!-- Play report -->
     <string name="rep_title">How it ran</string>

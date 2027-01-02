@@ -82,6 +82,8 @@ internal class KrakenPose(
     val oneArm: Boolean = false,
     /** The face is off for a moment. */
     val face: Float = 1f,
+    /** Degrees the whole of it leans. */
+    val tilt: Float = 0f,
 )
 
 private fun DrawScope.kraken(pose: KrakenPose, body: Color, face: Color, screen: Color, scanColor: Color) {
@@ -91,6 +93,7 @@ private fun DrawScope.kraken(pose: KrakenPose, body: Color, face: Color, screen:
         scale(unit, unit, Offset.Zero)
         translate(0f, pose.dy)
         scale(pose.scaleX, pose.scaleY, Offset(50f, 88f))
+        rotate(pose.tilt, Offset(50f, 60f))
     }) {
         withTransform({ scale(1f, pose.middle, Offset(50f, 57f)) }) {
             drawLine(body, Offset(50f, 56f), Offset(50f, 84f), 8f, StrokeCap.Round)
@@ -202,6 +205,19 @@ internal fun searching(t: Float): KrakenPose {
         outerTurn = keys(c, 0f to 0f, 1f to 26f, 1.6f to 14f, 2.2f to 26f, 3f to 0f),
         oneArm = true,
         face = keys(c, 2.32f to 1f, 2.4f to 0f, 2.56f to 1f, 2.6f to 1f, 2.68f to 0f, 2.8f to 1f),
+    )
+}
+
+/** How long the hello takes, in seconds. */
+internal const val HELLO_SECONDS = 2.3f
+
+/** Hello: one arm comes up, waves twice and goes down again. */
+internal fun waving(t: Float): KrakenPose {
+    val up = keys(t, 0.29f to 0f, 0.65f to 68f, 1f to 44f, 1.37f to 68f, 1.73f to 44f, 2.23f to 0f)
+    return KrakenPose(
+        outerTurn = up,
+        oneArm = true,
+        tilt = keys(t, 0.29f to 0f, 0.72f to 5f, 1.8f to 5f, 2.23f to 0f),
     )
 }
 

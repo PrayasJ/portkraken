@@ -202,7 +202,7 @@ private fun StoreCards(onOpen: (SourcePane) -> Unit) {
     }
 }
 
-private val STORES = setOf(SourcePane.STEAM, SourcePane.GOG, SourcePane.EPIC)
+private val STORES = setOf(SourcePane.STEAM, SourcePane.GOG, SourcePane.EPIC, SourcePane.AMAZON)
 
 /** The other places games come from. */
 @Composable

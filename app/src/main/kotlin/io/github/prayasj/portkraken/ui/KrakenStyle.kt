@@ -1,6 +1,8 @@
 package io.github.prayasj.portkraken.ui
 
 
+import androidx.compose.ui.draw.rotate
+import androidx.compose.runtime.derivedStateOf
 import io.github.prayasj.portkraken.core.sources.FileSource
 import io.github.prayasj.portkraken.sources.GameDownloads
 import io.github.prayasj.portkraken.install.InstallPhase
@@ -176,9 +178,21 @@ import io.github.prayasj.portkraken.ui.theme.LocalPalette
 internal fun KrakenTile() {
     val p = LocalPalette.current
     Box(Modifier.size(38.dp).background(p.accent, RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
-        Kraken(31.dp, p.onAccent, p.accent)
+        // It says hello once each time the app is opened, when the opening has gone.
+        val hello = remember { !Hello.said && animationsOn() }
+        var now by remember { mutableStateOf(false) }
+        if (hello) LaunchedEffect(Unit) {
+            kotlinx.coroutines.delay((SPLASH_SECONDS * 1000).toLong())
+            Hello.said = true
+            now = true
+        }
+        val clock = rememberClock(running = now, waiting = false)
+        Kraken(31.dp, p.onAccent, p.accent, pose = { waving(minOf(clock.value, HELLO_SECONDS)) })
     }
 }
+
+/** Whether the header's kraken has waved since the app started. */
+private object Hello { var said = false }
 
 /** The kraken beside the name. */
 @Composable
@@ -411,17 +425,37 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                 }
             }
         }
-        if (!ui.searching) {
+        // Far enough down the list, a key over the one for adding a game goes back to its start.
+        val far by remember(gridState) { derivedStateOf { gridState.firstVisibleItemIndex > FAR } }
+        val up = rememberCoroutineScope()
+        val top: @Composable () -> Unit = {
+            if (far && entries.isNotEmpty()) TopKey {
+                up.launch {
+                    // From deep in a long list, most of the way at once: gliding over hundreds of covers drags.
+                    if (gridState.firstVisibleItemIndex > FAR * 2) gridState.scrollToItem(FAR * 2)
+                    gridState.animateScrollToItem(0)
+                }
+            }
+        }
+        val keys: @Composable () -> Unit = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                top()
+                if (!ui.searching) AddKey { adding = true }
+            }
+        }
+        if (ui.searching) {
+            Box(Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(horizontal = 12.dp).padding(bottom = LocalBarRoom.current + 6.dp)) { keys() }
+        } else {
             if (portrait) Row(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = LocalBarRoom.current),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
                 pill(Modifier.weight(1f))
-                AddKey { adding = true }
+                keys()
             } else {
                 val corner = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(horizontal = 12.dp).padding(bottom = 6.dp)
                 pill(Modifier.align(Alignment.BottomStart).then(corner).width(236.dp))
-                Box(Modifier.align(Alignment.BottomEnd).then(corner)) { AddKey { adding = true } }
+                Box(Modifier.align(Alignment.BottomEnd).then(corner)) { keys() }
             }
         }
     }
@@ -704,6 +738,19 @@ private fun AddKey(onClick: () -> Unit) {
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(MingIcons.Add, contentDescription = stringResource(R.string.own_add), tint = Color.White, modifier = Modifier.size(28.dp)) }
+}
+
+/** Entries down the list from which the way back to its start is offered. */
+private const val FAR = 18
+
+@Composable
+private fun TopKey(onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Box(
+        Modifier.focusRing(CircleShape).size(48.dp).shadow(12.dp, CircleShape).clip(CircleShape).background(p.surface).border(1.dp, p.accent, CircleShape)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(HugeIcons.Forward, contentDescription = stringResource(R.string.list_top), tint = p.text, modifier = Modifier.size(20.dp).rotate(-90f)) }
 }
 
 /** [content] that follows a sideways swipe and, let go far enough or flung, leaves. */
@@ -1037,9 +1084,10 @@ private fun Versions(port: Port) {
     val steam by app.steam.library.collectAsStateWithLifecycle()
     val gog by app.gog.library.collectAsStateWithLifecycle()
     val epic by app.epic.library.collectAsStateWithLifecycle()
+    val amazon by app.amazon.library.collectAsStateWithLifecycle()
     val here by app.windowsGames.games.collectAsStateWithLifecycle()
     LaunchedEffect(steam, gog) { app.pcLibrary.refresh() }
-    val copies = remember(port, known, steam, gog, epic, here.keys) { app.pcLibrary.forPort(port, known) }
+    val copies = remember(port, known, steam, gog, epic, amazon, here.keys) { app.pcLibrary.forPort(port, known) }
     if (copies.isEmpty()) return
     var open by rememberSaveable(port.id) { mutableStateOf<String?>(null) }
     val options = listOf(VersionOption(MingIcons.Bolt, stringResource(R.string.version_native))) +

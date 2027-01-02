@@ -154,6 +154,12 @@ class StorePlans(private val app: PortKrakenApplication) {
         is SteamException -> steamMessage(e.reason)
         is GogException -> gogMessage(e.reason)
         is EpicException -> epicMessage(e.reason)
+        is io.github.prayasj.portkraken.amazon.AmazonException -> when (e.reason) {
+            io.github.prayasj.portkraken.amazon.AmazonException.Reason.UNREACHABLE -> R.string.amazon_err_unreachable
+            io.github.prayasj.portkraken.amazon.AmazonException.Reason.SIGNED_OUT -> R.string.amazon_expired
+            io.github.prayasj.portkraken.amazon.AmazonException.Reason.NOT_OWNED -> R.string.amazon_err_not_owned
+            io.github.prayasj.portkraken.amazon.AmazonException.Reason.FAILED -> R.string.amazon_err_failed
+        }
         else -> R.string.store_err_download
     }
 

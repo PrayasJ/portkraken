@@ -33,7 +33,8 @@ class FileCheck(
         val reader = writer as? ReadableWriter ?: return true
         // Steam gives empty files an all-zero hash: nothing to check there.
         val sha1 = file.sha1?.takeIf { s -> s.any { it != '0' } }
-        if (sha1 == null && check == null) return true
+        val sha256 = file.sha256
+        if (sha1 == null && sha256 == null && check == null) return true
         var stopped = false
         return try {
             reader.read(file.path).use { raw ->
@@ -45,7 +46,11 @@ class FileCheck(
                         return raw.read(b, off, len).also { if (it > 0) { read += it; progress(before + read) } }
                     }
                 }
-                val whole = if (sha1 != null) sha1Of(input).equals(sha1, ignoreCase = true) else check!!(file, input)
+                val whole = when {
+                    sha256 != null -> hashOf(input, "SHA-256").equals(sha256, ignoreCase = true)
+                    sha1 != null -> hashOf(input, "SHA-1").equals(sha1, ignoreCase = true)
+                    else -> check!!(file, input)
+                }
                 if (stopped) null else whole
             }
         } catch (e: java.io.IOException) {
@@ -55,8 +60,8 @@ class FileCheck(
     }
 
     companion object {
-        private fun sha1Of(input: InputStream): String {
-            val digest = MessageDigest.getInstance("SHA-1")
+        private fun hashOf(input: InputStream, kind: String): String {
+            val digest = MessageDigest.getInstance(kind)
             val buffer = ByteArray(1 shl 16)
             while (true) {
                 val n = input.read(buffer)

@@ -496,4 +496,22 @@
     <string name="first_continue">Continue</string>
     <string name="badge_native">NATIVE</string>
     <string name="continue_short">Continue</string>
+    <string name="amazon_help">Your Amazon Games library, with Prime Gaming\'s free games. Sign in on Amazon\'s own page: PortKraken is added to your account as a device and never sees your password. New, so tell us if a game won\'t install or start.</string>
+    <string name="amazon_sign_in">Sign in to Amazon</string>
+    <string name="amazon_expired">Amazon asks you to sign in again.</string>
+    <string name="amazon_signed_out">Signed out of Amazon.</string>
+    <string name="amazon_err_failed">Amazon didn\'t answer as expected. Try again later.</string>
+    <string name="amazon_err_unreachable">Can\'t reach Amazon. Check your connection.</string>
+    <string name="amazon_err_not_owned">Amazon says this game isn\'t in your library.</string>
+    <string name="list_top">Back to the top</string>
+    <string name="storage_seg_games">Games</string>
+    <string name="storage_seg_windows">Windows folders</string>
+    <string name="storage_seg_engine">PC engine</string>
+    <string name="storage_seg_saves">Save copies</string>
+    <string name="storage_seg_temp">Temporary</string>
+    <string name="storage_seg_other">Everything else</string>
+    <string name="storage_ring_free">free of %1$s</string>
+    <string name="act_cancel_title">Cancel download?</string>
+    <string name="act_cancel_text">What was downloaded of %1$s will be deleted.</string>
+    <string name="act_cancel_go">Cancel download</string>
 </resources>

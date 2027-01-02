@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="act_disk_usage">Disk usage</string>
-    <string name="act_downloaded">Downloaded</string>
-    <string name="act_peak_mark">Peak %1$s</string>
     <string name="act_size_of">%1$s of %2$s</string>
     <string name="act_up_next">Up next</string>
     <string name="act_completed">Completed</string>

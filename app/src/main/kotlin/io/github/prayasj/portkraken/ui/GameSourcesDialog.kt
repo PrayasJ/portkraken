@@ -59,6 +59,7 @@ fun gameSourcesSummary(): String {
         if (FileSource.STEAM in connected) add("Steam")
         if (FileSource.GOG in connected) add("GOG")
         if (FileSource.EPIC in connected) add("Epic Games")
+        if (FileSource.AMAZON in connected) add("Amazon Games")
         if (wand?.expired == false) add("Wand")
         if (FileSource.ROMM in connected) add("RomM")
         (local as? LocalFolderSource.State.Connected)?.let { s ->
@@ -100,6 +101,7 @@ internal fun GameSourcesDialog(start: SourcePane? = null, sheet: Boolean = false
         mutableStateOf(start ?: when {
             app.gog.login.value?.expired == true -> SourcePane.GOG
             app.epic.login.value?.expired == true -> SourcePane.EPIC
+            app.amazon.login.value?.expired == true -> SourcePane.AMAZON
             app.wand.login.value?.expired == true -> SourcePane.WAND
             else -> SourcePane.STEAM
         })
@@ -113,6 +115,7 @@ internal fun GameSourcesDialog(start: SourcePane? = null, sheet: Boolean = false
             SourcePane.STEAM -> SteamSection(row.owned, row.family)
             SourcePane.GOG -> GogSection(row.owned)
             SourcePane.EPIC -> EpicSection(row.owned)
+            SourcePane.AMAZON -> AmazonSection()
             SourcePane.WAND -> WandSection()
             SourcePane.ROMM -> RommSection()
             SourcePane.LOCAL -> {
@@ -156,7 +159,7 @@ internal fun GameSourcesDialog(start: SourcePane? = null, sheet: Boolean = false
             }
         }
         // How the sign-in works, where the player signs in.
-        if (!row.on && (pane == SourcePane.STEAM || pane == SourcePane.GOG || pane == SourcePane.EPIC)) {
+        if (!row.on && (pane == SourcePane.STEAM || pane == SourcePane.GOG || pane == SourcePane.EPIC || pane == SourcePane.AMAZON)) {
             PageNote(stringResource(R.string.sources_privacy))
         }
     }
@@ -206,7 +209,7 @@ internal fun GameSourcesDialog(start: SourcePane? = null, sheet: Boolean = false
             PageScreen(title, { if (inside) showingDetail = false else onDismiss() }, first, onClose = onDismiss) {
                 when (pane) {
                     // The store's mark is on the account's pill below.
-                    SourcePane.STEAM, SourcePane.GOG, SourcePane.EPIC -> PageBanner(title, null, storeCovers(pane))
+                    SourcePane.STEAM, SourcePane.GOG, SourcePane.EPIC, SourcePane.AMAZON -> PageBanner(title, null, storeCovers(pane))
                     SourcePane.WAND -> PageBanner(title, HugeIcons.Wand)
                     SourcePane.LOCAL, SourcePane.GAMES -> PageBanner(title, HugeIcons.Folder)
                     // RomM has its own top: the server, linked to the kraken.
@@ -214,7 +217,7 @@ internal fun GameSourcesDialog(start: SourcePane? = null, sheet: Boolean = false
                 }
                 PageBody {
                     when (pane) {
-                        SourcePane.STEAM, SourcePane.GOG, SourcePane.EPIC -> AccountCard(row)
+                        SourcePane.STEAM, SourcePane.GOG, SourcePane.EPIC, SourcePane.AMAZON -> AccountCard(row)
                         SourcePane.ROMM -> KrakenLink(
                             HugeIcons.Box, title,
                             if (row.on) stringResource(R.string.settings_connected) + " \u00b7 " + row.status else row.status,
@@ -236,12 +239,13 @@ private fun storeCovers(pane: SourcePane): List<Port> {
     val source = when (pane) {
         SourcePane.GOG -> FileSource.GOG
         SourcePane.EPIC -> FileSource.EPIC
+        SourcePane.AMAZON -> FileSource.AMAZON
         else -> FileSource.STEAM
     }
     return bannerCovers(source.id, matches[source.id].orEmpty())
 }
 
-internal enum class SourcePane { STEAM, GOG, EPIC, WAND, ROMM, LOCAL, GAMES }
+internal enum class SourcePane { STEAM, GOG, EPIC, AMAZON, WAND, ROMM, LOCAL, GAMES }
 
 /** A source as the list and its page show it. */
 internal class SourceRow(
@@ -275,6 +279,8 @@ internal fun sourceRows(): List<SourceRow> {
     fun games(source: FileSource, ids: Collection<Any>) = ids.count { !known["${source.id}:$it"]?.title.isNullOrEmpty() }
     val epicGames by app.epic.library.collectAsStateWithLifecycle()
     val wand by app.wand.login.collectAsStateWithLifecycle()
+    val amazon by app.amazon.login.collectAsStateWithLifecycle()
+    val amazonGames by app.amazon.library.collectAsStateWithLifecycle()
     val romm by app.romm.connection.collectAsStateWithLifecycle()
     val local by app.localFolder.state.collectAsStateWithLifecycle()
     val games by app.prefs.gamesFolder.collectAsStateWithLifecycle()
@@ -297,6 +303,7 @@ internal fun sourceRows(): List<SourceRow> {
         account(SourcePane.STEAM, "Steam", FileSource.STEAM, steam?.accountName, steam?.expired == true, games(FileSource.STEAM, steamGames - familyGames), games(FileSource.STEAM, familyGames)),
         account(SourcePane.GOG, "GOG", FileSource.GOG, gog?.name, gog?.expired == true, games(FileSource.GOG, gogGames)),
         account(SourcePane.EPIC, "Epic Games", FileSource.EPIC, epic?.name, epic?.expired == true, epicGames.count { !it.dlc }),
+        account(SourcePane.AMAZON, "Amazon Games", FileSource.AMAZON, amazon?.name, amazon?.expired == true, amazonGames.size),
         SourceRow(
             SourcePane.WAND, "Wand", wand?.let { if (it.expired) stringResource(R.string.sources_expired) else stringResource(R.string.sources_connected_as, it.name) } ?: off,
             wand?.expired == false, expired = wand?.expired == true,
@@ -311,7 +318,7 @@ internal fun sourceRows(): List<SourceRow> {
 @Composable
 private fun SourceList(rows: List<SourceRow>, selected: SourcePane, first: FocusRequester, onPick: (SourcePane) -> Unit) {
     val groups = listOf(
-        R.string.accounts_stores to listOf(SourcePane.STEAM, SourcePane.GOG, SourcePane.EPIC),
+        R.string.accounts_stores to listOf(SourcePane.STEAM, SourcePane.GOG, SourcePane.EPIC, SourcePane.AMAZON),
         R.string.accounts_trainers to listOf(SourcePane.WAND),
         R.string.accounts_own to listOf(SourcePane.ROMM, SourcePane.LOCAL),
         R.string.accounts_files to listOf(SourcePane.GAMES),
@@ -346,7 +353,8 @@ internal fun accountExpired(): Boolean {
     val gog by app.gog.login.collectAsStateWithLifecycle()
     val epic by app.epic.login.collectAsStateWithLifecycle()
     val wand by app.wand.login.collectAsStateWithLifecycle()
-    return steam?.expired == true || gog?.expired == true || epic?.expired == true || wand?.expired == true
+    val amazon by app.amazon.login.collectAsStateWithLifecycle()
+    return amazon?.expired == true || steam?.expired == true || gog?.expired == true || epic?.expired == true || wand?.expired == true
 }
 
 /** Opens the accounts from anywhere in the library. */

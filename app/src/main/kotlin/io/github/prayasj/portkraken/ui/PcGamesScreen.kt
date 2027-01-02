@@ -87,11 +87,12 @@ internal fun PcGamesScreen(state: CatalogState, onBack: () -> Unit) {
     val family by app.steam.family.collectAsStateWithLifecycle()
     val gog by app.gog.library.collectAsStateWithLifecycle()
     val epic by app.epic.library.collectAsStateWithLifecycle()
+    val amazon by app.amazon.library.collectAsStateWithLifecycle()
     val own by app.ownGames.games.collectAsStateWithLifecycle()
     val stores = connectedSources().filter { it in STORES } + if (own.isEmpty()) emptyList() else listOf(FileSource.OWN)
     LaunchedEffect(steam, gog, stores) { app.pcLibrary.refresh() }
     val onDevice by app.windowsGames.games.collectAsStateWithLifecycle()
-    val games = remember(ready?.items, known, steam, gog, epic, stores, own, onDevice.keys) {
+    val games = remember(ready?.items, known, steam, gog, epic, amazon, stores, own, onDevice.keys) {
         if (ready == null) emptyList() else app.pcLibrary.withoutPort(ready.items.map { it.port }, known).filter { it.source in stores || it.key in onDevice } // An installed game can be played whatever its store says.
     }
     val infos by app.gameInfos.infos.collectAsStateWithLifecycle()
@@ -296,9 +297,10 @@ internal fun rememberPcGames(): Map<String, PcGame> {
     LaunchedEffect(Unit) { app.pcLibrary.refresh() }
     val known by app.pcLibrary.known.collectAsStateWithLifecycle()
     val epic by app.epic.library.collectAsStateWithLifecycle()
+    val amazon by app.amazon.library.collectAsStateWithLifecycle()
     val own by app.ownGames.games.collectAsStateWithLifecycle()
     val onDevice by app.windowsGames.games.collectAsStateWithLifecycle()
-    return remember(known, epic, own, onDevice.keys) { app.pcLibrary.withoutPort(emptyList(), known).associateBy { it.key } }
+    return remember(known, epic, amazon, own, onDevice.keys) { app.pcLibrary.withoutPort(emptyList(), known).associateBy { it.key } }
 }
 
 /** The PC games of the connected stores that have no port: the library shows them among the ports. */
@@ -310,18 +312,22 @@ internal fun rememberLibraryPc(ports: List<Port>): List<PcGame> {
     val steam by app.steam.library.collectAsStateWithLifecycle()
     val gog by app.gog.library.collectAsStateWithLifecycle()
     val epic by app.epic.library.collectAsStateWithLifecycle()
+    val amazon by app.amazon.library.collectAsStateWithLifecycle()
     val own by app.ownGames.games.collectAsStateWithLifecycle()
     val onDevice by app.windowsGames.games.collectAsStateWithLifecycle()
     val stores = connectedSources().filter { it in STORES } + if (own.isEmpty()) emptyList() else listOf(FileSource.OWN)
     LaunchedEffect(steam, gog, stores) { app.pcLibrary.refresh() }
-    return remember(ports, known, steam, gog, epic, stores, own, onDevice.keys) {
+    return remember(ports, known, steam, gog, epic, amazon, stores, own, onDevice.keys) {
         app.pcLibrary.withoutPort(ports, known).filter { it.source in stores || it.key in onDevice }.sortedBy { it.title.lowercase() }
     }
 }
 
 /** The addresses of a game's cover; the one it has on Steam when its store has none. */
-internal fun coversOf(game: PcGame, info: GameInfo?): List<String> =
-    game.covers.ifEmpty { listOfNotNull(info?.cover?.ifEmpty { null }, info?.steam?.takeIf { it != 0 && !game.waiting }?.let { "https://shared.steamstatic.com/store_item_assets/steam/apps/$it/library_600x900.jpg" }) }
+internal fun coversOf(game: PcGame, info: GameInfo?): List<String> {
+    val found = listOfNotNull(info?.cover?.ifEmpty { null }, info?.steam?.takeIf { it != 0 && !game.waiting }?.let { "https://shared.steamstatic.com/store_item_assets/steam/apps/$it/library_600x900.jpg" })
+    // Amazon's own pictures aren't shaped like a cover: they are for a game no other store knows.
+    return if (game.source == FileSource.AMAZON) found + game.covers else game.covers.ifEmpty { found }
+}
 
 /** A game's cover: a light runs over it while it is asked for or loads; its name stays when there is none. */
 @Composable
@@ -376,11 +382,12 @@ internal fun GameTile(game: PcGame, info: GameInfo?, sort: PcSort, installed: Bo
 /** A game's size; "~" when it is that of the same game in another store. */
 internal fun pcSize(info: GameInfo): String? = if (info.bytes > 0) (if (info.roughSize) "~" else "") + sizeText(info.bytes) else null
 
-private val STORES = listOf(FileSource.STEAM, FileSource.GOG, FileSource.EPIC)
+private val STORES = listOf(FileSource.STEAM, FileSource.GOG, FileSource.EPIC, FileSource.AMAZON)
 
 internal fun paneOf(source: FileSource) = when (source) {
     FileSource.STEAM -> SourcePane.STEAM
     FileSource.EPIC -> SourcePane.EPIC
+    FileSource.AMAZON -> SourcePane.AMAZON
     FileSource.OWN -> SourcePane.GAMES
     else -> SourcePane.GOG
 }

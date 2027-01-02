@@ -34,7 +34,6 @@
     <string name="action_shortcut">Add to home screen</string>
     <string name="storage_title">Storage</string>
     <string name="storage_help">What each game takes up, and ways to free space.</string>
-    <string name="storage_summary">Games use %1$s. %2$s free on the device.</string>
     <string name="storage_none">No games installed yet.</string>
     <string name="storage_app">App %s</string>
     <string name="storage_files">files %s</string>

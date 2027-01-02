@@ -4,7 +4,7 @@ import java.security.MessageDigest
 
 /**
  * Runs one [DownloadPlan]: each file into `<path>.part` (carrying on from the bytes it has), checked
- * against its SHA-1 when given, then renamed to its real name. [save] is called with the state
+ * against its SHA-1 or SHA-256 when given, then renamed to its real name. [save] is called with the state
  * often enough to resume after PortKraken closes; [shouldStop] is asked between blocks.
  */
 class DownloadJob(
@@ -104,7 +104,8 @@ class DownloadJob(
         }
         // Checked while it is written: reading it all again afterwards takes as long as writing it. Steam gives
         // empty files an all-zero hash: nothing to check there.
-        val digest = if (file.sha1 != null && file.sha1.any { it != '0' }) MessageDigest.getInstance("SHA-1") else null
+        val expectedHash = file.sha256 ?: file.sha1?.takeIf { h -> h.any { it != '0' } }
+        val digest = expectedHash?.let { MessageDigest.getInstance(if (file.sha256 != null) "SHA-256" else "SHA-1") }
         opened.received?.tell = received
         opened.use { o ->
             if (digest != null && o.start > 0 && !readAll(part, o.start) { bytes, n -> digest.update(bytes, 0, n) }) {
@@ -143,7 +144,7 @@ class DownloadJob(
                 }
             }
         }
-        if (digest != null && !digest.digest().joinToString("") { "%02x".format(it) }.equals(file.sha1, ignoreCase = true)) {
+        if (digest != null && !digest.digest().joinToString("") { "%02x".format(it) }.equals(expectedHash, ignoreCase = true)) {
             writer.delete(part)
             note(file, null, true)
             return Outcome.BadHash(file.path)

@@ -35,6 +35,8 @@ data class PlannedFile(
     val ref: String,
     /** What tells this file's content apart when there is no SHA-1 (GOG: its chunks' MD5s), to find changed files. */
     val version: String? = null,
+    /** SHA-256 to check it against instead, where that is what the source tells (Amazon). */
+    val sha256: String? = null,
 )
 
 /** Where a job stands, kept on disk next to the plan: the files finished and the bytes of the one under way. */

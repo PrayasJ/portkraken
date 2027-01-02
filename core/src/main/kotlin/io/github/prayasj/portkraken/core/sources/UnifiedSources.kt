@@ -4,7 +4,7 @@ import io.github.prayasj.portkraken.core.catalog.Port
 
 /** Where a port's file can come from, in the order its card shows them. */
 enum class FileSource(val id: String) {
-    STEAM("steam"), GOG("gog"), EPIC("epic"), ROMM("romm"), LOCAL("gamenative"),
+    STEAM("steam"), GOG("gog"), EPIC("epic"), AMAZON("amazon"), ROMM("romm"), LOCAL("gamenative"),
     /** Windows games the player brought themselves. */
     OWN("own"),
 }

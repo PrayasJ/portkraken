@@ -12,6 +12,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.CancellationException
 import io.github.prayasj.portkraken.epic.EpicException
+import io.github.prayasj.portkraken.core.amazon.AmazonAnswers
+import io.github.prayasj.portkraken.core.amazon.AmazonManifest
 import io.github.prayasj.portkraken.core.epic.EpicStart
 import kotlin.coroutines.coroutineContext
 import io.github.prayasj.portkraken.wand.WandSession
@@ -236,6 +238,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
             FileSource.GOG -> app.gogDownloads.planGame(key, game.title, game.id, pick)
                 .let { ready(it.plan, it.installDirectory, "", it.options) }
             FileSource.OWN -> throw java.io.IOException("nothing to download")
+            FileSource.AMAZON -> app.amazonDownloads.plan(key, game.id).let { ready(it, game.title, "", DownloadOptions()) }
             else -> app.epicDownloads.planGame(key, game.id, pick).let { p ->
                 ready(p.plan, p.folderName, p.launchExe, p.options) { app.epicDownloads.keep(p, app.gameDownloads.items.value.values.map { it.plan }) }
             }
@@ -245,7 +248,9 @@ class WindowsGames(private val app: PortKrakenApplication) {
     private fun ready(plan: DownloadPlan, folder: String, told: String, options: DownloadOptions, record: () -> Unit = {}): Plan.Ready {
         // The store chose the folder's name: one plain name, whatever it says. The id keeps two games apart.
         val name = io.github.prayasj.portkraken.core.epic.EpicContent.folderName(folder.replace("..", " ")).ifEmpty { "game" }.take(60)
-        val dir = File(root(), "$name (${plan.key.substringAfterLast(':').filter { it.isLetterOrDigit() }.take(12)})")
+        val id = plan.key.substringAfterLast(':').filter { it.isLetterOrDigit() }
+        // Amazon's ids all begin alike: what tells two apart is at their end.
+        val dir = File(root(), "$name (${if (plan.source == AmazonManifest.SOURCE) id.takeLast(12) else id.take(12)})")
         return Plan.Ready(plan.totalBytes ?: 0, plan, dir, told, record, options)
     }
 
@@ -319,6 +324,14 @@ class WindowsGames(private val app: PortKrakenApplication) {
     }
 
     /** The programs that may start an installed game, the likeliest first; with [fix] as the known fix names them. */
+    /** What an Amazon game's fuel.json says to start it with. */
+    private fun amazonStart(dir: File) = File(dir, "fuel.json").takeIf { it.isFile && it.length() < 1 shl 20 }?.let { AmazonAnswers.fuel(it.readText()) }
+
+    private fun amazonArgs(game: PcGame, dir: File, program: String): String {
+        if (game.source != FileSource.AMAZON) return ""
+        return amazonStart(dir)?.takeIf { it.program.equals(program.replace('\\', '/'), ignoreCase = true) }?.line().orEmpty()
+    }
+
     suspend fun programs(game: PcGame, fix: Boolean = choices(game).fix): List<String> = withContext(Dispatchers.IO) {
         val here = _games.value[game.key] ?: return@withContext emptyList()
         val files = here.dir.walkTopDown().maxDepth(8).filter { it.isFile && it.name.endsWith(".exe", ignoreCase = true) }
@@ -330,6 +343,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
         }
         val info = here.dir.listFiles { f -> f.name.startsWith("goggame-") && f.name.endsWith(".info") }.orEmpty().firstOrNull()
         val told = here.told.ifEmpty { info?.let { WindowsPrograms.fromGogInfo(it.readText()) }.orEmpty() }
+            .ifEmpty { amazonStart(here.dir)?.program.orEmpty() }
         val found = WindowsPrograms.candidates(files, game.title, told)
         val better = found.firstOrNull()?.let { needs(game)?.takeIf { fix }?.instead(it, files.keys) }
         listOfNotNull(here.chosen?.takeIf { it in files }, better).plus(found).distinct()
@@ -914,7 +928,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
         // Translated code kept from earlier starts saved Blasphemous no time, and Viewfinder only got stuck at its start with it (2 of 10, 0 of 13 without).
         sdk.settings.setGame(entry, "cache.fex", if (unity) "off" else null)
         val resize = if (unity && told.getString(entry.id, null) != size.toString()) "-screen-width ${size.width} -screen-height ${size.height}" else ""
-        val options = listOf(steamArgs(game, program), needs?.args.orEmpty(), resize, choices.args).filter { it.isNotBlank() }.joinToString(" ")
+        val options = listOf(steamArgs(game, program), amazonArgs(game, dir, program), needs?.args.orEmpty(), resize, choices.args).filter { it.isNotBlank() }.joinToString(" ")
         val signIn = if (choices.epic) epicSignIn(game, entry) else null
         sdk.settings.setGame(entry, SettingsCatalog.ARGS, listOfNotNull(signIn, options.ifEmpty { null }).joinToString(" ").ifEmpty { null })
         // With Steam beside it, Steam tells itself.

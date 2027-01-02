@@ -53,6 +53,7 @@ internal val ReadyGreen = Color(0xFF2E7D32)
 internal fun storeName(source: FileSource) = when (source) {
     FileSource.STEAM -> "Steam"
     FileSource.EPIC -> "Epic Games"
+    FileSource.AMAZON -> "Amazon Games"
     FileSource.ROMM -> "RomM"
     FileSource.OWN -> "Your own"
     else -> "GOG"
@@ -66,12 +67,14 @@ fun connectedSources(): Set<FileSource> {
     val steam by app.steam.login.collectAsStateWithLifecycle()
     val gog by app.gog.login.collectAsStateWithLifecycle()
     val epic by app.epic.login.collectAsStateWithLifecycle()
+    val amazon by app.amazon.login.collectAsStateWithLifecycle()
     val romm by app.romm.connection.collectAsStateWithLifecycle()
     val local by app.localFolder.state.collectAsStateWithLifecycle()
     return buildSet {
         if (steam?.expired == false) add(FileSource.STEAM)
         if (gog?.expired == false) add(FileSource.GOG)
         if (epic?.expired == false) add(FileSource.EPIC)
+        if (amazon?.expired == false) add(FileSource.AMAZON)
         if (romm != null) add(FileSource.ROMM)
         if (local is LocalFolderSource.State.Connected) add(FileSource.LOCAL)
     }

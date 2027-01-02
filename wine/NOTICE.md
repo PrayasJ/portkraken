@@ -17,6 +17,7 @@ What was changed:
 - The starting screen shows the game's art behind a turning ring of light round the mark (`SessionOverlay.kt`).
 - The looks of the on-screen controller can be drawn outside a game, in their own colours (`PadTheme.kt`).
 - The player can turn off controllers shaking (`PadBook.kt`, `SessionGamepad.kt`).
+- A session notices when Android's limits on child processes end one of its processes, and says so when it ends (`ChildWatch.kt`, `SessionHost.kt`, `SessionController.kt`, `Session.kt`).
 
 The engine is not part of the app. It is downloaded once, from [Amphora's releases](https://github.com/amphora-dev/amphora-engine/releases), and checked against the SHA-256 in `recipe.json`. It contains, among others:
 

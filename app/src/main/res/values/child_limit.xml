@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="child_limit_title">Android ended part of a game</string>
+    <string name="child_limit_process">While %1$s was running, something outside PortKraken ended one of its background processes. This is usually Android\'s limit on child processes: a Windows game needs many. A phone maker\'s battery or memory cleaner can do the same, and PortKraken can\'t tell them apart.</string>
+    <string name="child_limit_cpu">Android closed %1$s because one of its background processes used a lot of processor time while you were in another app.</string>
+    <string name="child_limit_how">To lift the limit on this device:</string>
+    <string name="child_limit_no_way">This version of Android has no way to lift that limit. Stay in the game while it runs.</string>
+    <string name="child_limit_still">PortKraken changes no system setting itself. If the limit is already lifted, check the phone maker\'s battery settings.</string>
+    <string name="child_limit_developer">Open Developer options</string>
+    <string name="child_limit_copy">Copy command</string>
+    <string name="child_limit_close">Close</string>
+</resources>

@@ -45,6 +45,7 @@ import io.github.prayasj.portkraken.core.library.SteamCoreList
 import io.github.prayasj.portkraken.core.library.UnrealDetails
 import io.github.prayasj.portkraken.core.library.PcRun
 import io.github.prayasj.portkraken.core.library.PcChoices
+import app.amphora.sdk.session.EndedSession
 import app.amphora.sdk.session.SessionState
 import app.amphora.sdk.session.SessionProgress
 import app.amphora.sdk.session.SessionProblem
@@ -77,6 +78,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -159,6 +161,12 @@ class WindowsGames(private val app: PortKrakenApplication) {
     val enginePart: StateFlow<Float> = _native.flatMapLatest { sdk ->
         sdk?.runtime?.state?.map { (it as? RuntimeState.Working)?.fraction ?: 0f } ?: flowOf(0f)
     }.stateIn(scope, SharingStarted.WhileSubscribed(5000), 0f)
+
+    /** The last session that ended, looked for while someone watches. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val lastEnded: Flow<EndedSession?> = _native.flatMapLatest { sdk ->
+        sdk?.sessions?.state?.map { (it as? SessionState.Idle)?.last } ?: flowOf(null)
+    }
 
     val engineBytes: Long get() = _native.value?.runtime?.artifact?.size ?: 0
 

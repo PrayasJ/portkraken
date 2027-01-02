@@ -668,6 +668,11 @@ internal object SessionHost : WindowTree.Events {
             followControllers()
             stage(Stage.Launch)
 
+            // Before Wine, so that it is the oldest of the session's child processes.
+            withContext(Dispatchers.IO) {
+                ChildWatch.start(spec.recordFile, spec.id, log::line) { _ui.value?.stage == Stage.Ending }
+            }
+
             val process =
                 try {
                     withContext(Dispatchers.IO) { startWine(spec, ipcSocket) }

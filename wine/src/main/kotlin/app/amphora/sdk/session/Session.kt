@@ -99,6 +99,15 @@ public enum class SessionProblem(public val label: String, @get:StringRes public
     VulkanFailed("Turnip Vulkan driver failed to initialize", R.string.amphora_problem_vulkan),
 }
 
+/** What Android's limits on an app's child processes (12 and later) did during a session. */
+public enum class ChildKill {
+    /** A child of the session was ended from outside: most likely the limit on how many there may be. */
+    Process,
+
+    /** Android ended the session for a child's processor use, as its own exit record says. */
+    CpuUse,
+}
+
 public data class EndedSession(
     val id: String,
     val title: String,
@@ -113,6 +122,7 @@ public data class EndedSession(
     val progress: SessionProgress = SessionProgress.Starting,
     /** Ended from its menu, its notification or the recent apps; false when the program closed by itself. */
     val byPlayer: Boolean = false,
+    val childKill: ChildKill? = null,
 ) {
     val seconds: Long get() = ((endedAt - startedAt) / 1000).coerceAtLeast(0)
 }

@@ -247,6 +247,7 @@ fun PortKrakenApp(
                 }
                 NoticeOnOpen(notices, enabled = !showWhatsNew && !showWelcome && !covered)
                 CriticalNoticeBanner(notices, Modifier.align(Alignment.TopCenter))
+                ChildLimitNotice()
             }
         }
     }

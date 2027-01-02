@@ -19,6 +19,7 @@ import app.amphora.sdk.internal.engine.EngineDriver
 import app.amphora.sdk.internal.engine.EngineRepair
 import app.amphora.sdk.internal.engine.TextureLayer
 import app.amphora.sdk.internal.sdkString
+import app.amphora.sdk.internal.session.ChildWatch
 import app.amphora.sdk.internal.session.FossilizeReplayer
 import app.amphora.sdk.internal.session.Plan
 import app.amphora.sdk.internal.session.SessionActivity
@@ -116,6 +117,9 @@ public class SessionController internal constructor(
     private val clearSessionTask: (() -> Unit)? = null,
     private val detectProblem: (Int, File, ((String) -> Unit)?) -> SessionProblem? = { pid, logFile, log ->
         SessionProblemDetector.detect(context, pid, logFile, log)
+    },
+    private val detectChildKill: (SessionRecord) -> ChildKill? = { record ->
+        ChildWatch.detect(context, record.spec.recordFile, record.spec.id, record.pid)
     },
     private val reportTimeoutMs: Long = REPORT_TIMEOUT_MS,
     private val endGraceMs: Long = END_GRACE_MS,
@@ -350,6 +354,7 @@ public class SessionController internal constructor(
                 problem = problem,
                 progress = record.progress,
                 byPlayer = record.phase == SessionPhase.Ending || ending.value,
+                childKill = detectChildKill(record),
             )
         if (spec.gameId != null && ended.reachedDesktop) {
             library.recordPlay(spec.gameId, ended.startedAt, ended.seconds)

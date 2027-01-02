@@ -55,7 +55,7 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
             val updater = AppUpdater()
             while (true) {
                 // A failed check keeps the release already found.
-                updater.check()?.let { release = it }
+                updater.check()?.let { release = it; appRelease.value = it }
                 delay(TimeUnit.HOURS.toMillis(RECHECK_HOURS))
             }
         }
@@ -108,5 +108,8 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** The newer PortKraken the last check found, for Activity. */
+internal val appRelease = kotlinx.coroutines.flow.MutableStateFlow<AppRelease?>(null)
 
 private const val RECHECK_HOURS = 6L

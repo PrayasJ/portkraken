@@ -27,7 +27,6 @@ import androidx.compose.runtime.State
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.foundation.layout.wrapContentHeight
-import android.text.format.Formatter
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -75,7 +74,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -127,10 +125,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.prayasj.portkraken.BuildConfig
 import io.github.prayasj.portkraken.R
 import io.github.prayasj.portkraken.PortKrakenApplication
-import io.github.prayasj.portkraken.core.device.AbiChoice
 import io.github.prayasj.portkraken.core.install.PortStatus
-import io.github.prayasj.portkraken.install.InstallPhase
-import io.github.prayasj.portkraken.sources.GameDownloads
 import io.github.prayasj.portkraken.ui.theme.LocalPalette
 
 /*
@@ -1001,181 +996,6 @@ internal fun DoneMark(size: Dp = 40.dp) {
             drawPath(path, p.onAccent, style = Stroke(2.8f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
     }
-}
-
-/** Where else Activity leads. */
-@Composable
-private fun ActivityLinks(modifier: Modifier = Modifier) {
-    val openStorage = LocalOpenStorage.current
-    val openPc = LocalOpenPc.current
-    LineGroup(modifier) {
-        GroupLine(stringResource(R.string.storage_title), stringResource(R.string.activity_storage_hint), { LineIcon(MingIcons.Box) }, onClick = openStorage)
-        GroupLine(stringResource(R.string.pc_title), stringResource(R.string.library_pc_hint), { LineIcon(MingIcons.Desktop) }, onClick = openPc)
-    }
-}
-
-/** What is downloading now and what has a new version, all in one place. */
-@Composable
-internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (PortItem) -> Unit) {
-    val p = LocalPalette.current
-    val context = LocalContext.current
-    val app = remember(context) { context.applicationContext as PortKrakenApplication }
-    val manager = rememberInstallManager()
-    val items = (state as? CatalogState.Ready)?.let { it.items }.orEmpty()
-    val byId = remember(items) { items.associateBy { it.port.id } }
-    val revision by manager.revision.collectAsStateWithLifecycle()
-    val phases by manager.phases.collectAsStateWithLifecycle()
-    val files by app.gameDownloads.items.collectAsStateWithLifecycle()
-    val updatingAll by manager.updatingAll.collectAsStateWithLifecycle()
-    val pcGames = rememberPcGames()
-    fun pcGame(key: String): PcGame? = if (key.startsWith(WindowsGames.PREFIX)) pcGames[key.removePrefix(WindowsGames.PREFIX)] else null
-    val ports = remember(items) { items.map { it.port } }
-    val updates = remember(ports, revision) { manager.pendingUpdates(ports) }
-    val breaks = remember(ports, revision) { manager.signatureBreaks(ports) }
-    val installing = phases.filterValues { it != InstallPhase.Idle }
-    val copying = files.values.filter { it.status != GameDownloads.Status.Done }
-    // What finished while this screen was open stays, with its tick.
-    val seen = remember { mutableSetOf<String>() }
-    copying.forEach { seen += it.key }
-    val finished = files.values.filter { it.status == GameDownloads.Status.Done && it.key in seen }
-    val waiting = updates.filter { it.port.id !in installing }
-    val portrait = isPortrait()
-    val side = if (portrait) 16.dp else 36.dp
-    val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
-    Column(Modifier.fillMaxSize().background(p.night).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        ScreenHeader(stringResource(R.string.activity_tab), Modifier.padding(horizontal = side, vertical = 8.dp), onBack = onBack.takeIf { !portrait }, focus = first) {
-            if (waiting.size > 1 || updatingAll) Button(onClick = { manager.updateAll(ports) }, enabled = !updatingAll, modifier = Modifier.focusRing()) {
-                if (updatingAll) {
-                    CircularProgressIndicator(Modifier.size(22.dp), color = p.onAccent)
-                    Spacer(Modifier.width(10.dp))
-                }
-                Text(if (updatingAll) stringResource(R.string.updating_all) else stringResource(R.string.update_all, waiting.size))
-            }
-        }
-        if (installing.isEmpty() && copying.isEmpty() && finished.isEmpty() && waiting.isEmpty() && breaks.isEmpty()) {
-            NothingHere(stringResource(R.string.downloads_none), Modifier.weight(1f))
-            ActivityLinks(Modifier.padding(horizontal = side).padding(bottom = 16.dp))
-            return@Column
-        }
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = side).padding(bottom = 26.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            DownloadHero()
-            if (installing.isNotEmpty() || copying.isNotEmpty() || finished.isNotEmpty()) KrakenPanel(Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.downloads_now), style = MaterialTheme.typography.titleLarge, color = p.text)
-                var n = 0
-                installing.forEach { (id, phase) ->
-                    if (n++ > 0) HorizontalDivider(color = p.raised, thickness = 2.dp)
-                    val progress = when (phase) {
-                        is InstallPhase.Downloading -> phase.progress
-                        is InstallPhase.Paused -> phase.progress ?: 0f
-                        else -> null
-                    }
-                    val text = when (phase) {
-                        is InstallPhase.Downloading -> stringResource(R.string.phase_downloading)
-                        is InstallPhase.Paused -> stringResource(R.string.phase_paused)
-                        InstallPhase.Verifying -> stringResource(R.string.phase_verifying)
-                        InstallPhase.Installing -> stringResource(R.string.phase_installing)
-                        InstallPhase.AwaitingUser -> stringResource(R.string.phase_awaiting_user)
-                        InstallPhase.NeedsPermission -> stringResource(R.string.needs_permission)
-                        is InstallPhase.Failed -> errorText(phase.error)
-                        else -> ""
-                    }
-                    val moving = phase is InstallPhase.Downloading || phase is InstallPhase.Paused || phase == InstallPhase.Verifying || phase == InstallPhase.Installing
-                    DownloadLine(byId[id], manager.label(id), text, moving, progress, onOpen) {
-                        when (phase) {
-                            is InstallPhase.Downloading -> OutlinedButton(onClick = { manager.pause(id) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_pause)) }
-                            is InstallPhase.Paused -> Button(onClick = { manager.resume(id) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_resume)) }
-                            is InstallPhase.Failed -> OutlinedButton(onClick = { manager.dismiss(id) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.dismiss)) }
-                            else -> Unit
-                        }
-                    }
-                }
-                copying.forEach { item ->
-                    if (n++ > 0) HorizontalDivider(color = p.raised, thickness = 2.dp)
-                    val key = item.key
-                    val status = item.status
-                    val (bytes, total) = when (status) {
-                        is GameDownloads.Status.Running -> status.bytes to status.total
-                        is GameDownloads.Status.Paused -> status.bytes to status.total
-                        is GameDownloads.Status.Waiting -> status.bytes to status.total
-                        is GameDownloads.Status.Zipping -> status.bytes to status.total
-                        is GameDownloads.Status.Checking -> status.bytes to status.total
-                        else -> 0L to null
-                    }
-                    val sizes = if (total != null && total > 0) Formatter.formatShortFileSize(context, bytes) + " / " + Formatter.formatShortFileSize(context, total) else ""
-                    val text = listOf(when (status) {
-                        is GameDownloads.Status.Paused -> stringResource(R.string.phase_paused)
-                        is GameDownloads.Status.Waiting -> waitText(status.reason)
-                        is GameDownloads.Status.Zipping -> stringResource(R.string.store_zipping)
-                        is GameDownloads.Status.Checking -> stringResource(R.string.files_checking)
-                        is GameDownloads.Status.Failed, is GameDownloads.Status.NoSpace -> stringResource(R.string.error_download)
-                        else -> stringResource(if (pcGame(key) != null) R.string.phase_downloading else R.string.section_files)
-                    }, if (status is GameDownloads.Status.Running) "" else sizes).filter { it.isNotEmpty() }.joinToString(", ")
-                    val stopped = status is GameDownloads.Status.Failed || status is GameDownloads.Status.NoSpace
-                    DownloadLine(byId[key.substringBefore('/')], item.label, text, !stopped, if (total != null && total > 0) bytes.toFloat() / total else null, onOpen, pcGame(key), status as? GameDownloads.Status.Running) {
-                        when (status) {
-                            is GameDownloads.Status.Paused, is GameDownloads.Status.Failed, is GameDownloads.Status.NoSpace ->
-                                Button(onClick = { app.gameDownloads.resume(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_resume)) }
-                            is GameDownloads.Status.Waiting ->
-                                OutlinedButton(onClick = { app.gameDownloads.resume(key) }, modifier = Modifier.focusRing()) { Text(stringResource(waitNow(status.reason))) }
-                            is GameDownloads.Status.Running, is GameDownloads.Status.Checking ->
-                                OutlinedButton(onClick = { app.gameDownloads.pause(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_pause)) }
-                            else -> Unit
-                        }
-                    }
-                }
-                finished.forEach { item ->
-                    if (n++ > 0) HorizontalDivider(color = p.raised, thickness = 2.dp)
-                    DownloadLine(byId[item.key.substringBefore('/')], item.label, if (pcGame(item.key) != null) stringResource(R.string.storage_pc) else stringResource(R.string.section_files), false, null, onOpen, pcGame(item.key)) { DoneMark() }
-                }
-            }
-            if (waiting.isNotEmpty() || breaks.isNotEmpty()) KrakenPanel(Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.downloads_updates), style = MaterialTheme.typography.titleLarge, color = p.text)
-                var n = 0
-                waiting.forEach { update ->
-                    if (n++ > 0) HorizontalDivider(color = p.raised, thickness = 2.dp)
-                    val old = manager.installedTag(update.port, update.fork)
-                    val size = update.fork.release?.let { AbiChoice.assetFor(it, deviceAbis()).size }
-                    val versions = listOfNotNull(old, update.fork.release?.tag).joinToString(" → ")
-                    DownloadLine(byId[update.port.id], update.port.name, listOfNotNull(versions, size?.let { sizeText(it) }).joinToString(", "), false, null, onOpen) {
-                        OutlinedButton(onClick = { manager.install(update.port, update.fork) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.section_update)) }
-                    }
-                }
-                breaks.forEach { update ->
-                    if (n++ > 0) HorizontalDivider(color = p.raised, thickness = 2.dp)
-                    DownloadLine(byId[update.port.id], update.port.name, stringResource(R.string.status_signature_changed), false, null, onOpen) {
-                        OutlinedButton(onClick = { byId[update.port.id]?.let(onOpen) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.action_details)) }
-                    }
-                }
-            }
-            ActivityLinks()
-        }
-    }
-}
-
-@Composable
-private fun DownloadLine(item: PortItem?, name: String, text: String, bar: Boolean, progress: Float?, onOpen: (PortItem) -> Unit, pc: PcGame? = null, running: GameDownloads.Status.Running? = null, action: @Composable () -> Unit) {
-    val p = LocalPalette.current
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        Row(
-            Modifier.weight(1f).focusRing().clip(ChipShape).clickable(enabled = item != null) { item?.let(onOpen) },
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            if (item != null) PortCover(item.port, Modifier.width(48.dp)) else if (pc != null) PcCover(pc, null, Modifier.width(48.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(item?.port?.name ?: name, style = MaterialTheme.typography.titleMedium, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (text.isNotEmpty()) Text(text, style = MaterialTheme.typography.bodyMedium, color = p.muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                if (bar) {
-                    if (progress != null) ListBar({ progress }, Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
-                }
-            }
-        }
-        action()
-    }
-    if (running != null) PaceNumbers(running.bytes, running.total, running.pace, Modifier.fillMaxWidth().padding(bottom = 6.dp))
 }
 
 internal enum class PhoneTab { GAMES, DOWNLOADS, SETTINGS }

@@ -82,7 +82,7 @@ internal fun PaceNumbers(bytes: Long, total: Long?, pace: DownloadPace?, modifie
     }
 }
 
-private val DiskColor = Color(0xFF0D9F8C)
+internal val DiskColor = Color(0xFF0D9F8C)
 
 /** The last minute: the network as bars, the disk as a line over them, the peak dashed across. The numbers above say the same to a screen reader. */
 @Composable

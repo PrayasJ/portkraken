@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="act_disk_usage">Disk usage</string>
+    <string name="act_downloaded">Downloaded</string>
+    <string name="act_peak_mark">Peak %1$s</string>
+    <string name="act_size_of">%1$s of %2$s</string>
+    <string name="act_up_next">Up next</string>
+    <string name="act_completed">Completed</string>
+    <string name="act_finished">Finished</string>
+    <string name="act_waiting">Waiting</string>
+    <string name="act_saves">Saves</string>
+    <string name="act_more">More</string>
+    <string name="act_ready_title">A port is ready to install</string>
+    <string name="act_ready_text">Tap to confirm</string>
+    <string name="act_one_update">%1$s has an update</string>
+    <plurals name="act_updates">
+        <item quantity="one">%d port has an update</item>
+        <item quantity="other">%d ports have an update</item>
+    </plurals>
+    <string name="act_update_all">Update all</string>
+    <string name="act_each">Show each one</string>
+    <string name="act_break_title">New version: uninstall needed</string>
+    <plurals name="act_breaks">
+        <item quantity="one">%d port, check it</item>
+        <item quantity="other">%d ports, check them</item>
+    </plurals>
+    <string name="act_new_build">A new version of a game on %1$s</string>
+    <string name="act_app_update">PortKraken update</string>
+    <string name="act_syncing">Syncing with %1$s</string>
+    <string name="act_conflict">Saves differ: %1$s</string>
+    <string name="act_conflict_text">Choose which to keep</string>
+    <plurals name="act_free">
+        <item quantity="one">%d is free right now</item>
+        <item quantity="other">%d are free right now</item>
+    </plurals>
+    <string name="act_new_games">New games</string>
+    <string name="act_new_games_text">Added to PortKraken</string>
+</resources>

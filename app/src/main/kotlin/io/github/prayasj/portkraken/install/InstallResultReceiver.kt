@@ -22,7 +22,7 @@ class InstallResultReceiver : BroadcastReceiver() {
                     context.startActivity(confirm)
                     DownloadService.notifyConfirm(context, portId, manager.label(portId), confirm)
                 }
-                manager.onAwaitingUser(portId)
+                manager.onAwaitingUser(portId, confirm)
             }
             PackageInstaller.STATUS_SUCCESS -> manager.onInstalled(portId)
             else -> manager.onFailed(portId, status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE))

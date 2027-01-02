@@ -698,7 +698,19 @@ class InstallManager(
         job.start()
     }
 
-    internal fun onAwaitingUser(portId: String) = setPhase(portId, InstallPhase.AwaitingUser)
+    internal fun onAwaitingUser(portId: String, confirm: Intent?) {
+        if (confirm != null) confirmations[portId] = confirm
+        setPhase(portId, InstallPhase.AwaitingUser)
+    }
+
+    /** The system's question for each install that waits for the player, to ask it again. */
+    private val confirmations = java.util.concurrent.ConcurrentHashMap<String, Intent>()
+
+    /** Shows the system's install question again. False when it can't be shown any more. */
+    fun confirm(portId: String): Boolean {
+        val intent = confirmations[portId] ?: return false
+        return runCatching { context.startActivity(intent) }.isSuccess
+    }
 
     /** Called after a port is installed for the first time (not an update), on the caller's thread. */
     @Volatile var onFirstInstall: ((String) -> Unit)? = null

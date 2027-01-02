@@ -2,25 +2,17 @@ package io.github.prayasj.portkraken.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.prayasj.portkraken.PortKrakenApplication
@@ -75,21 +67,5 @@ internal fun DownloadKey() {
     val label = stringResource(R.string.phase_downloading) + " " + percent(now.progress)
     Box(Modifier.focusRing(ChipShape).background(p.accent, ChipShape).clickable(role = Role.Button, onClickLabel = label, onClick = open).padding(horizontal = 14.dp, vertical = 12.dp)) {
         Text(percent(now.progress), style = MaterialTheme.typography.titleSmall, color = p.onAccent)
-    }
-}
-
-/** Over the downloads: the one under way, big, on its art. */
-@Composable
-internal fun DownloadHero() {
-    val now = rememberDownloading() ?: return
-    val p = LocalPalette.current
-    Box(Modifier.fillMaxWidth().height(190.dp).clip(CardShape).background(p.surface)) {
-        FallbackImage(now.art, Modifier.matchParentSize())
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(p.night.copy(alpha = 0.2f), p.night.copy(alpha = 0.92f)))))
-        Column(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.phase_downloading), style = MaterialTheme.typography.labelLarge, color = p.accentText)
-            Text(now.name, style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(percent(now.progress), style = MaterialTheme.typography.displaySmall, color = p.text)
-        }
     }
 }

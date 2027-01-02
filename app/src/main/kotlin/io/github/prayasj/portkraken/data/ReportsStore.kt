@@ -11,11 +11,8 @@ import java.io.File
 import java.io.IOException
 
 /**
- * The compatibility reports and stars as they stand now, kept on the phone. They are read from
- * `reports.json` on the file hosts (a static copy the feedback Worker writes every 15 minutes),
- * and only from the Worker's `GET /reports` when no host has it: every request to the Worker
- * counts toward the free plan's daily limit, shared by every player, and /reports used to be
- * over half of it (one per app start and per port page).
+ * The catalog's compatibility reports and stars, kept on the phone. They are read from
+ * `reports.json` on the catalog's file hosts, a static copy, and never from its feedback server.
  */
 class ReportsStore(context: Context, private val client: OkHttpClient = Http.client) {
     private val file = File(context.filesDir, "reports/reports.json")
@@ -33,9 +30,9 @@ class ReportsStore(context: Context, private val client: OkHttpClient = Http.cli
         prefs.edit().putLong(FETCHED_AT, at - every).apply()
     }
 
-    /** Downloads the answer: the file hosts first, then the feedback endpoints; null if none answers. */
-    suspend fun fetch(files: List<String>, feedback: List<String>): LiveReports? = withContext(Dispatchers.IO) {
-        val urls = files.map { Servers.url(it, FILE_NAME) } + feedback.map { Servers.url(it, "reports") }
+    /** Downloads the answer from the file hosts; null if none answers. */
+    suspend fun fetch(files: List<String>): LiveReports? = withContext(Dispatchers.IO) {
+        val urls = files.map { Servers.url(it, FILE_NAME) }
         for (url in urls) {
             val text = try {
                 client.newCall(Request.Builder().url(url).build()).execute().use { response ->

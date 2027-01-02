@@ -43,9 +43,6 @@ class Stats(private val url: String, private val client: OkHttpClient) {
 
     fun bug(bug: BugSent): Boolean = send("bug", json.encodeToString(BugSent.serializer(), bug))
 
-    /** A copy of what went to a port's catalog; [body] is the JSON that was sent there. */
-    fun port(kind: String, body: String): Boolean = send("ports/$kind", body)
-
     /** What the server says at [path], or null when it can't be asked or says too much. */
     fun read(path: String): String? = if (!there) null else try {
         client.newCall(Request.Builder().url("${url.trimEnd('/')}/$path").build()).execute().use { r ->

@@ -487,6 +487,7 @@ private fun AboutScreen(onDiagnostics: () -> Unit, onDismiss: () -> Unit) {
                 add { SetRow(HugeIcons.Cup, stringResource(R.string.settings_kofi), stringResource(R.string.settings_kofi_help)) { open(KOFI_URL) } }
             }.toTypedArray(),
         )
+        Text(stringResource(R.string.about_credit), style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp), color = p.muted)
         Text(stringResource(R.string.sources_privacy), style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp), color = p.muted)
     }
 }

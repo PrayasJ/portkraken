@@ -79,7 +79,7 @@ async function bug(sent, country, db) {
   return true;
 }
 
-/** A copy of what the app sends about a port to the catalog it came from. */
+/** What the app sends about a port: a report, a rating, a suggestion or a bug. */
 async function port(kind, sent, country, db) {
   await db.prepare("INSERT INTO ports (at, country, kind, port, fork, sent) VALUES (datetime('now'), ?, ?, ?, ?, ?)")
     .bind(country, kind, text(sent.port, 120), text(sent.fork ?? sent.repo, 120), JSON.stringify(sent).slice(0, MOST))

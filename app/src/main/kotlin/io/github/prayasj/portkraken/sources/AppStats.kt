@@ -101,11 +101,6 @@ class AppStats(private val app: PortKrakenApplication) {
         stats.bug(BugSent(BuildConfig.VERSION_NAME, device(), chip(), Build.VERSION.SDK_INT, game, Redact.of(text), log))
     }
 
-    /** A copy of what was just sent to a port's catalog. */
-    fun copy(kind: String, body: String) {
-        if (there) scope.launch { stats.port(kind, body) }
-    }
-
     /** Asks for new game fixes once a day; they are used from the next start on, and only when signed. */
     fun fetchFixes() {
         if (!there || BuildConfig.FIXES_KEY.isEmpty()) return

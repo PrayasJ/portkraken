@@ -16,6 +16,7 @@
     <string name="settings_source_help">On GitHub, free for everyone</string>
     <string name="settings_whats_new_help">What this version brings</string>
     <string name="settings_about">About</string>
+    <string name="about_credit">PortKraken is based on Recompa. The catalog of ports comes from recompa.app.</string>
     <string name="shelf_continue">Continue playing</string>
     <string name="shelf_owned">Games you own</string>
     <string name="shelf_all">See all</string>

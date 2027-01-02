@@ -174,7 +174,7 @@
         <item quantity="other">%1$d ports have an update</item>
     </plurals>
     <string name="suggest_title">Suggest a port</string>
-    <string name="suggest_help">Missing a port? Paste the link to its repository (GitHub, GitLab, Codeberg or another Forgejo/Gitea). We\'ll review it and, if it fits, add it to the catalog for everyone.</string>
+    <string name="suggest_help">Missing a port? Paste the link to its repository (GitHub, GitLab, Codeberg or another Forgejo/Gitea). It goes to PortKraken; the catalog itself is kept by recompa.app.</string>
     <string name="suggest_url">Repository link</string>
     <string name="suggest_game">Game (optional)</string>
     <string name="suggest_notes">Notes (optional)</string>
@@ -183,7 +183,7 @@
     <string name="suggest_bad_url">That doesn\'t look like a repository. Use a link like https://github.com/owner/repository or https://gitlab.com/owner/repository.</string>
     <string name="suggest_already">Already in the catalog: %1$s.</string>
     <string name="suggest_missing">Can\'t find it? Suggest it</string>
-    <string name="reports_help_direct">No GitHub account needed. Reports show up here right after they\'re sent.</string>
+    <string name="reports_help_direct">No GitHub account needed. Reports go to PortKraken\'s server.</string>
     <string name="report_title">How does %1$s run?</string>
     <string name="report_result">Result</string>
     <string name="report_great">Works perfectly</string>
@@ -194,7 +194,7 @@
     <string name="report_version">Port version (optional)</string>
     <string name="report_notes">Notes (optional)</string>
     <string name="report_notes_hint">Performance, glitches, settings you had to change…</string>
-    <string name="report_sent">Thanks! Your report is already counted.</string>
+    <string name="report_sent">Thanks! Your report was sent.</string>
     <string name="suggest_sent">Thanks! We\'ll review your suggestion soon.</string>
     <string name="suggest_repo_not_found">We couldn\'t find that repository. Check the link and that it\'s public.</string>
     <string name="feedback_send">Send</string>
@@ -274,7 +274,7 @@
     <string name="rating_install_first">Install this version to rate it</string>
     <string name="known_issues">Known issues</string>
     <string name="bug_report">Report a bug</string>
-    <string name="bug_help">It goes to the team that keeps the shared catalog of ports, not to PortKraken. No account needed.</string>
+    <string name="bug_help">It goes to PortKraken, not to the port\'s authors. No account needed.</string>
     <string name="bug_title">Report a bug in %s</string>
     <string name="bug_cat_crash_start">Won’t start or closes on launch</string>
     <string name="bug_cat_crash_play">Closes while playing</string>
@@ -298,7 +298,7 @@
     <string name="bug_include_device">Include device data</string>
     <string name="bug_sent">Thanks. We’ll look into it.</string>
     <string name="bug_open_issue">Open an issue in the port’s repository</string>
-    <string name="bug_issue_extra">Also sent to the catalog’s team.</string>
+    <string name="bug_issue_extra">Also sent to PortKraken.</string>
     <string name="bug_err_short">Describe the problem with a bit more detail</string>
     <string name="bug_err_links">Remove some links</string>
     <string name="bug_err_failed">Couldn’t send it. Your text is still here; try again</string>

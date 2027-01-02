@@ -27,6 +27,7 @@ import io.github.prayasj.portkraken.data.CatalogSource
 import io.github.prayasj.portkraken.data.FeedbackClient
 import io.github.prayasj.portkraken.data.ReportsStore
 import io.github.prayasj.portkraken.data.FeedbackResult
+import io.github.prayasj.portkraken.data.feedbackBases
 import io.github.prayasj.portkraken.data.LoadedCatalog
 import io.github.prayasj.portkraken.install.InstallPhase
 import kotlinx.coroutines.Job
@@ -221,7 +222,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
                 }
             }
             if (System.currentTimeMillis() - reportsStore.fetchedAt() < REPORTS_EVERY) return@launch
-            val fresh = reportsStore.fetch(filesUrls(), feedbackUrls()) ?: return@launch
+            val fresh = reportsStore.fetch(filesUrls()) ?: return@launch
             live = fresh
             liveComplete = true
             publish()
@@ -323,12 +324,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
         return Servers.merged(published, prefs.servers(Servers.FILES))
     }
 
-    private fun feedbackUrls(): List<String> {
-        val index = loaded?.index
-        val first = index?.feedbackUrl?.takeIf { it.startsWith("https://") }
-        val published = index?.servers?.get(Servers.FEEDBACK).orEmpty()
-        return Servers.merged(listOfNotNull(first) + published, prefs.servers(Servers.FEEDBACK))
-    }
+    private fun feedbackUrls(): List<String> = feedbackBases()
 
     private fun ready(loaded: LoadedCatalog): CatalogState.Ready {
         val reports = live?.reports

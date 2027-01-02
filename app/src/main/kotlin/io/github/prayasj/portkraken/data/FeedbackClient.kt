@@ -1,7 +1,6 @@
 package io.github.prayasj.portkraken.data
 
 import io.github.prayasj.portkraken.BuildConfig
-import io.github.prayasj.portkraken.core.catalog.LiveReports
 import io.github.prayasj.portkraken.core.net.Servers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -22,6 +21,10 @@ sealed interface FeedbackResult {
     data class Rejected(val code: String) : FeedbackResult
     data object Failed : FeedbackResult
 }
+
+/** Where feedback goes; empty for a build without a server, which then offers GitHub instead. */
+fun feedbackBases(server: String = BuildConfig.STATS_URL): List<String> =
+    if (server.startsWith("https://")) listOf(Servers.url(server, "ports")) else emptyList()
 
 /** The problem the player picked when reporting a bug (`POST /bug`), as the Worker names it. */
 enum class BugCategory(val key: String) {
@@ -57,20 +60,14 @@ data class BugReport(
 )
 
 /**
- * Sends compatibility reports and port suggestions to the catalog's feedback endpoint
- * (`feedback_url` in `index.json`), which keeps them in PortKraken's own database, and reads
- * the reports as they stand now. The endpoints in [baseUrls] are tried in order when one
- * does not answer or fails on its side; a 4xx answer (say the send limit) is final.
+ * Sends compatibility reports, ratings, bug reports and port suggestions to PortKraken's own
+ * server (`stats/`). The addresses a catalog lists are not used: they belong to the catalog's
+ * maintainer. [baseUrls] comes from [feedbackBases].
  */
 class FeedbackClient(
     private val baseUrls: List<String>,
     private val client: OkHttpClient = Http.client,
 ) {
-    companion object {
-        /** Told what was sent and taken, set by the app to keep its own copy. */
-        var copy: ((String, String) -> Unit)? = null
-    }
-
     /**
      * [result] is `great`, `playable` or `broken`; [fork] is the repository of the version played;
      * [game], for a collection, the game the report is about (null: the app in general).
@@ -124,27 +121,6 @@ class FeedbackClient(
         return post("bug", body)
     }
 
-    /** The reports as the endpoint counts them now, or null when it can't be reached. */
-    suspend fun reports(): LiveReports? = withContext(Dispatchers.IO) {
-        for (base in baseUrls) {
-            val request = Request.Builder()
-                .url(Servers.url(base, "reports"))
-                .build()
-            val reports = try {
-                client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) return@use null
-                    LiveReports.parse(response.body?.string() ?: return@use null)
-                }
-            } catch (e: IOException) {
-                null
-            } catch (e: IllegalArgumentException) {
-                null // malformed answer: kotlinx.serialization's errors extend it
-            }
-            if (reports != null) return@withContext reports
-        }
-        null
-    }
-
     private suspend fun post(path: String, body: JSONObject): FeedbackResult = withContext(Dispatchers.IO) {
         body.put("app", BuildConfig.VERSION_NAME)
         for (base in baseUrls) {
@@ -173,7 +149,6 @@ class FeedbackClient(
                 null // no answer: try the next server
             }
             if (result != null) {
-                if (result == FeedbackResult.Sent) copy?.invoke(path, body.toString())
                 return@withContext result
             }
         }

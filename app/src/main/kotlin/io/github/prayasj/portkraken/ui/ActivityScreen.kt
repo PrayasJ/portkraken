@@ -517,7 +517,7 @@ private fun BigCard(job: Job) {
     var asking by remember(job.key) { mutableStateOf(false) }
     if (asking) ConfirmDialog(
         stringResource(R.string.act_cancel_title), stringResource(R.string.act_cancel_text, job.name), stringResource(R.string.act_cancel_go),
-        onConfirm = { asking = false; job.cancel?.invoke() }, onDismiss = { asking = false },
+        onConfirm = { asking = false; job.cancel?.invoke() }, onDismiss = { asking = false }, keep = stringResource(R.string.act_keep),
     )
     Box(Modifier.fillMaxWidth().clip(BigShape).background(p.surface).border(1.dp, p.line, BigShape)) {
         if (art.isNotEmpty()) FallbackImage(art, Modifier.matchParentSize())

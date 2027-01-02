@@ -3,7 +3,6 @@
     <string name="cur_cheats_wand">Wand</string>
     <string name="cur_cheats_delete_table_help">Takes this table off the game.</string>
     <string name="cur_cheats_delete_trainer_help">Takes this trainer off the game.</string>
-    <string name="cur_cheats_value_type">Value type</string>
     <string name="cur_cheats_number">Number</string>
     <string name="cur_cheats_found">Found</string>
 </resources>

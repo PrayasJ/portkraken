@@ -3,6 +3,8 @@ package io.github.prayasj.portkraken.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -119,6 +121,7 @@ private fun NumberField(text: String, onChange: (String) -> Unit, modifier: Modi
     label = label?.let { { Text(it) } },
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Finder(session: CheatSession) {
     val p = LocalPalette.current
@@ -135,9 +138,10 @@ private fun Finder(session: CheatSession) {
     if (!search.started) {
         PageNote(stringResource(R.string.och_finder_first))
         NumberField(typed, { typed = it }, Modifier.fillMaxWidth(), typed.isNotBlank() && !good, stringResource(R.string.cur_cheats_number))
-        PageList(listOf {
-            PagePickRow(MingIcons.Tune, stringResource(R.string.cur_cheats_value_type), ValueKind.entries.map { it.label }, kind.ordinal) { kind = ValueKind.entries[it] }
-        })
+        // Chips and not a pick row: this is drawn over the running game, where a dialog is best left alone.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ValueKind.entries.forEach { k -> PickChip(k.label, k == kind, reveal = false) { kind = k } }
+        }
         PageButtons { PageButton(stringResource(R.string.och_find), { session.first(kind, typed) }, Modifier.weight(1f), primary = true, enabled = good) }
         return
     }

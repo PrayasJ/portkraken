@@ -4,6 +4,7 @@
     <string name="first_word_steam">Steam games</string>
     <string name="first_word_epic">Epic games</string>
     <string name="first_word_gog">GOG games</string>
+    <string name="first_word_amazon">Amazon games</string>
     <string name="first_word_ports">native ports</string>
     <string name="first_skip">Skip, browse ports</string>
     <string name="first_connect_appear">Your games appear as each one connects.</string>

@@ -80,7 +80,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-private val SHOPS = listOf(SourcePane.STEAM to FileSource.STEAM, SourcePane.EPIC to FileSource.EPIC, SourcePane.GOG to FileSource.GOG)
+private val SHOPS = listOf(SourcePane.STEAM to FileSource.STEAM, SourcePane.EPIC to FileSource.EPIC, SourcePane.GOG to FileSource.GOG, SourcePane.AMAZON to FileSource.AMAZON)
 
 /** The colour of the logo's own tile, as on the launcher icon. */
 private val LogoTile = Color(0xFF7A55E6)
@@ -127,7 +127,9 @@ private fun storeCounts(connected: Set<FileSource>): Map<FileSource, Int> {
     val steam by app.steam.library.collectAsStateWithLifecycle()
     val gog by app.gog.library.collectAsStateWithLifecycle()
     val epic by app.epic.library.collectAsStateWithLifecycle()
-    return mapOf(FileSource.STEAM to steam.size, FileSource.EPIC to epic.size, FileSource.GOG to gog.size).filterKeys { it in connected }
+    val amazon by app.amazon.library.collectAsStateWithLifecycle()
+    return mapOf(FileSource.STEAM to steam.size, FileSource.EPIC to epic.size, FileSource.GOG to gog.size, FileSource.AMAZON to amazon.size)
+        .filterKeys { it in connected }
 }
 
 private fun number(n: Int): String = NumberFormat.getIntegerInstance().format(n)
@@ -177,8 +179,8 @@ private fun Welcome(onStart: () -> Unit, onSkip: () -> Unit) {
         val column = if (minOf(maxWidth, maxHeight) >= 700.dp) (maxWidth * 0.22f).coerceIn(150.dp, 260.dp) else (maxWidth * 0.28f).coerceIn(110.dp, 180.dp)
         CoverWall(column, wide, if (wide) Modifier.fillMaxHeight().fillMaxWidth(0.62f) else Modifier.fillMaxWidth().fillMaxHeight(0.7f))
         val clock = rememberClock(waiting = false)
-        // Which of the four words shows; its source's mark is lit with it.
-        val word by remember { derivedStateOf { ((clock.value + 0.6f) / 2f).toInt() % 4 } }
+        // Which of the five words shows; its source's mark is lit with it.
+        val word by remember { derivedStateOf { ((clock.value + 0.6f) / 2f).toInt() % 5 } }
         val pane = if (wide) {
             Modifier.align(Alignment.CenterEnd).safeDrawingPadding().padding(end = maxWidth * 0.03f).width(minOf(maxWidth * 0.42f, 400.dp))
         } else {
@@ -220,7 +222,7 @@ private fun Welcome(onStart: () -> Unit, onSkip: () -> Unit) {
     }
 }
 
-private val WORDS = listOf(R.string.first_word_steam, R.string.first_word_epic, R.string.first_word_gog, R.string.first_word_ports)
+private val WORDS = listOf(R.string.first_word_steam, R.string.first_word_epic, R.string.first_word_gog, R.string.first_word_amazon, R.string.first_word_ports)
 
 /** Three tilted columns of covers from the catalog, scrolling, fading towards the words. */
 @Composable
@@ -250,15 +252,15 @@ private fun CoverWall(column: Dp, wide: Boolean, modifier: Modifier) {
     }
 }
 
-/** The four sources' marks, each with a dashed stream into the kraken. */
+/** The five sources' marks, each with a dashed stream into the kraken. */
 @Composable
 private fun Flow(word: Int, clock: State<Float>, short: Boolean) {
     val p = LocalPalette.current
-    val disc = if (short) 40.dp else 50.dp
+    val disc = if (short) 36.dp else 46.dp
     val stream = lerp(p.accent, p.accentText, 0.35f)
     Column(Modifier.width(if (short) 240.dp else 300.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth()) {
-            listOf(SourcePane.STEAM, SourcePane.EPIC, SourcePane.GOG, null).forEachIndexed { i, pane ->
+            listOf(SourcePane.STEAM, SourcePane.EPIC, SourcePane.GOG, SourcePane.AMAZON, null).forEachIndexed { i, pane ->
                 val lit by animateFloatAsState(if (word == i) 1f else 0f, label = "lit")
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     Box(
@@ -277,8 +279,8 @@ private fun Flow(word: Int, clock: State<Float>, short: Boolean) {
         }
         Canvas(Modifier.fillMaxWidth().height(if (short) 28.dp else 48.dp)) {
             val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 7.dp.toPx()), -(clock.value / 0.8f % 1f) * 13.dp.toPx())
-            for (i in 0..3) {
-                val x = size.width * (i * 2 + 1) / 8
+            for (i in 0..4) {
+                val x = size.width * (i * 2 + 1) / 10
                 val path = Path().apply {
                     moveTo(x, 0f)
                     cubicTo(x, size.height * 0.64f, size.width / 2, size.height * 0.36f, size.width / 2, size.height)
@@ -390,7 +392,8 @@ private fun Hub(connected: Set<FileSource>, counts: Map<FileSource, Int>, short:
                     when (pane) {
                         SourcePane.STEAM -> { moveTo(x(18f), y(20f)); cubicTo(x(40f), y(20f), x(50f), y(28f), x(50f), y(50f)) }
                         SourcePane.EPIC -> { moveTo(x(82f), y(20f)); cubicTo(x(60f), y(20f), x(50f), y(28f), x(50f), y(50f)) }
-                        else -> { moveTo(x(50f), y(82f)); lineTo(x(50f), y(50f)) }
+                        SourcePane.GOG -> { moveTo(x(18f), y(80f)); cubicTo(x(40f), y(80f), x(50f), y(72f), x(50f), y(50f)) }
+                        else -> { moveTo(x(82f), y(80f)); cubicTo(x(60f), y(80f), x(50f), y(72f), x(50f), y(50f)) }
                     }
                 }
                 drawPath(
@@ -411,7 +414,8 @@ private fun Hub(connected: Set<FileSource>, counts: Map<FileSource, Int>, short:
             val at = when (pane) {
                 SourcePane.STEAM -> Offset(0.18f, 0.2f)
                 SourcePane.EPIC -> Offset(0.82f, 0.2f)
-                else -> Offset(0.5f, 0.82f)
+                SourcePane.GOG -> Offset(0.18f, 0.8f)
+                else -> Offset(0.82f, 0.8f)
             }
             Column(
                 Modifier.offset(w * at.x - 65.dp, h * at.y - disc / 2 - 12.dp).width(130.dp)
@@ -434,7 +438,7 @@ private fun Hub(connected: Set<FileSource>, counts: Map<FileSource, Int>, short:
                     ) { Icon(MingIcons.Check, contentDescription = null, tint = p.onInstalled, modifier = Modifier.size(if (short) 12.dp else 16.dp)) }
                 }
                 Text(
-                    if (pane == SourcePane.STEAM) "Steam" else if (pane == SourcePane.EPIC) "Epic" else "GOG",
+                    when (pane) { SourcePane.STEAM -> "Steam"; SourcePane.EPIC -> "Epic"; SourcePane.GOG -> "GOG"; else -> "Amazon" },
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = p.text, maxLines = 1,
                 )
                 val count = counts[source] ?: 0

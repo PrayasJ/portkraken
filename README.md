@@ -27,6 +27,42 @@ PortKraken is based on [Recompa](https://github.com/kalasyan/recompa), and its c
 
 PortKraken works with touch and with a controller, on phones, tablets and handhelds. It has no ads and no account of its own, and counts installs only if you agree.
 
+## How it works
+
+1. **Connect.** Sign in to Steam, GOG, Epic Games or Amazon Games, or point PortKraken at your own folder or RomM server. You can also skip this and browse.
+2. **Pick.** Choose a port, or a PC game you own. Its page says what it needs, how big it is and whether it is known to run.
+3. **Play.** PortKraken downloads the files, checks them and sets the game up.
+
+## Screens
+
+<table>
+<tr><td width="50%" valign="top"><img src="docs/screenshots/welcome.jpg" alt="First start: connect a store, or just browse"><br><sub><b>First start: connect a store, or just browse</b></sub></td><td width="50%" valign="top"><img src="docs/screenshots/library.jpg" alt="The library: ready to play first"><br><sub><b>The library: ready to play first</b></sub></td></tr>
+<tr><td width="50%" valign="top"><img src="docs/screenshots/game.jpg" alt="Your games from every store"><br><sub><b>Your games from every store</b></sub></td><td width="50%" valign="top"><img src="docs/screenshots/rows.jpg" alt="The same library as a list"><br><sub><b>The same library as a list</b></sub></td></tr>
+<tr><td width="50%" valign="top"><img src="docs/screenshots/port.jpg" alt="A port: install, versions, files and controls"><br><sub><b>A port: install, versions, files and controls</b></sub></td><td width="50%" valign="top"><img src="docs/screenshots/pc.jpg" alt="A PC game: play, settings and help"><br><sub><b>A PC game: play, settings and help</b></sub></td></tr>
+<tr><td width="50%" valign="top"><img src="docs/screenshots/touch.jpg" alt="The on-screen controller in a game"><br><sub><b>The on-screen controller in a game</b></sub></td><td width="50%" valign="top"><img src="docs/screenshots/filters.jpg" alt="Filters and sorting"><br><sub><b>Filters and sorting</b></sub></td></tr>
+</table>
+
+<details>
+<summary><b>Activity, storage, settings and more</b></summary>
+
+<table>
+<tr><td width="50%" valign="top"><img src="docs/screenshots/activity.jpg" alt="Activity: the current download"><br><sub><b>Activity: the current download</b></sub></td><td width="50%" valign="top"><img src="docs/screenshots/storage.jpg" alt="Storage: what takes the room"><br><sub><b>Storage: what takes the room</b></sub></td></tr>
+<tr><td width="50%" valign="top"><img src="docs/screenshots/settings.jpg" alt="Settings: your accounts and the app"><br><sub><b>Settings: your accounts and the app</b></sub></td><td width="50%" valign="top"><img src="docs/screenshots/add.jpg" alt="Add a game of your own"><br><sub><b>Add a game of your own</b></sub></td></tr>
+<tr><td width="50%" valign="top"><img src="docs/screenshots/controllers.jpg" alt="Controllers and players"><br><sub><b>Controllers and players</b></sub></td><td width="50%" valign="top"><img src="docs/screenshots/downloads.jpg" alt="When downloads may run"><br><sub><b>When downloads may run</b></sub></td></tr>
+<tr><td width="50%" valign="top"><img src="docs/screenshots/backup.jpg" alt="Back up and restore"><br><sub><b>Back up and restore</b></sub></td></tr>
+</table>
+
+</details>
+
+### On a phone
+
+<p align="center">
+  <img src="docs/screenshots/phone-library.jpg" width="24%" alt="The library on a phone">
+  <img src="docs/screenshots/phone-pc.jpg" width="24%" alt="A PC game on a phone">
+  <img src="docs/screenshots/phone-storage.jpg" width="24%" alt="Storage on a phone">
+  <img src="docs/screenshots/phone-settings.jpg" width="24%" alt="Settings on a phone">
+</p>
+
 ## Features
 
 ### Native ports
@@ -83,11 +119,6 @@ PortKraken works with touch and with a controller, on phones, tablets and handhe
 - Collections, favorites, home screen shortcuts and a widget.
 - A storage page shows what is free and what takes the rest. Move PC games to an SD card, and delete what you don't need.
 - Settings that worked on a device like yours, shared by other players.
-
-<p align="center">
-  <img src="docs/screenshots/game.jpg" width="49%" alt="A port's page, with its art, the Install button and what it needs">
-  <img src="docs/screenshots/filters.jpg" width="49%" alt="The filters panel over the library">
-</p>
 
 ## Settings that worked for others
 
@@ -158,7 +189,7 @@ PC game support is new, and not every game runs. Demanding games need a powerful
 2. Open it, and allow installs from your browser or file manager if Android asks.
 3. Open PortKraken and connect your stores under **Accounts**.
 
-To check the file first, see the [VirusTotal report for 1.8.1](https://www.virustotal.com/gui/file/63d6c74e2a30f0b88170e1153a84872fa55b6b9b03155249152d6f5f3a86264b). Its SHA-256 is `63d6c74e2a30f0b88170e1153a84872fa55b6b9b03155249152d6f5f3a86264b`.
+To check PortKraken first, see the [VirusTotal report for a test build of 1.9.0](https://www.virustotal.com/gui/file/9c0faa8b81b647e41fb576aefac3c2b253b9f69893bf9cafca9af5f68f1ac981) (0 of 67 flagged). That build is signed with a test key, so its SHA-256 differs from the file you download.
 
 PortKraken tells you when a new version is available. Google Play Protect may show a warning, as it often does for apps that install other apps.
 

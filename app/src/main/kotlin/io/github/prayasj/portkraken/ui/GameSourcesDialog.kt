@@ -205,7 +205,8 @@ internal fun GameSourcesDialog(start: SourcePane? = null, sheet: Boolean = false
             val title = if (pane == SourcePane.LOCAL) stringResource(R.string.set_copies) else row.title
             PageScreen(title, { if (inside) showingDetail = false else onDismiss() }, first, onClose = onDismiss) {
                 when (pane) {
-                    SourcePane.STEAM, SourcePane.GOG, SourcePane.EPIC -> PageBanner(title, sourceIcon(pane) ?: HugeIcons.Account, storeCovers(pane))
+                    // The store's mark is on the account's pill below.
+                    SourcePane.STEAM, SourcePane.GOG, SourcePane.EPIC -> PageBanner(title, null, storeCovers(pane))
                     SourcePane.WAND -> PageBanner(title, HugeIcons.Wand)
                     SourcePane.LOCAL, SourcePane.GAMES -> PageBanner(title, HugeIcons.Folder)
                     // RomM has its own top: the server, linked to the kraken.

@@ -78,12 +78,10 @@ fun EpicSection(owned: Int) {
             EpicLibraryWorker.cancel(context)
             note = signedOut
         }
-        val connected = connectedRow(pluralStringResource(R.plurals.set_games, owned, owned))
         val refresh = stringResource(R.string.steam_refresh)
         val playtime = playtimeRow(app.epicPlayed, storeName(FileSource.EPIC))
         PageList(
             listOf(
-                connected,
                 {
                     PageRow(HugeIcons.Reload, refresh, onClick = {
                         if (!busy) {

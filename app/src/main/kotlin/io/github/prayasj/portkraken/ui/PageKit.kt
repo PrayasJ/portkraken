@@ -132,12 +132,12 @@ internal fun PageScreen(
     }
     FloatingBar(bar) { Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(
-            Modifier.padding(start = side, end = side, top = 8.dp, bottom = 6.dp).fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.line, CircleShape)
-                .heightIn(min = 56.dp).padding(horizontal = 6.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+            Modifier.padding(start = side, end = side, top = 8.dp, bottom = 6.dp).fillMaxWidth().heightIn(min = 56.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(
-                Modifier.size(48.dp).then(if (focus != null) Modifier.focusRequester(focus) else Modifier).pressable(24.dp, onClick = onBack),
+                Modifier.size(44.dp).then(if (focus != null) Modifier.focusRequester(focus) else Modifier).pressable(22.dp, onClick = onBack)
+                    .background(p.panel, CircleShape).border(1.dp, p.line, CircleShape),
                 contentAlignment = Alignment.Center,
             ) { Icon(HugeIcons.ArrowBack, contentDescription = stringResource(R.string.back), tint = p.text, modifier = Modifier.size(22.dp)) }
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 22.sp), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -175,13 +175,13 @@ internal fun bannerCovers(seed: String, owned: Set<String> = emptySet()): List<P
     }
 }
 
-/** A tilted row of covers, and on it the screen's mark and name. */
+/** A tilted row of covers as a card, with the screen's mark on it. The name is in the bar over it. */
 @Composable
-internal fun PageBanner(title: String, icon: ImageVector, covers: List<Port> = bannerCovers(title)) {
+internal fun PageBanner(title: String, icon: ImageVector?, covers: List<Port> = bannerCovers(title)) {
     val p = LocalPalette.current
     val short = isShort()
     val height = if (short) 84.dp else if (LocalConfiguration.current.screenWidthDp >= 700) 200.dp else 150.dp
-    Box(Modifier.padding(bottom = 8.dp).fillMaxWidth().height(height).clipToBounds()) {
+    Box(Modifier.padding(start = if (isPortrait()) 14.dp else 22.dp, end = if (isPortrait()) 14.dp else 22.dp, bottom = 8.dp).fillMaxWidth().height(height).clip(RoundedCornerShape(22.dp)).background(p.panel)) {
         Row(
             Modifier.fillMaxWidth().requiredHeight(height + 40.dp).graphicsLayer { rotationZ = -4f; scaleX = 1.05f },
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -195,13 +195,7 @@ internal fun PageBanner(title: String, icon: ImageVector, covers: List<Port> = b
             }
         }
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(p.night.copy(alpha = 0.27f), p.night))))
-        Row(
-            Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            IconTile(icon, 38.dp)
-            Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = if (short) 18.sp else 21.sp, lineHeight = 25.sp), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+        if (icon != null) Box(Modifier.align(Alignment.BottomStart).padding(12.dp)) { IconTile(icon, 38.dp) }
     }
 }
 

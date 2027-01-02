@@ -1,5 +1,8 @@
 package io.github.prayasj.portkraken.wand
 
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import android.content.Context
 import android.util.Log
 import io.github.prayasj.portkraken.core.library.Helpers
@@ -34,10 +37,27 @@ class WandTrainers(private val app: PortKrakenApplication) {
     @Volatile private var catalog: WandCatalog? = null
     @Volatile private var tried = 0L
 
+    // The trainers the player picked from the list, by game.
+    private val picks = app.getSharedPreferences("wand-picks", Context.MODE_PRIVATE)
+    private val _chosen = MutableStateFlow(picks.all.mapNotNull { (key, id) -> (id as? String)?.let { key to it } }.toMap())
+    val chosen: StateFlow<Map<String, String>> = _chosen.asStateFlow()
+
+    /** Has [game] use the trainer [id], whatever is found for it by itself; null to go back to that. */
+    fun choose(game: PcGame, id: String?) {
+        picks.edit().apply { if (id == null) remove(game.key) else putString(game.key, id) }.apply()
+        _chosen.value = if (id == null) _chosen.value - game.key else _chosen.value + (game.key to id)
+    }
+
+    /** Whether a trainer has no place in [game]. */
+    suspend fun barred(game: PcGame): Boolean = withContext(Dispatchers.IO) { app.windowsGames.guarded(game) || protects(game) }
+
+    suspend fun search(query: String): List<WandGame> = withContext(Dispatchers.IO) { catalog().search(query) }
+
     /** The trainer for [game], or null: none, not known now, or a game with an anti-cheat, which a trainer has no place in. */
     suspend fun find(game: PcGame): WandGame? = withContext(Dispatchers.IO) {
         if (app.windowsGames.guarded(game) || protects(game)) return@withContext null
         val known = catalog()
+        _chosen.value[game.key]?.let(known::byId)?.let { return@withContext it }
         val (store, id) = match(known, game) ?: return@withContext null
         // The build decides between two trainers of one game.
         val first = known.find(store, id) ?: return@withContext null
@@ -95,7 +115,9 @@ class WandTrainers(private val app: PortKrakenApplication) {
         } catch (e: WandException) {
             return@withContext Prepared(null, when (e.reason) { Refusal.SIGNED_OUT -> No.SIGNED_OUT; Refusal.UNREACHABLE -> No.OFFLINE; Refusal.NOT_FOUND -> No.NONE; else -> No.FAILED })
         }
-        val program = program(game, of)
+        // A trainer the player picked may name a program this copy calls something else: then the one that is started.
+        val picked = _chosen.value[game.key] == of.id
+        val program = program(game, of) ?: exe.takeIf { picked }
         // For a game made with Unity, Wand may name a .NET library, which tells its versions apart but is built for any machine: the program says what runs.
         val runs = if (program?.extension.equals("dll", ignoreCase = true)) exe else program
         if (!trainer.runs || program == null || runs == null || !ProgramBuild.isX64(runs)) return@withContext Prepared(null, No.KIND)
@@ -109,7 +131,7 @@ class WandTrainers(private val app: PortKrakenApplication) {
             for (program in listOf(Helpers.Program.STARTER, Helpers.Program.LINK)) app.helpers.get(program).copyTo(File(to, program.file), overwrite = true)
             File(dir, "${of.id}.json").readText().let { File(to, TRAINER).writeText(it.substringAfter('\n')) }
             File(to, START).writeText("${ProgramBuild.of(program)}\n$dll\n")
-            val name = trainer.program.ifEmpty { runs.name }.filter { it.code in 32..126 }
+            val name = (if (picked && program(game, of) == null) "" else trainer.program).ifEmpty { runs.name }.filter { it.code in 32..126 }
             File(to, "starter.cfg").writeText("$name\n$SECONDS\n${beside?.relativeTo(to)?.path?.replace('/', '\\').orEmpty()}\n")
             Prepared(File(to, STARTER))
         } catch (e: IOException) {
@@ -198,7 +220,7 @@ class WandTrainers(private val app: PortKrakenApplication) {
             null
         }
         catalog = old
-        val fresh = old != null && now - list.lastModified() in 0 until DAY
+        val fresh = old != null && old.games.any { it.name.isNotEmpty() } && now - list.lastModified() in 0 until DAY
         if (!fresh && now - tried !in 0 until AGAIN) {
             tried = now
             fetch()?.let {

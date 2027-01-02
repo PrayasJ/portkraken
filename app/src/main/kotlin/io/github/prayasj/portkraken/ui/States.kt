@@ -3,7 +3,6 @@ package io.github.prayasj.portkraken.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -160,8 +159,8 @@ internal fun LibraryStateScreen(content: @Composable (Modifier) -> Unit) {
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
     ) {
         Row(
-            Modifier.padding(start = barSide(), end = barSide(), top = 8.dp).fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.line, CircleShape)
-                .heightIn(min = 56.dp).padding(horizontal = 14.dp),
+            Modifier.padding(start = barSide(), end = barSide(), top = 8.dp).fillMaxWidth()
+                .heightIn(min = 56.dp).padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             KrakenTile()

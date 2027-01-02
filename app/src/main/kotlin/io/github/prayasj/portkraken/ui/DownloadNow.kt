@@ -1,5 +1,15 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -65,7 +75,17 @@ internal fun DownloadKey() {
     val p = LocalPalette.current
     val open = LocalOpenDownloads.current
     val label = stringResource(R.string.phase_downloading) + " " + percent(now.progress)
-    Box(Modifier.focusRing(ChipShape).background(p.accent, ChipShape).clickable(role = Role.Button, onClickLabel = label, onClick = open).padding(horizontal = 14.dp, vertical = 12.dp)) {
-        Text(percent(now.progress), style = MaterialTheme.typography.titleSmall, color = p.onAccent)
-    }
+    // A round key like its neighbours, ringed by how far the download has come.
+    Box(
+        Modifier.focusRing(CircleShape).size(44.dp).background(p.surface, CircleShape).clip(CircleShape)
+            .clickable(role = Role.Button, onClickLabel = label, onClick = open)
+            .drawBehind {
+                val wide = 3.dp.toPx()
+                val at = Offset(wide / 2, wide / 2)
+                val box = Size(size.width - wide, size.height - wide)
+                drawArc(p.line, 0f, 360f, false, at, box, style = Stroke(wide))
+                drawArc(p.accent, -90f, 360f * (now.progress ?: 0f).coerceIn(0f, 1f), false, at, box, style = Stroke(wide, cap = StrokeCap.Round))
+            },
+        contentAlignment = Alignment.Center,
+    ) { Text(percent(now.progress), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = p.text, maxLines = 1) }
 }

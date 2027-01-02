@@ -369,14 +369,14 @@ internal fun DownloadsScreen(state: CatalogState, onBack: () -> Unit, onOpen: (P
     }
 }
 
-/** The screen's name in its own pill, as on the library, with how far the download is at its end. */
+/** The screen's name, as on the library, with how far the download is at its end. */
 @Composable
 private fun TitleBar(side: androidx.compose.ui.unit.Dp, onBack: (() -> Unit)?) {
     val p = LocalPalette.current
     val now = rememberDownloading()
     Row(
-        Modifier.padding(start = barSide(), end = barSide(), top = 8.dp).fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.line, CircleShape)
-            .heightIn(min = 56.dp).padding(horizontal = 14.dp),
+        Modifier.padding(start = barSide(), end = barSide(), top = 8.dp).fillMaxWidth()
+            .heightIn(min = 56.dp).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (onBack != null) IconKey(MingIcons.ArrowBack, stringResource(R.string.back), onClick = onBack)

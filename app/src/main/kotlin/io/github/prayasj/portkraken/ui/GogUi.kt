@@ -58,12 +58,10 @@ fun GogSection(owned: Int) {
             GogLibraryWorker.cancel(context)
             note = signedOut
         }
-        val connected = connectedRow(pluralStringResource(R.plurals.set_games, owned, owned))
         val refresh = stringResource(R.string.steam_refresh)
         val playtime = playtimeRow(app.gogPlayed, storeName(FileSource.GOG))
         PageList(
             listOf(
-                connected,
                 {
                     PageRow(HugeIcons.Reload, refresh, onClick = {
                         scope.launch { note = runCatching { app.gog.refreshLibrary() }.fold({ refreshed }, { if (it is GogException && it.reason == GogException.Reason.UNREACHABLE) unreachable else failed }) }

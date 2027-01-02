@@ -132,8 +132,8 @@ fun SettingsScreen(ports: List<Port> = emptyList(), onDiagnostics: () -> Unit, o
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
     ) {
         Row(
-            Modifier.padding(start = barSide(), end = barSide(), top = 8.dp).fillMaxWidth().background(p.rail, CircleShape).border(1.dp, p.line, CircleShape)
-                .heightIn(min = 56.dp).padding(horizontal = 14.dp),
+            Modifier.padding(start = barSide(), end = barSide(), top = 8.dp).fillMaxWidth()
+                .heightIn(min = 56.dp).padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             KrakenTile()

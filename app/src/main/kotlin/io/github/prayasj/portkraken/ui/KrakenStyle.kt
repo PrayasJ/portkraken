@@ -8,6 +8,9 @@ import android.view.KeyEvent as AndroidKeyEvent
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import io.github.prayasj.portkraken.core.library.LibraryOrder
+import kotlinx.coroutines.flow.first
+import androidx.compose.ui.draw.alpha
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
@@ -324,6 +327,11 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                     val columns = ((width - side * 2 + gap) / (least + gap)).toInt().coerceIn(3, 9)
                     // On the first row the featured game stays in sight over it.
                     FocusSelectedOnChange(ui, portrait) { state.scrollToItem(if (shelf != null || it < columns && shelves.isEmpty()) 0 else (ui.items.getOrNull(it)?.let { item -> entries.indexOf(item as Any) } ?: 0).coerceAtLeast(0) + over) }
+                    // The sections settle as installs and store details come in, and a lazy grid follows the cover
+                    // it had on top to its new place: until the player scrolls, the library stays at its top.
+                    var moved by rememberSaveable { mutableStateOf(false) }
+                    LaunchedEffect(state) { snapshotFlow { state.isScrollInProgress }.first { it }; moved = true }
+                    LaunchedEffect(entries) { if (arranged && !moved) state.scrollToItem(0) }
                     val entering = remember { !Entrance.done }
                     LaunchedEffect(Unit) { Entrance.done = true }
                     // Another store's games come in from the side its word is on.
@@ -785,17 +793,20 @@ private fun ContinueCard(ui: LibraryUi, shelved: ShelfGame, focused: Boolean, on
                     .clickable(role = Role.Button) { if (fork != null) manager.play(item!!.port, fork) else if (pc?.installed == true) DeepLinks.startPc(pc.game.key) else open() }
                     .semantics { contentDescription = say },
                 contentAlignment = Alignment.Center,
-            ) { TentaclePlay(Modifier.size(62.dp)) }
+            ) { TentacleKey(PLAY_TRIANGLE, Modifier.size(62.dp)) }
         }
     }
 }
 
-/** A tentacle curled round the play triangle, waving it; still when animations are off. */
+private const val PLAY_TRIANGLE = "M20 8L50 25L20 42Z"
+private const val UPDATE_ARROW = "M35 6L53 25H43V41H27V25H17Z"
+
+/** A tentacle curled round a sign, waving it; still when animations are off. */
 @Composable
-private fun TentaclePlay(modifier: Modifier) {
+private fun TentacleKey(sign: String, modifier: Modifier) {
     val p = LocalPalette.current
     val arm = remember { PathParser().parsePathString("M60 62C40 66 14 60 12 44C10 30 22 30 32 34C42 38 48 34 44 28").toPath() }
-    val triangle = remember { PathParser().parsePathString("M20 8L50 25L20 42Z").toPath() }
+    val held = remember(sign) { PathParser().parsePathString(sign).toPath() }
     val moving = remember { animationsOn() }
     val turn = if (moving) rememberInfiniteTransition(label = "tentacle").animateFloat(
         0f, 9f, infiniteRepeatable(tween(1200, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "wave",
@@ -805,8 +816,8 @@ private fun TentaclePlay(modifier: Modifier) {
         scale(unit, unit, Offset.Zero) {
             // Waved from where it grows, the corner at the foot. Read here, so only the drawing is redone.
             rotate(turn?.value ?: 0f, Offset(64f, 64f)) {
-                drawPath(triangle, Color.White)
-                drawPath(triangle, Color.White, style = Stroke(5f, join = StrokeJoin.Round))
+                drawPath(held, Color.White)
+                drawPath(held, Color.White, style = Stroke(5f, join = StrokeJoin.Round))
                 drawPath(arm, Brush.linearGradient(listOf(p.sweepFrom, p.sweepTo), Offset.Zero, Offset(64f, 64f)), style = Stroke(7f, cap = StrokeCap.Round))
                 // Its suckers.
                 listOf(Offset(50f, 62f), Offset(38f, 62.5f), Offset(26f, 59f), Offset(17f, 52f), Offset(13f, 43f)).forEach { drawCircle(Color.White.copy(alpha = 0.85f), 1.6f, it) }
@@ -815,27 +826,32 @@ private fun TentaclePlay(modifier: Modifier) {
     }
 }
 
-/** The ports with an update, and the one key that brings them all up to date. */
+/** The ports with an update, and the one key that brings them all up to date: a pill like Continue's. */
 @Composable
 private fun UpdateCard(ui: LibraryUi) {
     val p = LocalPalette.current
-    val manager = rememberInstallManager()
     val waiting = ui.items.filter { ui.statuses[it.port.id] is PortStatus.UpdateAvailable }.take(3)
-    Row(
-        Modifier.fillMaxWidth().background(p.surface, CoverShape).border(1.dp, p.accent, CoverShape).padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
-            waiting.forEach { Box(Modifier.size(26.dp, 38.dp).clip(RoundedCornerShape(5.dp)).border(1.dp, p.night, RoundedCornerShape(5.dp))) { PortCover(it.port, Modifier.matchParentSize()) } }
+    val art = waiting.firstOrNull()?.port?.art?.let { it.backdrops + it.covers }.orEmpty()
+    val shape = RoundedCornerShape(24.dp)
+    Box(Modifier.fillMaxWidth().height(70.dp).clip(shape).background(p.rail).border(1.dp, Color.White.copy(alpha = 0.14f), shape)) {
+        if (art.isNotEmpty()) FallbackImage(art, Modifier.matchParentSize())
+        Box(Modifier.matchParentSize().background(Brush.horizontalGradient(0.3f to p.night.copy(alpha = 0.84f), 1f to p.night.copy(alpha = 0.15f))))
+        Row(Modifier.fillMaxSize().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (ui.updatingAll) stringResource(R.string.updating_all) else pluralStringResource(R.plurals.update_card, ui.updates, ui.updates),
+                    style = MaterialTheme.typography.labelMedium, color = p.accentText, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                SwayingName(waiting.joinToString { it.port.title })
+            }
+            val say = stringResource(R.string.update_card_all)
+            Box(
+                Modifier.focusRing(CircleShape).size(70.dp).clip(CircleShape)
+                    .clickable(enabled = !ui.updatingAll, role = Role.Button, onClick = ui.onUpdateAll)
+                    .alpha(if (ui.updatingAll) 0.5f else 1f).semantics { contentDescription = say },
+                contentAlignment = Alignment.Center,
+            ) { TentacleKey(UPDATE_ARROW, Modifier.size(62.dp)) }
         }
-        Column(Modifier.weight(1f)) {
-            Text(
-                if (ui.updatingAll) stringResource(R.string.updating_all) else pluralStringResource(R.plurals.update_card, ui.updates, ui.updates),
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = p.text,
-            )
-            Text(waiting.joinToString { it.port.title }, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Button(onClick = ui.onUpdateAll, enabled = !ui.updatingAll, modifier = Modifier.focusRing()) { Text(stringResource(R.string.update_card_all)) }
     }
 }
 

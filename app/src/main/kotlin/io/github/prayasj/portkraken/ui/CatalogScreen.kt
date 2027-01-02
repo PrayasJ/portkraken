@@ -6,6 +6,8 @@ import io.github.prayasj.portkraken.core.library.Shelves
 import io.github.prayasj.portkraken.ui.theme.OnSecondary
 import io.github.prayasj.portkraken.ui.theme.OnAccent
 import android.view.KeyEvent as AndroidKeyEvent
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.size
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -689,16 +691,18 @@ internal fun SearchField(query: String, onQuery: (String) -> Unit, onClose: () -
         placeholder = { Text(stringResource(R.string.search_hint)) },
         leadingIcon = { Icon(MingIcons.Search, contentDescription = null) },
         trailingIcon = {
-            IconButton(onClick = onClose, modifier = Modifier.focusRing(CircleShape)) {
-                Icon(MingIcons.Close, contentDescription = stringResource(R.string.search_close))
-            }
+            // Held clear of the pill's round end.
+            Box(
+                Modifier.padding(end = 6.dp).focusRing(CircleShape).size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClose),
+                contentAlignment = Alignment.Center,
+            ) { Icon(MingIcons.Close, contentDescription = stringResource(R.string.search_close)) }
         },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = {
             keyboard?.hide()
             onDone()
         }),
-        shape = CardShape,
+        shape = CircleShape,
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = Panel,
             unfocusedContainerColor = Panel,

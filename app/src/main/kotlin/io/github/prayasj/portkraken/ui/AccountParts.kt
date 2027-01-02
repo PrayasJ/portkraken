@@ -2,6 +2,7 @@ package io.github.prayasj.portkraken.ui
 
 import android.app.Activity
 import android.view.WindowManager
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -208,30 +209,26 @@ private fun BrightWhileShown() {
     }
 }
 
-/** The card under a store's art: how the account stands and, signed in, its games in numbers. */
+/** The pill under a store's art: who is signed in and, then, the account's games in numbers. */
 @Composable
 internal fun AccountCard(row: SourceRow) {
     val p = LocalPalette.current
-    val shape = RoundedCornerShape(22.dp)
-    val short = isShort()
-    val stats = if (!row.on) emptyList() else listOfNotNull(
-        "${row.owned}" to stringResource(R.string.acct_stat_games),
-        ("${row.family}" to stringResource(R.string.acct_stat_family)).takeIf { row.family > 0 },
-        "${row.ports}" to stringResource(R.string.acct_stat_ports),
-    )
-    Column(
-        Modifier.padding(bottom = 2.dp).fillMaxWidth()
-            .background(Brush.linearGradient(0f to p.secondary, 0.75f to p.surface, 1f to p.surface), shape)
-            .border(1.dp, p.accent, shape).padding(if (short) 10.dp else 14.dp),
+    val shape = RoundedCornerShape(24.dp)
+    val numbers = if (!row.on) "" else listOfNotNull(
+        "${row.owned} " + stringResource(R.string.acct_stat_games),
+        if (row.family > 0) "${row.family} " + stringResource(R.string.acct_stat_family) else null,
+        "${row.ports} " + stringResource(R.string.acct_stat_ports),
+    ).joinToString(" \u00b7 ")
+    Row(
+        Modifier.padding(bottom = 2.dp).fillMaxWidth().heightIn(min = 70.dp)
+            .background(Brush.horizontalGradient(listOf(p.secondary, p.rail)), shape).border(1.dp, Color.White.copy(alpha = 0.14f), shape)
+            .padding(start = 12.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(row.status, style = MaterialTheme.typography.bodySmall, color = if (row.expired) p.alert else p.muted)
-        if (stats.isNotEmpty()) Row(Modifier.padding(top = if (short) 6.dp else 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            stats.forEach { (value, label) ->
-                Column(Modifier.weight(1f).background(p.night.copy(alpha = 0.47f), RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 8.dp)) {
-                    Text(value, style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 22.sp), color = p.text, maxLines = 1)
-                    Text(label, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 2)
-                }
-            }
+        SourceMark(row.pane, 46.dp)
+        Column(Modifier.weight(1f)) {
+            Text(row.status, style = MaterialTheme.typography.labelMedium, color = if (row.expired) p.alert else p.accentText)
+            Text(numbers.ifEmpty { row.title }, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = p.text)
         }
     }
 }
@@ -277,11 +274,4 @@ internal fun rememberSignOut(store: String, onSignOut: () -> Unit): @Composable 
     )
     val label = stringResource(R.string.steam_sign_out)
     return { PageRow(HugeIcons.Logout, label, onClick = { asking = true }) }
-}
-
-/** The row that says who is signed in, and how many games the account has. */
-@Composable
-internal fun connectedRow(help: String?): @Composable () -> Unit {
-    val label = stringResource(R.string.settings_connected)
-    return { PageRow(HugeIcons.Account, label, help) }
 }

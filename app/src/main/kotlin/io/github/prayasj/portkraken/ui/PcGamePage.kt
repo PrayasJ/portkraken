@@ -163,9 +163,11 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
                     val shelves by app.pcMods.shelves.collectAsStateWithLifecycle()
                     val tables by app.ownCheats.all.collectAsStateWithLifecycle()
                     val options = listOfNotNull(
-                        PcOption.CHEATS.takeIf { offer != null || own && tables[game.key] != null },
+                        // Wand's list can be searched for any installed game that may have a trainer at all.
+                        PcOption.CHEATS.takeIf { offer != null || modded || own && tables[game.key] != null },
                         PcOption.MODS.takeIf { modded && shelves[game.key] != null },
                         PcOption.SAVES.takeIf { plain && (saves[game.key] != null || cloudy) },
+                        PcOption.FILES.takeIf { ready },
                     )
                     var chosen by rememberSaveable(game.key) { mutableStateOf<PageTab?>(null) }
                     val picked = chosen ?: if (ready || options.isNotEmpty()) PageTab.PLAY else PageTab.GAME
@@ -238,6 +240,7 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
                                     OwnCheatsCard(game)
                                 }
                                 PcOption.MODS -> PcModsCard(game)
+                                PcOption.FILES -> GameFilesCard(game)
                                 PcOption.HOWRAN -> PlayReportCard(game)
                                 PcOption.ABOUT -> if (info != null) {
                                     val reads by app.windowsGames.read.collectAsStateWithLifecycle()
@@ -336,6 +339,7 @@ private enum class PcOption(val title: Int, val icon: ImageVector, val help: Int
     CHEATS(R.string.section_cheats, MingIcons.Magic, R.string.gp_cheats_sub),
     MODS(R.string.section_mods, MingIcons.Puzzle),
     SAVES(R.string.section_saves, MingIcons.SaveDisk, R.string.gp_cloud_sub),
+    FILES(R.string.section_files, MingIcons.FolderOpen, R.string.files_sub),
     ABOUT(R.string.gp_about, MingIcons.Info),
     HOWRAN(R.string.gp_howran, MingIcons.Speed),
 }

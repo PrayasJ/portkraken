@@ -14,6 +14,7 @@ data class WandGame(
     val builds: List<Long> = emptyList(),
     val updated: String = "",
     val program: String = "",
+    val name: String = "",
 )
 
 /** Wand's public list of games, cut down to those with a trainer that a store's game can be matched to. */
@@ -23,6 +24,16 @@ data class WandCatalog(val games: List<WandGame> = emptyList()) {
     fun find(store: String, id: String, build: Long = 0): WandGame? {
         val key = "$store:$id".lowercase()
         return games.filter { key in it.stores }.maxWithOrNull(compareBy({ build != 0L && build in it.builds }, { it.cheats }))
+    }
+
+    fun byId(id: String): WandGame? = games.firstOrNull { it.id == id }
+
+    /** The trainers whose game has every word of [query] in its name, those with the most cheats first. */
+    fun search(query: String, most: Int = 40): List<WandGame> {
+        val words = query.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+        if (words.isEmpty()) return emptyList()
+        return games.filter { game -> game.name.lowercase().let { name -> words.all(name::contains) } }
+            .sortedWith(compareByDescending<WandGame> { it.cheats }.thenBy { it.name }).take(most)
     }
 
     /** For [read]. */
@@ -37,7 +48,10 @@ data class WandCatalog(val games: List<WandGame> = emptyList()) {
 
         /** Null when [text] isn't Wand's list. A game of another shape is left out. */
         fun parse(text: String): WandCatalog? {
-            val games = runCatching { json.parseToJsonElement(text).jsonObject["games"] as? JsonObject }.getOrNull() ?: return null
+            val root = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull() ?: return null
+            val games = root["games"] as? JsonObject ?: return null
+            // A game's name is kept with its title, which several stores' games share.
+            val titles = root["titles"] as? JsonObject
             return WandCatalog(games.values.mapNotNull { one ->
                 val game = one as? JsonObject ?: return@mapNotNull null
                 val trainer = game["trainer"] as? JsonObject ?: return@mapNotNull null
@@ -45,7 +59,8 @@ data class WandCatalog(val games: List<WandGame> = emptyList()) {
                 val id = game["id"].text()?.takeIf(::safe)
                 val cheats = trainer["cheatCount"].number()?.toInt() ?: 0
                 if (id == null || stores.isEmpty() || cheats <= 0 || (game["flags"].number()?.toLong() ?: 0) and RETIRED != 0L) return@mapNotNull null
-                WandGame(id, stores, cheats, trainer.list("supportedVersions").mapNotNull { it.number()?.toLong() }, trainer["updatedAt"].text().orEmpty(), game["versionPath"].text().orEmpty())
+                WandGame(id, stores, cheats, trainer.list("supportedVersions").mapNotNull { it.number()?.toLong() }, trainer["updatedAt"].text().orEmpty(), game["versionPath"].text().orEmpty(),
+                    (titles?.get(game["titleId"].text().orEmpty()) as? JsonObject)?.get("name").text().orEmpty())
             })
         }
 

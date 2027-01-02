@@ -1,5 +1,12 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.produceState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -62,8 +69,21 @@ internal fun WandCheatsCard(game: PcGame) {
     val installed by app.windowsGames.games.collectAsStateWithLifecycle()
     var found by remember(game.key) { mutableStateOf<WandGame?>(null) }
     val infos by app.gameInfos.infos.collectAsStateWithLifecycle()
-    LaunchedEffect(game.key, game.key in installed, infos[game.key]?.steam) { found = app.wandTrainers.find(game) }
-    val offer = found ?: return
+    val picks by app.wandTrainers.chosen.collectAsStateWithLifecycle()
+    val picked = picks[game.key]
+    LaunchedEffect(game.key, game.key in installed, infos[game.key]?.steam, picked) { found = app.wandTrainers.find(game) }
+    val barred by produceState(true, game.key) { value = app.wandTrainers.barred(game) }
+    var searching by rememberSaveable(game.key) { mutableStateOf(false) }
+    if (searching) WandSearch(game, picked) { searching = false }
+    if (barred) return
+    val offer = found
+    if (offer == null) {
+        Column(Modifier.fillMaxWidth().widthIn(max = 900.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PageHeading(stringResource(R.string.cur_cheats_wand))
+            PageList(listOf { PageRow(HugeIcons.Search, stringResource(R.string.wand_search), stringResource(R.string.wand_search_none), onClick = { searching = true }) })
+        }
+        return
+    }
     val signedIn = login?.expired == false
     var open by remember(game.key) { mutableStateOf(false) }
     var account by remember { mutableStateOf(false) }
@@ -73,10 +93,44 @@ internal fun WandCheatsCard(game: PcGame) {
     ).joinToString("\n")
     Column(Modifier.fillMaxWidth().widthIn(max = 900.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PageHeading(stringResource(R.string.cur_cheats_wand))
-        PageList(listOf { PageRow(MingIcons.Magic, stringResource(R.string.wand_cheats_by), about, onClick = { if (signedIn) open = true else account = true }) })
+        PageList(
+            listOf(
+                { PageRow(MingIcons.Magic, offer.name.ifEmpty { stringResource(R.string.wand_cheats_by) }, about, onClick = { if (signedIn) open = true else account = true }) },
+                { PageRow(HugeIcons.Search, stringResource(R.string.wand_search), stringResource(if (picked != null) R.string.wand_search_picked else R.string.wand_search_other), onClick = { searching = true }) },
+            ),
+        )
     }
     if (account) GameSourcesDialog(SourcePane.WAND) { account = false }
     if (open) WandCheats(game, offer) { open = false }
+}
+
+/** Wand's list, by name: for a game it has under another name, or that was taken for another. */
+@Composable
+private fun WandSearch(game: PcGame, picked: String?, onClose: () -> Unit) {
+    val p = LocalPalette.current
+    val app = LocalContext.current.applicationContext as PortKrakenApplication
+    var query by rememberSaveable(game.key) { mutableStateOf(game.title) }
+    val found by produceState<List<WandGame>?>(null, query) { value = app.wandTrainers.search(query) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.wand_search)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.wand_search_help), style = MaterialTheme.typography.bodySmall, color = p.muted)
+                OutlinedTextField(query, { query = it.take(100) }, Modifier.fillMaxWidth(), singleLine = true)
+                LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                    items(found.orEmpty(), key = { it.id }) { one ->
+                        val about = pluralStringResource(R.plurals.wand_cheats_count, one.cheats, one.cheats) + " \u2022 " +
+                            one.stores.map { it.substringBefore(':').replaceFirstChar(Char::uppercase) }.distinct().joinToString(", ")
+                        PageRow(MingIcons.Magic, one.name, about, onClick = { app.wandTrainers.choose(game, one.id); onClose() })
+                    }
+                }
+                if (found?.isEmpty() == true) Text(stringResource(R.string.wand_search_nothing), color = p.muted)
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { if (picked != null) TextButton(onClick = { app.wandTrainers.choose(game, null); onClose() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.wand_search_auto)) } },
+    )
 }
 
 /** All of them, by group. */

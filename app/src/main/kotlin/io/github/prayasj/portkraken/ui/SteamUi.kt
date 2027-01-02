@@ -98,7 +98,6 @@ fun SteamSection(owned: Int, family: Int) {
                 note = signedOut
             }
         }
-        val connected = connectedRow(if (current.expired) null else pluralStringResource(R.plurals.set_games, owned, owned))
         val refresh = stringResource(R.string.steam_refresh)
         val reconnect = stringResource(R.string.steam_reconnect)
         val tells by app.steam.tellsPlaying.collectAsStateWithLifecycle()
@@ -109,7 +108,6 @@ fun SteamSection(owned: Int, family: Int) {
                 if (current.expired) {
                     add { PageRow(HugeIcons.QrCode, reconnect, onClick = { start() }) }
                 } else {
-                    add(connected)
                     add {
                         PageRow(HugeIcons.Reload, refresh, onClick = {
                             scope.launch {

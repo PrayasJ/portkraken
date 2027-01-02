@@ -136,7 +136,7 @@ fun SettingsScreen(ports: List<Port> = emptyList(), onDiagnostics: () -> Unit, o
                 .heightIn(min = 56.dp).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (portrait) Kraken(30.dp, p.accent, p.rail)
+            if (portrait) KrakenTile()
             Text(stringResource(R.string.settings_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 1)
             DownloadKey()
         }

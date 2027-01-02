@@ -378,7 +378,7 @@ private fun TitleBar(side: androidx.compose.ui.unit.Dp, onBack: (() -> Unit)?) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (onBack != null) IconKey(MingIcons.ArrowBack, stringResource(R.string.back), onClick = onBack)
-        if (isPortrait()) Kraken(30.dp, p.accent, p.rail)
+        if (isPortrait()) KrakenTile()
         Text(stringResource(R.string.activity_tab), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 1)
         val progress = now?.progress
         if (progress != null) Row(

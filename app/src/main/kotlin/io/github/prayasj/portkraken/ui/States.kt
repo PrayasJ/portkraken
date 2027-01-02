@@ -165,7 +165,7 @@ internal fun LibraryStateScreen(content: @Composable (Modifier) -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (portrait) {
-                Kraken(30.dp, p.accent, p.rail)
+                KrakenTile()
                 Spacer(Modifier.width(10.dp))
             }
             Text(stringResource(R.string.library_tab), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 1)

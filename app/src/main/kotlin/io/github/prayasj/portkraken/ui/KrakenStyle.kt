@@ -143,6 +143,15 @@ import io.github.prayasj.portkraken.ui.theme.LocalPalette
  * covers, pages with tabs, and on a phone the same with a bar at the bottom.
  */
 
+/** The kraken on its purple tile, beside a tab's name on a phone held upright. */
+@Composable
+internal fun KrakenTile() {
+    val p = LocalPalette.current
+    Box(Modifier.size(30.dp).background(p.accent, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+        Kraken(24.dp, p.onAccent, p.accent)
+    }
+}
+
 /** The kraken beside the name. */
 @Composable
 internal fun KrakenBrand(modifier: Modifier = Modifier, logo: Dp = 48.dp, behind: Color = LocalPalette.current.night) {
@@ -208,9 +217,7 @@ internal fun KrakenLibrary(ui: LibraryUi) {
                         .heightIn(min = 56.dp).padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    if (portrait) Box(Modifier.size(30.dp).background(p.accent, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
-                        Kraken(24.dp, p.onAccent, p.accent)
-                    }
+                    if (portrait) KrakenTile()
                     Text(stringResource(R.string.library_tab), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 1)
                     LibraryKeys(ui)
                 }

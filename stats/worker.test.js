@@ -100,6 +100,29 @@ test("nothing is said until enough have, however often one of them does", async 
   assert.equal(new Set(kept.map((r) => r.sender)).size, 4);
 });
 
+test("the website may read the shared settings", async () => {
+  const answer = await worker.fetch(new Request("https://stats.example/shared.json"), env());
+  assert.equal(answer.headers.get("access-control-allow-origin"), "*");
+});
+
+test("the shared settings are drawn as a picture, names as text", async () => {
+  const e = env();
+  const draw = async () => {
+    const answer = await worker.fetch(new Request("https://stats.example/shared.svg"), e);
+    assert.match(answer.headers.get("content-type"), /^image\/svg\+xml/);
+    return answer.text();
+  };
+  assert.match(await draw(), /No reports yet/);
+  for (const sender of ["a", "b", "c"]) {
+    e.DB.db.prepare("INSERT INTO reports (at, game, title, gpu, height, lim, details, sharp, generate, fps, worked, sender) VALUES (date('now'), 'steam:1', ?, 740, 900, 30, -1, 0, 0, 42, 1, ?)")
+      .run("<script>x\u0001", sender);
+  }
+  const drawn = await draw();
+  assert.match(drawn, /&lt;script&gt;x</);
+  assert.match(drawn, /42 fps/);
+  assert.doesNotMatch(drawn, /<script|\u0001/);
+});
+
 test("problems and port copies are kept; notices and fixes are handed out", async () => {
   const e = env();
   assert.equal((await worker.fetch(post("/bug", { text: "it stops", log: "x".repeat(30000) }), e)).status, 204);

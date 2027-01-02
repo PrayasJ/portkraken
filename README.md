@@ -13,13 +13,13 @@
 
 [Download](https://github.com/PrayasJ/portkraken/releases/latest) · [Website](https://prayasj.github.io/portkraken/) · [Report a problem](https://github.com/PrayasJ/portkraken/issues)
 
-<img src="docs/screenshots/library.jpg" alt="The PortKraken library, with platforms at the side, a featured game and rows of covers">
+<img src="docs/screenshots/library.jpg" alt="The PortKraken library on its Ports tab, with store tabs over rows of covers">
 
 </div>
 
 ## Overview
 
-Many console and PC games have been rebuilt to run natively on Android, but each port lives on its own page and needs its own game files. PortKraken brings them together. It finds the ports, installs and updates them, and supplies the files they need from the games you already own on Steam, GOG or Epic Games.
+Many console and PC games have been rebuilt to run natively on Android, but each port lives on its own page and needs its own game files. PortKraken brings them together. It finds the ports, installs and updates them, and supplies the files they need from the games you already own on Steam, GOG, Epic Games or Amazon Games.
 
 Games without a port can be installed from the same accounts and run on a built-in Windows engine.
 
@@ -39,7 +39,10 @@ PortKraken works with touch and with a controller, on phones, tablets and handhe
 
 ### PC games
 
-- Install and play Windows games from your Steam, GOG and Epic Games libraries, or your own: from a folder, an archive or an installer, no store needed.
+- Install and play Windows games from your Steam, GOG, Epic Games and Amazon Games libraries, or your own: from a folder, an archive or an installer, no store needed.
+- Amazon Games support is new: signing in and listing the library work; installing and starting games has had little testing. It has no cloud saves.
+- Games you add yourself are matched by name for their art and details. Search for the right one, or set them by hand.
+- Browse an installed game's folder, add files or folders to it, and edit its text and settings files.
 - Games start at the screen's full resolution, and at a smaller one if they run slowly there.
 - Games shared with you through Steam Family Sharing are shown apart from your own.
 - An on-screen controller appears when no physical one is connected. Its buttons can be moved, resized and hidden for each game, and it comes in six themes.
@@ -65,36 +68,56 @@ PortKraken works with touch and with a controller, on phones, tablets and handhe
 
 - Add a mod as a .zip, a .7z or loose files, choose where it goes, reorder them, and turn any off again: the game's own files come back.
 - A finder for the numbers in a game, Cheat Engine tables (values and pointers, not scripts) and trainers, for playing alone. Games with an anti-cheat are left out.
-- Games that [Wand](https://wemod.com) has a trainer for show its cheats in the menu while you play. Sign in with your own Wand account.
+- Games that [Wand](https://wemod.com) has a trainer for show its cheats in the menu while you play. Sign in with your own Wand account, and search Wand's list if a game isn't matched by itself.
 
 ### Library and storage
 
-- Downloads can be paused, resumed, verified and repaired, and limited to Wi-Fi, charging or night time. They carry on with the screen off, and show the network's and the disk's speed and the time left.
+- The library puts what is ready to play first, then your own games, with a tab for each store and a button back to the top.
+- Activity shows the current download large, with how far it is, the speed and the time left.
+- Downloads can be paused, resumed, verified and repaired, and limited to Wi-Fi, charging or night time. They carry on with the screen off.
 - Save folders can be backed up before each update, where Android allows access to them, with copies kept and shared between devices.
 - Cloud saves for Steam, Epic and GOG, synced before a game starts and after it ends, and playtime counted on all three.
 - Add your PC games to ES-DE or Pegasus.
 - See what Epic and GOG give away for free right now, and add it to your library in a tap.
 - Copy a game to another device over Wi-Fi instead of downloading it twice, and choose which languages and extras to leave out of a download.
 - Collections, favorites, home screen shortcuts and a widget.
-- See how much space each game takes, move PC games to an SD card, and free up what you don't need.
+- A storage page shows what is free and what takes the rest. Move PC games to an SD card, and delete what you don't need.
 - Settings that worked on a device like yours, shared by other players.
 
 <p align="center">
-  <img src="docs/screenshots/game.jpg" width="49%" alt="A game's page, with its cover, the available ports and its tabs">
-  <img src="docs/screenshots/pc.jpg" width="49%" alt="The PC games screen, with covers and filters">
+  <img src="docs/screenshots/game.jpg" width="49%" alt="A port's page, with its art, the Install button and what it needs">
+  <img src="docs/screenshots/filters.jpg" width="49%" alt="The filters panel over the library">
 </p>
+
+## Settings that worked for others
+
+PC games that ran for at least three players with the same graphics chip. Players choose to send these reports.
+
+<p align="center"><img src="https://portkraken-stats.portkraken.workers.dev/shared.svg" width="720" alt="Games, the settings they ran with and their frame rate"></p>
 
 ## For frontend developers
 
-A frontend can list the PC games installed in PortKraken, show them with their art, and start them.
+A frontend (a launcher, or a home screen for a handheld) can list the PC games installed in PortKraken, show them with their art, and start them. There is no SDK to add: it is one Android content provider and one intent.
 
-1. Declare the permission and the package, then ask for the permission at run time. Android asks the player.
+Using ES-DE or Pegasus? Nothing to write: **Add to frontend** on a game's page does it.
+
+1. Declare the permission and the package in your manifest:
 
    ```xml
    <uses-permission android:name="io.github.prayasj.portkraken.permission.READ_LIBRARY" />
    <queries>
        <package android:name="io.github.prayasj.portkraken" />
    </queries>
+   ```
+
+   Then ask for it at run time. Android asks the player:
+
+   ```kotlin
+   private val askLibrary = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+       if (granted) loadGames()
+   }
+
+   askLibrary.launch("io.github.prayasj.portkraken.permission.READ_LIBRARY")
    ```
 
 2. Query the list. Each row is one installed game:
@@ -117,7 +140,7 @@ A frontend can list the PC games installed in PortKraken, show them with their a
    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).setComponent(ComponentName.unflattenFromString(component)))
    ```
 
-[All columns, including descriptions, genres and screenshots](docs/FRONTENDS.md). Native ports are ordinary Android apps and are not in this list.
+[All columns, including descriptions, genres and screenshots](docs/FRONTENDS.md). Native ports are ordinary Android apps and are not in this list. To open a port's page in PortKraken, view `portkraken://port/<id>`.
 
 ## Requirements
 

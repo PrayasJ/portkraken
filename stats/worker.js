@@ -87,8 +87,11 @@ async function port(kind, sent, country, db) {
   return true;
 }
 
-const json = (value, seconds) =>
-  new Response(JSON.stringify(value), { headers: { "content-type": "application/json", "cache-control": `public, max-age=${seconds}` } });
+const json = (value, seconds, more = {}) =>
+  new Response(JSON.stringify(value), { headers: { "content-type": "application/json", "cache-control": `public, max-age=${seconds}`, ...more } });
+
+/** For what the website reads too: any page may read it, as anyone may ask for it. */
+const OPEN = { "access-control-allow-origin": "*" };
 
 /** How each game went for others with this chip, each sender counted once. */
 async function chip(name, db) {
@@ -116,6 +119,29 @@ async function shared(db) {
     id: r.game, game: r.title ?? "", gpu: r.gpu, height: r.height ?? 0, limit: r.lim ?? 0, details: r.details ?? -1,
     sharp: r.sharp === 1, generate: r.generate === 1, fps: r.fps,
   }));
+}
+
+/** The shared settings as a picture, for the README, where nothing runs: the most reported games, one line each. */
+async function picture(db) {
+  const games = new Map();
+  for (const s of await shared(db)) if (s.game && !games.has(s.id)) games.set(s.id, s);
+  // Names come from players: only what XML can hold, cut to fit, and shown as text.
+  const name = (v) => {
+    const all = [...v.replace(/[^\x20-\x7e\u00a0-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu, "")];
+    return escape(all.length > 40 ? `${all.slice(0, 39).join("")}…` : all.join(""));
+  };
+  const lines = [...games.values()].slice(0, 6).map((s, i) => {
+    const set = [`Adreno ${s.gpu}`, s.height ? `${s.height}p` : "", s.limit > 0 ? `${s.limit} fps limit` : "", s.sharp ? "sharp" : ""];
+    const y = 84 + i * 34;
+    return `<text x="24" y="${y}" fill="#f5f2ff" font-weight="700">${name(s.game)}</text>` +
+      `<text x="390" y="${y}" fill="#b6aecb">${escape(set.filter(Boolean).join(" · "))}</text>` +
+      `<text x="696" y="${y}" fill="#b7a1ff" font-weight="700" text-anchor="end">${s.fps ? `${escape(s.fps)} fps` : ""}</text>`;
+  });
+  if (!lines.length) lines.push('<text x="24" y="84" fill="#b6aecb">No reports yet. A game shows here once three players with the same chip report it.</text>');
+  const height = 60 + Math.max(1, games.size > 6 ? 6 : games.size) * 34;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="${height}" viewBox="0 0 720 ${height}" font-family="system-ui, sans-serif" font-size="14">` +
+    `<rect width="720" height="${height}" rx="16" fill="#0b0718"/><text x="24" y="40" fill="#f5f2ff" font-size="19" font-weight="800">Settings that worked for others</text>${lines.join("")}</svg>`;
+  return new Response(svg, { headers: { "content-type": "image/svg+xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
 }
 
 /** The newest notice that is on, or an empty answer. */
@@ -187,7 +213,8 @@ export default {
       return new Response(null, { status: kept ? 204 : 400 });
     }
     if (request.method === "GET" && pathname === "/chip") return json(await chip(text(searchParams.get("name")), env.DB), 600);
-    if (request.method === "GET" && pathname === "/shared.json") return json(await shared(env.DB), 3600);
+    if (request.method === "GET" && pathname === "/shared.json") return json(await shared(env.DB), 3600, OPEN);
+    if (request.method === "GET" && pathname === "/shared.svg") return picture(env.DB);
     if (request.method === "GET" && pathname === "/notice") return notice(env.DB);
     if (request.method === "GET" && pathname === "/fixes") return fixes(env.DB);
     if (request.method === "GET" && pathname === "/") {

@@ -63,6 +63,38 @@ public enum class PadTheme(public val key: String, @StringRes public val label: 
     }
 }
 
+/** A theme's colors (ARGB), for a drawing of the controller outside a game. */
+public class PadColors internal constructor(
+    public val fill: Int,
+    public val edge: Int,
+    public val text: Int,
+    /** Y, X, B and A. */
+    public val letters: List<Int>,
+    public val solid: Boolean,
+    public val shapes: Boolean,
+    public val glow: Boolean,
+)
+
+public val PadTheme.colors: PadColors
+    get() = PadColors(look.fill, look.edge, look.text, look.letters.toList(), look.solid, look.shapes, look.glow)
+
+/** The four buttons in a theme, drawn as a game shows them. */
+@Composable
+public fun PadFacePicture(theme: PadTheme, modifier: Modifier = Modifier) {
+    val painter = remember(theme) { PadPainter(theme.look) }
+    Canvas(modifier) {
+        val unit = minOf(size.height, size.width) / 56f
+        drawIntoCanvas {
+            val canvas = it.nativeCanvas
+            canvas.save()
+            canvas.translate((size.width - 56f * unit) / 2, (size.height - 56f * unit) / 2)
+            canvas.scale(unit, unit)
+            painter.draw(canvas, PadSpot(PadPart.Face, 28f, 28f, 27f, 27f, false), PadReport(), null, false, 1f)
+            canvas.restore()
+        }
+    }
+}
+
 /** A small picture of a theme: a stick and the four buttons, one of them pressed. */
 @Composable
 public fun PadThemePicture(theme: PadTheme, modifier: Modifier = Modifier) {

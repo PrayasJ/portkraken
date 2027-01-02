@@ -67,27 +67,33 @@ internal fun WandSection() {
     var password by remember { mutableStateOf("") }
     var step by remember { mutableStateOf(WandStep.TYPING) }
     var wrong by remember { mutableStateOf<Int?>(null) }
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
     val current = login
     if (current != null && !current.expired) {
-        Text(stringResource(R.string.wand_connected), style = MaterialTheme.typography.bodyLarge)
-        OutlinedButton(onClick = { app.wand.signOut(); app.wandTrainers.forget() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_out)) }
+        PageNote(stringResource(R.string.wand_connected))
+        val connected = stringResource(R.string.sources_connected_as, current.name)
+        val signOut = stringResource(R.string.steam_sign_out)
+        PageList(
+            listOf(
+                { PageRow(HugeIcons.Account, connected) },
+                { PageRow(HugeIcons.Logout, signOut, onClick = { app.wand.signOut(); app.wandTrainers.forget() }) },
+            ),
+        )
         return
     }
-    if (current != null) Text(stringResource(R.string.wand_expired), color = MaterialTheme.colorScheme.error)
-    Text(stringResource(R.string.wand_help), style = MaterialTheme.typography.bodyLarge)
+    if (current != null) PageWarn(stringResource(R.string.wand_expired))
+    PageNote(stringResource(R.string.wand_privacy))
 
     val google by app.wand.google.collectAsStateWithLifecycle()
     if (google == Google.Waiting || google == Google.Sending) {
         KrakenBusy(stringResource(if (google == Google.Waiting) R.string.wand_google_waiting else R.string.wand_signing_in))
-        if (google == Google.Waiting) TextButton(onClick = { app.wand.forgetGoogle() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
+        if (google == Google.Waiting) PageButtons { PageButton(stringResource(R.string.cancel), { app.wand.forgetGoogle() }, Modifier.weight(1f)) }
         return
     }
     if (google == Google.Checking) {
-        Text(stringResource(R.string.wand_checking), style = MaterialTheme.typography.bodyMedium, color = muted)
+        PageNote(stringResource(R.string.wand_checking))
         HumanCheck { token -> app.wand.checked(token) }
-        TextButton(onClick = { app.wand.forgetGoogle() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
+        PageButtons { PageButton(stringResource(R.string.cancel), { app.wand.forgetGoogle() }, Modifier.weight(1f)) }
         return
     }
     fun withGoogle() {
@@ -106,19 +112,15 @@ internal fun WandSection() {
         app.wand.forgetGoogle()
         step = WandStep.CHECKING
     }
-    OutlinedTextField(
-        value = name, onValueChange = { name = it }, enabled = typing, singleLine = true,
-        label = { Text(stringResource(R.string.wand_name)) },
+    PageField(
+        name, { name = it }, stringResource(R.string.wand_name), enabled = typing,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next, autoCorrectEnabled = false),
-        modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().freesSecondScreen(),
     )
-    OutlinedTextField(
-        value = password, onValueChange = { password = it }, enabled = typing, singleLine = true,
-        label = { Text(stringResource(R.string.wand_password)) },
+    PageField(
+        password, { password = it }, stringResource(R.string.wand_password), enabled = typing,
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go, autoCorrectEnabled = false),
         keyboardActions = KeyboardActions(onGo = { start() }),
-        modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().freesSecondScreen(),
     )
     val told = wrong ?: (google as? Google.Failed)?.let {
         when (it.reason) {
@@ -128,16 +130,16 @@ internal fun WandSection() {
             else -> R.string.wand_err_failed
         }
     }
-    told?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+    told?.let { PageWarn(stringResource(it)) }
 
     when (step) {
-        WandStep.TYPING -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { start() }, enabled = ready, modifier = Modifier.focusRing()) { Text(stringResource(R.string.wand_sign_in)) }
-            OutlinedButton(onClick = { withGoogle() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.wand_google)) }
-            TextButton(onClick = { runCatching { links.openUri("https://www.wemod.com") } }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.wand_create)) }
+        WandStep.TYPING -> PageButtons {
+            PageButton(stringResource(R.string.wand_sign_in), { start() }, Modifier.weight(1f), primary = true, enabled = ready)
+            PageButton(stringResource(R.string.wand_google), { withGoogle() }, Modifier.weight(1f), icon = HugeIcons.Google)
+            PageButton(stringResource(R.string.wand_create), { runCatching { links.openUri("https://www.wemod.com") } }, Modifier.weight(1f))
         }
         WandStep.CHECKING -> {
-            Text(stringResource(R.string.wand_checking), style = MaterialTheme.typography.bodyMedium, color = muted)
+            PageNote(stringResource(R.string.wand_checking))
             HumanCheck { token ->
                 if (token.isEmpty()) {
                     wrong = R.string.wand_err_check
@@ -164,11 +166,10 @@ internal fun WandSection() {
                     }
                 }
             }
-            TextButton(onClick = { step = WandStep.TYPING }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
+            PageButtons { PageButton(stringResource(R.string.cancel), { step = WandStep.TYPING }, Modifier.weight(1f)) }
         }
         WandStep.SENDING -> KrakenBusy(stringResource(R.string.wand_signing_in))
     }
-    Text(stringResource(R.string.wand_privacy), style = MaterialTheme.typography.bodyMedium, color = muted)
 }
 
 /**

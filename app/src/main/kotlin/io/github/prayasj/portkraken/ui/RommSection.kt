@@ -1,5 +1,11 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.github.prayasj.portkraken.ui.theme.LocalPalette
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,8 +61,8 @@ fun RommSection() {
     var token by remember { mutableStateOf("") }
     var note by remember { mutableStateOf<String?>(null) }
 
-    problem?.let { Text(problemText(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-    note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+    problem?.let { PageWarn(problemText(it)) }
+    note?.let { PageNote(it) }
 
     when (val s = step) {
         RommConnect.Step.Connected -> {
@@ -66,57 +72,69 @@ fun RommSection() {
                 return
             }
             val host = RommUrl.host(c.url)
-            Text(
+            PageNote(
                 if (c.username != null) stringResource(R.string.romm_connected, host, c.username, c.version)
                 else stringResource(R.string.romm_connected_nouser, host, c.version),
             )
             val ok = stringResource(R.string.romm_test_ok)
             val bad = stringResource(R.string.romm_test_fail)
             val revokeToo = stringResource(R.string.romm_revoke_too)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedButton(onClick = { scope.launch { note = if (connect.test()) ok else bad } }, modifier = Modifier.focusRing()) {
-                    Text(stringResource(R.string.romm_test))
-                }
-                TextButton(
-                    onClick = {
-                        scope.launch {
-                            note = if (app.romm.disconnect()) null else revokeToo
-                            app.sourceMatches.clearRomm()
-                            connect.reset()
-                        }
-                    },
-                    modifier = Modifier.focusRing(),
-                ) { Text(stringResource(R.string.romm_disconnect)) }
+            PageButtons {
+                PageButton(stringResource(R.string.romm_test), { scope.launch { note = if (connect.test()) ok else bad } }, Modifier.weight(1f), primary = true)
+                PageButton(stringResource(R.string.romm_disconnect), {
+                    scope.launch {
+                        note = if (app.romm.disconnect()) null else revokeToo
+                        app.sourceMatches.clearRomm()
+                        connect.reset()
+                    }
+                }, Modifier.weight(1f))
             }
         }
         RommConnect.Step.EnterUrl, RommConnect.Step.Checking -> {
-            Text(stringResource(R.string.romm_connect_title), style = MaterialTheme.typography.bodyMedium)
-            OutlinedTextField(
-                value = url,
-                onValueChange = { url = it },
-                label = { Text(stringResource(R.string.romm_url_label)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                modifier = Modifier.fillMaxWidth().freesSecondScreen(),
-            )
+            PageField(url, { url = it }, stringResource(R.string.acct_romm_address), placeholder = "192.168.1.20:8080",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
             if (s == RommConnect.Step.Checking) {
                 SearchWait(stringResource(R.string.romm_checking))
             } else {
-                OutlinedButton(onClick = { note = null; connect.check(url) }, enabled = url.isNotBlank(), modifier = Modifier.focusRing()) {
-                    Text(stringResource(R.string.romm_check))
+                PageButtons {
+                    PageButton(stringResource(R.string.romm_check), { note = null; connect.check(url) }, Modifier.weight(1f), primary = true, enabled = url.isNotBlank())
                 }
             }
         }
         is RommConnect.Step.CleartextWarning -> {
-            Text(stringResource(R.string.romm_cleartext_warning, RommUrl.host(s.url)), color = MaterialTheme.colorScheme.error)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = { connect.check(s.url, acceptCleartext = true) }, modifier = Modifier.focusRing()) {
-                    Text(stringResource(R.string.romm_continue_anyway))
-                }
-                TextButton(onClick = { connect.back() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_back)) }
+            PageWarn(stringResource(R.string.romm_cleartext_warning, RommUrl.host(s.url)))
+            PageButtons {
+                PageButton(stringResource(R.string.romm_continue_anyway), { connect.check(s.url, acceptCleartext = true) }, Modifier.weight(1f))
+                PageButton(stringResource(R.string.romm_back), { connect.back() }, Modifier.weight(1f), primary = true)
             }
         }
         is RommConnect.Step.Pair -> {
+            // The ways to pair, the one in use ticked; what it needs is under them.
+            PageHeading(stringResource(R.string.acct_pair))
+            val useCode = stringResource(R.string.romm_use_code)
+            val codeWhere = stringResource(R.string.acct_code_where)
+            val pasteToken = stringResource(R.string.romm_paste_token)
+            val useQr = stringResource(R.string.romm_use_qr)
+            val qrHelp = stringResource(R.string.acct_qr_help)
+            @Composable
+            fun way(mode: RommConnect.PairMode, icon: ImageVector, title: String, help: String?) {
+                val picked = s.mode == mode
+                PageRow(
+                    icon, title, help, Modifier.semantics { selected = picked }, Role.RadioButton,
+                    onClick = { if (!picked) connect.choose(s.url, s.version, mode) },
+                    end = {
+                        if (picked) Icon(HugeIcons.Check, contentDescription = null, tint = LocalPalette.current.accentText, modifier = Modifier.size(20.dp))
+                        else Icon(HugeIcons.Forward, contentDescription = null, tint = LocalPalette.current.text, modifier = Modifier.size(16.dp))
+                    },
+                )
+            }
+            PageList(
+                buildList {
+                    add { way(RommConnect.PairMode.CODE, HugeIcons.PasswordReset, useCode, codeWhere) }
+                    add { way(RommConnect.PairMode.TOKEN, HugeIcons.Key, pasteToken, null) }
+                    if (s.version.hasDeviceFlow) add { way(RommConnect.PairMode.QR, HugeIcons.QrCode, useQr, qrHelp) }
+                },
+            )
             when (s.mode) {
                 RommConnect.PairMode.QR -> {
                     val qr = s.qr
@@ -131,51 +149,25 @@ fun RommSection() {
                             SearchWait(stringResource(R.string.romm_qr_left, DateUtils.formatElapsedTime(qr.secondsLeft.toLong())))
                         }
                     }
+                    PageButtons { PageButton(stringResource(R.string.romm_back), { connect.back() }, Modifier.weight(1f)) }
                 }
                 RommConnect.PairMode.CODE -> {
-                    Text(stringResource(R.string.romm_code_help), style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(
-                        value = code,
-                        onValueChange = { code = it },
-                        label = { Text(stringResource(R.string.romm_code_label)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
-                        modifier = Modifier.fillMaxWidth().freesSecondScreen(),
-                    )
-                    OutlinedButton(onClick = { connect.pairWithCode(s.url, s.version, code) }, enabled = code.isNotBlank(),
-                        modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_pair)) }
+                    PageNote(stringResource(R.string.romm_code_help))
+                    PageField(code, { code = it }, stringResource(R.string.romm_code_label),
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters))
+                    PageButtons {
+                        PageButton(stringResource(R.string.romm_pair), { connect.pairWithCode(s.url, s.version, code) }, Modifier.weight(1f), primary = true, enabled = code.isNotBlank())
+                        PageButton(stringResource(R.string.romm_back), { connect.back() }, Modifier.weight(1f))
+                    }
                 }
                 RommConnect.PairMode.TOKEN -> {
-                    Text(stringResource(R.string.romm_token_help), style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(
-                        value = token,
-                        onValueChange = { token = it },
-                        label = { Text(stringResource(R.string.romm_token_label)) },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth().freesSecondScreen(),
-                    )
-                    OutlinedButton(onClick = { connect.pairWithToken(s.url, s.version, token); token = "" }, enabled = token.isNotBlank(),
-                        modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_connect)) }
-                }
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (s.mode != RommConnect.PairMode.QR && s.version.hasDeviceFlow) {
-                    TextButton(onClick = { connect.choose(s.url, s.version, RommConnect.PairMode.QR) }, modifier = Modifier.focusRing()) {
-                        Text(stringResource(R.string.romm_use_qr))
+                    PageNote(stringResource(R.string.romm_token_help))
+                    PageField(token, { token = it }, stringResource(R.string.romm_token_label), visualTransformation = PasswordVisualTransformation())
+                    PageButtons {
+                        PageButton(stringResource(R.string.romm_connect), { connect.pairWithToken(s.url, s.version, token); token = "" }, Modifier.weight(1f), primary = true, enabled = token.isNotBlank())
+                        PageButton(stringResource(R.string.romm_back), { connect.back() }, Modifier.weight(1f))
                     }
                 }
-                if (s.mode != RommConnect.PairMode.CODE) {
-                    TextButton(onClick = { connect.choose(s.url, s.version, RommConnect.PairMode.CODE) }, modifier = Modifier.focusRing()) {
-                        Text(stringResource(R.string.romm_use_code))
-                    }
-                }
-                if (s.mode != RommConnect.PairMode.TOKEN) {
-                    TextButton(onClick = { connect.choose(s.url, s.version, RommConnect.PairMode.TOKEN) }, modifier = Modifier.focusRing()) {
-                        Text(stringResource(R.string.romm_paste_token))
-                    }
-                }
-                TextButton(onClick = { connect.back() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_back)) }
             }
         }
         RommConnect.Step.Finishing -> KrakenBusy(stringResource(R.string.steam_finishing))

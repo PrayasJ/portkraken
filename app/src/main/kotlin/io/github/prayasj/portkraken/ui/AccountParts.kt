@@ -4,6 +4,7 @@ import android.app.Activity
 import android.view.WindowManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,26 +22,35 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogWindowProvider
+import io.github.prayasj.portkraken.R
+import io.github.prayasj.portkraken.ui.theme.LocalPalette
 import io.nayuki.qrcodegen.QrCode
 import kotlin.math.floor
 
@@ -196,4 +206,87 @@ private fun BrightWhileShown() {
             window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
     }
+}
+
+/** The card under a store's art: how the account stands and, signed in, its games in numbers. */
+@Composable
+internal fun AccountCard(row: SourceRow) {
+    val p = LocalPalette.current
+    val shape = RoundedCornerShape(22.dp)
+    val short = isShort()
+    val stats = if (!row.on) emptyList() else listOfNotNull(
+        "${row.owned}" to stringResource(R.string.acct_stat_games),
+        ("${row.family}" to stringResource(R.string.acct_stat_family)).takeIf { row.family > 0 },
+        "${row.ports}" to stringResource(R.string.acct_stat_ports),
+    )
+    Column(
+        Modifier.padding(bottom = 2.dp).fillMaxWidth()
+            .background(Brush.linearGradient(0f to p.secondary, 0.75f to p.surface, 1f to p.surface), shape)
+            .border(1.dp, p.accent, shape).padding(if (short) 10.dp else 14.dp),
+    ) {
+        Text(row.status, style = MaterialTheme.typography.bodySmall, color = if (row.expired) p.alert else p.muted)
+        if (stats.isNotEmpty()) Row(Modifier.padding(top = if (short) 6.dp else 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            stats.forEach { (value, label) ->
+                Column(Modifier.weight(1f).background(p.night.copy(alpha = 0.47f), RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 8.dp)) {
+                    Text(value, style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 22.sp), color = p.text, maxLines = 1)
+                    Text(label, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 2)
+                }
+            }
+        }
+    }
+}
+
+/** A server linked to the kraken, with the server's name and how it stands under them. */
+@Composable
+internal fun KrakenLink(icon: ImageVector, title: String, state: String) {
+    val p = LocalPalette.current
+    val short = isShort()
+    val tile = if (short) 40.dp else 58.dp
+    val clock = rememberClock(waiting = false)
+    Column(Modifier.fillMaxWidth().padding(vertical = if (short) 0.dp else 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconTile(icon, tile, if (short) 24.dp else 32.dp)
+            // Dashes on their way from the server.
+            Canvas(Modifier.size(70.dp, 3.dp)) {
+                val dash = 5.6.dp.toPx()
+                val step = 14.dp.toPx()
+                var x = (clock.value / 0.8f % 1f) * step - step
+                while (x < size.width) {
+                    val from = x.coerceAtLeast(0f)
+                    val to = (x + dash).coerceAtMost(size.width)
+                    if (to > from) drawRect(p.accentText, Offset(from, 0f), Size(to - from, size.height))
+                    x += step
+                }
+            }
+            Box(Modifier.size(tile).background(p.accent, RoundedCornerShape(tile * 0.31f)), contentAlignment = Alignment.Center) {
+                Kraken(tile * 0.84f, p.onAccent, p.accent)
+            }
+        }
+        Text(title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.headlineSmall.copy(fontSize = 21.sp, lineHeight = 25.sp), color = p.text, textAlign = TextAlign.Center)
+        Text(state, style = MaterialTheme.typography.bodySmall, color = p.muted, textAlign = TextAlign.Center)
+    }
+}
+
+/** The row that signs out of [store], asking first. */
+@Composable
+internal fun rememberSignOut(store: String, onSignOut: () -> Unit): @Composable () -> Unit {
+    var asking by rememberSaveable { mutableStateOf(false) }
+    if (asking) AlertDialog(
+        onDismissRequest = { asking = false },
+        title = { Text(stringResource(R.string.steam_sign_out)) },
+        text = { Text(stringResource(R.string.acct_sign_out_ask, store)) },
+        confirmButton = {
+            TextButton(onClick = { asking = false; onSignOut() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_out)) }
+        },
+        dismissButton = { TextButton(onClick = { asking = false }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) } },
+    )
+    val label = stringResource(R.string.steam_sign_out)
+    return { PageRow(HugeIcons.Logout, label, onClick = { asking = true }) }
+}
+
+/** The row that says who is signed in, and how many games the account has. */
+@Composable
+internal fun connectedRow(help: String?): @Composable () -> Unit {
+    val label = stringResource(R.string.settings_connected)
+    return { PageRow(HugeIcons.Account, label, help) }
 }

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A store's page -->
+    <string name="acct_stat_games">games</string>
+    <string name="acct_stat_family">family shared</string>
+    <string name="acct_stat_ports">have a port</string>
+    <string name="acct_family">Family</string>
+    <string name="acct_family_games">Family shared games</string>
+    <plurals name="acct_family_help">
+        <item quantity="one">%d game marked “shared by your family”</item>
+        <item quantity="other">%d games marked “shared by your family”</item>
+    </plurals>
+    <string name="acct_sign_out_ask">Sign out of %1$s on this device?</string>
+    <string name="acct_agreements">Agreements</string>
+    <string name="acct_eula_help">Epic asks you to accept it before signing in</string>
+    <!-- Your own copies -->
+    <string name="acct_games_help">Where files brought from your accounts go</string>
+    <string name="acct_local_help">One folder per game, for example GameNative’s</string>
+    <string name="acct_gamenative" translatable="false">GameNative</string>
+    <string name="acct_sync_help">Tells PortKraken each game’s store</string>
+    <!-- RomM -->
+    <string name="acct_romm_address">Your RomM address</string>
+    <string name="acct_pair">Pair</string>
+    <string name="acct_code_where">Settings → Client tokens in RomM</string>
+    <string name="acct_qr_help">Check the code matches</string>
+    <!-- Controllers -->
+    <string name="ctl_connect">Connect a controller</string>
+    <string name="ctl_or_screen">Or the on-screen one</string>
+    <string name="ctl_hold_b">Hold B to end</string>
+    <string name="ctl_lights">What arrives lights up. Hold B to end.</string>
+    <string name="ctl_screen_help">Look</string>
+    <string name="ctl_look">Look</string>
+    <string name="ctl_in_game">Size, opacity and where the buttons sit are changed in a game’s menu.</string>
+    <string name="ctl_button">Button %1$s</string>
+    <string name="ctl_sticks_aim">Sticks and aim</string>
+</resources>

@@ -1,5 +1,6 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.ui.res.pluralStringResource
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -53,7 +54,7 @@ import java.util.Locale
 /** Accounts and sources > Steam: sign in by QR (or name and password), see the account, refresh, sign out. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SteamSection() {
+fun SteamSection(owned: Int, family: Int) {
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as PortKrakenApplication }
     val login by app.steam.login.collectAsStateWithLifecycle()
@@ -70,18 +71,18 @@ fun SteamSection() {
     var password by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
 
-    problem?.let { Text(steamProblem(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+    problem?.let { PageWarn(steamProblem(it)) }
     // What exactly failed, small, so a screenshot of a report says why.
     if (problem != null) detail?.let {
         // HTTPS turned down because the device's date is wrong: say so, it's the player's fix.
-        if (SteamTrail.CLOCK in it) Text(stringResource(R.string.steam_err_clock), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        if (SteamTrail.CLOCK in it) PageWarn(stringResource(R.string.steam_err_clock))
         Text(stringResource(R.string.steam_err_detail, it), style = MaterialTheme.typography.labelSmall)
     }
-    note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+    note?.let { PageNote(it) }
 
     val current = login
     if (current != null && step !is SteamConnect.Step.Qr && step !is SteamConnect.Step.Credentials && step !is SteamConnect.Step.Code) {
-        if (current.expired) Text(stringResource(R.string.steam_expired), color = MaterialTheme.colorScheme.error)
+        if (current.expired) PageWarn(stringResource(R.string.steam_expired))
         val refreshed = stringResource(R.string.steam_library_updated)
         val failed = stringResource(R.string.steam_err_unreachable)
         val expired = stringResource(R.string.steam_expired)
@@ -89,52 +90,65 @@ fun SteamSection() {
         val other = stringResource(R.string.steam_err_failed)
         val detailFmt = stringResource(R.string.steam_err_detail, "%s")
         val signedOut = stringResource(R.string.steam_signed_out)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (current.expired) {
-                Button(onClick = { start() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_reconnect)) }
-            } else {
-                OutlinedButton(onClick = {
-                    scope.launch {
-                        note = runCatching { app.steam.refreshLibrary() }.fold({ refreshed }, {
-                            val reason = (it as? SteamException)?.reason
-                            when (reason) {
-                                SteamException.Reason.UNREACHABLE -> failed
-                                SteamException.Reason.SIGNED_OUT -> expired
-                                SteamException.Reason.RATE_LIMITED -> limited
-                                else -> other
-                            } + ((it as? SteamException)?.message ?: it.javaClass.simpleName).let { d -> "\n" + detailFmt.format(d) }
+        val signOut = rememberSignOut("Steam") {
+            scope.launch {
+                app.steam.signOut()
+                app.sourceMatches.updateSteam(emptyList(), emptySet())
+                io.github.prayasj.portkraken.steam.SteamLibraryWorker.cancel(context)
+                note = signedOut
+            }
+        }
+        val connected = connectedRow(if (current.expired) null else pluralStringResource(R.plurals.set_games, owned, owned))
+        val refresh = stringResource(R.string.steam_refresh)
+        val reconnect = stringResource(R.string.steam_reconnect)
+        val tells by app.steam.tellsPlaying.collectAsStateWithLifecycle()
+        val playtime = stringResource(R.string.steam_playtime)
+        val playtimeHelp = stringResource(R.string.steam_playtime_help)
+        PageList(
+            buildList {
+                if (current.expired) {
+                    add { PageRow(HugeIcons.QrCode, reconnect, onClick = { start() }) }
+                } else {
+                    add(connected)
+                    add {
+                        PageRow(HugeIcons.Reload, refresh, onClick = {
+                            scope.launch {
+                                note = runCatching { app.steam.refreshLibrary() }.fold({ refreshed }, {
+                                    val reason = (it as? SteamException)?.reason
+                                    when (reason) {
+                                        SteamException.Reason.UNREACHABLE -> failed
+                                        SteamException.Reason.SIGNED_OUT -> expired
+                                        SteamException.Reason.RATE_LIMITED -> limited
+                                        else -> other
+                                    } + ((it as? SteamException)?.message ?: it.javaClass.simpleName).let { d -> "\n" + detailFmt.format(d) }
+                                })
+                            }
                         })
                     }
-                }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_refresh)) }
-            }
-            TextButton(onClick = {
-                scope.launch {
-                    app.steam.signOut()
-                    app.sourceMatches.updateSteam(emptyList(), emptySet())
-                    io.github.prayasj.portkraken.steam.SteamLibraryWorker.cancel(context)
-                    note = signedOut
                 }
-            }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_out)) }
+                add { PageSwitchRow(HugeIcons.Gift, playtime, playtimeHelp, tells) { app.steam.setTellsPlaying(it) } }
+                add(signOut)
+            },
+        )
+        if (family > 0) {
+            PageHeading(stringResource(R.string.acct_family))
+            val title = stringResource(R.string.acct_family_games)
+            val help = pluralStringResource(R.plurals.acct_family_help, family, family)
+            PageList(listOf { PageRow(HugeIcons.Users, title, help) })
         }
-        val tells by app.steam.tellsPlaying.collectAsStateWithLifecycle()
-        val state = stringResource(if (tells) R.string.settings_on else R.string.settings_off)
-        GroupLine(
-            stringResource(R.string.steam_playtime), stringResource(R.string.steam_playtime_help), { LineIcon(MingIcons.Calendar) },
-            Modifier.semantics(mergeDescendants = true) { toggleableState = ToggleableState(tells); stateDescription = state }, Role.Switch, { app.steam.setTellsPlaying(!tells) },
-        ) { KrakenSwitch(tells) }
         return
     }
 
     when (val s = step) {
         SteamConnect.Step.Idle, is SteamConnect.Step.Done -> {
-            Text(stringResource(R.string.steam_help), style = MaterialTheme.typography.bodyLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PageNote(stringResource(R.string.steam_help))
+            PageButtons {
                 if (steamHere) {
-                    Button(onClick = { start() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_password)) }
-                    OutlinedButton(onClick = { connect.startQr() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_qr)) }
+                    PageButton(stringResource(R.string.steam_sign_in_password), { start() }, Modifier.weight(1f), primary = true)
+                    PageButton(stringResource(R.string.steam_sign_in_qr), { connect.startQr() }, Modifier.weight(1f))
                 } else {
-                    Button(onClick = { start() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_qr)) }
-                    OutlinedButton(onClick = { connect.showCredentials() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_password)) }
+                    PageButton(stringResource(R.string.steam_sign_in_qr), { start() }, Modifier.weight(1f), primary = true)
+                    PageButton(stringResource(R.string.steam_sign_in_password), { connect.showCredentials() }, Modifier.weight(1f))
                 }
             }
         }
@@ -148,43 +162,36 @@ fun SteamSection() {
                 SearchWait(stringResource(R.string.steam_qr_waiting))
                 Text(stringResource(if (steamHere) R.string.steam_qr_app_here else R.string.steam_qr_same_device), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = { connect.showCredentials() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in_password)) }
-                TextButton(onClick = { connect.cancel() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
+            PageButtons {
+                PageButton(stringResource(R.string.steam_sign_in_password), { connect.showCredentials() }, Modifier.weight(1f))
+                PageButton(stringResource(R.string.cancel), { connect.cancel() }, Modifier.weight(1f))
             }
         }
         SteamConnect.Step.Credentials -> {
-            OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.steam_account_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth().freesSecondScreen())
-            OutlinedTextField(password, { password = it }, label = { Text(stringResource(R.string.steam_password)) }, singleLine = true,
-                visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                modifier = Modifier.fillMaxWidth().freesSecondScreen())
-            Text(stringResource(R.string.steam_password_note), style = MaterialTheme.typography.bodySmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedButton(onClick = { connect.startCredentials(name, password); password = "" }, enabled = name.isNotBlank() && password.isNotEmpty(),
-                    modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_in)) }
-                TextButton(onClick = { connect.cancel() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
+            PageField(name, { name = it }, stringResource(R.string.steam_account_name))
+            PageField(password, { password = it }, stringResource(R.string.steam_password),
+                visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+            PageNote(stringResource(R.string.steam_password_note))
+            PageButtons {
+                PageButton(stringResource(R.string.steam_sign_in), { connect.startCredentials(name, password); password = "" }, Modifier.weight(1f),
+                    primary = true, enabled = name.isNotBlank() && password.isNotEmpty())
+                PageButton(stringResource(R.string.cancel), { connect.cancel() }, Modifier.weight(1f))
             }
         }
         is SteamConnect.Step.Code -> {
-            Text(
-                if (s.email != null) stringResource(R.string.steam_code_email, s.email.ifEmpty { "…" }) else stringResource(R.string.steam_code_app),
-                style = MaterialTheme.typography.bodySmall,
-            )
-            if (s.wrongBefore) Text(stringResource(R.string.steam_code_wrong), color = MaterialTheme.colorScheme.error)
-            OutlinedTextField(code, { code = it.uppercase(Locale.ROOT) }, label = { Text(stringResource(R.string.steam_code)) }, singleLine = true,
-                modifier = Modifier.fillMaxWidth().freesSecondScreen())
-            OutlinedButton(onClick = { connect.submitCode(code); code = "" }, enabled = code.isNotBlank(), modifier = Modifier.focusRing()) {
-                Text(stringResource(R.string.steam_sign_in))
+            PageNote(if (s.email != null) stringResource(R.string.steam_code_email, s.email.ifEmpty { "…" }) else stringResource(R.string.steam_code_app))
+            if (s.wrongBefore) PageWarn(stringResource(R.string.steam_code_wrong))
+            PageField(code, { code = it.uppercase(Locale.ROOT) }, stringResource(R.string.steam_code))
+            PageButtons {
+                PageButton(stringResource(R.string.steam_sign_in), { connect.submitCode(code); code = "" }, Modifier.weight(1f), primary = true, enabled = code.isNotBlank())
             }
         }
         is SteamConnect.Step.ApproveInApp -> {
             KrakenBusy(stringResource(if (steamHere) R.string.steam_approve_here else R.string.steam_approve))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (steamHere) Button(onClick = { SteamApp.open(context) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_open_app)) }
-                if (s.codeAllowed) {
-                    TextButton(onClick = { connect.useCodeInstead() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_use_code)) }
-                }
-                TextButton(onClick = { connect.cancel() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
+            PageButtons {
+                if (steamHere) PageButton(stringResource(R.string.steam_open_app), { SteamApp.open(context) }, Modifier.weight(1f), primary = true)
+                if (s.codeAllowed) PageButton(stringResource(R.string.steam_use_code), { connect.useCodeInstead() }, Modifier.weight(1f))
+                PageButton(stringResource(R.string.cancel), { connect.cancel() }, Modifier.weight(1f))
             }
         }
     }

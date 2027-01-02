@@ -1,20 +1,29 @@
 package io.github.prayasj.portkraken.ui
 
 import app.amphora.sdk.pad.PadTheme
-import app.amphora.sdk.pad.PadThemePicture
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import app.amphora.sdk.pad.PadFacePicture
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import kotlinx.coroutines.delay
 import android.annotation.SuppressLint
 import android.content.Context
 import android.hardware.input.InputManager
@@ -25,25 +34,13 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import androidx.annotation.RequiresApi
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,8 +59,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import app.amphora.sdk.pad.PadBook
 import io.github.prayasj.portkraken.R
 import io.github.prayasj.portkraken.ui.theme.LocalPalette
@@ -89,111 +84,198 @@ internal fun rememberControllers(again: Any? = null): List<InputDevice> {
 /** What is held down on one controller. */
 private data class Held(val buttons: Set<String> = emptySet(), val left: Offset = Offset.Zero, val right: Offset = Offset.Zero, val triggers: Offset = Offset.Zero, val cross: Offset = Offset.Zero)
 
-/** Who is which player in PC games, and whether every button arrives. */
+private enum class PadPage { MAIN, TEST, SCREEN }
+
+/** Who is which player in PC games, whether every button arrives, and how the on-screen controller looks. */
 @RequiresApi(31)
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ControllersScreen(onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val p = LocalPalette.current
     var book by remember { mutableStateOf(PadBook.read(context)) }
     val pads = rememberControllers(book)
-    var testing by remember { mutableStateOf(false) }
+    var page by remember { mutableStateOf(PadPage.MAIN) }
     val held = remember { mutableStateMapOf<Int, Held>() }
+    val first = remember { FocusRequester() }
+    var chosen by remember { mutableStateOf<Int?>(null) }
+    var look by remember { mutableStateOf(PadTheme.chosen(context)) }
+    LifecycleResumeEffect(Unit) {
+        look = PadTheme.chosen(context)
+        onPauseOrDispose { }
+    }
     fun save(new: PadBook) {
         PadBook.write(context, new)
         book = new
     }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize().background(p.night), contentAlignment = Alignment.TopCenter) {
-            Column(
-                Modifier.widthIn(max = 752.dp).fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                ArtBanner(stringResource(R.string.pads_title), HugeIcons.Gear, Modifier.bleed(16.dp), onBack = onDismiss)
-                Text(stringResource(R.string.pads_help), style = MaterialTheme.typography.bodyMedium, color = p.muted)
-                // With none connected there is still the drawing to look at.
-                if (pads.isEmpty()) {
-                    DrawnPad({ false })
-                    Text(stringResource(R.string.pads_none), style = MaterialTheme.typography.bodyMedium, color = p.muted)
-                }
-                pads.forEachIndexed { n, pad ->
-                    KrakenPanel(Modifier.fillMaxWidth()) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Column(Modifier.weight(1f)) {
-                                Text(stringResource(R.string.pads_player, n + 1), style = MaterialTheme.typography.titleMedium, color = p.text)
-                                Text(pad.name, style = MaterialTheme.typography.bodyMedium, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            if (pad.vibratorManager.vibratorIds.isNotEmpty()) TextButton(onClick = { shake(pad) }) { Text(stringResource(R.string.pads_shake)) }
-                            if (n > 0) OutlinedButton(onClick = {
-                                save(book.ordered(pads.map { it.descriptor }.toMutableList().apply { add(n - 1, removeAt(n)) }))
-                            }) { Text(stringResource(R.string.pads_up)) }
-                        }
-                        if (testing) Pressed(held[pad.id] ?: Held())
-                        else {
-                            val on = pad.descriptor in book.swapped
-                            Row(
-                                Modifier.fillMaxWidth().toggleable(on, role = Role.Switch) { save(book.swap(pad.descriptor, it)) }.padding(vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(stringResource(R.string.pads_swap), style = MaterialTheme.typography.bodyLarge, color = p.text)
-                                    Text(stringResource(R.string.pads_swap_help), style = MaterialTheme.typography.bodySmall, color = p.muted)
+    fun back() { page = PadPage.MAIN }
+    PageDialog(onDismissRequest = { if (page != PadPage.MAIN) back() else onDismiss() }) {
+        // The gamepad starts on the way back; the test takes the controllers for itself.
+        LaunchedEffect(page) {
+            if (page == PadPage.TEST) return@LaunchedEffect
+            delay(250)
+            runCatching { first.requestFocus() }
+        }
+        key(page) {
+            when (page) {
+                PadPage.MAIN -> {
+                    val title = stringResource(R.string.set_controllers)
+                    PageScreen(title, onDismiss, first) {
+                        PageBanner(title, HugeIcons.Pad)
+                        PageBody {
+                            Players(pads) { chosen = it }
+                            val swap = stringResource(R.string.pads_swap)
+                            val swapHelp = stringResource(R.string.pads_swap_help)
+                            val swaps = pads.mapIndexed { n, pad ->
+                                // With several, each says whose it is.
+                                val help = if (pads.size > 1) stringResource(R.string.pads_player, n + 1) + " \u00b7 " + swapHelp else swapHelp
+                                val row: @Composable () -> Unit = {
+                                    PageSwitchRow(HugeIcons.Swap, swap, help, pad.descriptor in book.swapped) { save(book.swap(pad.descriptor, it)) }
                                 }
-                                KrakenSwitch(on)
+                                row
+                            }
+                            val test = stringResource(R.string.pads_test)
+                            val testHelp = stringResource(R.string.ctl_hold_b)
+                            val screen = stringResource(R.string.settings_pad_look)
+                            val screenHelp = stringResource(R.string.ctl_screen_help)
+                            PageList(
+                                swaps + listOf<@Composable () -> Unit>(
+                                    { PageRow(HugeIcons.Joystick, test, testHelp, onClick = { held.clear(); page = PadPage.TEST }) },
+                                    { PageRow(HugeIcons.Tap, screen, screenHelp, onClick = { page = PadPage.SCREEN }) },
+                                ),
+                            )
+                        }
+                    }
+                }
+                PadPage.TEST -> {
+                    val title = stringResource(R.string.pads_test)
+                    PageScreen(title, ::back, onClose = onDismiss) {
+                        // At the top, so taking the focus does not scroll the page.
+                        if (pads.isNotEmpty()) AndroidView({ ProbeView(it, held) { back() } }, Modifier.size(1.dp))
+                        PageBanner(title, HugeIcons.Joystick)
+                        PageBody {
+                            if (pads.isEmpty()) {
+                                DrawnPad({ false })
+                                PageNote(stringResource(R.string.pads_none))
+                            } else {
+                                pads.forEachIndexed { n, pad ->
+                                    if (pads.size > 1) PageNote(stringResource(R.string.pads_player, n + 1) + " \u00b7 " + pad.name)
+                                    Pressed(held[pad.id] ?: Held())
+                                }
+                                PageNote(stringResource(R.string.ctl_lights))
                             }
                         }
                     }
                 }
-                if (pads.isNotEmpty()) {
-                    if (testing) {
-                        Text(stringResource(R.string.pads_test_end), style = MaterialTheme.typography.bodyMedium, color = p.muted)
-                        AndroidView({ ProbeView(it, held) { testing = false } }, Modifier.size(1.dp))
+                PadPage.SCREEN -> {
+                    val title = stringResource(R.string.settings_pad_look)
+                    fun choose(theme: PadTheme) {
+                        look = theme
+                        PadTheme.choose(context, theme)
                     }
-                    Button(onClick = { held.clear(); testing = !testing }) { Text(stringResource(if (testing) R.string.pads_test_stop else R.string.pads_test)) }
+                    PageScreen(title, ::back, first, onClose = onDismiss) {
+                        PageBanner(title, HugeIcons.Tap)
+                        PageBody {
+                            DrawnPad({ false }, look = look)
+                            Looks(look, ::choose)
+                            val names = PadTheme.entries.map { stringResource(it.label) }
+                            val label = stringResource(R.string.ctl_look)
+                            PageList(listOf { PagePickRow(HugeIcons.Brush, label, names, look.ordinal) { choose(PadTheme.entries[it]) } })
+                            PageNote(stringResource(R.string.pads_screen))
+                            PageNote(stringResource(R.string.ctl_in_game))
+                        }
+                    }
                 }
-                Text(stringResource(R.string.pads_screen), style = MaterialTheme.typography.bodySmall, color = p.muted)
-                PadLooks()
             }
+        }
+        chosen?.let { n ->
+            val pad = pads.getOrNull(n) ?: return@let
+            val up = stringResource(R.string.pads_up)
+            val buzz = stringResource(R.string.pads_shake)
+            AlertDialog(
+                onDismissRequest = { chosen = null },
+                title = { Text(stringResource(R.string.pads_player, n + 1)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(pad.name)
+                        val rows = buildList<@Composable () -> Unit> {
+                            if (n > 0) add {
+                                PageRow(HugeIcons.Up, up, onClick = {
+                                    save(book.ordered(pads.map { it.descriptor }.toMutableList().apply { add(n - 1, removeAt(n)) }))
+                                    chosen = null
+                                })
+                            }
+                            if (pad.vibratorManager.vibratorIds.isNotEmpty()) add { PageRow(HugeIcons.Vibrate, buzz, onClick = { shake(pad) }) }
+                        }
+                        if (rows.isNotEmpty()) PageList(rows)
+                    }
+                },
+                confirmButton = { TextButton(onClick = { chosen = null }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) } },
+            )
         }
     }
 }
 
-/** How the on-screen controller looks. It can also be changed in a game's menu. */
+/** A tile for each player: who has a controller, and the places still free. */
 @Composable
-private fun PadLooks() {
-    val context = LocalContext.current
-    var pad by remember { mutableStateOf(PadTheme.chosen(context)) }
-    LifecycleResumeEffect(Unit) {
-        pad = PadTheme.chosen(context)
-        onPauseOrDispose { }
-    }
-    Text(stringResource(R.string.settings_pad_look), style = MaterialTheme.typography.titleMedium, color = LocalPalette.current.muted)
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        PadTheme.entries.forEach { theme ->
-            PadCard(theme, theme == pad, Modifier.weight(1f).fillMaxHeight()) {
-                pad = theme
-                PadTheme.choose(context, theme)
-            }
-        }
-    }
-}
-
-/** The on-screen controller in one of its looks, over a scene that is bright on one side and dark on the other. */
-@Composable
-private fun PadCard(theme: PadTheme, picked: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun Players(pads: List<InputDevice>, onPick: (Int) -> Unit) {
     val p = LocalPalette.current
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val back by animateColorAsState(if (picked) p.accent else p.surface, tween(220), label = "pad")
-    Column(
-        modifier.consoleRing(focused, 18.dp).clickable(interaction, indication = null, role = Role.RadioButton, onClick = onClick).background(back, CardShape).padding(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1.75f).clip(KeyShape).background(Brush.linearGradient(listOf(Color(0xFF7FB6D6), Color(0xFF3B5E86), Color(0xFF1B2136))))) {
-            PadThemePicture(theme, Modifier.fillMaxSize().padding(8.dp))
+    val across = if (LocalConfiguration.current.screenWidthDp >= 700) 4 else 2
+    val shape = RoundedCornerShape(20.dp)
+    (0 until maxOf(4, pads.size)).chunked(across).forEach { line ->
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            line.forEach { n ->
+                val pad = pads.getOrNull(n)
+                val tile = Modifier.weight(1f).fillMaxHeight()
+                val look = if (pad != null) {
+                    tile.pressable(20.dp) { onPick(n) }
+                        .background(Brush.linearGradient(0f to p.secondary, 0.7f to p.surface, 1f to p.surface), shape).border(1.dp, p.accent, shape)
+                } else {
+                    tile.drawBehind {
+                        val width = 2.dp.toPx()
+                        drawRoundRect(
+                            p.raised, Offset(width / 2, width / 2), Size(size.width - width, size.height - width), CornerRadius(20.dp.toPx()),
+                            style = Stroke(width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))),
+                        )
+                    }
+                }
+                val ink = if (pad != null) p.text else p.muted
+                Column(
+                    look.padding(horizontal = 6.dp, vertical = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Icon(if (pad != null) HugeIcons.Pad else HugeIcons.Add, contentDescription = null, tint = ink, modifier = Modifier.size(30.dp))
+                    Text(stringResource(R.string.pads_player, n + 1), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = ink)
+                    Text(
+                        // With one controller, a second player has the on-screen one.
+                        pad?.name ?: stringResource(if (n == 1 && pads.size == 1) R.string.ctl_or_screen else R.string.ctl_connect),
+                        style = MaterialTheme.typography.bodySmall, color = p.muted, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
-        Text(stringResource(theme.label), style = MaterialTheme.typography.titleSmall, color = if (picked) p.onAccent else p.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 4.dp))
+    }
+}
+
+/** The looks of the on-screen controller, each with its four buttons. It can also be changed in a game's menu. */
+@Composable
+private fun Looks(picked: PadTheme, onPick: (PadTheme) -> Unit) {
+    val p = LocalPalette.current
+    val across = if (isShort()) 6 else 3
+    val shape = RoundedCornerShape(18.dp)
+    PadTheme.entries.chunked(across).forEach { line ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            line.forEach { theme ->
+                val on = theme == picked
+                Column(
+                    Modifier.weight(1f).semantics { selected = on }.pressable(18.dp, Role.RadioButton) { onPick(theme) }
+                        .background(if (on) p.secondary else p.surface, shape).border(2.dp, if (on) p.accentText else p.raised, shape)
+                        .padding(horizontal = 4.dp, vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    PadFacePicture(theme, Modifier.size(54.dp))
+                    Text(stringResource(theme.label), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
     }
 }
 

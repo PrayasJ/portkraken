@@ -1,5 +1,6 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -29,7 +30,7 @@ import kotlinx.coroutines.launch
 /** Accounts and sources > GOG: GOG's own login page in a web view, the account, refresh, sign out. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun GogSection() {
+fun GogSection(owned: Int) {
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as PortKrakenApplication }
     val login by app.gog.login.collectAsStateWithLifecycle()
@@ -42,27 +43,35 @@ fun GogSection() {
     val refreshed = stringResource(R.string.steam_library_updated)
     val signedOut = stringResource(R.string.gog_signed_out)
 
-    note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+    note?.let { PageNote(it) }
     if (busy) KrakenBusy(stringResource(R.string.steam_finishing))
     val current = login
     if (current == null || current.expired) {
-        if (current?.expired == true) Text(stringResource(R.string.gog_expired), color = MaterialTheme.colorScheme.error)
-        Text(stringResource(R.string.gog_help), style = MaterialTheme.typography.bodyLarge)
-        Button(onClick = { note = null; showingLogin = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.gog_sign_in)) }
+        if (current?.expired == true) PageWarn(stringResource(R.string.gog_expired))
+        PageNote(stringResource(R.string.gog_help))
+        PageButtons { PageButton(stringResource(R.string.gog_sign_in), { note = null; showingLogin = true }, Modifier.weight(1f), primary = true) }
     } else {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            OutlinedButton(onClick = {
-                scope.launch { note = runCatching { app.gog.refreshLibrary() }.fold({ refreshed }, { if (it is GogException && it.reason == GogException.Reason.UNREACHABLE) unreachable else failed }) }
-            }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_refresh)) }
-            TextButton(onClick = {
-                app.gog.signOut()
-                app.gogPlayed.signOut()
-                app.sourceMatches.updateGog(emptyList(), emptySet())
-                GogLibraryWorker.cancel(context)
-                note = signedOut
-            }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_out)) }
+        val signOut = rememberSignOut("GOG") {
+            app.gog.signOut()
+            app.gogPlayed.signOut()
+            app.sourceMatches.updateGog(emptyList(), emptySet())
+            GogLibraryWorker.cancel(context)
+            note = signedOut
         }
-        PlaytimeSwitch(app.gogPlayed, storeName(FileSource.GOG))
+        val connected = connectedRow(pluralStringResource(R.plurals.set_games, owned, owned))
+        val refresh = stringResource(R.string.steam_refresh)
+        val playtime = playtimeRow(app.gogPlayed, storeName(FileSource.GOG))
+        PageList(
+            listOf(
+                connected,
+                {
+                    PageRow(HugeIcons.Reload, refresh, onClick = {
+                        scope.launch { note = runCatching { app.gog.refreshLibrary() }.fold({ refreshed }, { if (it is GogException && it.reason == GogException.Reason.UNREACHABLE) unreachable else failed }) }
+                    })
+                },
+                playtime, signOut,
+            ),
+        )
     }
     if (showingLogin) {
         WebLoginDialog(

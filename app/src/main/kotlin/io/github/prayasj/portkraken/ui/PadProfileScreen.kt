@@ -1,21 +1,28 @@
 package io.github.prayasj.portkraken.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -42,61 +49,31 @@ import io.github.prayasj.portkraken.R
 import io.github.prayasj.portkraken.ui.theme.LocalPalette
 
 /** What every button, both sticks and turning the device do in one game. It counts from the game's next start. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PadProfileScreen(title: String, profile: PadProfile, onChange: (PadProfile) -> Unit, onDismiss: () -> Unit) {
-    val p = LocalPalette.current
     var picking by remember { mutableStateOf<PadInput?>(null) }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize().background(p.night), contentAlignment = Alignment.TopCenter) {
-            Column(
-                Modifier.widthIn(max = 752.dp).fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                ArtBanner(stringResource(R.string.pcs_pad), HugeIcons.Gear, Modifier.bleed(16.dp), onBack = onDismiss)
-                Text(stringResource(R.string.ppr_help, title), style = MaterialTheme.typography.bodyMedium, color = p.muted)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PickChip(stringResource(R.string.pcs_pad_plain), profile == PadProfile(), reveal = false) { onChange(PadProfile()) }
-                    PickChip(stringResource(R.string.pcs_pad_keyboard), profile == PadProfile.KEYBOARD, reveal = false) { onChange(PadProfile.KEYBOARD) }
-                }
+    val first = remember { FocusRequester() }
+    val name = stringResource(R.string.pcs_pad)
+    PageDialog(onDismissRequest = onDismiss) {
+        LaunchedEffect(Unit) {
+            delay(250)
+            runCatching { first.requestFocus() }
+        }
+        // Opened over a game's settings, so no way to the downloads from here.
+        PageScreen(name, onDismiss, first, downloads = false) {
+            PageBanner(name, HugeIcons.Pad)
+            PageBody {
                 DrawnPad({ false })
-                KrakenPanel(Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.ppr_buttons), style = MaterialTheme.typography.titleMedium, color = p.text)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PadInput.entries.forEach { input ->
-                            val action = profile.of(input)
-                            val own = action != PadAction.Button(input)
-                            Row(
-                                Modifier.focusRing().background(p.raised, ChipShape).clickable(role = Role.Button) { picking = input }.heightIn(min = 48.dp).padding(horizontal = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Text(input.label, style = MaterialTheme.typography.titleSmall, color = p.text)
-                                if (own) Text("\u2192  ${actionName(action)}", style = MaterialTheme.typography.titleSmall, color = p.accent)
-                            }
-                        }
-                    }
-                }
-                KrakenPanel(Modifier.fillMaxWidth()) {
-                    Stick(R.string.ppr_left, profile.left, true) { onChange(profile.copy(left = it)) }
-                    Stick(R.string.ppr_right, profile.right, false) { onChange(profile.copy(right = it)) }
-                    if (profile.left == StickUse.MOUSE || profile.right == StickUse.MOUSE) Speed(R.string.ppr_speed, profile.speed) { onChange(profile.copy(speed = it)) }
-                }
-                KrakenPanel(Modifier.fillMaxWidth()) {
-                    Choice(R.string.ppr_gyro, R.string.ppr_gyro_help) {
-                        listOf(GyroUse.OFF to R.string.pcs_off, GyroUse.STICK to R.string.ppr_gyro_stick, GyroUse.MOUSE to R.string.ppr_mouse)
-                            .forEach { (use, name) -> PickChip(stringResource(name), profile.gyro == use, reveal = false) { onChange(profile.copy(gyro = use)) } }
-                    }
-                    if (profile.gyro != GyroUse.OFF) {
-                        Choice(R.string.ppr_gyro_when, null) {
-                            PickChip(stringResource(R.string.ppr_gyro_aims), profile.gyroAims, reveal = false) { onChange(profile.copy(gyroAims = true)) }
-                            PickChip(stringResource(R.string.ppr_gyro_always), !profile.gyroAims, reveal = false) { onChange(profile.copy(gyroAims = false)) }
-                        }
-                        Speed(R.string.ppr_gyro_speed, profile.gyroSpeed) { onChange(profile.copy(gyroSpeed = it)) }
-                        Choice(R.string.ppr_gyro_flip, null) {
-                            PickChip(stringResource(R.string.pcs_off), !profile.gyroFlipped, reveal = false) { onChange(profile.copy(gyroFlipped = false)) }
-                            PickChip(stringResource(R.string.pcs_on), profile.gyroFlipped, reveal = false) { onChange(profile.copy(gyroFlipped = true)) }
-                        }
-                    }
+                PageNote(stringResource(R.string.ppr_help, title))
+                Presets(profile, onChange)
+                val buttons: @Composable ColumnScope.() -> Unit = { Buttons(profile) { picking = it } }
+                val sticks: @Composable ColumnScope.() -> Unit = { Sticks(profile, onChange) }
+                if (LocalConfiguration.current.screenWidthDp >= 900) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1.2f), verticalArrangement = Arrangement.spacedBy(8.dp), content = buttons)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), content = sticks)
+                } else {
+                    buttons()
+                    sticks()
                 }
             }
         }
@@ -106,28 +83,89 @@ internal fun PadProfileScreen(title: String, profile: PadProfile, onChange: (Pad
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** As a controller, as keyboard and mouse, or the player's own. */
 @Composable
-private fun Choice(title: Int, help: Int?, options: @Composable () -> Unit) {
+private fun Presets(profile: PadProfile, onChange: (PadProfile) -> Unit) {
     val p = LocalPalette.current
-    Column(Modifier.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = p.text)
-        if (help != null) Text(stringResource(help), style = MaterialTheme.typography.bodySmall, color = p.muted)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { options() }
+    val plain = profile == PadProfile()
+    val keys = profile == PadProfile.KEYBOARD
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf(
+            Triple(R.string.pcs_pad_plain, plain, PadProfile()),
+            Triple(R.string.pcs_pad_keyboard, keys, PadProfile.KEYBOARD),
+            // The player's own is what the rows under this make.
+            Triple(R.string.pcs_pad_own, !plain && !keys, null),
+        ).forEach { (label, picked, preset) ->
+            Box(
+                Modifier.weight(1f).fillMaxHeight().semantics { selected = picked }.pressable(10.dp, Role.RadioButton) { preset?.let(onChange) }
+                    .background(if (picked) p.secondary else p.surface, ChipShape).heightIn(min = 40.dp).padding(horizontal = 8.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(stringResource(label), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = if (picked) p.onSecondary else p.muted, textAlign = TextAlign.Center)
+            }
+        }
     }
 }
 
 @Composable
-private fun Stick(title: Int, use: StickUse, left: Boolean, onPick: (StickUse) -> Unit) = Choice(title, null) {
-    listOf(
-        StickUse.STICK to R.string.ppr_stick, StickUse.OTHER_STICK to if (left) R.string.ppr_right else R.string.ppr_left,
-        StickUse.WASD to R.string.ppr_wasd, StickUse.ARROWS to R.string.ppr_arrows, StickUse.MOUSE to R.string.ppr_mouse,
-    ).forEach { (one, name) -> PickChip(stringResource(name), use == one, reveal = false) { onPick(one) } }
+private fun Buttons(profile: PadProfile, onPick: (PadInput) -> Unit) {
+    PageHeading(stringResource(R.string.ppr_buttons))
+    val p = LocalPalette.current
+    PageList(
+        PadInput.entries.map { input ->
+            val action = profile.of(input)
+            val own = action != PadAction.Button(input)
+            val label = stringResource(R.string.ctl_button, input.label)
+            val value = if (own) actionName(action) else stringResource(R.string.ppr_stick)
+            val row: @Composable () -> Unit = {
+                PageRow(HugeIcons.Button, label, onClick = { onPick(input) }, end = { Value(value, if (own) p.accentText else p.muted) })
+            }
+            row
+        },
+    )
 }
 
 @Composable
-private fun Speed(title: Int, now: Int, onPick: (Int) -> Unit) = Choice(title, null) {
-    listOf(50, 75, 100, 150, 200, 300).forEach { PickChip(stringResource(R.string.ppr_percent, it), now == it, reveal = false) { onPick(it) } }
+private fun Value(text: String, color: Color) {
+    Text(text, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = color)
+}
+
+/** What the sticks do, how fast the mouse goes, and aiming by turning the device. */
+@Composable
+private fun Sticks(profile: PadProfile, onChange: (PadProfile) -> Unit) {
+    PageHeading(stringResource(R.string.ctl_sticks_aim))
+    val leftName = stringResource(R.string.ppr_left)
+    val rightName = stringResource(R.string.ppr_right)
+    val uses = listOf(StickUse.STICK, StickUse.OTHER_STICK, StickUse.WASD, StickUse.ARROWS, StickUse.MOUSE)
+    fun names(other: Int) = listOf(R.string.ppr_stick, other, R.string.ppr_wasd, R.string.ppr_arrows, R.string.ppr_mouse)
+    val leftNames = names(R.string.ppr_right).map { stringResource(it) }
+    val rightNames = names(R.string.ppr_left).map { stringResource(it) }
+    val speeds = listOf(50, 75, 100, 150, 200, 300)
+    val percents = speeds.map { stringResource(R.string.ppr_percent, it) }
+    val mouseSpeed = stringResource(R.string.ppr_speed)
+    val gyros = listOf(GyroUse.OFF, GyroUse.STICK, GyroUse.MOUSE)
+    val gyroNames = listOf(R.string.pcs_off, R.string.ppr_gyro_stick, R.string.ppr_mouse).map { stringResource(it) }
+    val gyro = stringResource(R.string.ppr_gyro)
+    val whenTitle = stringResource(R.string.ppr_gyro_when)
+    val whens = listOf(R.string.ppr_gyro_aims, R.string.ppr_gyro_always).map { stringResource(it) }
+    val turning = stringResource(R.string.ppr_gyro_speed)
+    val flip = stringResource(R.string.ppr_gyro_flip)
+    PageList(
+        buildList {
+            add { PagePickRow(HugeIcons.Move, leftName, leftNames, uses.indexOf(profile.left)) { onChange(profile.copy(left = uses[it])) } }
+            add { PagePickRow(HugeIcons.Move, rightName, rightNames, uses.indexOf(profile.right)) { onChange(profile.copy(right = uses[it])) } }
+            if (profile.left == StickUse.MOUSE || profile.right == StickUse.MOUSE) {
+                add { PagePickRow(HugeIcons.Cursor, mouseSpeed, percents, speeds.indexOf(profile.speed)) { onChange(profile.copy(speed = speeds[it])) } }
+            }
+            add { PagePickRow(HugeIcons.Reload, gyro, gyroNames, gyros.indexOf(profile.gyro)) { onChange(profile.copy(gyro = gyros[it])) } }
+            if (profile.gyro != GyroUse.OFF) {
+                add { PagePickRow(HugeIcons.Target, whenTitle, whens, if (profile.gyroAims) 0 else 1) { onChange(profile.copy(gyroAims = it == 0)) } }
+                add { PagePickRow(HugeIcons.Speed, turning, percents, speeds.indexOf(profile.gyroSpeed)) { onChange(profile.copy(gyroSpeed = speeds[it])) } }
+                add { PageSwitchRow(HugeIcons.Vertical, flip, null, profile.gyroFlipped) { onChange(profile.copy(gyroFlipped = it)) } }
+            }
+        },
+    )
+    PageNote(stringResource(R.string.ppr_gyro_help))
 }
 
 @Composable
@@ -144,7 +182,7 @@ private fun actionName(action: PadAction): String = when (action) {
     PadAction.Nothing -> stringResource(R.string.ppr_nothing)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun ActionPicker(input: PadInput, now: PadAction, onPick: (PadAction) -> Unit, onDismiss: () -> Unit) {
     val p = LocalPalette.current
@@ -163,7 +201,7 @@ private fun ActionPicker(input: PadInput, now: PadAction, onPick: (PadAction) ->
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun Group(title: Int?, actions: List<PadAction>, now: PadAction, onPick: (PadAction) -> Unit) {
     val p = LocalPalette.current

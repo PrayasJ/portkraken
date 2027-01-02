@@ -1,5 +1,6 @@
 package io.github.prayasj.portkraken.ui
 
+import androidx.compose.ui.res.pluralStringResource
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,7 +42,7 @@ import kotlinx.coroutines.launch
 /** Accounts and sources > Epic Games: Epic's own login page in a web view, the account, refresh, sign out. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun EpicSection() {
+fun EpicSection(owned: Int) {
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as PortKrakenApplication }
     val login by app.epic.login.collectAsStateWithLifecycle()
@@ -58,34 +59,57 @@ fun EpicSection() {
     val accepted = remember { mutableSetOf<String>() }
     fun message(e: Throwable) = if (e is EpicException && e.reason == EpicException.Reason.UNREACHABLE) unreachable else failed
 
-    note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+    note?.let { PageNote(it) }
     if (busy) KrakenBusy(stringResource(R.string.steam_finishing))
     val current = login
     if (current == null || current.expired) {
-        if (current?.expired == true) Text(stringResource(R.string.epic_expired), color = MaterialTheme.colorScheme.error)
-        Text(stringResource(R.string.epic_help), style = MaterialTheme.typography.bodyLarge)
-        Button(enabled = !busy, onClick = { note = null; showingLogin = true }, modifier = Modifier.focusRing()) {
-            Text(stringResource(R.string.epic_sign_in))
+        if (current?.expired == true) PageWarn(stringResource(R.string.epic_expired))
+        PageNote(stringResource(R.string.epic_help))
+        PageButtons {
+            PageButton(stringResource(R.string.epic_sign_in), { note = null; showingLogin = true }, Modifier.weight(1f), primary = true, enabled = !busy)
         }
     } else {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            OutlinedButton(enabled = !busy, onClick = {
-                busy = true
-                scope.launch {
-                    note = runCatching { app.epic.refreshLibrary() }.fold({ refreshed }, ::message)
-                    busy = false
-                }
-            }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_refresh)) }
-            TextButton(enabled = !busy, onClick = {
-                app.epic.signOut()
-                app.epicDownloads.signOut()
-                app.epicPlayed.signOut()
-                app.sourceMatches.clearEpic()
-                EpicLibraryWorker.cancel(context)
-                note = signedOut
-            }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_out)) }
+        val signOut = rememberSignOut("Epic Games") {
+            if (busy) return@rememberSignOut
+            app.epic.signOut()
+            app.epicDownloads.signOut()
+            app.epicPlayed.signOut()
+            app.sourceMatches.clearEpic()
+            EpicLibraryWorker.cancel(context)
+            note = signedOut
         }
-        PlaytimeSwitch(app.epicPlayed, storeName(FileSource.EPIC))
+        val connected = connectedRow(pluralStringResource(R.plurals.set_games, owned, owned))
+        val refresh = stringResource(R.string.steam_refresh)
+        val playtime = playtimeRow(app.epicPlayed, storeName(FileSource.EPIC))
+        PageList(
+            listOf(
+                connected,
+                {
+                    PageRow(HugeIcons.Reload, refresh, onClick = {
+                        if (!busy) {
+                            busy = true
+                            scope.launch {
+                                note = runCatching { app.epic.refreshLibrary() }.fold({ refreshed }, ::message)
+                                busy = false
+                            }
+                        }
+                    })
+                },
+                playtime, signOut,
+            ),
+        )
+        // What Epic asks a player to accept, to read again.
+        PageHeading(stringResource(R.string.acct_agreements))
+        val eula = stringResource(R.string.epic_eula_title)
+        val eulaHelp = stringResource(R.string.acct_eula_help)
+        val privacy = stringResource(R.string.epic_privacy_title)
+        fun read(url: String) = context.startSafely(Intent(Intent.ACTION_VIEW, url.toUri()))
+        PageList(
+            listOf(
+                { PageRow(HugeIcons.Document, eula, eulaHelp, onClick = { read(EpicAccount.EULA_URL) }) },
+                { PageRow(HugeIcons.Document, privacy, onClick = { read(EpicAccount.PRIVACY_URL) }) },
+            ),
+        )
     }
     // Terms Epic wants accepted first: asked over its page, which stays signed in meanwhile.
     var terms by remember { mutableStateOf<EpicSignIn.ActionNeeded?>(null) }

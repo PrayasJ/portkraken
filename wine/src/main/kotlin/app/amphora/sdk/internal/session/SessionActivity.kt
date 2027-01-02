@@ -20,6 +20,10 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.Row
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.compose.foundation.background
@@ -87,6 +91,7 @@ internal class SessionActivity : ComponentActivity() {
     private lateinit var gamepadLayer: TouchPadView
     private lateinit var padEditBar: ComposeView
     private lateinit var menuHandle: ComposeView
+    private lateinit var keyboardKey: ComposeView
     private lateinit var overlayHost: OverlayHostLayout
     private lateinit var overlay: ComposeView
     private lateinit var insets: WindowInsetsControllerCompat
@@ -254,6 +259,34 @@ internal class SessionActivity : ComponentActivity() {
             }
         attachMenuHandleGestures()
 
+        // Its own small view, like the handle, so the rest of the screen stays the game's to touch.
+        keyboardKey =
+            ComposeView(this).apply {
+                setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+                isVisible = false
+                setContent {
+                    AmphoraTheme {
+                        val colors = Amphora.colors
+                        Row(
+                            Modifier
+                                .windowInsetsPadding(WindowInsets.displayCutout.union(WindowInsets.captionBarIgnoringVisibility))
+                                .padding(8.dp)
+                                .clip(CircleShape)
+                                .background(colors.canvas.copy(alpha = 0.8f))
+                                .border(0.5.dp, colors.hairlineStrong, CircleShape),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            IconButton(onClick = actions::keyboard) {
+                                Icon(OverlayIcons.Keyboard, contentDescription = stringResource(R.string.amphora_keyboard_key), tint = colors.text)
+                            }
+                            IconButton(onClick = SessionHost::hideKeyboardKey) {
+                                Icon(OverlayIcons.Close, contentDescription = stringResource(R.string.amphora_keyboard_key_hide), tint = colors.text)
+                            }
+                        }
+                    }
+                }
+            }
+
         // Layer 3: Modal overlay (BootScreen, SessionMenu, EndingScreen).
         overlay =
             ComposeView(this).apply {
@@ -298,6 +331,7 @@ internal class SessionActivity : ComponentActivity() {
             menuHandle,
             FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL),
         )
+        root.addView(keyboardKey, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.END))
         root.addView(overlayHost, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             applyMenuHandlePosition()
@@ -317,6 +351,7 @@ internal class SessionActivity : ComponentActivity() {
             val visible = windowInsets.isVisible(WindowInsetsCompat.Type.ime())
             if (imeVisible && !visible) keyboardClosed()
             imeVisible = visible
+            syncKeyboardKey(SessionHost.ui.value)
             windowInsets
         }
 
@@ -339,6 +374,20 @@ internal class SessionActivity : ComponentActivity() {
                 val leavingBoot = lastStage?.booting == true && ui?.stage == Stage.Running
                 lastStage = ui?.stage
                 syncOverlayVisibility(ui, leavingBoot)
+            }
+        }
+        // The keyboard comes and goes with the text boxes of a launcher's sign-in, until its key is put away.
+        lifecycleScope.launch {
+            var opened = false
+            SessionHost.textInput.collect { on ->
+                val ui = SessionHost.ui.value
+                if (on && ui?.keyboardKey == true && ui.stage == Stage.Running && !ui.menuOpen && !imeVisible) {
+                    opened = true
+                    actions.keyboard()
+                } else if (!on && opened) {
+                    opened = false
+                    WindowCompat.getInsetsController(window, surface).hide(WindowInsetsCompat.Type.ime())
+                }
             }
         }
         lifecycleScope.launch {
@@ -616,7 +665,13 @@ internal class SessionActivity : ComponentActivity() {
                 menuHandle.isVisible = false
             }
         }
+        syncKeyboardKey(ui)
         syncPointerCapture()
+    }
+
+    /** Only while the game runs and nothing else is over it; not while the keyboard is up. */
+    private fun syncKeyboardKey(ui: SessionUi?) {
+        keyboardKey.isVisible = ui?.keyboardKey == true && ui.stage == Stage.Running && !ui.menuOpen && !ui.padEditing && !imeVisible
     }
 
     @SuppressLint("ClickableViewAccessibility")

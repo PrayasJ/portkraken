@@ -65,6 +65,8 @@ internal class WindowTree(
         /** Wine asked to capture or release the hardware pointer (hidden + clipped cursor). */
         fun onPointerCapture(capture: Boolean) = Unit
 
+        fun onTextInput(on: Boolean) = Unit
+
         /** A mouse moves while the game hides the pointer, or the pointer shows again. */
         fun onMouseHidden(hidden: Boolean) = Unit
 
@@ -269,6 +271,10 @@ internal class WindowTree(
 
     override fun onSetPointerCapture(capture: Boolean) {
         events.onPointerCapture(capture)
+    }
+
+    override fun onTextInput(on: Boolean) {
+        events.onTextInput(on)
     }
 
     override fun onGamepadRumble(id: Int, lowFreq: Int, highFreq: Int, durationMs: Int) {

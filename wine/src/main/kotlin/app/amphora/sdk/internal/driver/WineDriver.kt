@@ -55,6 +55,8 @@ internal object WineDriver {
 
         fun onSetPointerCapture(capture: Boolean) = Unit
 
+        fun onTextInput(on: Boolean) = Unit
+
         fun onGamepadRumble(id: Int, lowFreq: Int, highFreq: Int, durationMs: Int) = Unit
 
         /** First 3D swapchain frame committed to SurfaceFlinger by the native presenter. */
@@ -201,6 +203,11 @@ internal object WineDriver {
 
     fun setPointerCapture(capture: Boolean) {
         post { it.onSetPointerCapture(capture) }
+    }
+
+    /** A text box came into use, or no longer is: Wine's driver, patched by us, says so. */
+    fun textInput(on: Boolean) {
+        post { it.onTextInput(on) }
     }
 
     fun gamepadRumble(id: Int, lowFreq: Int, highFreq: Int, durationMs: Int) {

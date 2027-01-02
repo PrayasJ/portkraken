@@ -66,6 +66,8 @@ sources:
   path: elements/wine/patches/heap-pointer-tagging-off.patch
 - kind: patch
   path: elements/wine/patches/case-folding-lookup-shortcut.patch
+- kind: patch
+  path: elements/wine/patches/keyboard-for-text-boxes.patch
 
 environment:
   TARGET_TRIPLE: "%{target-triple}"

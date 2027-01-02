@@ -1,0 +1,153 @@
+diff --git a/dlls/imm32/imm.c b/dlls/imm32/imm.c
+index 0b2814d..4c3c7b0 100644
+--- a/dlls/imm32/imm.c
++++ b/dlls/imm32/imm.c
+@@ -989,6 +989,14 @@ BOOL WINAPI ImmDestroyContext(HIMC hIMC)
+     return IMM_DestroyContext(hIMC);
+ }
+ 
++/* PortKraken: tells the display driver that the window being typed in has, or no longer has, an input
++ * context. Browsers switch theirs on only while a text box is in use, which is when Android's keyboard
++ * should be up. 0x100 tells this apart from an input method being opened, which is sent the same way. */
++static void tell_text_input( HWND hwnd, HIMC old_himc, HIMC new_himc )
++{
++    if (!old_himc != !new_himc) NtUserNotifyIMEStatus( hwnd, 0x100 | !!new_himc );
++}
++
+ /***********************************************************************
+  *      ImmAssociateContext (IMM32.@)
+  */
+@@ -1006,6 +1014,7 @@ HIMC WINAPI ImmAssociateContext( HWND hwnd, HIMC new_himc )
+         ImmSetActiveContext( hwnd, old_himc, FALSE );
+         ImmSetActiveContext( hwnd, new_himc, TRUE );
+         if (hwnd == GetFocus()) set_ime_ui_window_himc( new_himc );
++        tell_text_input( hwnd, old_himc, new_himc );
+     }
+ 
+     return ret == AICR_FAILED ? 0 : old_himc;
+@@ -1043,6 +1052,7 @@ BOOL WINAPI ImmAssociateContextEx( HWND hwnd, HIMC new_himc, DWORD flags )
+         ImmSetActiveContext( hwnd, old_himc, FALSE );
+         ImmSetActiveContext( hwnd, new_himc, TRUE );
+         if (hwnd == GetFocus()) set_ime_ui_window_himc( new_himc );
++        tell_text_input( hwnd, old_himc, new_himc );
+     }
+ 
+     return ret != AICR_FAILED;
+diff --git a/dlls/wineandroid.drv/android.h b/dlls/wineandroid.drv/android.h
+index 38e386e..ea12c01 100644
+--- a/dlls/wineandroid.drv/android.h
++++ b/dlls/wineandroid.drv/android.h
+@@ -119,6 +119,7 @@ extern int ioctl_set_cursor( int id, int width, int height,
+ extern int ioctl_present_connect( HWND hwnd );
+ extern int ioctl_present_connect_foreign( HWND hwnd );
+ extern int ioctl_set_pointer_capture( BOOL capture );
++extern int ioctl_set_text_input( BOOL on );
+ extern void device_call_gamepad_rumble( JNIEnv *env, int id, int low, int high, int duration_ms );
+ extern void device_call_frame_presented( JNIEnv *env );
+ 
+diff --git a/dlls/wineandroid.drv/device.c b/dlls/wineandroid.drv/device.c
+index c35eae6..f9411c9 100644
+--- a/dlls/wineandroid.drv/device.c
++++ b/dlls/wineandroid.drv/device.c
+@@ -109,6 +109,7 @@ enum android_ioctl
+     IOCTL_PRESENT_CONNECT,
+     IOCTL_GAMEPAD_CONNECT,
+     IOCTL_SET_POINTER_CAPTURE,
++    IOCTL_SET_TEXT_INPUT,
+     NB_IOCTLS
+ };
+ 
+@@ -940,6 +941,25 @@ static int setPointerCapture_ioctl( JNIEnv* env, void *data, DWORD in_size, DWOR
+     return 0;
+ }
+ 
++struct ioctl_android_set_text_input
++{
++    struct ioctl_header hdr;
++    int                 on;
++};
++
++static int setTextInput_ioctl( JNIEnv* env, void *data, DWORD in_size, DWORD out_size, ULONG_PTR *ret_size, int *reply_fd )
++{
++    static jmethodID method;
++    struct ioctl_android_set_text_input *res = data;
++    jobject object;
++
++    if (in_size < sizeof(*res)) return -EINVAL;
++    /* An app from before this has no such method. */
++    if (!(object = load_java_method( env, &method, "textInput", "(Z)V" ))) return -ENOSYS;
++    (*env)->CallVoidMethod( env, object, method, res->on ? JNI_TRUE : JNI_FALSE );
++    return 0;
++}
++
+ void device_call_gamepad_rumble( JNIEnv *env, int id, int low, int high, int duration_ms )
+ {
+     static jmethodID method;
+@@ -977,6 +997,7 @@ static const ioctl_func ioctl_funcs[] =
+     presentConnect_ioctl,       /* IOCTL_PRESENT_CONNECT */
+     gamepadConnect_ioctl,       /* IOCTL_GAMEPAD_CONNECT */
+     setPointerCapture_ioctl,    /* IOCTL_SET_POINTER_CAPTURE */
++    setTextInput_ioctl,         /* IOCTL_SET_TEXT_INPUT */
+ };
+ 
+ static ALooper *looper;
+@@ -1720,6 +1741,16 @@ int ioctl_set_pointer_capture( BOOL capture )
+     return android_ioctl( IOCTL_SET_POINTER_CAPTURE, &req, sizeof(req), NULL, NULL, NULL );
+ }
+ 
++int ioctl_set_text_input( BOOL on )
++{
++    struct ioctl_android_set_text_input req;
++
++    req.hdr.hwnd = 0;
++    req.hdr.opengl = FALSE;
++    req.on = on;
++    return android_ioctl( IOCTL_SET_TEXT_INPUT, &req, sizeof(req), NULL, NULL, NULL );
++}
++
+ void ANDROID_SetDesktopWindow( HWND hwnd )
+ {
+     desktop_window = hwnd;
+diff --git a/dlls/wineandroid.drv/init.c b/dlls/wineandroid.drv/init.c
+index 012b91f..e507557 100644
+--- a/dlls/wineandroid.drv/init.c
++++ b/dlls/wineandroid.drv/init.c
+@@ -301,6 +301,29 @@ UINT ANDROID_UpdateDisplayDevices( const struct gdi_device_manager *device_manag
+ }
+ 
+ 
++/* PortKraken: the app opens the keyboard when a text box is in use. One message for each change, as the
++ * cursor is placed again with every letter typed. */
++static void text_input( BOOL on )
++{
++    static int told = -1;
++
++    if (told == on) return;
++    told = on;
++    ioctl_set_text_input( on );
++}
++
++static void ANDROID_NotifyIMEStatus( HWND hwnd, UINT status )
++{
++    if (status & 0x100) text_input( status & 1 );
++}
++
++/* Called as a window's blinking cursor is shown or moved. */
++static BOOL ANDROID_SetIMECompositionRect( HWND hwnd, RECT rect )
++{
++    text_input( TRUE );
++    return FALSE;
++}
++
+ static const struct user_driver_funcs android_drv_funcs =
+ {
+     .dc_funcs.pCreateCompatibleDC = ANDROID_CreateCompatibleDC,
+@@ -325,6 +348,8 @@ static const struct user_driver_funcs android_drv_funcs =
+     .pSetParent = ANDROID_SetParent,
+     .pShowWindow = ANDROID_ShowWindow,
+     .pWindowMessage = ANDROID_WindowMessage,
++    .pNotifyIMEStatus = ANDROID_NotifyIMEStatus,
++    .pSetIMECompositionRect = ANDROID_SetIMECompositionRect,
+     .pWindowPosChanging = ANDROID_WindowPosChanging,
+     .pCreateWindowSurface = ANDROID_CreateWindowSurface,
+     .pWindowPosChanged = ANDROID_WindowPosChanged,

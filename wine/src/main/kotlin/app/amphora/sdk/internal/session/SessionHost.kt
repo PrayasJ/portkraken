@@ -175,6 +175,8 @@ internal data class SessionUi(
     val failure: String? = null,
     val menuOpen: Boolean = false,
     val menuHandleVisible: Boolean = true,
+    /** A key for the keyboard floats over a game that starts through a launcher, until put away. */
+    val keyboardKey: Boolean = false,
     val trackpadGuideVisible: Boolean = false,
 ) {
     val overlayVisible: Boolean get() = stage != Stage.Running || menuOpen || trackpadGuideVisible
@@ -190,6 +192,9 @@ internal data class SessionUi(
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal object SessionHost : WindowTree.Events {
+    /** Set to 1 in a game's environment for [SessionUi.keyboardKey]. */
+    const val KEYBOARD_KEY = "PORTKRAKEN_KEYBOARD_KEY"
+
     private val scope = MainScope()
 
     /** Record writes, in order and off the main thread. */
@@ -201,6 +206,10 @@ internal object SessionHost : WindowTree.Events {
     private val _pointerCapture = MutableStateFlow(false)
     val pointerCapture: StateFlow<Boolean> = _pointerCapture.asStateFlow()
     private var captureAsked = false
+
+    private val _textInput = MutableStateFlow(false)
+    /** Whether a text box is in use, where the engine can tell. */
+    val textInput: StateFlow<Boolean> = _textInput.asStateFlow()
     private var mouseHidden = false
 
     private val _trackpadCursor = MutableStateFlow(TrackpadCursorState(0f, 0f))
@@ -260,6 +269,9 @@ internal object SessionHost : WindowTree.Events {
 
     /** The view keys and the soft keyboard go to. */
     val focusTarget: View? get() = tree?.focusTarget
+
+    /** The player is done typing into the launcher: its keyboard key goes away for this session. */
+    fun hideKeyboardKey() = _ui.update { it?.copy(keyboardKey = false) }
 
     /** Turns the desktop into a text editor for the soft keyboard, or back. Returns the view to restart input on. */
     @MainThread
@@ -521,6 +533,7 @@ internal object SessionHost : WindowTree.Events {
         val strings = LocaleWrap.wrap(app)
         this.appContext = app
         this.spec = spec
+        _textInput.value = false
         appContentReady = false
         progress = SessionProgress.Starting
         contentFrameSeen = false
@@ -578,6 +591,7 @@ internal object SessionHost : WindowTree.Events {
                 syncAudioStack = syncAudioStack,
                 logFile = File(spec.logFile),
                 menuHandleVisible = menuHandleVisible,
+                keyboardKey = spec.env[KEYBOARD_KEY] == "1",
                 // A game with Steam beside it would lose its connection while stopped.
                 pauseAway = kept.getBoolean(KEY_PAUSE + spec.gameId, spec.env["PROTON_DISABLE_LSTEAMCLIENT"] != "1"),
                 coolDown = kept.getBoolean(KEY_COOL + spec.gameId, true),
@@ -833,6 +847,11 @@ internal object SessionHost : WindowTree.Events {
         log?.line("mouse without a pointer=$hidden")
         mouseHidden = hidden
         _pointerCapture.value = captureAsked || mouseHidden
+    }
+
+    override fun onTextInput(on: Boolean) {
+        log?.line("text box=$on")
+        _textInput.value = on
     }
 
     override fun onGamepadRumble(id: Int, lowFreq: Int, highFreq: Int, durationMs: Int) {

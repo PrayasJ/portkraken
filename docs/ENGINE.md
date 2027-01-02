@@ -85,6 +85,10 @@ The recipes are in `engine/`, copied from the commit above.
     a window of another process, so Ubisoft's launcher stayed white. It gets one now.
   - `ubisoft-launcher-frames.patch`: Ubisoft's launcher stopped showing new frames after a
     while. `kernelbase` starts `UplayWebCore.exe` without DirectComposition and GPU vsync.
+  - `keyboard-for-text-boxes.patch`: tells the app when a text box comes into use (a
+    window's input context, as browsers switch it, or its blinking cursor), so that
+    the phone's keyboard can open for a launcher's sign-in. In `imm32.dll` and
+    `wineandroid.so`; not in `engine-1`, and not tried on a device.
   - `heap-pointer-tagging-off.patch`: Bionic marks heap pointers in their top byte, and GPU
     drivers' Vulkan handles then read as negative numbers to the Windows program. The loader
     and wineserver now turn that off. From GameNative (`058a97e`). Not in `engine-1`.

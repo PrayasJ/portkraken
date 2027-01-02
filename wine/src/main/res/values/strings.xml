@@ -552,4 +552,6 @@
     <string name="amphora_menu_pause_hint">The game stops while you are in another app or the screen is off.</string>
     <string name="amphora_menu_cool">Slow down when hot</string>
     <string name="amphora_menu_cool_hint">Lowers the frame rate before the device slows itself.</string>
+    <string name="amphora_keyboard_key">Open the keyboard</string>
+    <string name="amphora_keyboard_key_hide">Hide the keyboard button</string>
 </resources>

@@ -882,6 +882,8 @@ class WindowsGames(private val app: PortKrakenApplication) {
             if (trained?.starter != null) "FEX_SMCCHECKS=2" else null,
             // Rockstar's launcher takes its time between one window and the next.
             if (first.isNotEmpty()) "AMPHORA_WINDOW_WAIT_MS=90000" else null,
+            // Its sign-in needs typing, and Windows doesn't say when.
+            if (first.isNotEmpty()) "PORTKRAKEN_KEYBOARD_KEY=1" else null,
             dotNet?.envLines(Runtime.getRuntime().availableProcessors()),
             needs?.envLines(Runtime.getRuntime().availableProcessors())?.ifEmpty { null },
             // The engine would put its own bridge to a Steam for Linux in the place of Valve's files.

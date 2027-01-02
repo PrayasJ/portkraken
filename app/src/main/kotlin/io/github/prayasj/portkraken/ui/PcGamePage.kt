@@ -222,7 +222,11 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
                         ArtScreen(game.title, stringResource(option.title), { at -> FallbackImage(art, at) }, { opened = null }) {
                             when (option) {
                                 PcOption.SAVES -> { CloudCard(game); PcSavesCard(game) }
-                                PcOption.CHEATS -> { WandCheatsCard(game); OwnCheatsCard(game) }
+                                PcOption.CHEATS -> {
+                                    if (own && tables[game.key] != null) PageWarn(stringResource(R.string.och_help))
+                                    WandCheatsCard(game)
+                                    OwnCheatsCard(game)
+                                }
                                 PcOption.MODS -> PcModsCard(game)
                                 PcOption.HOWRAN -> PlayReportCard(game)
                                 PcOption.ABOUT -> if (info != null) {

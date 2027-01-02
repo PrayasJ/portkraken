@@ -1,9 +1,6 @@
 package io.github.prayasj.portkraken.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +31,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -123,7 +120,7 @@ private fun playedText(minutes: Int): String =
 
 @Composable
 private fun Picture(one: SteamAchievement, size: Int) {
-    FallbackImage(listOf(one.icon).filter { it.isNotEmpty() }, Modifier.size(size.dp).clip(IconShape).alpha(if (one.unlocked) 1f else 0.55f), one.title, waiting = IconShape)
+    FallbackImage(listOf(one.icon).filter { it.isNotEmpty() }, Modifier.size(size.dp).clip(IconShape), one.title, waiting = IconShape)
 }
 
 /** All of a game's achievements: the newest first, then what is left. */
@@ -140,35 +137,40 @@ private fun Achievements(title: String, progress: SteamProgress, onClose: () -> 
                 IconButton(onClick = onClose, modifier = Modifier.focusRing()) { Icon(MingIcons.ArrowBack, contentDescription = stringResource(R.string.back)) }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(title, style = MaterialTheme.typography.titleLarge, color = p.text)
-                    Text(stringResource(R.string.pcg_achievements_count, progress.unlocked, progress.achievements.size), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                    Text(stringResource(R.string.gp_achievements), style = MaterialTheme.typography.bodyMedium, color = p.muted)
                 }
             }
-            LazyColumn(
-                Modifier.widthIn(max = 900.dp).fillMaxWidth().weight(1f), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                items(progress.shown) { one ->
-                    // Focusable, so that a controller can move through the list.
-                    val interaction = remember { MutableInteractionSource() }
-                    val focused by interaction.collectIsFocusedAsState()
-                    Row(
-                        Modifier.fillMaxWidth().consoleRing(focused, p.corner).background(p.surface, CardShape).clickable(interaction, null) {}.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        Picture(one, 56)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(one.title, style = MaterialTheme.typography.titleMedium, color = if (one.unlocked) p.text else p.muted)
-                            if (one.description.isNotEmpty()) Text(one.description, style = MaterialTheme.typography.bodyMedium, color = p.muted)
-                        }
-                        // Without a time there is no day to show.
-                        if (one.unlockedAt > 1) Text(day.format(Date(one.unlockedAt * 1000)), style = MaterialTheme.typography.labelMedium, color = p.muted)
+            LazyColumn(Modifier.widthIn(max = 900.dp).fillMaxWidth().weight(1f), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)) {
+                item { Summary(progress) }
+                itemsIndexed(progress.shown) { i, one ->
+                    PageSegment(i == 0, i == progress.shown.lastIndex) {
+                        // Focusable, so that a controller can move through the list.
+                        PageRow(
+                            null, one.title, one.description.ifEmpty { null }, Modifier.restable().dimmed(!one.unlocked), mark = { Picture(one, 44) },
+                            // Without a time there is no day to show.
+                            end = { if (one.unlockedAt > 1) Text(day.format(Date(one.unlockedAt * 1000)), style = MaterialTheme.typography.labelMedium, color = p.muted) },
+                        )
                     }
                 }
-                if (progress.secrets > 0) item {
-                    Text(stringResource(R.string.pcg_achievements_secret, progress.secrets), style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(6.dp))
-                }
-                item { Text(stringResource(R.string.pcg_achievements_help), style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(6.dp)) }
+                if (progress.secrets > 0) item { PageNote(stringResource(R.string.pcg_achievements_secret, progress.secrets), Modifier.padding(top = 10.dp)) }
+                item { PageNote(stringResource(R.string.pcg_achievements_help), Modifier.padding(top = 10.dp)) }
             }
+        }
+    }
+}
+
+/** How many of them are unlocked, as words and as a bar, and how long the game was played. */
+@Composable
+private fun Summary(progress: SteamProgress) {
+    val p = LocalPalette.current
+    Column(
+        Modifier.padding(bottom = 12.dp).restable().fillMaxWidth().background(p.surface, RoundedCornerShape(12.dp)).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.pcg_achievements_count, progress.unlocked, progress.achievements.size), style = MaterialTheme.typography.titleMedium, color = p.text)
+        progress.minutes?.takeIf { it > 0 }?.let { Text(playedText(it), style = MaterialTheme.typography.bodySmall, color = p.muted) }
+        Box(Modifier.fillMaxWidth().height(8.dp).background(p.raised, CircleShape)) {
+            Box(Modifier.fillMaxWidth(progress.unlocked.toFloat() / progress.achievements.size.coerceAtLeast(1)).fillMaxHeight().background(p.accent, CircleShape))
         }
     }
 }

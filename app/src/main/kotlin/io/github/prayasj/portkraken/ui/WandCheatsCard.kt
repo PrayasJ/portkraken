@@ -1,22 +1,25 @@
 package io.github.prayasj.portkraken.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,14 +32,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -54,7 +56,6 @@ import io.github.prayasj.portkraken.wand.WandException
 /** The cheats Wand has for a game. Nothing for a game without any. */
 @Composable
 internal fun WandCheatsCard(game: PcGame) {
-    val p = LocalPalette.current
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as PortKrakenApplication }
     val login by app.wand.login.collectAsStateWithLifecycle()
@@ -66,24 +67,13 @@ internal fun WandCheatsCard(game: PcGame) {
     val signedIn = login?.expired == false
     var open by remember(game.key) { mutableStateOf(false) }
     var account by remember { mutableStateOf(false) }
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    Row(
-        Modifier.fillMaxWidth().widthIn(max = 900.dp).consoleRing(focused, p.corner).clip(CardShape).background(p.surface)
-            .clickable(interaction, null, role = Role.Button) { if (signedIn) open = true else account = true }.padding(18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(stringResource(R.string.wand_cheats), style = MaterialTheme.typography.titleLarge, color = p.text)
-            Text(
-                pluralStringResource(R.plurals.wand_cheats_count, offer.cheats, offer.cheats) + " \u2022 " + stringResource(if (signedIn) R.string.wand_cheats_see else R.string.wand_cheats_sign_in),
-                style = MaterialTheme.typography.bodyMedium, color = p.muted,
-            )
-            if (offer.stores.none { it.startsWith("${game.source.id}:") }) {
-                Text(stringResource(R.string.wand_cheats_other_copy), style = MaterialTheme.typography.bodySmall, color = p.muted)
-            }
-        }
-        Chevron()
+    val about = listOfNotNull(
+        pluralStringResource(R.plurals.wand_cheats_count, offer.cheats, offer.cheats) + " \u2022 " + stringResource(if (signedIn) R.string.wand_cheats_see else R.string.wand_cheats_sign_in),
+        if (offer.stores.none { it.startsWith("${game.source.id}:") }) stringResource(R.string.wand_cheats_other_copy) else null,
+    ).joinToString("\n")
+    Column(Modifier.fillMaxWidth().widthIn(max = 900.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PageHeading(stringResource(R.string.cur_cheats_wand))
+        PageList(listOf { PageRow(MingIcons.Magic, stringResource(R.string.wand_cheats_by), about, onClick = { if (signedIn) open = true else account = true }) })
     }
     if (account) GameSourcesDialog(SourcePane.WAND) { account = false }
     if (open) WandCheats(game, offer) { open = false }
@@ -123,7 +113,7 @@ private fun WandCheats(game: PcGame, offer: WandGame, onClose: () -> Unit) {
             when {
                 here != null -> CheatList(game, here, Modifier.widthIn(max = 900.dp).fillMaxWidth().weight(1f))
                 no != null -> Column(Modifier.widthIn(max = 900.dp).fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text(
+                    PageWarn(
                         stringResource(
                             when (no) {
                                 Refusal.UNREACHABLE -> R.string.wand_err_unreachable
@@ -132,9 +122,8 @@ private fun WandCheats(game: PcGame, offer: WandGame, onClose: () -> Unit) {
                                 else -> R.string.wand_cheats_failed
                             },
                         ),
-                        style = MaterialTheme.typography.bodyLarge, color = p.text,
                     )
-                    if (no != Refusal.SIGNED_OUT) OutlinedButton(onClick = { tries++ }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.wand_cheats_again)) }
+                    if (no != Refusal.SIGNED_OUT) PageList(listOf { PageRow(HugeIcons.Reload, stringResource(R.string.wand_cheats_again), onClick = { tries++ }, end = {}) })
                 }
                 else -> KrakenBusy(stringResource(R.string.one_moment))
             }
@@ -144,57 +133,72 @@ private fun WandCheats(game: PcGame, offer: WandGame, onClose: () -> Unit) {
 
 @Composable
 private fun CheatList(game: PcGame, trainer: WandTrainer, modifier: Modifier) {
-    val p = LocalPalette.current
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as PortKrakenApplication }
     var on by remember(game.key) { mutableStateOf(app.windowsGames.choices(game).cheats) }
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    LazyColumn(modifier, contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(modifier, contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)) {
         if (trainer.runs) item {
-            Row(
-                Modifier.fillMaxWidth().consoleRing(focused, p.corner).background(p.surface, CardShape)
-                    .semantics(mergeDescendants = true) { toggleableState = ToggleableState(on) }
-                    .clickable(interaction, null, role = Role.Switch) {
-                        on = !on
-                        app.windowsGames.choose(game, app.windowsGames.choices(game).copy(cheats = on))
-                    }.padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(stringResource(R.string.wand_start), style = MaterialTheme.typography.titleMedium, color = p.text)
-                    Text(stringResource(R.string.wand_start_help), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+            PageList(listOf {
+                PageSwitchRow(MingIcons.Play, stringResource(R.string.wand_start), stringResource(R.string.wand_start_help), on) {
+                    on = it
+                    app.windowsGames.choose(game, app.windowsGames.choices(game).copy(cheats = it))
                 }
-                KrakenSwitch(on)
-            }
-        } else item { Text(stringResource(R.string.wand_start_kind), style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(6.dp)) }
-        if (trainer.notes.isNotEmpty()) item { Text(trainer.notes, style = MaterialTheme.typography.bodyMedium, color = p.text, modifier = Modifier.padding(6.dp)) }
+            })
+        } else item { PageNote(stringResource(R.string.wand_start_kind)) }
+        if (trainer.notes.isNotEmpty()) item { PageNote(trainer.notes, Modifier.padding(top = 10.dp)) }
         trainer.groups.forEach { (group, cheats) ->
             item(key = "group $group") {
-                Text(groupName(group), style = MaterialTheme.typography.titleMedium, color = p.accent, modifier = Modifier.padding(start = 6.dp, top = 12.dp))
+                Box(Modifier.padding(bottom = 8.dp)) { PageHeading(groupName(group)) }
             }
-            items(cheats, key = { it.id }) { CheatRow(it) }
+            itemsIndexed(cheats, key = { _, it -> it.id }) { i, it -> PageSegment(i == 0, i == cheats.lastIndex) { CheatRow(it) } }
         }
     }
 }
 
 @Composable
 private fun CheatRow(cheat: WandCheat) {
-    val p = LocalPalette.current
+    val none = cheat.control is WandCheat.Control.None
     // Focusable, so that a controller can move through the list.
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    Row(
-        Modifier.fillMaxWidth().consoleRing(focused, p.corner).background(p.surface, CardShape).clickable(interaction, null) {}.padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(cheat.name, style = MaterialTheme.typography.titleMedium, color = if (cheat.control is WandCheat.Control.None) p.muted else p.text)
-            listOf(cheat.description, cheat.help).filter { it.isNotEmpty() }.distinct().forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = p.muted) }
-        }
-        Text(kindOf(cheat.control), style = MaterialTheme.typography.labelMedium, color = p.muted)
+    PageRow(
+        cheatIcon(cheat.control), cheat.name, listOf(cheat.description, cheat.help).filter { it.isNotEmpty() }.distinct().joinToString("\n").ifEmpty { null },
+        Modifier.restable().dimmed(none),
+        end = { Text(kindOf(cheat.control), style = MaterialTheme.typography.labelMedium, color = LocalPalette.current.muted) },
+    )
+}
+
+internal fun cheatIcon(control: WandCheat.Control): ImageVector = when (control) {
+    WandCheat.Control.Switch -> MingIcons.Bolt
+    is WandCheat.Control.Press -> HugeIcons.Tap
+    is WandCheat.Control.Number -> MingIcons.Pencil
+    is WandCheat.Control.Choice -> MingIcons.Rows
+    WandCheat.Control.Shown -> MingIcons.Info
+    is WandCheat.Control.None -> MingIcons.Warning
+}
+
+/** One row of a panel whose rows are a lazy list's items: the panel's ends are rounded, and a line is between each two. */
+@Composable
+internal fun PageSegment(first: Boolean, last: Boolean, row: @Composable () -> Unit) {
+    val p = LocalPalette.current
+    val top = if (first) 12.dp else 0.dp
+    val bottom = if (last) 12.dp else 0.dp
+    Column(Modifier.fillMaxWidth().background(p.surface, RoundedCornerShape(top, top, bottom, bottom))) {
+        if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(p.raised))
+        row()
     }
 }
+
+/** For what only tells: a controller can rest on it, and so bring it into view. */
+@Composable
+internal fun Modifier.restable(): Modifier {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    // Read out as one, as a row that can be pressed is.
+    return consoleRing(focused, 12.dp).focusable(interactionSource = interaction).semantics(mergeDescendants = true) {}
+}
+
+/** Faded when [faded], without cutting off what is drawn around it. */
+internal fun Modifier.dimmed(faded: Boolean): Modifier =
+    if (faded) graphicsLayer { alpha = 0.55f; compositingStrategy = CompositingStrategy.ModulateAlpha } else this
 
 @Composable
 private fun kindOf(control: WandCheat.Control): String = when (control) {

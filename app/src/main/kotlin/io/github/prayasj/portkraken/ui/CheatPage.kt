@@ -1,19 +1,16 @@
 package io.github.prayasj.portkraken.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -48,7 +45,7 @@ internal fun CheatPage(session: CheatSession) {
     session.wand?.Content()
     // The menu has no surface that would say what color text is.
     PortKrakenTheme { CompositionLocalProvider(LocalContentColor provides LocalPalette.current.text) {
-        Column(Modifier.padding(top = if (session.wand != null) 16.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(top = if (session.wand != null) 8.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (session.finds) Finder(session)
             session.table?.let { Table(session, it) }
         }
@@ -57,25 +54,39 @@ internal fun CheatPage(session: CheatSession) {
 
 @Composable
 private fun Table(session: CheatSession, table: CheatTable) {
-    val p = LocalPalette.current
     var asked by remember { mutableStateOf("") }
     var most by remember { mutableStateOf(STEP) }
-    Text(stringResource(R.string.och_table), style = MaterialTheme.typography.titleSmall, color = p.accent)
+    PageHeading(stringResource(R.string.och_table))
+    // Not a PageField: that one asks about the second screen, which the game's process has nothing to do with.
     if (table.entries.size > STEP) OutlinedTextField(asked, { asked = it; most = STEP }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.och_search)) })
     // Headings only while nothing is searched for.
     val lines = remember(asked) { table.entries.indices.filter { i -> table.entries[i].let { e -> if (asked.isBlank()) !e.script else e.kind != null && e.name.contains(asked.trim(), true) } } }
-    lines.take(most).forEach { i ->
-        val entry = table.entries[i]
-        val kind = entry.kind
-        val inset = Modifier.padding(start = (entry.depth.coerceAtMost(4) * 10).dp)
-        if (kind == null) Text(entry.name, inset, style = MaterialTheme.typography.titleSmall, color = p.muted)
-        else Value(session, Spot.Line(i, kind), entry.name.ifEmpty { kind.label }, inset)
+    fun inset(depth: Int) = Modifier.padding(start = (depth.coerceAtMost(4) * 10).dp)
+    val shown = lines.take(most)
+    var at = 0
+    while (at < shown.size) {
+        val first = table.entries[shown[at]]
+        if (first.kind == null) {
+            Box(inset(first.depth)) { PageHeading(first.name) }
+            at++
+        } else {
+            // Values that follow each other share one panel; a heading starts the next.
+            val together = shown.subList(at, shown.size).takeWhile { table.entries[it].kind != null }
+            PageList(together.map<Int, @Composable () -> Unit> { i ->
+                {
+                    val entry = table.entries[i]
+                    val kind = entry.kind!!
+                    Value(session, Spot.Line(i, kind), entry.name.ifEmpty { kind.label }, inset(entry.depth))
+                }
+            })
+            at += together.size
+        }
     }
-    if (lines.size > most) OutlinedButton(onClick = { most += STEP }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.och_more)) }
-    if (table.scripts > 0) Text(pluralStringResource(R.plurals.och_scripts, table.scripts, table.scripts), style = MaterialTheme.typography.bodySmall, color = p.muted)
+    if (lines.size > most) PageList(listOf { PageRow(MingIcons.Down, stringResource(R.string.och_more), onClick = { most += STEP }, end = {}) })
+    if (table.scripts > 0) PageNote(pluralStringResource(R.plurals.och_scripts, table.scripts, table.scripts))
 }
 
-/** One value: what it is now, setting it, and holding it there. */
+/** One value: what it is now and holding it there, and under that setting it. */
 @Composable
 private fun Value(session: CheatSession, spot: Spot, name: String, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
@@ -87,29 +98,27 @@ private fun Value(session: CheatSession, spot: Spot, name: String, modifier: Mod
     LaunchedEffect(spot) { while (true) { now = session.now(spot); delay(700) } }
     val on = spot in kept
     val good = typed.isNotBlank() && spot.kind.write(typed) != null
-    Column(modifier.fillMaxWidth().background(p.surface, CardShape).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column(Modifier.weight(1f)) {
-                Text(name, style = MaterialTheme.typography.titleSmall, color = p.text)
-                Text(now ?: stringResource(R.string.och_not_there), style = MaterialTheme.typography.bodySmall, color = p.muted)
-            }
-            Text(stringResource(R.string.och_hold), style = MaterialTheme.typography.labelMedium, color = p.muted)
-            Switch(on, onCheckedChange = { hold -> session.hold(spot, if (!hold) null else typed.takeIf { good } ?: now) }, modifier = Modifier.focusRing())
+    Column(modifier.fillMaxWidth()) {
+        PageSwitchRow(MingIcons.Pin, name, stringResource(R.string.och_hold) + " \u2022 " + (now ?: stringResource(R.string.och_not_there)), on) { hold ->
+            session.hold(spot, if (!hold) null else typed.takeIf { good } ?: now)
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             NumberField(typed, { typed = it; refused = false }, Modifier.weight(1f), typed.isNotBlank() && !good)
-            OutlinedButton(onClick = { scope.launch { refused = !session.set(spot, typed); now = session.now(spot) } }, enabled = good, modifier = Modifier.focusRing()) { Text(stringResource(R.string.wand_run_set)) }
+            PageButton(stringResource(R.string.wand_run_set), { scope.launch { refused = !session.set(spot, typed); now = session.now(spot) } }, Modifier.width(96.dp), enabled = good)
         }
-        if (refused) Text(stringResource(R.string.wand_run_refused), style = MaterialTheme.typography.bodySmall, color = p.alert)
+        if (refused) Text(stringResource(R.string.wand_run_refused), Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp), style = MaterialTheme.typography.bodySmall, color = p.alert)
     }
 }
 
 @Composable
-private fun NumberField(text: String, onChange: (String) -> Unit, modifier: Modifier, wrong: Boolean) = OutlinedTextField(
+private fun NumberField(text: String, onChange: (String) -> Unit, modifier: Modifier, wrong: Boolean, label: String? = null) = OutlinedTextField(
     text, { onChange(it.take(24)) }, modifier, singleLine = true, isError = wrong, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+    label = label?.let { { Text(it) } },
 )
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Finder(session: CheatSession) {
     val p = LocalPalette.current
@@ -117,38 +126,38 @@ private fun Finder(session: CheatSession) {
     var kind by remember { mutableStateOf(search.kind) }
     var typed by remember { mutableStateOf("") }
     val good = typed.isNotBlank() && kind.write(typed) != null
-    val chips = Arrangement.spacedBy(8.dp)
-    Text(stringResource(R.string.och_finder), style = MaterialTheme.typography.titleSmall, color = p.accent)
+    PageHeading(stringResource(R.string.och_finder))
     if (search.busy) {
         ShortWait(stringResource(R.string.och_looking, (search.done * 100).toInt()))
         return
     }
-    if (search.failed) Text(stringResource(R.string.och_failed), style = MaterialTheme.typography.bodyMedium, color = p.alert)
+    if (search.failed) PageWarn(stringResource(R.string.och_failed))
     if (!search.started) {
-        Text(stringResource(R.string.och_finder_first), style = MaterialTheme.typography.bodySmall, color = p.muted)
-        FlowRow(horizontalArrangement = chips, verticalArrangement = chips) {
-            ValueKind.entries.forEach { k -> PickChip(k.label, k == kind, reveal = false) { kind = k } }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = chips) {
-            NumberField(typed, { typed = it }, Modifier.weight(1f), typed.isNotBlank() && !good)
-            OutlinedButton(onClick = { session.first(kind, typed) }, enabled = good, modifier = Modifier.focusRing()) { Text(stringResource(R.string.och_find)) }
-        }
+        PageNote(stringResource(R.string.och_finder_first))
+        NumberField(typed, { typed = it }, Modifier.fillMaxWidth(), typed.isNotBlank() && !good, stringResource(R.string.cur_cheats_number))
+        PageList(listOf {
+            PagePickRow(MingIcons.Tune, stringResource(R.string.cur_cheats_value_type), ValueKind.entries.map { it.label }, kind.ordinal) { kind = ValueKind.entries[it] }
+        })
+        PageButtons { PageButton(stringResource(R.string.och_find), { session.first(kind, typed) }, Modifier.weight(1f), primary = true, enabled = good) }
         return
     }
     Text(pluralStringResource(R.plurals.och_places, search.count, search.count) + if (search.cut) " " + stringResource(R.string.och_cut) else "", style = MaterialTheme.typography.bodyMedium, color = p.text)
     if (search.count > 0) {
-        Text(stringResource(R.string.och_finder_next), style = MaterialTheme.typography.bodySmall, color = p.muted)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = chips) {
-            NumberField(typed, { typed = it }, Modifier.weight(1f), typed.isNotBlank() && !good)
-            OutlinedButton(onClick = { session.next(Next.EXACT, typed) }, enabled = good, modifier = Modifier.focusRing()) { Text(stringResource(R.string.och_is_now)) }
-        }
-        FlowRow(horizontalArrangement = chips, verticalArrangement = chips) {
-            listOf(Next.MORE to R.string.och_grew, Next.LESS to R.string.och_shrank, Next.CHANGED to R.string.och_changed, Next.SAME to R.string.och_same)
-                .forEach { (how, name) -> PickChip(stringResource(name), false, reveal = false) { session.next(how) } }
-        }
+        PageNote(stringResource(R.string.och_finder_next))
+        NumberField(typed, { typed = it }, Modifier.fillMaxWidth(), typed.isNotBlank() && !good, stringResource(R.string.cur_cheats_number))
+        PageList(buildList {
+            add { PageRow(MingIcons.Check, stringResource(R.string.och_is_now), onClick = { session.next(Next.EXACT, typed) }, enabled = good, end = {}) }
+            listOf(
+                Triple(Next.MORE, R.string.och_grew, MingIcons.Up), Triple(Next.LESS, R.string.och_shrank, MingIcons.Down),
+                Triple(Next.CHANGED, R.string.och_changed, HugeIcons.Swap), Triple(Next.SAME, R.string.och_same, MingIcons.Pause),
+            ).forEach { (how, name, icon) -> add { PageRow(icon, stringResource(name), onClick = { session.next(how) }, end = {}) } }
+        })
     }
-    OutlinedButton(onClick = { session.again() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.och_again)) }
-    if (search.count in 1..CheatSession.SHOWN) search.found.forEach { at -> Value(session, Spot.Found(at, search.kind), at.toString(16).uppercase()) }
+    PageButtons { PageButton(stringResource(R.string.och_again), { session.again() }, Modifier.weight(1f)) }
+    if (search.count in 1..CheatSession.SHOWN && search.found.isNotEmpty()) {
+        PageHeading(stringResource(R.string.cur_cheats_found))
+        PageList(search.found.map<Long, @Composable () -> Unit> { at -> { Value(session, Spot.Found(at, search.kind), at.toString(16).uppercase()) } })
+    }
 }
 
 private const val STEP = 40

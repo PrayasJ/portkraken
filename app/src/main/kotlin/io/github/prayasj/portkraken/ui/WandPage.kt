@@ -1,14 +1,11 @@
 package io.github.prayasj.portkraken.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -24,10 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -50,16 +44,15 @@ internal fun WandPage(session: WandSession) = PortKrakenTheme {
     val state by session.state.collectAsStateWithLifecycle()
     val values by session.values.collectAsStateWithLifecycle()
     val refused by session.refused.collectAsStateWithLifecycle()
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        val told = when (state) {
-            State.WAITING, State.LOADING -> R.string.wand_run_waiting
-            State.READY -> null
-            State.FAILED, State.CLOSED -> R.string.wand_run_failed
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        when (state) {
+            State.WAITING, State.LOADING -> PageNote(stringResource(R.string.wand_run_waiting))
+            State.READY -> Unit
+            State.FAILED, State.CLOSED -> PageWarn(stringResource(R.string.wand_run_failed))
         }
-        told?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = p.muted) }
         if (state == State.READY) trainer?.groups?.forEach { (group, cheats) ->
-            Text(groupName(group), style = MaterialTheme.typography.titleSmall, color = p.accent, modifier = Modifier.padding(top = 6.dp))
-            cheats.forEach { Cheat(it, values[it.target], it.id in refused) { value -> session.set(it, value) } }
+            PageHeading(groupName(group))
+            PageList(cheats.map<WandCheat, @Composable () -> Unit> { { Cheat(it, values[it.target], it.id in refused) { value -> session.set(it, value) } } })
         }
     }
 }
@@ -67,37 +60,33 @@ internal fun WandPage(session: WandSession) = PortKrakenTheme {
 @Composable
 private fun Cheat(cheat: WandCheat, value: Double?, refused: Boolean, onSet: (Double) -> Unit) {
     val p = LocalPalette.current
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
     val control = cheat.control
     val on = (value ?: 0.0) != 0.0
-    Column(
-        Modifier.fillMaxWidth().consoleRing(focused, p.corner).background(p.surface, CardShape)
-            .then(
-                if (cheat.usable && control == Control.Switch) {
-                    Modifier.semantics(mergeDescendants = true) { toggleableState = ToggleableState(on) }.clickable(interaction, null, role = Role.Switch) { onSet(if (on) 0.0 else 1.0) }
-                } else Modifier,
-            ).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(cheat.name, style = MaterialTheme.typography.titleSmall, color = if (control is Control.None) p.muted else p.text)
-                if (cheat.help.isNotEmpty()) Text(cheat.help, style = MaterialTheme.typography.bodySmall, color = p.muted)
-                if (refused) Text(stringResource(R.string.wand_run_refused), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-            }
-            when {
-                control is Control.None -> Text(stringResource(if (control.broken) R.string.wand_kind_broken else R.string.wand_kind_unknown), style = MaterialTheme.typography.labelMedium, color = p.muted)
-                !cheat.usable -> value?.let { Text(WandTrainer.plain(it), style = MaterialTheme.typography.titleSmall, color = p.text) }
-                control == Control.Switch -> KrakenSwitch(on)
-                control is Control.Press -> OutlinedButton(onClick = { onSet(control.value) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.wand_run_do)) }
-                else -> Unit
-            }
+    val icon = cheatIcon(control)
+    val help = cheat.help.ifEmpty { null }
+    val under = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp)
+    Column(Modifier.fillMaxWidth()) {
+        when {
+            cheat.usable && control == Control.Switch -> PageSwitchRow(icon, cheat.name, help, on) { onSet(if (on) 0.0 else 1.0) }
+            cheat.usable && control is Control.Press -> PageRow(
+                icon, cheat.name, help, onClick = { onSet(control.value) },
+                end = { Text(stringResource(R.string.wand_run_do), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = p.accentText) },
+            )
+            else -> PageRow(
+                icon, cheat.name, help, Modifier.dimmed(control is Control.None),
+                end = {
+                    when {
+                        control is Control.None -> Text(stringResource(if (control.broken) R.string.wand_kind_broken else R.string.wand_kind_unknown), style = MaterialTheme.typography.labelMedium, color = p.muted)
+                        !cheat.usable -> value?.let { Text(WandTrainer.plain(it), style = MaterialTheme.typography.titleSmall, color = p.text) }
+                    }
+                },
+            )
         }
-        if (cheat.usable) when (control) {
-            is Control.Number -> if (control.slider) Range(control, value, onSet) else Number(control, value, onSet)
-            is Control.Choice -> Choice(control, value, onSet)
-            else -> Unit
+        if (refused) Text(stringResource(R.string.wand_run_refused), under, style = MaterialTheme.typography.bodySmall, color = p.alert)
+        if (cheat.usable && (control is Control.Number || control is Control.Choice)) Column(under) {
+            if (control is Control.Number) {
+                if (control.slider) Range(control, value, onSet) else Number(control, value, onSet)
+            } else if (control is Control.Choice) Choice(control, value, onSet)
         }
     }
 }
@@ -131,9 +120,7 @@ private fun Number(control: Control.Number, value: Double?, onSet: (Double) -> U
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
         )
         PickChip("+", false, reveal = false) { by(control.step) }
-        OutlinedButton(onClick = { number?.let { onSet(control.fit(it)) } }, enabled = number != null, modifier = Modifier.focusRing()) {
-            Text(stringResource(if (control.adds) R.string.wand_run_add else R.string.wand_run_set))
-        }
+        PageButton(stringResource(if (control.adds) R.string.wand_run_add else R.string.wand_run_set), { number?.let { onSet(control.fit(it)) } }, Modifier.width(96.dp), enabled = number != null)
     }
 }
 
@@ -152,9 +139,10 @@ private fun Choice(control: Control.Choice, value: Double?, onSet: (Double) -> U
         PickChip("\u2039", false, reveal = false) { by(-1) }
         Text(control.options.getOrNull(at)?.first ?: "\u2013", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = p.text, maxLines = 2)
         PickChip("\u203a", false, reveal = false) { by(1) }
-        if (control.confirm) OutlinedButton(onClick = { control.options.getOrNull(at)?.let { onSet(it.second) } }, enabled = at >= 0, modifier = Modifier.focusRing()) {
-            Text(stringResource(if (control.adds) R.string.wand_run_add else R.string.wand_run_set))
-        }
+        if (control.confirm) PageButton(
+            stringResource(if (control.adds) R.string.wand_run_add else R.string.wand_run_set), { control.options.getOrNull(at)?.let { onSet(it.second) } },
+            Modifier.width(96.dp), enabled = at >= 0,
+        )
     }
 }
 

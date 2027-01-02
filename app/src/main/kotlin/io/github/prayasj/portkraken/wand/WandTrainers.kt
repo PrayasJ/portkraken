@@ -13,6 +13,7 @@ import io.github.prayasj.portkraken.core.library.RemoteZip
 import io.github.prayasj.portkraken.core.wand.WandAnswers.Refusal
 import io.github.prayasj.portkraken.core.wand.WandCatalog
 import io.github.prayasj.portkraken.core.wand.WandGame
+import io.github.prayasj.portkraken.core.wand.TrainerStep
 import io.github.prayasj.portkraken.core.wand.WandTrainer
 import io.github.prayasj.portkraken.core.sources.FileSource
 import io.github.prayasj.portkraken.data.Http
@@ -253,6 +254,27 @@ class WandTrainers(private val app: PortKrakenApplication) {
     companion object {
         /** What a game starts with, for [WandSession] and the two programs of tools/trainer-helper. */
         internal fun place(context: Context) = File(context.filesDir, "pc-trainer")
+        private val LOGS = listOf("starter.log", "link.log")
+
+        /** What the two programs wrote during the last start with a trainer, or nothing. */
+        internal fun logs(context: Context): String = LOGS.mapNotNull { name ->
+            val text = runCatching { File(place(context), name).readText().trim() }.getOrDefault("")
+            text.takeIf { it.isNotEmpty() }?.let { "--- $name ---\n${it.takeLast(2000)}" }
+        }.joinToString("\n")
+
+        /** Before a game starts, so that an earlier one's logs aren't read as its own. */
+        internal fun clearLogs(context: Context) = LOGS.forEach { File(place(context), it).delete() }
+
+        /** How far the trainer has got in the game that runs now. */
+        internal fun step(context: Context): TrainerStep {
+            fun read(name: String) = runCatching { File(place(context), name).readText() }.getOrDefault("")
+            return TrainerStep.of(read(LOGS[0]), read(LOGS[1]))
+        }
+
+        /** The name of the program the trainer waits for. */
+        internal fun awaited(context: Context): String =
+            runCatching { File(place(context), "starter.cfg").useLines { it.first() } }.getOrDefault("")
+
         internal const val TRAINER = "trainer.json"
         internal const val START = "start.txt"
         internal const val SERVICE = "tophat_service_x64.dll"

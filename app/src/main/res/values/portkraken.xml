@@ -201,6 +201,12 @@
     <string name="wand_start_signed_out">No cheats this time: sign in to Wand again.</string>
     <string name="wand_start_offline">No cheats this time: Wand can\'t be reached.</string>
     <string name="wand_run_waiting">The trainer is starting. It waits until the game is up.</string>
+    <string name="wand_step_starting">Step: starting the game.</string>
+    <string name="wand_step_no_game">Step: looking for %1$s.</string>
+    <string name="wand_step_not_entered">Step: it couldn\'t get into the game. Send a problem report with the log.</string>
+    <string name="wand_step_entered">Step: in the game, starting Wand\'s service.</string>
+    <string name="wand_step_no_service">Step: Wand\'s service didn\'t start. Send a problem report with the log.</string>
+    <string name="wand_step_no_answer">Step: waiting for the trainer to answer.</string>
     <string name="wand_run_failed">The trainer stopped. Start the game again to use its cheats.</string>
     <string name="wand_run_refused">The game didn\'t take it. Try again while you are playing.</string>
     <string name="wand_run_do">Do it</string>

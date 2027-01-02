@@ -19,6 +19,7 @@ import io.github.prayasj.portkraken.core.stats.Stats
 import io.github.prayasj.portkraken.core.stats.StatsPing
 import io.github.prayasj.portkraken.core.stats.StatsReport
 import io.github.prayasj.portkraken.data.DeviceGpu
+import io.github.prayasj.portkraken.wand.WandTrainers
 import java.util.UUID
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
@@ -99,7 +100,9 @@ class AppStats(private val app: PortKrakenApplication) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return@withContext ""
         val logs = AmphoraSdk.get(app).logs
         val last = logs.list().firstOrNull() ?: return@withContext ""
-        Redact.of(logs.tail(last.id, 400).joinToString("\n"), names()).takeLast(LOG_MOST)
+        // The trainer's own logs last, where the cut can't reach them.
+        val trainer = WandTrainers.logs(app)
+        Redact.of((logs.tail(last.id, 400) + trainer).joinToString("\n"), names()).takeLast(LOG_MOST).trim()
     }
 
     suspend fun problem(game: String, text: String, log: String): Boolean = withContext(Dispatchers.IO) {

@@ -27,6 +27,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.prayasj.portkraken.R
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import io.github.prayasj.portkraken.core.wand.TrainerStep
+import androidx.compose.runtime.produceState
 import io.github.prayasj.portkraken.core.wand.WandCheat
 import io.github.prayasj.portkraken.core.wand.WandCheat.Control
 import io.github.prayasj.portkraken.core.wand.WandLink.State
@@ -46,7 +51,26 @@ internal fun WandPage(session: WandSession) = PortKrakenTheme {
     val refused by session.refused.collectAsStateWithLifecycle()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (state) {
-            State.WAITING, State.LOADING -> PageNote(stringResource(R.string.wand_run_waiting))
+            State.WAITING, State.LOADING -> {
+                // Read again while it isn't up, so a trainer that is stuck says where.
+                val progress by produceState(TrainerStep.STARTING to "", session) {
+                    while (true) {
+                        value = withContext(Dispatchers.IO) { session.progress() }
+                        delay(1000)
+                    }
+                }
+                PageNote(stringResource(R.string.wand_run_waiting))
+                PageNote(
+                    when (progress.first) {
+                        TrainerStep.STARTING -> stringResource(R.string.wand_step_starting)
+                        TrainerStep.NO_GAME -> stringResource(R.string.wand_step_no_game, progress.second)
+                        TrainerStep.NOT_ENTERED -> stringResource(R.string.wand_step_not_entered)
+                        TrainerStep.ENTERED -> stringResource(R.string.wand_step_entered)
+                        TrainerStep.NO_SERVICE -> stringResource(R.string.wand_step_no_service)
+                        TrainerStep.NO_ANSWER -> stringResource(R.string.wand_step_no_answer)
+                    },
+                )
+            }
             State.READY -> Unit
             State.FAILED, State.CLOSED -> PageWarn(stringResource(R.string.wand_run_failed))
         }

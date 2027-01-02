@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.compose.runtime.Composable
 import app.amphora.sdk.session.SessionPage
 import io.github.prayasj.portkraken.R
+import io.github.prayasj.portkraken.core.wand.TrainerStep
 import io.github.prayasj.portkraken.core.wand.WandCheat
 import io.github.prayasj.portkraken.core.wand.WandLink
 import io.github.prayasj.portkraken.core.wand.WandTrainer
@@ -57,7 +58,12 @@ class WandSession(private val context: Context) : SessionPage, WandLink.Listener
         }
     }
 
+    /** How far the trainer has got, and the program it waits for. */
+    fun progress(): Pair<TrainerStep, String> = WandTrainers.step(context) to WandTrainers.awaited(context)
+
     override fun end() {
+        // The session's log keeps it, for a problem report.
+        WandTrainers.logs(context).lines().filter { it.isNotEmpty() }.forEach { note("trainer: $it") }
         link?.stop()
     }
 

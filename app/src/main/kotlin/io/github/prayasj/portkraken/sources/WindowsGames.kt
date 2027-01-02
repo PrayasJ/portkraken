@@ -935,6 +935,7 @@ class WindowsGames(private val app: PortKrakenApplication) {
         val counted = if (helper == null && canHaveSteam(game) && app.steam.tellsPlaying.value && app.steam.login.value?.expired == false) game.id.toIntOrNull() else null
         withContext(Dispatchers.IO) { SteamPlaying.next(app, counted) }
         val companion = if (counted != null) SteamPlaying::class.java.name else null
+        withContext(Dispatchers.IO) { WandTrainers.clearLogs(app) }
         val result = sdk.sessions.launch(LaunchTarget.Play(entry, trained?.starter ?: own.starter ?: helper), hostActivity = activity, launchStartedAt = System.currentTimeMillis(), companion = companion,
             page = if (own.page) CheatSession::class.java.name else if (trained?.starter != null) WandSession::class.java.name else null)
         // The sign-in was for this start only and isn't kept.

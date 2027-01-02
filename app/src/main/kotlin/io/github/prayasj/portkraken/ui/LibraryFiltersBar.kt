@@ -50,10 +50,9 @@ internal fun FiltersBar(ui: LibraryUi, modifier: Modifier) {
         ui.genre?.let { add(genreName(it) to { ui.onGenre(null) }) }
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // While searching the field has the whole line, and the key goes under it.
-        if (ui.searching) ui.searchBar(Modifier.fillMaxWidth())
+        // Searching or not, the field and the key share the line.
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (!ui.searching) Row(
+            if (ui.searching) ui.searchBar(Modifier.weight(1f)) else Row(
                 Modifier.weight(1f).focusRing().background(p.surface, ChipShape).press(ui.onSearch).padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

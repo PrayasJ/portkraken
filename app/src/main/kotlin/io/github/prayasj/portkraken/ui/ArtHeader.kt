@@ -87,16 +87,13 @@ internal fun ArtBanner(title: String, icon: ImageVector, modifier: Modifier = Mo
     }
 }
 
-/** A whole screen over the one under it, headed by an [ArtBanner]. */
+/** A whole screen over the one under it: the bar with the way back, the art, and under it [content]. */
 @Composable
 internal fun BannerScreen(title: String, icon: ImageVector, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(Modifier.fillMaxSize().background(LocalPalette.current.night).imePadding().verticalScroll(rememberScrollState())) {
-            ArtBanner(title, icon, Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)), onBack = onDismiss)
-            Column(
-                Modifier.widthIn(max = 720.dp).align(Alignment.CenterHorizontally).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(18.dp).navigationBarsPadding(),
-                verticalArrangement = Arrangement.spacedBy(14.dp), content = content,
-            )
+    PageDialog(onDismissRequest = onDismiss) {
+        PageScreen(title, onDismiss) {
+            PageBanner(title, icon)
+            PageBody { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp), content = content) }
         }
     }
 }

@@ -112,17 +112,6 @@ internal class PadPlan(val width: Float, val height: Float, private val layout: 
     fun hit(x: Float, y: Float, room: Float = SLOP): PadSpot? =
         shown.map { it to it.distance(x, y) }.filter { it.second <= room * unit }.minByOrNull { it.second }?.first
 
-    /** The stick a finger beside every part takes: each one has its lower corner of the screen to itself. */
-    fun stickAt(x: Float, y: Float): PadSpot? {
-        val part = when {
-            x < width * 0.32f -> PadPart.LeftStick
-            x > width * 0.68f -> PadPart.RightStick
-            else -> return null
-        }
-        val top = height - lift - 235f * unit
-        return shown.firstOrNull { it.part == part }?.takeIf { y > top }
-    }
-
     /** [part] moved by a finger, kept on the screen so that it can always be reached again. */
     fun moved(part: PadPart, dx: Float, dy: Float): PadLayout {
         val c = layout.of(part)
@@ -157,8 +146,8 @@ internal data class PadReport(
 
 /** Follows the fingers on a [plan] and turns them into a [report]. */
 internal class PadTouch(private val plan: PadPlan) {
-    /** A finger on a stick: where the stick's middle is now and how far it is pushed. */
-    class Stick(val part: PadPart, var x: Float, var y: Float, val travel: Float, var nx: Float = 0f, var ny: Float = 0f)
+    /** A finger on a stick: the stick's middle, which stays where it is drawn, and how far it is pushed. */
+    class Stick(val part: PadPart, val x: Float, val y: Float, val travel: Float, var nx: Float = 0f, var ny: Float = 0f)
 
     private sealed interface Finger
     private class OnStick(val stick: Stick) : Finger
@@ -173,14 +162,12 @@ internal class PadTouch(private val plan: PadPlan) {
 
     /** False when there is nothing for the finger here, so the game can have it. */
     fun down(id: Int, x: Float, y: Float): Boolean {
-        val spot = plan.hit(x, y) ?: plan.stickAt(x, y) ?: return false
+        val spot = plan.hit(x, y) ?: return false
         val part = spot.part
         fingers[id] = when (part) {
             PadPart.LeftStick, PadPart.RightStick -> {
                 if (sticks.any { it.part == part }) return false
-                // The stick comes to the thumb, whole on the screen.
-                val r = spot.halfW
-                OnStick(Stick(part, x.coerceIn(r, maxOf(r, plan.width - r)), y.coerceIn(r, maxOf(r, plan.height - r)), r * 0.8f)).also { push(it.stick, x, y) }
+                OnStick(Stick(part, spot.x, spot.y, spot.halfW * 0.8f)).also { push(it.stick, x, y) }
             }
             PadPart.Face -> OnFace(face(spot, x, y, two = false) ?: 0)
             PadPart.Dpad -> hat(spot, x, y).let { OnDpad(it.first, it.second) }
@@ -227,12 +214,6 @@ internal class PadTouch(private val plan: PadPlan) {
         val dx = x - stick.x
         val dy = y - stick.y
         val far = hypot(dx, dy)
-        if (far > stick.travel) {
-            // Pushed past its edge the stick follows, so turning back answers at once.
-            val over = (far - stick.travel) / far
-            stick.x += dx * over
-            stick.y += dy * over
-        }
         val amount = (far / stick.travel).coerceAtMost(1f)
         // A thumb at rest is never quite still; past that the push starts at zero, without a jump.
         val out = ((amount - REST) / (1f - REST)).coerceAtLeast(0f)

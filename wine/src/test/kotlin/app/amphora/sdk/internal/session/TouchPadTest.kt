@@ -34,21 +34,22 @@ class TouchPadTest {
         }
     }
 
-    @Test fun `the stick comes to the thumb and starts at rest`() {
+    @Test fun `a stick stays where it is drawn`() {
         val p = plan()
+        val s = p.spot(PadPart.LeftStick)
         val touch = PadTouch(p)
-        assertTrue(touch.down(1, 60f, 700f))
-        assertEquals(PadReport(), touch.report().copy(lx = 0f, ly = 0f))
-        val rest = PadTouch(p).apply { down(1, 150f, 500f) }
-        assertEquals(PadReport(), rest.report())
-        rest.move(1, 250f, 500f)
-        assertEquals(1f, rest.report().lx, 0.01f)
-        assertEquals(0f, rest.report().ly, 0.01f)
-        // It followed the thumb: a short way back is already the other direction.
-        rest.move(1, 190f, 500f)
-        assertTrue(rest.report().lx < 0f)
-        rest.up(1)
-        assertEquals(PadReport(), rest.report())
+        assertTrue(touch.down(1, s.x, s.y))
+        assertEquals(PadReport(), touch.report())
+        touch.move(1, s.x + 300f, s.y)
+        assertEquals(1f, touch.report().lx, 0.01f)
+        assertEquals(s.x, touch.sticks.single().x, 0f)
+        // It did not follow the thumb, so coming back to the middle is rest again.
+        touch.move(1, s.x, s.y)
+        assertEquals(PadReport(), touch.report())
+        touch.up(1)
+        // Beside the stick there is nothing to take, and the game has the finger.
+        assertFalse(touch.down(2, s.x + s.halfW + 40f, s.y))
+        touch.up(2)
     }
 
     @Test fun `a thumb rolls between the buttons and can hold two`() {
@@ -94,8 +95,6 @@ class TouchPadTest {
         val p = plan(layout = hidden)
         val d = p.spot(PadPart.Dpad)
         assertEquals(null, p.hit(d.x, d.y))
-        assertNull(p.stickAt(1100f, 700f))
-        assertNotNull(plan().stickAt(1100f, 700f))
     }
 
     @Test fun `moving follows the finger, stops at the edge and survives another size`() {

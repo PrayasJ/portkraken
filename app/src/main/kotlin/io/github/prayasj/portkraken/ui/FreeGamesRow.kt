@@ -118,7 +118,7 @@ internal fun FreeGamesScreen(onDismiss: () -> Unit) {
                             if (one.cover.isNotEmpty()) FallbackImage(listOf(one.cover), Modifier.matchParentSize(), contentDescription = null, waiting = CoverShape)
                         }
                         Text(one.title, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleSmall, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(stringResource(R.string.free_until, storeName(store), until), style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 2)
+                        Text(stringResource(R.string.free_until, storeName(store), until), style = MaterialTheme.typography.bodySmall, color = p.muted, minLines = 2, maxLines = 2)
                         if (owned) Row(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(MingIcons.Check, contentDescription = null, Modifier.size(20.dp), tint = p.installed)
                             Text(stringResource(R.string.free_owned), style = MaterialTheme.typography.labelLarge, color = p.installed, maxLines = 2)

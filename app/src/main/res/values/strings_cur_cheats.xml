@@ -5,4 +5,8 @@
     <string name="cur_cheats_delete_trainer_help">Takes this trainer off the game.</string>
     <string name="cur_cheats_number">Number</string>
     <string name="cur_cheats_found">Found</string>
+    <string name="pcg_time_minutes">%1$d min</string>
+    <string name="pcg_time_hours">%1$.1f h</string>
+    <string name="pcg_figure_played">played</string>
+    <string name="pcg_figure_achievements">achievements</string>
 </resources>

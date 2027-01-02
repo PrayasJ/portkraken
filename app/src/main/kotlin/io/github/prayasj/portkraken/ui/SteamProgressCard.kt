@@ -2,25 +2,13 @@ package io.github.prayasj.portkraken.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,15 +17,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.prayasj.portkraken.PortKrakenApplication
@@ -58,7 +42,7 @@ private val IconShape = RoundedCornerShape(10.dp)
  * tab's list ([divided] when there are lines over it). Nothing until Steam answered.
  */
 @Composable
-internal fun SteamProgressCard(game: PcGame, divided: Boolean) {
+internal fun SteamProgressCard(game: PcGame, art: List<String>, divided: Boolean) {
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as PortKrakenApplication }
     val id = game.id.toIntOrNull() ?: return
@@ -87,7 +71,7 @@ internal fun SteamProgressCard(game: PcGame, divided: Boolean) {
         ).joinToString(" \u2022 "),
         onClick = if (any) { { open = true } } else null,
     )
-    if (open) Achievements(game.title, progress) { open = false }
+    if (open) ArtScreen(game.title, stringResource(R.string.gp_achievements), { at -> FallbackImage(art, at) }, { open = false }) { Achievements(progress) }
 }
 
 /** How long an Epic or GOG game was played, by the store's own count. */
@@ -123,56 +107,45 @@ private fun Picture(one: SteamAchievement, size: Int) {
     FallbackImage(listOf(one.icon).filter { it.isNotEmpty() }, Modifier.size(size.dp).clip(IconShape), one.title, waiting = IconShape)
 }
 
-/** All of a game's achievements: the newest first, then what is left. */
+/** All of a game's achievements, the newest first and then what is left, under how far the player is. */
 @Composable
-private fun Achievements(title: String, progress: SteamProgress, onClose: () -> Unit) {
+private fun Achievements(progress: SteamProgress) {
     val p = LocalPalette.current
     val day = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
-    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(Modifier.fillMaxSize().background(p.night).windowInsetsPadding(WindowInsets.safeDrawing), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(
-                Modifier.widthIn(max = 900.dp).fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                IconButton(onClick = onClose, modifier = Modifier.focusRing()) { Icon(MingIcons.ArrowBack, contentDescription = stringResource(R.string.back)) }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(title, style = MaterialTheme.typography.titleLarge, color = p.text)
-                    Text(stringResource(R.string.gp_achievements), style = MaterialTheme.typography.bodyMedium, color = p.muted)
-                }
-            }
-            LazyColumn(Modifier.widthIn(max = 900.dp).fillMaxWidth().weight(1f), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)) {
-                item { Summary(progress) }
-                itemsIndexed(progress.shown) { i, one ->
-                    PageSegment(i == 0, i == progress.shown.lastIndex) {
-                        // Focusable, so that a controller can move through the list.
-                        PageRow(
-                            null, one.title, one.description.ifEmpty { null }, Modifier.restable().dimmed(!one.unlocked), mark = { Picture(one, 44) },
-                            // Without a time there is no day to show.
-                            end = { if (one.unlockedAt > 1) Text(day.format(Date(one.unlockedAt * 1000)), style = MaterialTheme.typography.labelMedium, color = p.muted) },
-                        )
-                    }
-                }
-                if (progress.secrets > 0) item { PageNote(stringResource(R.string.pcg_achievements_secret, progress.secrets), Modifier.padding(top = 10.dp)) }
-                item { PageNote(stringResource(R.string.pcg_achievements_help), Modifier.padding(top = 10.dp)) }
-            }
+    // A game can have hundreds: a screenful more at each press.
+    var most by remember { mutableStateOf(STEP) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        progress.minutes?.takeIf { it > 0 }?.let {
+            val time = if (it < 60) stringResource(R.string.pcg_time_minutes, it) else stringResource(R.string.pcg_time_hours, it / 60f)
+            Figure(time, stringResource(R.string.pcg_figure_played), Modifier.weight(1f))
         }
+        Figure("${progress.unlocked}/${progress.achievements.size}", stringResource(R.string.pcg_figure_achievements), Modifier.weight(1f))
     }
+    PageHeading(stringResource(R.string.gp_achievements))
+    PageList(progress.shown.take(most).map { one ->
+        {
+            // Focusable, so that a controller can move through the list.
+            PageRow(
+                null, one.title, one.description.ifEmpty { null }, Modifier.restable().dimmed(!one.unlocked), mark = { Picture(one, 44) },
+                // Without a time there is no day to show.
+                end = { if (one.unlockedAt > 1) Text(day.format(Date(one.unlockedAt * 1000)), style = MaterialTheme.typography.labelMedium, color = p.muted) },
+            )
+        }
+    })
+    if (progress.shown.size > most) PageList(listOf { PageRow(MingIcons.Down, stringResource(R.string.och_more), onClick = { most += STEP }, end = {}) })
+    if (progress.secrets > 0) PageNote(stringResource(R.string.pcg_achievements_secret, progress.secrets))
+    PageNote(stringResource(R.string.pcg_achievements_help))
 }
 
-/** How many of them are unlocked, as words and as a bar, and how long the game was played. */
+/** A figure large, and what it counts under it. */
 @Composable
-private fun Summary(progress: SteamProgress) {
+private fun Figure(value: String, what: String, modifier: Modifier) {
     val p = LocalPalette.current
-    Column(
-        Modifier.padding(bottom = 12.dp).restable().fillMaxWidth().background(p.surface, RoundedCornerShape(12.dp)).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(stringResource(R.string.pcg_achievements_count, progress.unlocked, progress.achievements.size), style = MaterialTheme.typography.titleMedium, color = p.text)
-        progress.minutes?.takeIf { it > 0 }?.let { Text(playedText(it), style = MaterialTheme.typography.bodySmall, color = p.muted) }
-        Box(Modifier.fillMaxWidth().height(8.dp).background(p.raised, CircleShape)) {
-            Box(Modifier.fillMaxWidth(progress.unlocked.toFloat() / progress.achievements.size.coerceAtLeast(1)).fillMaxHeight().background(p.accent, CircleShape))
-        }
+    Column(modifier.background(p.surface, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Text(value, style = MaterialTheme.typography.titleLarge, color = p.text, maxLines = 1)
+        Text(what, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1)
     }
 }
 
+private const val STEP = 60
 private const val AGAIN_MS = 15_000L

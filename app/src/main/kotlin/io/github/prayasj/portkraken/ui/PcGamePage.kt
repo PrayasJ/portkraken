@@ -201,7 +201,7 @@ internal fun PcGamePage(game: PcGame, info: GameInfo?, onTag: (String) -> Unit, 
                     PageTabs(picked) { chosen = it }
                     when (picked) {
                         PageTab.PLAY -> {
-                            GameRows(playLines) { SteamProgressCard(game, divided = playLines.isNotEmpty()) }
+                            GameRows(playLines) { SteamProgressCard(game, art, divided = playLines.isNotEmpty()) }
                             // Only when the saves want something of the player; the rest is under Saves.
                             Column(Modifier.padding(top = 10.dp)) { CloudCard(game, quiet = true) }
                         }

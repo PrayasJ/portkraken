@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="first_play_your">Play your</string>
+    <string name="first_word_steam">Steam games</string>
+    <string name="first_word_epic">Epic games</string>
+    <string name="first_word_gog">GOG games</string>
+    <string name="first_word_ports">native ports</string>
+    <string name="first_skip">Skip, browse ports</string>
+    <string name="first_connect_appear">Your games appear as each one connects.</string>
+    <string name="first_tap_connect">Tap to connect</string>
+    <string name="first_connected">Connected</string>
+    <plurals name="first_games">
+        <item quantity="one">%1$s game</item>
+        <item quantity="other">%1$s games</item>
+    </plurals>
+    <plurals name="first_games_found">
+        <item quantity="one">game found</item>
+        <item quantity="other">games found</item>
+    </plurals>
+    <plurals name="first_games_label">
+        <item quantity="one">game</item>
+        <item quantity="other">games</item>
+    </plurals>
+    <plurals name="first_continue_games">
+        <item quantity="one">Continue with %1$s game</item>
+        <item quantity="other">Continue with %1$s games</item>
+    </plurals>
+    <string name="first_games_yet">games yet</string>
+    <string name="first_all_connected">games. All stores connected!</string>
+</resources>
